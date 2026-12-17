@@ -27,6 +27,8 @@ jobs:
         run: node test/web.e2e.js
       - name: Navigation and animation end-to-end
         run: node test/fx.e2e.js || { echo "::warning::fx.e2e failed once, trying again"; node test/fx.e2e.js; }
+      - name: Layout, accessibility and keyboard end-to-end
+        run: node test/ui.e2e.js
       - name: Desktop app end-to-end
         run: xvfb-run -a node test/app.e2e.js || { echo "::warning::app.e2e failed once, trying again"; xvfb-run -a node test/app.e2e.js; }
       - name: The tests didn't change what gets published

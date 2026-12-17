@@ -4,7 +4,7 @@
 @media (max-width:899.98px){
   /* top: one row. Logo, search, settings. Lanes right under it */
   .bar-in{flex-wrap:wrap!important;padding-block:6px 4px;gap:4px 8px!important;transition:none}
-  .brand{display:contents!important}.home{order:1;min-width:40px;padding:0!important}.home h1{display:none}.home .sigil{width:30px;height:30px}
+  .brand{display:contents!important}.home{order:1;min-width:40px;padding:0!important}.home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.home .sigil{width:30px;height:30px}
   .patch,.bar .icon-btn.thm{display:none!important}
   .bar .search{order:2;flex:1 1 0!important;min-width:0;width:auto!important;margin:0}.bar .search input{min-height:40px;height:40px}.bar .search kbd{display:none}
   .bar .icon-btn.help{order:3;width:44px;min-width:44px;height:40px;min-height:40px}.bar .icon-btn.help svg{width:20px;height:20px}

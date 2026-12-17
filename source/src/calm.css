@@ -182,3 +182,7 @@ span.plk::before{border-style:dashed}.plan li.done .plk::before{background:var(-
 #grid .card{content-visibility:auto;contain-intrinsic-size:auto 114px;overflow-clip-margin:14px}
 @media (max-width:899.98px){#grid .card{contain-intrinsic-size:auto 103px}}
 html{overflow-x:clip}
+/* the Back button sits in the top-left corner of a champion page: keep the portrait and name clear of it at every desktop width */
+@media (min-width:900px){body[data-view="sheet"] .hero .hero-in{padding-left:max(28px,calc(150px - max(0px,(100vw - 1180px) / 2)))!important}}
+.skip{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:#0A1428;color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(-200%);transition:transform .15s}
+.skip:focus{transform:none}

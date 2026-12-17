@@ -1,0 +1,47 @@
+/* Layout, accessibility and keyboard: every screen at phone and desktop sizes. node test/ui.e2e.js (build first: python3 build/build_web.py) */
+const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
+const dir = path.join(__dirname, "..", "web"), AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"); let fails = 0; const ok = (n, v, why = "") => { console.log(v ? "ok  " : "FAIL", n, v ? "" : why); if (!v) fails++; };
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+/* every main screen, reached the way the app itself gets there */
+const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: runes", "document.querySelector('[data-stab=runes]').click()"], ["champion: play", "document.querySelector('[data-stab=play]').click()"], ["champion: matchups", "document.querySelector('[data-stab=lane]').click()"], ["champion: learn", "document.querySelector('[data-stab=learn]').click()"],
+  ["counter", "go('vs-Yasuo')"], ["duos", "go('duo-Jinx')"], ["in game", "go('game'); game.me = 'Ahri'; game.foes = ['Zed', 'LeeSin', 'Darius', 'Jinx', 'Thresh']; saveGame(); gameSheet = true; renderAll()"], ["settings", "go(''); infoOpen = true; renderInfo()"], ["scan", "infoOpen = false; renderInfo(); document.querySelector('[data-scan]').click()"]];
+
+(async () => {
+  const s = http.createServer((q, a) => { let u = decodeURIComponent(q.url.split("?")[0]).replace(/^\/rift/, ""); if (u === "/" || u === "") u = "/index.html"; const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f)] || "text/plain"); a.end(fs.readFileSync(f)); });
+  await new Promise(r => s.listen(0, r)); const U = `http://localhost:${s.address().port}/rift/`, b = await chromium.launch(), errs = [];
+  async function page(vp, init = {}, extra = {}){ const p = await b.newPage({ viewport: { width: vp[0], height: vp[1] }, isMobile: vp[0] < 900, hasTouch: vp[0] < 900, serviceWorkers: "block", ...extra });
+    p.on("pageerror", e => errs.push(String(e))); p.on("console", m => m.type() === "error" && errs.push(m.text()));
+    await p.addInitScript(o => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, JSON.stringify(v)); }, { "rcs.fx": "off", ...init });
+    await p.goto(U); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && !document.getElementById("intro")); return p; }
+
+  /* ----- accessibility rules on every screen ----- */
+  for (const [vp, theme] of [[[1366, 768], "dark"], [[390, 844], "dark"], [[1366, 768], "light"]]) {
+    const p = await page(vp, { "rcs.favs": ["Ahri"], ...(theme === "light" ? { "rcs.theme": "light" } : {}) }, { bypassCSP: true }); await p.addScriptTag({ content: AXE }); const found = [];
+    for (const [k, js] of SCREENS) { if (js) await p.evaluate(js); await p.waitForTimeout(350);
+      for (const v of await p.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"], resultTypes: ["violations"] })).violations.map(v => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(" ")}`))) found.push(`${k}: ${v}`); }
+    ok(`accessibility rules pass on all ${SCREENS.length} screens, ${theme}, ${vp.join("x")}`, !found.length, "\n   " + found.join("\n   ")); await p.close(); }
+
+  /* ----- nothing wider than the screen ----- */
+  for (const vp of [[390, 844], [430, 932], [768, 1024], [1366, 768], [1440, 900], [1920, 1080]]) {
+    const p = await page(vp, { "rcs.favs": ["Ahri", "Jinx"] }), wide = [];
+    for (const [k, js] of SCREENS) { if (js) await p.evaluate(js); await p.waitForTimeout(250); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(k); }
+    ok(`no sideways scrolling at ${vp.join("x")}`, !wide.length, wide.join(", ")); await p.close(); }
+
+  /* ----- the Back button never covers the champion's portrait ----- */
+  { const bad = []; for (const vp of [[900, 700], [1100, 800], [1366, 768], [1440, 900], [1920, 1080]]) { const p = await page(vp); await p.evaluate(() => go("Ahri")); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => { const a = document.getElementById("back").getBoundingClientRect(), c = [...document.querySelectorAll("#panel .hero .pic")].find(e => e.getBoundingClientRect().width > 20).getBoundingClientRect(); return { back: a.right, pic: c.left, clash: a.width > 0 && c.left < a.right + 8 && c.top < a.bottom }; });
+      if (r.clash) bad.push(`${vp.join("x")} back ends at ${Math.round(r.back)}, portrait starts at ${Math.round(r.pic)}`); await p.close(); }
+    ok("the Back button never covers the portrait", !bad.length, bad.join("; ")); }
+
+  /* ----- keyboard ----- */
+  { const p = await page([1366, 768], { "rcs.fx": "full", "rcs.welcomed": true }); const focus = () => p.evaluate(() => { const e = document.activeElement; return { tag: e.tagName, text: e.textContent.trim().slice(0, 40), pick: e.dataset && e.dataset.pick }; });
+    await p.keyboard.press("Tab"); let f = await focus(); ok("the first Tab offers a skip to the champions", /Skip to the champions/.test(f.text), JSON.stringify(f));
+    await p.keyboard.press("Enter"); await p.waitForTimeout(200); f = await focus(); ok("the skip lands on a champion", !!f.pick, JSON.stringify(f));
+    await p.focus('#grid [data-pick="Ahri"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); f = await focus(); ok("opening a champion with Enter moves focus onto its page", f.tag === "H2" && f.text === "Ahri", JSON.stringify(f));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(800); f = await focus(); ok("Escape closes it and puts focus back on its card", f.pick === "Ahri", JSON.stringify(f));
+    await p.focus('#grid [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.focus("#back"); await p.keyboard.press("Enter"); await p.waitForTimeout(800); f = await focus(); ok("the Back button puts focus back on the card", f.pick === "Zed", JSON.stringify(f));
+    await p.click('#grid [data-pick="Lux"]'); await p.waitForTimeout(2400); f = await focus(); ok("a mouse click doesn't move focus around", f.tag !== "H2", JSON.stringify(f)); await p.close(); }
+
+  const bad = errs; console.log("errors", bad); if (bad.length) fails++;
+  await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log("STOP", String(e).slice(0, 900)); process.exit(1); });

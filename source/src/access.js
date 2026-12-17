@@ -21,3 +21,11 @@ const KEEP_FOCUS = ["data-gitem", "data-gbuild", "data-bt", "data-gtab", "data-s
 let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true); document.addEventListener("pointerdown", () => { lastKey = 0; }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || Date.now() - lastKey > 800) return; const a = KEEP_FOCUS.find(k => b.hasAttribute(k)); if (!a) return; const q = `[${a}="${CSS.escape(b.getAttribute(a))}"]`;
   setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const n = document.querySelector("#panel " + q) || document.querySelector(q); if (n) n.focus({ preventScroll: true }); } }, 60); }, true);
+/* keyboard only: opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
+function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; setTimeout(() => {
+  if (mode === "champ" && current && current !== prev) { const h = document.querySelector("#panel .hero h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, c = [...document.querySelectorAll(`#favs ${q},#grid ${q}`)].find(e => e.offsetParent); if (c) c.focus(); } }, 80); }
+/* the first Tab offers a jump past the header and filters, straight to the champions */
+{ const k = document.createElement("button"); k.type = "button"; k.className = "skip"; k.textContent = "Skip to the champions";
+  k.addEventListener("click", () => { if (mode !== "champ" || current) go(""); setTimeout(() => { const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].find(e => e.offsetParent); if (c) c.focus(); }, 60); });
+  document.body.prepend(k); }

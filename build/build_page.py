@@ -237,9 +237,9 @@ k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.c
 rep('''  const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("vs-")''','''  const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
   if (h.startsWith("vs-")''')
-rep('document.getElementById("panelWrap").scrollTop = 0;\n}\nfunction closePanel(){','document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);\n}\nfunction closePanel(){')
+rep('document.getElementById("panelWrap").scrollTop = 0;\n}\nfunction closePanel(){','document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was); keyFocus(was.current);\n}\nfunction closePanel(){')
 rep('function closePanel(){ if (mode === "game") { gameSheet = false; renderPanel(); return; }','function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }')
-rep('else { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); } }','else FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); }); }')
+rep('else { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); } }','else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderChampion(byId[current]);','wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current);')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]);','wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy);')
 rep('wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame();','wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
@@ -308,6 +308,13 @@ h=h.replace('games together${favs.has','games${favs.has').replace('has your main
 h=h.replace('env(safe-area-inset-bottom,0px)','var(--sab)').replace('env(safe-area-inset-top,0px)','var(--sat)')
 i0=h.index('</style>',h.index('<style data-rift-css>')); h=h[:i0]+rd('phone.css')+h[i0:]
 h=h.replace('\n/* Hash routes: #Ahri opens','\n'+rd('phone.js')+'\n/* Hash routes: #Ahri opens',1)
+# ---- accessibility: one main landmark around the page, a named skill table that keyboards can scroll
+rep('<div class="wrap">','<main class="wrap">')
+rep('''  <p class="foot" id="foot"></p>
+</div>''','''  <p class="foot" id="foot"></p>
+</main>''')
+rep('const head = `<tr><th></th>','const head = `<tr><th scope="col"><span class="sr">Ability</span></th>')
+rep('<div class="lvl"><table aria-label="Skill points by champion level">','<div class="lvl" tabindex="0" role="region" aria-label="Skill points by champion level"><table>')
 # ---- light mode
 import light; h=light.apply(h)
 open(R+'index.html','w').write(h)

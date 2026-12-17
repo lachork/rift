@@ -39,8 +39,8 @@ json.dump({'id': './', 'name': 'Rift', 'short_name': 'Rift', 'description': 'An 
   'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, open(W + 'manifest.webmanifest', 'w'), indent=1)
 # what the desktop app may download later: data and pictures only, each with its fingerprint. Never code.
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
-for d, _, fs in os.walk(W):
-    for f in fs:
+for d, _, fs in sorted(os.walk(W)):  # sorted, so every machine writes the same manifest
+    for f in sorted(fs):
         p = os.path.relpath(os.path.join(d, f), W).replace(os.sep, '/')
         if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
 M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); patch, upd = M['patch'], M['updated']

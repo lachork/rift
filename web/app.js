@@ -525,14 +525,14 @@ function levelGrid(c, full = true){
   const order = c.s.split(">").map(s => s.trim()[0]);
   const ordHTML = order.map(k => { const st = abilIco(c, k, 30); const nm = ab ? ab.a["PQWER".indexOf(k)].n : k;
     return `<span class="o" title="${esc(nm)}">${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span>`; }).join('<span class="gt" aria-hidden="true">›</span>');
-  const head = `<tr><th></th>${lv.map((_, i) => `<th scope="col">${i + 1}</th>`).join("")}</tr>`;
+  const head = `<tr><th scope="col"><span class="sr">Ability</span></th>${lv.map((_, i) => `<th scope="col">${i + 1}</th>`).join("")}</tr>`;
   const rows = ["Q","W","E","R"].map(k => {
     const st = abilIco(c, k, 18);
     return `<tr><th scope="row"><span>${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span></th>${lv.map(x => `<td class="${x === k ? "on" + (k === "R" ? " r" : "") : ""}">${x === k ? k : ""}</td>`).join("")}</tr>`;
   }).join("");
   const rNote = `<p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
   if (!full) return `<div class="order">${ordHTML}</div>${rNote.replace("</p>", " Level the first ability whenever you can.</p>")}`;
-  return `<div class="order">${ordHTML}</div><div class="lvl"><table aria-label="Skill points by champion level">${head}${rows}</table></div><p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
+  return `<div class="order">${ordHTML}</div><div class="lvl" tabindex="0" role="region" aria-label="Skill points by champion level"><table>${head}${rows}</table></div><p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
 }
 
 const STEP_KEY = /^(?:(Q|W|E|R)([1-3])?|AA|Flash)$/;
@@ -2361,6 +2361,14 @@ const KEEP_FOCUS = ["data-gitem", "data-gbuild", "data-bt", "data-gtab", "data-s
 let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true); document.addEventListener("pointerdown", () => { lastKey = 0; }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || Date.now() - lastKey > 800) return; const a = KEEP_FOCUS.find(k => b.hasAttribute(k)); if (!a) return; const q = `[${a}="${CSS.escape(b.getAttribute(a))}"]`;
   setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const n = document.querySelector("#panel " + q) || document.querySelector(q); if (n) n.focus({ preventScroll: true }); } }, 60); }, true);
+/* keyboard only: opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
+function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; setTimeout(() => {
+  if (mode === "champ" && current && current !== prev) { const h = document.querySelector("#panel .hero h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, c = [...document.querySelectorAll(`#favs ${q},#grid ${q}`)].find(e => e.offsetParent); if (c) c.focus(); } }, 80); }
+/* the first Tab offers a jump past the header and filters, straight to the champions */
+{ const k = document.createElement("button"); k.type = "button"; k.className = "skip"; k.textContent = "Skip to the champions";
+  k.addEventListener("click", () => { if (mode !== "champ" || current) go(""); setTimeout(() => { const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].find(e => e.offsetParent); if (c) c.focus(); }, 60); });
+  document.body.prepend(k); }
 /* ===== Practice plan: five small goals for a champion you want to learn =====
    Ticks live in this browser (rcs.plan). "Log three games" ticks itself from your own results. */
 let planDone = store.get("rcs.plan", {}); if (!planDone || typeof planDone !== "object" || Array.isArray(planDone)) planDone = {};
@@ -2662,18 +2670,18 @@ function renderInfo(){
     <p class="inf-d">Updated ${esc(META.updated)}${d != null ? `, ${d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`}` : ""}. ${OFF ? "This is your offline copy, so it stays on this patch. Save a new one from the live page after each patch." : d != null && d > 16 ? "That's older than usual, so a newer patch may be out." : "Rift checks for a new patch every Thursday evening."}</p>
     <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
     <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
-    <h4>Motion</h4><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
-    <h4>Look</h4><div class="seg" role="group" aria-label="Look" style="margin-bottom:18px"><button type="button" data-themeset="dark" aria-pressed="${theme !== "light"}">Dark</button><button type="button" data-themeset="light" aria-pressed="${theme === "light"}">Light</button></div>
-    <h4>Reading</h4><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
-    <h4>Your data</h4><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
-    <h4>What the numbers are</h4>
+    <h2 class="inf-s">Motion</h2><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
+    <h2 class="inf-s">Look</h2><div class="seg" role="group" aria-label="Look" style="margin-bottom:18px"><button type="button" data-themeset="dark" aria-pressed="${theme !== "light"}">Dark</button><button type="button" data-themeset="light" aria-pressed="${theme === "light"}">Light</button></div>
+    <h2 class="inf-s">Reading</h2><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
+    <h2 class="inf-s">Your data</h2><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
+    <h2 class="inf-s">What the numbers are</h2>
     <ul class="inf-l"><li><b>Champion and matchup win rates</b> are ranked games at Emerald and above, from lolalytics.</li>
     <li><b>Build win rates</b> come from op.gg${real.some(b => b.n[4] === "Mobalytics") ? " and, for a few, Mobalytics" : ""}. ${real.length} of the ${all.filter(b => !b.own).length} ranked builds have one, ${cur.length} of them from patch ${esc(META.patch)}; the rest show their own patch. They count players who finished all three items, who were often already ahead, so compare builds with each other, not with the champion's win rate.</li>
     <li><b>Rune and perk pick rates</b> cover ${st.filter(x => x.sh).length} of ${CHAMPS.length} champions, from op.gg.</li>
     <li><b>Rift's own paths</b> (${all.filter(b => b.own).length} of them) are designed from each champion's abilities and what items do, not from popularity. They never show a win rate, because nobody has measured one. That includes every Attack speed and Pure damage path.</li>
     <li><b>Best for this game</b> and every "Rift's estimate" come from a calculator that uses Riot's champion and item numbers plus Rift's own read of each ability. It ignores popularity. It's a good guide to what fits a team, not a measured win chance.</li></ul>
     <p class="note">Items, runes, spells and art come from Riot's public Data Dragon. Rift isn't endorsed by Riot Games and doesn't read your game client.</p>
-    ${OFF ? "" : `<h4>Use Rift offline</h4><p class="inf-d">${DL ? "Save one file with every champion, build and icon in it. Open it in any browser with no internet." : "Once Rift is open it keeps working if your connection drops. To save a full offline copy, open Rift while signed in to Claude."}</p>${DL ? `<div class="gacts"><button type="button" class="icon-btn gold" data-offline>${ICON.save}Save an offline copy</button></div>` : ""}`}
+    ${OFF ? "" : `<h2 class="inf-s">Use Rift offline</h2><p class="inf-d">${DL ? "Save one file with every champion, build and icon in it. Open it in any browser with no internet." : "Once Rift is open it keeps working if your connection drops. To save a full offline copy, open Rift while signed in to Claude."}</p>${DL ? `<div class="gacts"><button type="button" class="icon-btn gold" data-offline>${ICON.save}Save an offline copy</button></div>` : ""}`}
   </div>`;
 }
 /* your data as one small file, so a new phone or computer can pick up where this one stopped */
@@ -3373,10 +3381,10 @@ function route(){
   syncModes(); renderRoles();
   renderAll();
   if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;
-  FX.nav(was);
+  FX.nav(was); keyFocus(was.current);
 }
 function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }
-  if (mode === "duo") { if (duoId) go("duo"); else { duoSheet = false; renderPanel(); } return; } if (mode === "counter") { enemy = null; go("counter"); } else FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); }); }
+  if (mode === "duo") { if (duoId) go("duo"); else { duoSheet = false; renderPanel(); } return; } if (mode === "counter") { enemy = null; go("counter"); } else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }
 function toggleFav(id){
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id); store.set("rcs.favs", [...favs]);
   const sr = FX.src && FX.src.el.dataset.star === id && FX.rect(FX.src.el); justStarred = add ? id : null; renderAll(); justStarred = null; if (add) FX.star(id, sr);
