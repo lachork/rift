@@ -3,7 +3,7 @@
 name: Website
 on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
 permissions: { contents: read }
-concurrency: { group: "website-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "website-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" } # a publish that has started is never cancelled
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,11 +26,11 @@ jobs:
       - name: Website end-to-end (install, offline, updates)
         run: node test/web.e2e.js
       - name: Navigation and animation end-to-end
-        run: node test/fx.e2e.js || { echo "::warning::fx.e2e failed once, trying again"; node test/fx.e2e.js; }
+        run: node test/fx.e2e.js
       - name: Layout, accessibility and keyboard end-to-end
         run: node test/ui.e2e.js
       - name: Desktop app end-to-end
-        run: xvfb-run -a node test/app.e2e.js || { echo "::warning::app.e2e failed once, trying again"; xvfb-run -a node test/app.e2e.js; }
+        run: xvfb-run -a node test/app.e2e.js
       - name: The tests didn't change what gets published
         run: find web -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum > now.sum; cmp -s web.sum now.sum || { echo "::error::web/ changed during the tests, so what was tested isn't what would be published"; exit 1; }
       - if: github.event_name != 'pull_request'

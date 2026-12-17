@@ -11,6 +11,10 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
   await p.evaluate(() => { infoOpen = true; renderInfo(); document.querySelector(".abt").scrollIntoView(); }); await p.waitForTimeout(500); ok("About is there", /Version/.test(await p.textContent(".abt"))); ok("no computer-only buttons", !await p.$("[data-abt=liveon]")); await p.screenshot({ path: "/tmp/web-about.png" });
   const boxes = () => p.evaluate(async () => (await caches.keys()).filter(k => k.startsWith("rift-") && k !== "rift-art")); const old = await boxes();
   const copy = (ver, change) => { const n = fs.mkdtempSync(path.join(os.tmpdir(), "rw-")); fs.cpSync(path.join(__dirname, "..", "web"), n, { recursive: true }); fs.writeFileSync(n + "/sw.js", fs.readFileSync(n + "/sw.js", "utf8").replace(/rift-[0-9a-f]{12}/, ver)); change(n); return n; };
+  /* an update that fails while using the same box name as the copy in use: the copy in use must survive */
+  const files = () => p.evaluate(async () => (await (await caches.open((await caches.keys()).find(k => k.startsWith("rift-") && k !== "rift-art"))).keys()).length);
+  const had = await files(); dir = copy(old[0], n => { fs.appendFileSync(n + "/sw.js", "\n// changed"); fs.rmSync(n + "/app.js"); }); await c.setOffline(false); await p.evaluate(() => { infoOpen = false; renderInfo(); }); await p.reload(); await up(); await p.waitForTimeout(5000);
+  ok("a failed update never empties the copy in use", JSON.stringify(await boxes()) === JSON.stringify(old) && await files() === had, `${had} files before, ${await files()} after`);
   /* an update that fails halfway: one of its files is missing */
   dir = copy("rift-0000000000f0", n => fs.rmSync(n + "/style.css")); await c.setOffline(false); await p.evaluate(() => { infoOpen = false; renderInfo(); }); await p.reload(); await up(); await p.waitForTimeout(6000);
   ok("a failed update says nothing", !await p.$(".sh-bar [data-abt=reload]")); ok("a failed update keeps the working copy", JSON.stringify(await boxes()) === JSON.stringify(old));

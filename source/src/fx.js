@@ -162,9 +162,9 @@ const FX = (() => {
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
     const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
-    let veil = null, here = !later; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; if (here) cover();
+    let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
-    if (later) { s.want = c.id; s.arrive = () => {}; }
+    s.want = c.id;
     s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     const t0 = performance.now(), ok = await within(m.p, 450); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; }
     hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);

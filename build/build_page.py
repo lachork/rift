@@ -319,7 +319,10 @@ rep('''      <div id="favs"></div>
       <div class="rv-row" id="recent"></div>
     </section>''')
 rep('function renderAll(){ renderFavs(); renderGrid(); renderPanel(); }','function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }')
-rep('else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); }','else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }')
+rep('else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); }','else if (isChamp(h)) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }')
+# the address names a champion only if it is one (not "constructor", "toString" and other names every object has)
+rep('if (h.startsWith("vs-") && byId[h.slice(3)])','if (h.startsWith("vs-") && isChamp(h.slice(3)))')
+rep('else if (h.startsWith("duo-") && byId[h.slice(4)])','else if (h.startsWith("duo-") && isChamp(h.slice(4)))')
 # ---- accessibility: one main landmark around the page, a named skill table that keyboards can scroll
 rep('<div class="wrap">','<main class="wrap">')
 rep('''  <p class="foot" id="foot"></p>

@@ -51,7 +51,9 @@ json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg['version'], 'fi
 # offline copy of everything, renamed whenever anything changes
 core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith('assets/splash') and not x.startswith('assets/cine')) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
 art = sorted(x for x in L if x.startswith('assets/splash') or x.startswith('assets/cine'))
-allh = hashlib.sha256(''.join(sha(W + (p if p != './' else 'index.html')) for p in core).encode()).hexdigest()[:12]
-open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':'))))  # each picture with its fingerprint, so a changed picture is fetched again
+artmap = json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':'))  # each picture with its fingerprint, so a changed picture is fetched again
+# the offline box's name covers the main files, the art list and the service worker itself, so any change at all makes a new box
+allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]
+open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', artmap))
 open(W + '.nojekyll', 'w').close(); open(W + 'version.json', 'w').write(json.dumps({'version': cfg['version'], 'patch': patch}))
 print(f"Rift {cfg['version']}, patch {patch}, data {n}, {len(L)} data files, {sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(W) for f in fs) / 1e6:.1f} MB")

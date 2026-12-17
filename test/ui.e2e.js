@@ -48,6 +48,18 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     ok("it's in your backup file", await p.evaluate(() => "rcs.recent" in backupData().data));
     await p.click("[data-rvclear]"); await p.waitForTimeout(200); ok("Clear empties it", await row() === null && await p.evaluate(() => localStorage.getItem("rcs.recent")) === "[]"); await p.close(); }
 
+  /* ----- an address that isn't a champion but is a name every object has can't break the list ----- */
+  { const p = await page([1366, 768], { "rcs.welcomed": true }); for (const h of ["constructor", "__proto__", "toString"]) { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(200); }
+    await p.goto(U); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && !document.getElementById("intro")); await p.waitForTimeout(300);
+    ok("odd addresses never stop the champion list drawing", await p.evaluate(() => document.querySelectorAll("#grid .card").length) === 173); await p.close(); }
+  { const p = await page([1366, 768], { "rcs.welcomed": true, "rcs.recent": ["constructor", 7, null, "Ahri"] }); await p.waitForTimeout(300);
+    ok("a damaged recently viewed list is ignored, not fatal", await p.evaluate(() => document.querySelectorAll("#grid .card").length === 173 && [...document.querySelectorAll("#recent [data-pick]")].map(e => e.dataset.pick).join() === "Ahri")); await p.close(); }
+
+  /* ----- skipping the intro plays its own quick exit, not the skip link's style ----- */
+  { const p = await b.newPage({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block" }); p.on("pageerror", e => errs.push(String(e))); await p.addInitScript(() => localStorage.setItem("rcs.fx", '"full"')); await p.goto(U); await p.waitForTimeout(400);
+    await p.keyboard.press("Space"); await p.waitForTimeout(60); const st = await p.evaluate(() => { const e = document.getElementById("intro"); if (!e) return null; const cs = getComputedStyle(e); return { bg: cs.backgroundColor, tf: cs.transform, pos: cs.position }; });
+    ok("skipping the intro keeps it in place with no gold flash", !st || (st.tf === "none" && !/200, 170, 110|233, 210, 155|201, 170/.test(st.bg) && st.pos !== "absolute"), JSON.stringify(st)); await p.close(); }
+
   /* ----- your saved build says when this patch changed one of its items (found from the data, so this keeps working as patches change) ----- */
   { const p = await page([1366, 768], { "rcs.welcomed": true }); await p.waitForFunction(() => CHG);
     const t = await p.evaluate(() => { const pt = CHG.patches.find(x => pnum(x.p) === curP()), changed = new Set(Object.keys((pt && pt.items) || {})); for (const c of CHAMPS) for (const b of buildsOf(c)) { const v = viewOf(c, b), its = [...(v.st || []), v.b, ...(v.core || []), ...(v.lt || [])]; const hit = its.find(n => changed.has(n)); if (hit) { const other = buildsOf(c).find(o => { const w = viewOf(c, o); return ![...(w.st || []), w.b, ...(w.core || []), ...(w.lt || [])].some(n => changed.has(n)); }); return { c: c.id, b: b.id, item: hit, other: other && other.id }; } } return null; });
@@ -65,7 +77,9 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     await p.focus('#grid [data-pick="Ahri"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); f = await focus(); ok("opening a champion with Enter moves focus onto its page", f.tag === "H2" && f.text === "Ahri", JSON.stringify(f));
     await p.keyboard.press("Escape"); await p.waitForTimeout(800); f = await focus(); ok("Escape closes it and puts focus back on its card", f.pick === "Ahri", JSON.stringify(f));
     await p.focus('#grid [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.focus("#back"); await p.keyboard.press("Enter"); await p.waitForTimeout(800); f = await focus(); ok("the Back button puts focus back on the card", f.pick === "Zed", JSON.stringify(f));
-    await p.click('#grid [data-pick="Lux"]'); await p.waitForTimeout(2400); f = await focus(); ok("a mouse click doesn't move focus around", f.tag !== "H2", JSON.stringify(f)); await p.close(); }
+    await p.click('#grid [data-pick="Lux"]'); await p.waitForTimeout(2400); f = await focus(); ok("a mouse click doesn't move focus around", f.tag !== "H2", JSON.stringify(f));
+    await p.evaluate(() => closePanel()); await p.waitForTimeout(600); await p.focus('#recent [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.keyboard.press("Escape"); await p.waitForTimeout(800);
+    ok("closing one opened from Recently viewed puts focus back on that chip", await p.evaluate(() => { const e = document.activeElement; return e.dataset.pick === "Zed" && !!e.closest("#recent"); })); await p.close(); }
 
   const bad = errs; console.log("errors", bad); if (bad.length) fails++;
   await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);

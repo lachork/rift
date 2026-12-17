@@ -2369,11 +2369,13 @@ let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || Date.now() - lastKey > 800) return; const a = KEEP_FOCUS.find(k => b.hasAttribute(k)); if (!a) return; const q = `[${a}="${CSS.escape(b.getAttribute(a))}"]`;
   setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const n = document.querySelector("#panel " + q) || document.querySelector(q); if (n) n.focus({ preventScroll: true }); } }, 60); }, true);
 /* keyboard only: opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
-function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; setTimeout(() => {
-  if (mode === "champ" && current && current !== prev) { const h = document.querySelector("#panel .hero h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
-  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, c = [...document.querySelectorAll(`#favs ${q},#grid ${q}`)].find(e => e.offsetParent); if (c) c.focus(); } }, 80); }
+let keyFrom = null, keyRow = null; /* the row (#recent, #favs or #grid) the keyboard opened a champion from, noted when the key is pressed, before the list redraws */
+document.addEventListener("keydown", () => { const a = document.activeElement, r = a && a.closest && a.closest("#recent,#favs,#grid"); keyRow = r ? r.id : null; }, true);
+function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; const row = keyRow; setTimeout(() => {
+  if (mode === "champ" && current && current !== prev) { keyFrom = row; const h = document.querySelector("#panel .hero h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, rows = [keyFrom, "favs", "grid"].filter(Boolean), c = rows.map(r => document.querySelector(`#${r} ${q}`)).find(e => e && e.offsetParent); if (c) c.focus(); } }, 80); }
 /* the first Tab offers a jump past the header and filters, straight to the champions */
-{ const k = document.createElement("button"); k.type = "button"; k.className = "skip"; k.textContent = "Skip to the champions";
+{ const k = document.createElement("button"); k.type = "button"; k.className = "skiplink"; k.textContent = "Skip to the champions";
   k.addEventListener("click", () => { if (mode !== "champ" || current) go(""); setTimeout(() => { const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].find(e => e.offsetParent); if (c) c.focus(); }, 60); });
   document.body.prepend(k); }
 /* ===== Practice plan: five small goals for a champion you want to learn =====
@@ -3145,9 +3147,9 @@ const FX = (() => {
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
     const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
-    let veil = null, here = !later; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; if (here) cover();
+    let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
-    if (later) { s.want = c.id; s.arrive = () => {}; }
+    s.want = c.id;
     s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     const t0 = performance.now(), ok = await within(m.p, 450); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; }
     hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);
@@ -3357,13 +3359,15 @@ const SMOOTH = (() => {
   return { run, get busy(){ return busy; } };
 })();
 /* ===== Recently viewed: the last champions you opened, kept on this device only (and in your backup file). Mains are left out, they have their own row ===== */
+const isChamp = id => typeof id === "string" && Object.prototype.hasOwnProperty.call(byId, id) && !!byId[id]; /* not "constructor" and other names every object has */
 let recent = store.get("rcs.recent", []); if (!Array.isArray(recent)) recent = [];
-function noteRecent(id){ if (!byId[id]) return; recent = [id, ...recent.filter(x => x !== id)].slice(0, 8); store.set("rcs.recent", recent); }
+function noteRecent(id){ if (!isChamp(id)) return; recent = [id, ...recent.filter(x => x !== id)].slice(0, 8); store.set("rcs.recent", recent); }
 function renderRecent(){
-  const sec = document.getElementById("recentsec"); if (!sec) return;
-  const list = recent.filter(id => byId[id] && !favs.has(id)).slice(0, 6);
+  const sec = document.getElementById("recentsec"); if (!sec) return; try {
+  const list = recent.filter(id => isChamp(id) && !favs.has(id)).slice(0, 6);
   sec.hidden = !list.length || mode !== "champ" || mainsView(); if (sec.hidden) return;
   document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
+  } catch { sec.hidden = true; }
 }
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });
 
@@ -3388,12 +3392,12 @@ const ROOM = (() => {
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
-  if (h.startsWith("vs-") && byId[h.slice(3)]) { mode = "counter"; enemy = h.slice(3); }
-  else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }
+  if (h.startsWith("vs-") && isChamp(h.slice(3))) { mode = "counter"; enemy = h.slice(3); }
+  else if (isChamp(h)) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }
   else if (h === "counter") { mode = "counter"; enemy = null; }
   else if (h === "game") { mode = "game"; }
   else if (h === "duo") { mode = "duo"; duoId = null; }
-  else if (h.startsWith("duo-") && byId[h.slice(4)]) { mode = "duo"; duoId = h.slice(4); duoSheet = true; }
+  else if (h.startsWith("duo-") && isChamp(h.slice(4))) { mode = "duo"; duoId = h.slice(4); duoSheet = true; }
   else { mode = "champ"; current = null; }
   syncModes(); renderRoles();
   renderAll();

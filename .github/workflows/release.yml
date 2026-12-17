@@ -8,6 +8,7 @@ jobs:
   # web/ is built from source once, on Linux, and both apps carry exactly that build
   web:
     runs-on: ubuntu-latest
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" } # this job only builds and checks the site
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,8 +63,8 @@ jobs:
             dist/*.exe
             dist/mac-screen.png
   draft:
-    needs: build
-    if: ${{ !cancelled() }}
+    needs: [web, build]
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

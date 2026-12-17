@@ -26,7 +26,7 @@ html[data-big]{font-size:112.5%}
 /* keyboard: a clear ring on everything, also on dark art */
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .hero :focus-visible,.foe:focus-visible{outline-color:#fff}
-.skip{position:absolute;left:12px;top:-60px;z-index:99;padding:12px 18px;border-radius:0 0 12px 12px;background:var(--gold);color:#1A1205;font-weight:700}.skip:focus{top:0}
+
 @media (forced-colors:active){.btabs button[aria-pressed="true"],.bestb[aria-pressed="true"],.gtabs [aria-pressed="true"],.stabs [aria-pressed="true"]{outline:3px solid Highlight}}
 .looks [aria-pressed="true"]{border-color:var(--gold);color:var(--gold-hi)}
 .bsec .gacts{margin-top:14px}

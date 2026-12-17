@@ -1826,8 +1826,8 @@ span.plk::before{border-style:dashed}.plan li.done .plk::before{background:var(-
 html{overflow-x:clip}
 /* the Back button sits in the top-left corner of a champion page: keep the portrait and name clear of it at every desktop width */
 @media (min-width:900px){body[data-view="sheet"] .hero .hero-in{padding-left:max(28px,calc(150px - max(0px,(100vw - 1180px) / 2)))!important}}
-.skip{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:var(--b0A1428);color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(-200%);transition:transform .15s}
-.skip:focus{transform:none}
+.skiplink{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:var(--b0A1428);color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(-200%);transition:transform .15s}
+.skiplink:focus{transform:none}
 /* recently viewed */
 .recent{margin:-8px 0 22px}
 .rv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.rv-head .label{margin:0}
@@ -1869,7 +1869,7 @@ html[data-big]{font-size:112.5%}
 /* keyboard: a clear ring on everything, also on dark art */
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .hero :focus-visible,.foe:focus-visible{outline-color:#fff}
-.skip{position:absolute;left:12px;top:-60px;z-index:99;padding:12px 18px;border-radius:0 0 12px 12px;background:var(--gold);color:#1A1205;font-weight:700}.skip:focus{top:0}
+
 @media (forced-colors:active){.btabs button[aria-pressed="true"],.bestb[aria-pressed="true"],.gtabs [aria-pressed="true"],.stabs [aria-pressed="true"]{outline:3px solid Highlight}}
 .looks [aria-pressed="true"]{border-color:var(--gold);color:var(--gold-hi)}
 .bsec .gacts{margin-top:14px}
