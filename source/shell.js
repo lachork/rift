@@ -3,7 +3,7 @@
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
 {
   const CFG = window.RIFT_CONFIG, HOST = window.riftHost || null; /* riftHost: the small, fixed list of things the desktop app offers (see desktop/preload.js) */
-  const ref = { up: null, live: { on: false, state: "off" }, data: null };
+  const ref = { up: null, live: { on: false, state: "off" }, data: null }; let SWR = null; /* the website's service worker registration */
   /* the links and the version in one place */
   const issue = () => `https://github.com/${CFG.repo}/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent("What happened:\n\nWhat I expected:\n\n" + diag())}`;
   const diag = () => [`Rift ${CFG.version}${HOST ? ` desktop (${HOST.info.os})` : matchMedia("(display-mode: standalone)").matches ? " installed web app" : " website"}`, `Patch ${META.patch}, updated ${META.updated}${ref.data ? `, data ${ref.data}` : ""}`, `${CHAMPS.length} champions, ${BLD && BLD.c ? Object.keys(BLD.c).length : 0} with builds`, `Online: ${navigator.onLine ? "yes" : "no"}`, `Screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, HOST ? `League feed: ${ref.live.state}` : navigator.userAgent].join("\n");
@@ -31,7 +31,7 @@
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
     if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
     else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
-    else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") location.reload(); else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
+    else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
   }, true);
 
   /* the data can be newer than the app, so the patch and date come from the data itself */
@@ -47,7 +47,9 @@
   if (!HOST && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && r.active.postMessage("art"), 4000)); /* champion art, once the page has settled */
-    navigator.serviceWorker.register("sw.js").then(r => { const look = w => w && w.addEventListener("statechange", () => { if (w.state === "activated" && had) { ref.up = { text: "A newer Rift is ready.", btn: "Use it now", act: "reload" }; say(ref.up.text, ref.up.btn, ref.up.act); } }); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
+    /* a newer version waits until you say so, so this page never mixes its own code with the new version's files */
+    const offer = () => { ref.up = { text: "A newer Rift is ready.", btn: "Use it now", act: "reload" }; say(ref.up.text, ref.up.btn, ref.up.act); };
+    navigator.serviceWorker.register("sw.js").then(r => { SWR = r; const look = w => w && w.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(); }); if (r.waiting && had) offer(); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
   }
 
   /* ----- desktop: your match, read from League's own feed on this computer ----- */
