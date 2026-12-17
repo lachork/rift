@@ -9,7 +9,9 @@ Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of R
 
 **On an iPhone:** open the site in Safari, tap Share, then Add to Home Screen. **On Android:** open it in Chrome and tap Install.
 
-The site is published by GitHub Actions every time `main` changes. If the GitHub name or repo name changes, update `config.json` and `package.json`, then run `python3 build/build_web.py`.
+The site is published by GitHub Actions every time `main` changes: it rebuilds `web/` from `source/`, runs every test below, and publishes exactly the folder it tested. If a build or test fails, nothing is published and the live site stays as it was. Pull requests get the same checks without publishing. If the GitHub name or repo name changes, update `config.json` and `package.json`, then run `python3 build/build_web.py`.
+
+When a new version is published, an installed copy says "A newer Rift is ready" and switches when you tap Use it now (or the next time you open it). If the download fails partway, the old copy keeps working.
 
 ## Make the desktop apps
 On GitHub, open Actions > Apps and press Run workflow (or push a version tag). GitHub builds the Mac and Windows apps and saves them as a draft under Releases. Nothing is public until you press Publish.
@@ -22,11 +24,16 @@ Without an Apple certificate the Mac app gets a free ad-hoc signature, which let
 | Rebuild the site from `source/` | `python3 build/build_web.py` |
 | Redraw the icons | `npm run icons` |
 | Open the desktop app | `npm install && npm start` |
-| Check everything | `npm test`, `node test/web.e2e.js`, `node test/app.e2e.js` |
+| First time on a new computer | `npm ci` then `npm run browsers` (downloads the test browser) |
+| Check everything | `npm run check` (rebuild, data check, unit tests, browser tests) |
+| Desktop app test | `npm run e2e:app` (on Linux: `xvfb-run -a npm run e2e:app`) |
+
+The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.js` (opening champions, back/forward, the entrance animation), `test/ui.e2e.js` (accessibility rules on every screen, phone and desktop layouts, keyboard, recently viewed, saved-build notes). They serve `web/` themselves, so build first.
 
 - `source/` is the real code. `web/` is built from it, so never edit `web/` by hand.
 - `config.json` holds the version. Change it there and in `package.json`; a test fails if they differ.
 - New patch: replace the files in `source/data`, rebuild, push. Installed apps pick up the new data by themselves.
+- `build/build_page.py` patches `source/base.html` with exact-text replacements and stops with `EDIT FAILED` if one no longer matches, so a build never silently skips a change.
 
 ## What the desktop app may do
 - Show the files inside it. Every outside address is blocked for the page.
