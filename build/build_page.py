@@ -308,6 +308,8 @@ h=h.replace('games together${favs.has','games${favs.has').replace('has your main
 h=h.replace('env(safe-area-inset-bottom,0px)','var(--sab)').replace('env(safe-area-inset-top,0px)','var(--sat)')
 i0=h.index('</style>',h.index('<style data-rift-css>')); h=h[:i0]+rd('phone.css')+h[i0:]
 h=h.replace('\n/* Hash routes: #Ahri opens','\n'+rd('phone.js')+'\n/* Hash routes: #Ahri opens',1)
+# ---- a new champion, enemy or duo partner opens its panel at the top on every screen size, not only phones
+rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);','  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);')
 # ---- accessibility: one main landmark around the page, a named skill table that keyboards can scroll
 rep('<div class="wrap">','<main class="wrap">')
 rep('''  <p class="foot" id="foot"></p>

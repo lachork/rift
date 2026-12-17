@@ -3380,7 +3380,7 @@ function route(){
   else { mode = "champ"; current = null; }
   syncModes(); renderRoles();
   renderAll();
-  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;
+  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) document.getElementById("panelWrap").scrollTop = 0;
   FX.nav(was); keyFocus(was.current);
 }
 function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }

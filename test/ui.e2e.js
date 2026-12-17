@@ -33,6 +33,11 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
       if (r.clash) bad.push(`${vp.join("x")} back ends at ${Math.round(r.back)}, portrait starts at ${Math.round(r.pic)}`); await p.close(); }
     ok("the Back button never covers the portrait", !bad.length, bad.join("; ")); }
 
+  /* ----- a new enemy or duo partner opens at the top of the side panel, even if the last one was scrolled down ----- */
+  { const p = await page([1366, 768], { "rcs.welcomed": true }), top = () => p.evaluate(() => { const r = document.querySelector("#panel .hero").getBoundingClientRect(); return document.getElementById("panelWrap").scrollTop === 0 && r.bottom > 0; });
+    await p.evaluate(() => go("vs-Yasuo")); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("panelWrap").scrollTop = 500; }); await p.click('#grid [data-pick="Zed"]'); await p.waitForTimeout(400); ok("a new enemy opens at the top of the panel", await top());
+    await p.evaluate(() => go("duo-Jinx")); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("panelWrap").scrollTop = 500; }); await p.click('#grid [data-pick="Thresh"]'); await p.waitForTimeout(400); ok("a new duo partner opens at the top of the panel", await top()); await p.close(); }
+
   /* ----- keyboard ----- */
   { const p = await page([1366, 768], { "rcs.fx": "full", "rcs.welcomed": true }); const focus = () => p.evaluate(() => { const e = document.activeElement; return { tag: e.tagName, text: e.textContent.trim().slice(0, 40), pick: e.dataset && e.dataset.pick }; });
     await p.keyboard.press("Tab"); let f = await focus(); ok("the first Tab offers a skip to the champions", /Skip to the champions/.test(f.text), JSON.stringify(f));
