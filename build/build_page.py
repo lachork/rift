@@ -275,6 +275,8 @@ h=h[:j]+'''  { const g = document.getElementById("grid"), k = [mode, view, curRo
 '''+h[j:]
 rep('go(mode === "counter" ? "vs-" + pk.dataset.pick : mode === "duo" ? "duo-" + pk.dataset.pick : pk.dataset.pick); return; }','if (mode === "champ") FX.open(pk.dataset.pick); else go(mode === "counter" ? "vs-" + pk.dataset.pick : "duo-" + pk.dataset.pick); return; }')
 rep('if (o) { go(o.dataset.open); return; }','if (o) { FX.open(o.dataset.open); return; }')
+# search: Enter on a champion is a deliberate pick, so it gets the same entrance as tapping one
+rep('go(mode === "counter" ? "vs-" + f.id : mode === "duo" ? "duo-" + f.id : f.id); qEl.blur();','if (mode === "champ") FX.open(f.id); else go(mode === "counter" ? "vs-" + f.id : "duo-" + f.id); qEl.blur();')
 rep('const done = () => el.remove(), t = setTimeout(done, 2980);','const open = () => dispatchEvent(new Event("rift:open")), done = () => el.remove(), t = setTimeout(done, 2980), t2 = setTimeout(open, 2300);')
 rep('const skip = () => { clearTimeout(t); el.classList.add("skip");','const skip = () => { clearTimeout(t); clearTimeout(t2); open(); el.classList.add("skip");')
 rep('  FX.ready();\n','  FX.ready(); addEventListener("rift:open", () => FX.curtain());\n')

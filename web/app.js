@@ -2990,7 +2990,8 @@ const FX = (() => {
   const zoom = () => innerWidth < 1800 && !R.hasAttribute("data-big") ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1;
   /* a short-lived element in the motion layer; it removes itself when its animation ends */
   function spawn(cls, css, kf, o, html = ""){ const e = document.createElement("div"); e.className = cls; e.style.cssText = css; e.innerHTML = html; layer().appendChild(e); if (kf) { const a = run(e, kf, { fill: "both", ...o }); a.finished.catch(() => {}).then(() => e.remove()); } return e; }
-  function kill(){ if (cur) cur.end(); for (const a of [...live]) a.cancel(); live.clear(); const l = layer(); if (l) l.textContent = ""; }
+  /* stop everything now. A scene that hasn't opened its page yet is dropped, so it can't pull you back to a champion you just left */
+  function kill(){ if (cur) { cur.dropped = true; cur.end(); } for (const a of [...live]) a.cancel(); live.clear(); const l = layer(); if (l) l.textContent = ""; }
   /* watch the frame rate while something plays; three poor runs out of a row and Rift switches itself to light */
   function watch(ms = 600){ if (pref !== "auto" || pick() !== 2) return; let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) requestAnimationFrame(f); else if (document.hidden || n < 8) return; else if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", true); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
@@ -3078,7 +3079,8 @@ const FX = (() => {
 
   /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
   let cur = null; const art = new Map();
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = `assets/cine/${encodeURIComponent(id)}.webp`; m = { i, ok: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => false); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
+  /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = `assets/cine/${encodeURIComponent(id)}.webp`; m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
   const artURL = id => `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
@@ -3106,8 +3108,9 @@ const FX = (() => {
   }
   const LB = `<i class="cx-bar t"></i><i class="cx-bar b"></i>`;
 
-  /* ----- a champion's entrance. The first time each visit: lock-in, splash, name, tear. After that: a quick flight ----- */
-  const met = new Set(); let last = 0;
+  /* ----- a champion's entrance: lock-in, splash, name, tear. It plays every time you pick a champion (a card, a main, a search, a link to another
+     champion). Retracing your steps with the browser's back and forward, reopening an address, switching tabs and redraws get the quick flight ----- */
+  let last = 0;
   const heroPic = () => $("#panel .hero .pic");
   function settle(c, from, col, delay = 0){
     const to = rect(heroPic()), wrap = $("#panelWrap"), hero = $("#panel .hero"), b = hero && hero.querySelector(".hero-in > div:not(.vs-side)");
@@ -3119,16 +3122,16 @@ const FX = (() => {
   const panelBits = () => [...document.querySelectorAll("#panel > .stabs,#panel > .gtabs,#panel > .sec,#panel > .tip,#panel > .pbox")].concat([...document.querySelectorAll("#panel .sheet-cols .sg > *")]);
   /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once */
   function open(id){
-    const c = byId[id]; if (!c || lv() < 2 || met.has(id) || current === id || !load(id) || cur || document.hidden) { go(id); return; }
+    const c = byId[id], m = c && lv() === 2 && current !== id && !cur && !document.hidden && load(id); if (!m || m.bad) { go(id); return; }
     kill(); enter(c, srcFor(id), () => go(id));
   }
   async function enter(c, from, later){
     const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
-    if (L < 2 || met.has(c.id) || !A) { met.add(c.id); return quick(); }
-    const m = load(c.id); if (!m) return quick(); met.add(c.id);
+    if (L < 2 || !A) return quick();
+    const m = load(c.id); if (!m || m.bad) return quick();
     const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
     let veil = null, here = !later; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; if (here) cover();
-    const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
+    const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
     if (later) { s.want = c.id; s.arrive = () => {}; }
     s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     const t0 = performance.now(), ok = await within(m.p, 450); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; }
@@ -3141,7 +3144,7 @@ const FX = (() => {
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
   function leave(done){
-    const L = lv(), c = byId[current]; if (!L || !c || leaving) { if (!leaving) done(); return; } if (cur) cur.end(); leaving = true;
+    const L = lv(), c = byId[current]; if (!L || !c || leaving) { if (!leaving) done(); return; } if (cur) { cur.dropped = true; cur.end(); } leaving = true;
     const hp = rect(heroPic()), w = $("#panelWrap"), t0 = performance.now(), el = cardPic(c.id), r = rect(el); let d = 0;
     if (seen(r) && hp && seen(hp)) { d = fly(c, hp, r, { land: () => burst(r.x, r.y, r.width, roleCol(c), .4) }); hide(el, d); hide(heroPic(), d); }
     run(w, wide() ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.985)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4%)" }], { duration: 150, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { leaving = false; done(); for (const a of w.getAnimations()) a.cancel(); const n = cardPic(c.id); if (d && n !== el) hide(n, Math.max(0, d - (performance.now() - t0))); });
@@ -3158,13 +3161,15 @@ const FX = (() => {
   const snap = () => ({ mode, view, current, enemy, duoId, hero: current && rect(heroPic()), g: snapG() });
   addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); pre = { t: performance.now(), s: snap() }; if (!b) { src = null; return; } const p = b.querySelector(".pic,.fpic"), d = b.dataset; src = { t: performance.now(), el: b, x: e.clientX || (rect(b) || {}).x || innerWidth / 2, y: e.clientY || (rect(b) || {}).y || innerHeight / 2, pic: rect(p), id: d.pick || d.open || d.adv || d.gme || d.openDuo || d.scme || d.play || d.scset || null };
     if (lv() === 2 && b.matches(".gold,.scan-cta,.ng,.gs-show")) { spawn("fx-hex", `left:${src.x - 40}px;top:${src.y - 40}px;width:80px;height:80px;color:${GOLD}`, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420 }, HEX); } }, true);
-  addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (b && mode !== "game" && lv() === 2 && !met.has(b.dataset.pick || b.dataset.open)) load(b.dataset.pick || b.dataset.open); }, true);
+  addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (b && mode !== "game" && lv() === 2) load(b.dataset.pick || b.dataset.open); }, true);
   const srcFor = id => src && performance.now() - src.t < 900 && src.pic && seen(src.pic) && (src.id === id || !src.id) ? src.pic : (r => seen(r) ? r : null)(rect(cardPic(id)));
   const ORDER = ["champ", "mains", "counter", "duo", "game"], tab = s => s.mode === "champ" && s.view === "mains" ? "mains" : s.mode;
   function nav(was){
     if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
     const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") { glide(was.g); return; } kill(); glide(was.g);
-    if (mode === "champ" && current && current !== was.current) { const c = byId[current]; return fast ? (met.add(c.id), settle(c, null, roleCol(c))) : void enter(c, was.current ? was.hero && null : srcFor(current)); }
+    /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
+    if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
+      if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
     if (mode === "counter" && enemy && enemy !== was.enemy) return target(byId[enemy], "#FF5A6E", was);
     if (mode === "duo" && duoId && duoId !== was.duoId) return target(byId[duoId], TEAL, was);
     if (was.current && !current && mode === was.mode && view === was.view) return home(byId[was.current], was.hero);
@@ -3290,7 +3295,7 @@ const FX = (() => {
   function dawn(btn, flip, light){ const L = lv(), r = rect(btn); if (!L || !r) { flip(); return; } const far = Math.hypot(Math.max(r.x, innerWidth - r.x), Math.max(r.y, innerHeight - r.y));
     if (cur) cur.end(); if (wiping || dawning) { flip(); return; } dawning = true; if (L === 2) burst(r.x, r.y, 44, light ? "#E0A93B" : TEAL, .8);
     const d = 60, e = spawn("fx-sun", `left:${r.x - d / 2}px;top:${r.y - d / 2}px;width:${d}px;height:${d}px;--c:${light ? "#E9EDF4" : "#030A1A"};--e:${light ? "#FFD98A" : "#12DCCB"}`); run(e, [{ transform: "scale(0)" }, { transform: `scale(${far * 2 / d + .4})` }], { duration: 380, easing: "cubic-bezier(.5,.1,.3,1)", fill: "both" }).finished.catch(() => {}).then(() => { dawning = false; flip(); run(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: "both" }).finished.catch(() => {}).then(() => e.remove()); }); }
-  function set(v){ pref = v; store.set("rcs.fx", v); if (v === "auto" || v === "full") { slow = false; strikes = 0; store.set("rcs.fxslow2", false); } kill(); mark(); met.clear(); shown.clear(); }
+  function set(v){ pref = v; store.set("rcs.fx", v); if (v === "auto" || v === "full") { slow = false; strikes = 0; store.set("rcs.fxslow2", false); } kill(); mark(); shown.clear(); }
   return { ready(){ booted = true; }, lv, rect, run, spawn, burst, blade, fly, deal, kill, snap, nav, paint, wipe, open, leave, away, sheetIn, plan, shuffle, tabIn, gl, curtain, placed, recall, match, result, star, shut, dawn, lock, set, seen, calm(){ slow = true; store.set("rcs.fxslow2", true); mark(); }, get pref(){ return pref; }, get level(){ return pick(); }, get auto(){ return pref === "auto" && (slow || weak || RM.matches); }, get src(){ return src; } };
 })();
 /* ===== Smoothness check: plays the real transitions on this device, times every frame, and picks the motion level that suits it ===== */
@@ -3483,7 +3488,7 @@ qEl.addEventListener("keydown", e => {
   }
   const f = (query && ALIAS[norm(query)] && byName[ALIAS[norm(query)]]) || pickList()[0]; if (!f) return;
   if (mode === "game") { pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
-  go(mode === "counter" ? "vs-" + f.id : mode === "duo" ? "duo-" + f.id : f.id); qEl.blur();
+  if (mode === "champ") FX.open(f.id); else go(mode === "counter" ? "vs-" + f.id : "duo-" + f.id); qEl.blur();
 });
 document.getElementById("back").addEventListener("click", closePanel);
 /* Logo = home, like a website: clear search and filters, close anything open, and reload from the top. Mains and the current game are kept. */
