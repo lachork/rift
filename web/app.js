@@ -731,6 +731,13 @@ const buildsOf = c => { const l = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b) |
 const defB = c => { const l = buildsOf(c); return l.find(b => b.id === pinned[c.id]) || l[0]; };
 const shownB = c => buildsOf(c).find(b => b.id === selB[c.id]) || defB(c);
 /* a champion with one build's items, runes and skills laid over it; everything that plans a game reads this */
+/* your saved build: if this patch changed one of its items, say what changed and what it means. It never calls the build outdated; you decide */
+function savedNews(v){
+  const p = CHG && Array.isArray(CHG.patches) && CHG.patches.find(x => pnum(x.p) === curP()); if (!p || !p.items) return "";
+  const its = new Set([...(v.st || []), v.b, ...(v.core || []), ...(v.lt || [])].filter(Boolean)), hit = Object.entries(p.items).filter(([n]) => its.has(n)); if (!hit.length) return "";
+  const word = t => ({ buff: "buffed", nerf: "nerfed", adjust: "changed", fix: "fixed" })[t] || "changed";
+  return `<div class="bnews" role="note"><strong>Patch ${esc(p.p)} changed ${hit.length === 1 ? "an item" : `${hit.length} items`} in your build</strong>${hit.map(([n, x]) => `<p><b>${esc(n)}</b> was ${word(x.t)}: ${esc(x.what || "")} ${esc(x.means || "")}</p>`).join("")}</div>`;
+}
 function viewOf(c, b){
   if (b.view) return b.view;
   const k = c.id + ":" + b.id; let v = VIEWS.get(k);
@@ -869,7 +876,7 @@ function renderChampion(c){
     <div class="sheet-cols" data-on="${sheetTab}">
     <div class="sg" data-g="build">
       <section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}${proCon(b)}<p class="bsrc">${bSource(b)}</p>
-        <div class="gacts"><button type="button" class="icon-btn" data-pinb="${c.id}:${b.id}" aria-pressed="${mine}">${ICON.save}${mine ? "Your build" : "Make this my build"}</button></div></section>
+        <div class="gacts"><button type="button" class="icon-btn" data-pinb="${c.id}:${b.id}" aria-pressed="${mine}">${ICON.save}${mine ? "Your build" : "Make this my build"}</button></div>${mine ? savedNews(v) : ""}</section>
       <div class="sg-side">
       ${swapsOf(v).length ? `<section class="sec"><h3><span class="h3t">Swap in when needed</span></h3>${swapsHTML(v)}</section>` : ""}
       ${multi ? fold("cmpp", "Compare the paths", "", folds.cmpp ? pathsHTML(c) : `<div data-lazy="cmpp"></div>`) : ""}
@@ -1096,7 +1103,7 @@ function renderPanel(){
   else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">${mode === "counter" ? "Pick the enemy champion to see who beats them." : "Pick a champion to see their combo, build and runes."}</div>`; }
   tlNowUpdate();
 }
-function renderAll(){ renderFavs(); renderGrid(); renderPanel(); }
+function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }
 
 /* In-game mode: you tap the enemy team, the page reads their damage mix and threats and adjusts your swaps. */
 let game = store.get("rcs.game", null); if (!game || !Array.isArray(game.foes)) game = { me: null, foes: [] };
@@ -3349,6 +3356,16 @@ const SMOOTH = (() => {
   }
   return { run, get busy(){ return busy; } };
 })();
+/* ===== Recently viewed: the last champions you opened, kept on this device only (and in your backup file). Mains are left out, they have their own row ===== */
+let recent = store.get("rcs.recent", []); if (!Array.isArray(recent)) recent = [];
+function noteRecent(id){ if (!byId[id]) return; recent = [id, ...recent.filter(x => x !== id)].slice(0, 8); store.set("rcs.recent", recent); }
+function renderRecent(){
+  const sec = document.getElementById("recentsec"); if (!sec) return;
+  const list = recent.filter(id => byId[id] && !favs.has(id)).slice(0, 6);
+  sec.hidden = !list.length || mode !== "champ" || mainsView(); if (sec.hidden) return;
+  document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
+}
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });
 
 /* ===== Phones: how much room is really there =====
    1. some phones don't tell a page inside an app about the swipe-up bar, so keep a little space for it anyway;
@@ -3372,7 +3389,7 @@ function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; el
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
   if (h.startsWith("vs-") && byId[h.slice(3)]) { mode = "counter"; enemy = h.slice(3); }
-  else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); }
+  else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }
   else if (h === "counter") { mode = "counter"; enemy = null; }
   else if (h === "game") { mode = "game"; }
   else if (h === "duo") { mode = "duo"; duoId = null; }

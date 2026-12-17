@@ -1,0 +1,10 @@
+/* ===== Recently viewed: the last champions you opened, kept on this device only (and in your backup file). Mains are left out, they have their own row ===== */
+let recent = store.get("rcs.recent", []); if (!Array.isArray(recent)) recent = [];
+function noteRecent(id){ if (!byId[id]) return; recent = [id, ...recent.filter(x => x !== id)].slice(0, 8); store.set("rcs.recent", recent); }
+function renderRecent(){
+  const sec = document.getElementById("recentsec"); if (!sec) return;
+  const list = recent.filter(id => byId[id] && !favs.has(id)).slice(0, 6);
+  sec.hidden = !list.length || mode !== "champ" || mainsView(); if (sec.hidden) return;
+  document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
+}
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });

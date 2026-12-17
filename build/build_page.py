@@ -21,7 +21,7 @@ cut('function setupHTML(me){'); cut('function setupBlock(me, open){'); cut('func
 rep('/* Loading-screen checklist: the setup you lock in before the game starts */\n','')
 rep('const copyBuild = id => copyText(buildText(byId[id]), "Build copied");','const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);')
 cut('function renderBuild(me, foes){',rd('engine.js'))
-rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+'\n/* Hash routes: #Ahri opens')
+rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+'\n/* Hash routes: #Ahri opens')
 # ---- game
 rep('''function renderGame(){
   const me = byId[game.me];
@@ -310,6 +310,16 @@ i0=h.index('</style>',h.index('<style data-rift-css>')); h=h[:i0]+rd('phone.css'
 h=h.replace('\n/* Hash routes: #Ahri opens','\n'+rd('phone.js')+'\n/* Hash routes: #Ahri opens',1)
 # ---- a new champion, enemy or duo partner opens its panel at the top on every screen size, not only phones
 rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);','  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);')
+# ---- recently viewed: a compact row under your mains
+rep('''      <div id="favs"></div>
+    </section>''','''      <div id="favs"></div>
+    </section>
+    <section class="recent" id="recentsec" hidden aria-labelledby="recent-h">
+      <div class="rv-head"><p class="label" id="recent-h">Recently viewed</p><button type="button" class="rv-x" data-rvclear>Clear</button></div>
+      <div class="rv-row" id="recent"></div>
+    </section>''')
+rep('function renderAll(){ renderFavs(); renderGrid(); renderPanel(); }','function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }')
+rep('else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); }','else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }')
 # ---- accessibility: one main landmark around the page, a named skill table that keyboards can scroll
 rep('<div class="wrap">','<main class="wrap">')
 rep('''  <p class="foot" id="foot"></p>

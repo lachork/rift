@@ -1828,6 +1828,19 @@ html{overflow-x:clip}
 @media (min-width:900px){body[data-view="sheet"] .hero .hero-in{padding-left:max(28px,calc(150px - max(0px,(100vw - 1180px) / 2)))!important}}
 .skip{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:var(--b0A1428);color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(-200%);transition:transform .15s}
 .skip:focus{transform:none}
+/* recently viewed */
+.recent{margin:-8px 0 22px}
+.rv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.rv-head .label{margin:0}
+.rv-x{border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;padding:0 6px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.rv-x:hover{color:var(--ink)}
+.rv-row{display:flex;flex-wrap:wrap;gap:8px}
+.rv{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 5px;border-radius:999px;border:1px solid var(--line);background:rgb(255 255 255 / .03);color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s}
+.rv:hover{border-color:var(--gold);background:rgb(200 170 110 / .08)}.rv[aria-current="true"]{border-color:var(--gold)}
+.rv .pic{width:32px;height:32px;border-radius:50%;flex:none}
+@media (max-width:899.98px){.rv-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}.rv-row::-webkit-scrollbar{display:none}.rv{flex:none}}
+.rv-head .label{flex:1}
+/* a note on your saved build when this patch changed one of its items */
+.bnews{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line-gold);border-left:3px solid var(--gold);border-radius:10px;background:rgb(200 170 110 / .07);font-size:.86rem;line-height:1.45}
+.bnews strong{display:block;color:var(--gold-hi);margin-bottom:2px}.bnews p{margin:4px 0 0;color:var(--ink)}.bnews b{font-weight:700}
 /* ===== One look everywhere: the same headings, numbers, tags and lane colours on every screen ===== */
 :root{--f-mono:var(--f-body)}
 body{font-variant-numeric:tabular-nums lining-nums}

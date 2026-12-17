@@ -38,6 +38,26 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     await p.evaluate(() => go("vs-Yasuo")); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("panelWrap").scrollTop = 500; }); await p.click('#grid [data-pick="Zed"]'); await p.waitForTimeout(400); ok("a new enemy opens at the top of the panel", await top());
     await p.evaluate(() => go("duo-Jinx")); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("panelWrap").scrollTop = 500; }); await p.click('#grid [data-pick="Thresh"]'); await p.waitForTimeout(400); ok("a new duo partner opens at the top of the panel", await top()); await p.close(); }
 
+  /* ----- recently viewed ----- */
+  { const p = await page([1366, 768], { "rcs.welcomed": true, "rcs.favs": ["Ahri"] }); const row = () => p.evaluate(() => document.getElementById("recentsec").hidden ? null : [...document.querySelectorAll("#recent [data-pick]")].map(e => e.dataset.pick));
+    ok("nothing recent on a fresh start", await row() === null);
+    for (const id of ["Zed", "Ahri", "Lux", "Garen", "Jinx", "Thresh", "Yasuo", "Darius"]) { await p.evaluate(i => go(i), id); await p.waitForTimeout(80); } await p.evaluate(() => closePanel()); await p.waitForTimeout(300);
+    const r = await row(); ok("recently viewed lists the last six, newest first, without your mains", JSON.stringify(r) === JSON.stringify(["Darius", "Yasuo", "Thresh", "Jinx", "Garen", "Lux"]), JSON.stringify(r));
+    await p.click('#recent [data-pick="Lux"]'); await p.waitForTimeout(300); ok("tapping one opens it", await p.evaluate(() => current) === "Lux"); await p.evaluate(() => closePanel()); await p.waitForTimeout(300);
+    await p.evaluate(() => go("counter")); await p.waitForTimeout(200); ok("it stays off the counter finder", await row() === null); await p.evaluate(() => go("")); await p.waitForTimeout(200);
+    ok("it's in your backup file", await p.evaluate(() => "rcs.recent" in backupData().data));
+    await p.click("[data-rvclear]"); await p.waitForTimeout(200); ok("Clear empties it", await row() === null && await p.evaluate(() => localStorage.getItem("rcs.recent")) === "[]"); await p.close(); }
+
+  /* ----- your saved build says when this patch changed one of its items (found from the data, so this keeps working as patches change) ----- */
+  { const p = await page([1366, 768], { "rcs.welcomed": true }); await p.waitForFunction(() => CHG);
+    const t = await p.evaluate(() => { const pt = CHG.patches.find(x => pnum(x.p) === curP()), changed = new Set(Object.keys((pt && pt.items) || {})); for (const c of CHAMPS) for (const b of buildsOf(c)) { const v = viewOf(c, b), its = [...(v.st || []), v.b, ...(v.core || []), ...(v.lt || [])]; const hit = its.find(n => changed.has(n)); if (hit) { const other = buildsOf(c).find(o => { const w = viewOf(c, o); return ![...(w.st || []), w.b, ...(w.core || []), ...(w.lt || [])].some(n => changed.has(n)); }); return { c: c.id, b: b.id, item: hit, other: other && other.id }; } } return null; });
+    if (!t) ok("this patch changed no item in any build, so there is nothing to flag (skipped)", true);
+    else { await p.evaluate(x => go(x.c), t); await p.waitForTimeout(300);
+      await p.evaluate(x => { const btn = document.querySelector(`[data-bt="${x.c}:${x.b}"]`); if (btn) btn.click(); }, t); await p.waitForTimeout(200); if (!await p.$(`[data-pinb="${t.c}:${t.b}"][aria-pressed="true"]`)) { await p.click(`[data-pinb="${t.c}:${t.b}"]`); await p.waitForTimeout(300); }
+      const note = await p.evaluate(() => (document.querySelector(".bnews") || {}).textContent || ""); ok(`saved build flags the changed item (${t.c}, ${t.item})`, note.includes(t.item), note);
+      if (t.other) { await p.evaluate(x => { const btn = document.querySelector(`[data-bt="${x.c}:${x.other}"]`); if (btn) btn.click(); }, t); await p.waitForTimeout(200); ok("a path you didn't save shows no note", !await p.$(".bnews")); } }
+    await p.close(); }
+
   /* ----- keyboard ----- */
   { const p = await page([1366, 768], { "rcs.fx": "full", "rcs.welcomed": true }); const focus = () => p.evaluate(() => { const e = document.activeElement; return { tag: e.tagName, text: e.textContent.trim().slice(0, 40), pick: e.dataset && e.dataset.pick }; });
     await p.keyboard.press("Tab"); let f = await focus(); ok("the first Tab offers a skip to the champions", /Skip to the champions/.test(f.text), JSON.stringify(f));
