@@ -5,11 +5,30 @@ name: Apps
 on: { push: { tags: ["v*"] }, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
+  # web/ is built from source once, on Linux, and both apps carry exactly that build
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: python3 build/build_web.py
+      - run: python3 source/tools/builds_check.txt source/data
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with: { name: web-built, path: web, include-hidden-files: true, if-no-files-found: error }
   build:
+    needs: web
     strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, args: --win, name: windows }, { os: macos-15-intel, args: --mac, name: mac }] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Use the web/ built from source
+        shell: bash
+        run: rm -rf web
+      - uses: actions/download-artifact@v4
+        with: { name: web-built, path: web }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
