@@ -1,0 +1,88 @@
+/* ===== Rift outside Claude: the installed app and the website =====
+   Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
+   missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
+{
+  const CFG = window.RIFT_CONFIG, HOST = window.riftHost || null; /* riftHost: the small, fixed list of things the desktop app offers (see desktop/preload.js) */
+  const ref = { up: null, live: { on: false, state: "off" }, data: null };
+  /* the links and the version in one place */
+  const issue = () => `https://github.com/${CFG.repo}/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent("What happened:\n\nWhat I expected:\n\n" + diag())}`;
+  const diag = () => [`Rift ${CFG.version}${HOST ? ` desktop (${HOST.info.os})` : matchMedia("(display-mode: standalone)").matches ? " installed web app" : " website"}`, `Patch ${META.patch}, updated ${META.updated}${ref.data ? `, data ${ref.data}` : ""}`, `${CHAMPS.length} champions, ${BLD && BLD.c ? Object.keys(BLD.c).length : 0} with builds`, `Online: ${navigator.onLine ? "yes" : "no"}`, `Screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, HOST ? `League feed: ${ref.live.state}` : navigator.userAgent].join("\n");
+
+  /* ----- settings: what this is, what it may do, and what to do when it breaks ----- */
+  const drawInfo = renderInfo;
+  renderInfo = function () {
+    drawInfo(); const box = document.querySelector("#info .sc-box"); if (!box || !infoOpen) return;
+    box.querySelectorAll("h4").forEach(h => { if (h.textContent === "Use Rift offline") { let n = h; while (n) { const x = n.nextElementSibling; n.remove(); n = x; } } });
+    box.querySelectorAll(".inf-d,.note").forEach(p => { p.innerHTML = p.innerHTML.replace("Rift checks for a new patch every Thursday evening.", "Rift looks for new patch data each time it starts.").replace(" and doesn't read your game client", ""); });
+    const d = document.createElement("div"); d.className = "abt";
+    const can = HOST ? ["Shows builds, runes and lessons that are stored inside the app. It works with no internet.", "Checks GitHub for new patch data and new versions. That's the only place it connects to.", "Opens a picture only when you choose one to scan. The picture stays on this computer.", ref.live.on ? "Reads League's game feed on this computer while you're in a match. You can turn this off below." : "Doesn't read your game. You can turn that on below.", "Never uses your camera, microphone, location, passwords or Riot account."]
+      : ["Keeps a copy of itself on this device, so it works with no internet.", "Opens a picture only when you choose one to scan. The picture stays on this device.", "Has no account and sends nothing about you anywhere."];
+    d.innerHTML = `<h4>About Rift</h4><p class="inf-d">Version ${esc(CFG.version)}, patch ${esc(META.patch)}. An unofficial League of Legends companion made by a player.</p>
+      ${ref.up ? `<p class="inf-d abt-up">${esc(ref.up.text)} <button type="button" class="icon-btn gold" data-abt="${ref.up.act}">${esc(ref.up.btn)}</button></p>` : ""}
+      <details class="fold"><summary><span>What Rift can do on this ${HOST ? "computer" : "device"}</span><small></small></summary><div class="fold-b"><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></details>
+      ${HOST ? `<h4>Your live game</h4><div class="seg" role="group" aria-label="Fill in my game from League"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 18px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>` : ""}
+      <div class="setrow"><button type="button" class="icon-btn" data-abt="issue">Report a problem</button><button type="button" class="icon-btn" data-abt="diag">Copy details for a report</button>${HOST ? `<button type="button" class="icon-btn" data-abt="web">Open Rift in your browser</button><button type="button" class="icon-btn" data-abt="check">Check for updates</button>` : ""}</div>
+      <p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`;
+    box.append(d);
+  };
+  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
+  const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
+    if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
+    else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
+    else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") location.reload(); else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
+  }, true);
+
+  /* the data can be newer than the app, so the patch and date come from the data itself */
+  fetch("data-manifest.json").then(r => r.ok ? r.json() : null).then(m => { if (!m || !/^\d+\.\d+$/.test(m.patch)) return; ref.data = m.n; if (m.patch === META.patch && m.updated === META.updated) return; META.patch = m.patch; META.updated = m.updated; const p = document.getElementById("patch"); if (p) p.textContent = `Patch ${META.patch}`; }).catch(() => {});
+
+  /* ----- what to say when something isn't there ----- */
+  let bar = null; const say = (t, btn, act) => { if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
+  addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => say(), 6000); });
+  setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
+  const took = r => { if (!r) return; if (r.data) ref.data = r.data; if (r.app) ref.up = { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
+
+  /* ----- the website keeps itself on the device and says when a newer one is ready ----- */
+  if (!HOST && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && r.active.postMessage("art"), 4000)); /* champion art, once the page has settled */
+    navigator.serviceWorker.register("sw.js").then(r => { const look = w => w && w.addEventListener("statechange", () => { if (w.state === "activated" && had) { ref.up = { text: "A newer Rift is ready.", btn: "Use it now", act: "reload" }; say(ref.up.text, ref.up.btn, ref.up.act); } }); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
+  }
+
+  /* ----- desktop: your match, read from League's own feed on this computer ----- */
+  const LANE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" };
+  const champOf = p => { const k = String(p.id || "").toLowerCase(); return CHAMPS.find(c => c.id.toLowerCase() === k) || byName[p.name] || CHAMPS.find(c => c.n === p.name) || null; };
+  let seen = null, done = store.get("rcs.lived", []); if (!Array.isArray(done)) done = [];
+  function fill(g) {
+    const all = g.players.map(p => ({ ...p, c: champOf(p), r: LANE[p.lane] || null })), me = all.find(p => p.me); if (!me || !me.c) return false;
+    resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = [];
+    for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (!mine && p.c.id === game.me)) continue; L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
+    if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); saveGame(); return true;
+  }
+  /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
+  function pathBuilt(c, names) {
+    const foes = game.foes.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
+    for (const b of [...buildsOf(c), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
+  }
+  function finish(g) {
+    if (done.includes(g.key) || g.time < 600 || !g.rift) return; const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
+    if (game.me !== c.id && !fill(g)) return; const items = me.items.map(id => Object.keys(A.itemMeta).find(n => A.itemMeta[n].id === String(id))).filter(Boolean), b = pathBuilt(c, items);
+    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
+    done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
+    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
+  }
+  function onGame(g) {
+    if (!g || !CHAMPS.length || !BLD || !KIT) return; ref.live.state = "game";
+    if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
+    if (g.result) finish(g);
+  }
+  function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
+  const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ref.live.state === "game" ? "Following your match" : "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
+  window.RIFT_SHELL = { onGame, finish, pathBuilt, took, diag, ref }; /* for the tests */
+  if (HOST) {
+    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; if (m.state === "waiting") seen = null; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } }); HOST.onUpdate(took);
+    const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); }, 120);
+    HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
+  }
+}

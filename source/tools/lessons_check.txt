@@ -1,0 +1,36 @@
+"""Checks lessons.json and changes.json before publishing.
+Usage: python3 lessons_check.py <champions.json> <lessons.json> <changes.json> <assets/meta.json>"""
+import json, sys, re
+C = json.load(open(sys.argv[1])); L = json.load(open(sys.argv[2])); X = json.load(open(sys.argv[3])); M = json.load(open(sys.argv[4]))
+names = {c['n'] for c in C}; byn = {c['n']: c for c in C}; bad = 0
+def err(*a):
+    global bad; bad += 1; print(*a)
+# lessons: every champion, e/m/l plus exactly three vs, each [rule, body]
+for n in sorted(names - set(L['c'])): err('no lessons for', n)
+for n, v in L['c'].items():
+    if n not in names: err('lessons for unknown champion', n); continue
+    items = [v.get(k) for k in ('e', 'm', 'l')] + list(v.get('vs', []))
+    if len(v.get('vs', [])) != 3: err(n, 'needs 3 vs lessons')
+    for x in items:
+        if not (isinstance(x, list) and len(x) == 2): err(n, 'bad lesson', x); continue
+        r, b = x
+        if not 2 <= len(r.split()) <= 8: err(n, 'rule length', r)
+        if len(b.split()) < 12 or len(b.split()) > 48: err(n, 'body length', b[:60])
+        if re.search(r'\bADC\b', r + b): err(n, 'says ADC; Logan wants "bot laner"')
+# changes: newest first, known champions/items/abilities
+ps = [p['p'] for p in X['patches']]
+if ps != sorted(ps, key=lambda p: tuple(map(int, p.split('.'))), reverse=True): err('patches not newest first', ps)
+if len(ps) > 6: err('keep at most 6 patches', ps)
+for p in X['patches']:
+    for n, d in p.get('champs', {}).items():
+        if n not in names: err(p['p'], 'unknown champion', n); continue
+        if d.get('t') not in ('buff', 'nerf', 'adjust', 'fix'): err(p['p'], n, 'bad t', d.get('t'))
+        for ch in d.get('ch', []):
+            if len(ch) != 3 or ch[0] not in ('P', 'Q', 'W', 'E', 'R', 'Base'): err(p['p'], n, 'bad change row', ch)
+    for it, d in p.get('items', {}).items():
+        if d.get('t') not in ('buff', 'nerf', 'adjust', 'fix') or not d.get('what'): err(p['p'], 'bad item row', it)
+    for n, b in p.get('builds', {}).items():
+        if n not in names or not b.get('from') or not b.get('to'): err(p['p'], 'bad build row', n)
+    for n, w in p.get('wr0', {}).items():
+        if n not in names or not (isinstance(w, list) and len(w) == 2 and isinstance(w[0], (int, float))): err(p['p'], 'bad wr0', n, w)
+print(f"{len(L['c'])} champions with lessons, {len(ps)} patches of changes, {bad} problems")

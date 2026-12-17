@@ -1,0 +1,14 @@
+// Re-picks every damage-only path and the numbers on unusual builds with the page's own calculator. Usage: node damage_paths.js <folder with index.html and the json files>
+const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"); const dir = process.argv[2]; const T = { ".json": "application/json", ".webp": "image/webp" };
+(async () => {
+  const s = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") { a.setHeader("content-type", "text/html"); return a.end("<!doctype html><html><head><meta charset=utf8></head><body>" + fs.readFileSync(path.join(dir, "index.html")) + "</body></html>"); } const f = path.join(dir, u); if (!fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f)] || "text/plain"); a.end(fs.readFileSync(f)); });
+  await new Promise(r => s.listen(0, r)); const b = await chromium.launch(), p = await b.newPage(); await p.goto("http://localhost:" + s.address().port + "/"); await p.waitForFunction(() => CHAMPS.length && BLD && A && KIT);
+  const out = await p.evaluate(() => {
+    const g = n => CHAMPS.find(c => c.n === n), mix = ["Aatrox", "Sejuani", "Orianna", "Jinx", "Thresh"].map(g), teams = [["Aatrox","Sejuani","Orianna","Jinx","Thresh"],["Ornn","Maokai","Viktor","Kai'Sa","Leona"],["Irelia","Vi","Zed","Samira","Nautilus"],["Teemo","Elise","Lux","Caitlyn","Nami"]].map(t => t.map(g)), mean = a => a.reduce((x, y) => x + y) / a.length, pure = {}, vs = {};
+    for (const c of CHAMPS) { const b = buildsOf(c), p = b.find(x => x.pure); if (p) { const R = CALC.pure(mix, c, p.pure, 16); pure[c.n] = R.order; } const o = BLD.c[c.n].odd; if (o) { const six = b => [...b.core, ...b.lt, b.b].filter(Boolean), X = teams.map(t => CALC.ctx(c, t)), r = X.map(x => CALC.rate(x, six(o))), z = X.map(x => CALC.rate(x, six(b[0]))); vs[c.n] = [Math.round((mean(r.map((x, i) => x.kill / z[i].kill)) - 1) * 100), Math.round((mean(r.map((x, i) => x.live / z[i].live)) - 1) * 100), +(mean(X.map(x => CALC.score(x, six(o), 2) - CALC.score(x, six(b[0]), 2)))).toFixed(3)]; } }
+    return { pure, vs };
+  });
+  const f = path.join(dir, "builds.json"), B = JSON.parse(fs.readFileSync(f)); let n = 0, low = [];
+  for (const k in B.c) { const p = B.c[k].b.find(x => x.pure); if (p && !p.keep && out.pure[k] && JSON.stringify([...p.core, ...p.lt]) !== JSON.stringify(out.pure[k])) { p.core = out.pure[k].slice(0, 3); p.lt = out.pure[k].slice(3); delete p.or; n++; } if (B.c[k].odd && out.vs[k]) { B.c[k].odd.vs = out.vs[k]; if (out.vs[k][2] < 0) low.push(k); } }
+  fs.writeFileSync(f, JSON.stringify(B)); console.log("damage-only paths changed:", n, "| unusual builds now weaker than the usual one (remove their odd entry):", low.join(", ") || "none"); await b.close(); s.close();
+})();

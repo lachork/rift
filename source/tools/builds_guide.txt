@@ -1,0 +1,55 @@
+RIFT: builds.json and stats.json, and how to refresh them
+
+builds.json = {v, p:"26.24", note, c:{ "<champion name>": { b:[ build, ... ] } } }
+ b[0] is the default build. Its core, lt, k, p, t, sp, s, ss, st and b must equal the same fields in champions.json.
+ build:
+  id     short slug, never change it: people's saved builds and game logs point at it
+  label  short name shown on the tab ("On-hit", "AP burst")
+  type   crit | lethality | onhit | bruiser | ap | tank | enchanter (drives the in-game recommendation)
+  core   3 items in buy order     lt  late items     st  starting items     b  boots     q  support quest item (optional)
+  k keystone  p [3 primary runes]  t second tree  sp [2 runes from two different rows]  sh [3 small perks, rows 1 to 3]
+  s skill max order   ss [2 summoner spells]
+  n  [win %, games, pick % or null, patch, source]. ONLY numbers read from a ranked-data page. No data means leave n out: the page then says "Estimate".
+  pro, con, when   one plain sentence each
+  fit  optional {fact: weight} on top of the type's usual weights. Facts: tank squish dive burst kite healy enemyAP enemyAD enemyArmor melee needAP allAP allAD noFront front twoFront carry
+ Small perks: row 1 Adaptive Force | Attack Speed | Ability Haste. Row 2 Adaptive Force | Move Speed | Health Scaling. Row 3 Health | Tenacity and Slow Resist | Health Scaling.
+ Every champion has exactly three builds, in this order (Logan asked for this; keep it):
+ 1. Main path 1: the strongest ranked build. Its fields must match champions.json.
+ 2. Main path 2: the build that plays most differently. Ranked ("n") where one exists, otherwise Rift's own ("own":1, never an "n"; the page says "Rift's own").
+ 3. The damage-only path: "pure":"speed" (attack speed and attack damage), "apspeed" (attack speed and ability power) or "burst" (ability power and magic pen, for spell champions). No health, armor, magic resist, healing or haste items, ever. Only the items listed as PURE in builds_check.txt and in the page's CALC.PURE; change both together. "fun":1 marks tanks and healers. In game re-picks these items for the enemy team by itself, except where "keep":1 is set: Logan chose those items and their order by hand, so never change them unless the patch removes one.
+ Optional "odd": one unusual build for the champion page and My mains. "vs" = [damage %, survival %, score] against main path 1, worked out by the calculator. It is shown as an estimate and never has a win rate. Keep it unless an item in it is removed.
+ In a refresh, change an own, pure or odd build only when the patch removes or reworks one of its items or reworks the champion. A new champion needs all three builds and a line in kits.json. Core items must be ownable together (builds_check lists the groups). Plain labels, 22 letters or fewer: say "Armor pen", not "Lethality". Bot lane is always "Bot".
+
+kits.json = {v, note, c:{ name: [kind, uptime, [base,AD%,AP%], damage type, seconds per rotation, % of max health, [ult base,AD%,AP%], own attack speed, [on-hit flat, AP%, % max health], ability hits that count as attacks, share of ability damage that crits, healing 0-1] }, it:{ item: small nudge } }
+ This is how the damage calculator sees each champion. kind: M marksman, A attacks with ability power, S assassin, F fighter, B battle mage, G mage, T tank, E enchanter. uptime = share of a fight spent attacking. These are Rift's own reading of the abilities, so change one only when the patch notes change that champion's abilities, and by about as much as the notes say. The calculator (CALC in index.html) powers "Best for this game", the path comparison and the tips on each item. It must never look at popularity.
+ What an item's effect is worth lives in CALC.FXI in index.html. If a patch reworks an item's effect, update its line there.
+ assets/meta.json needs "base" (champion stats); make_assets.txt writes it.
+ After changing items, kits or base stats run: node tools/damage_paths.txt <folder>  (copy it to a .js file first). It re-picks the damage-only paths and the odd-build numbers with the page's own calculator and rewrites builds.json.
+
+stats.json = {v, p, note, c:{ name: { sh:[row1,row2,row3] each [[perk, pick %]...], shp: patch of sh, keys:[[keystone, second tree, pick %, games, win %]...], kp: patch, core:[[[3 items], pick %, games, win %]...], cp: patch, boots } } }
+
+Refreshing
+ Source: https://www.op.gg/champions/<slug>/build/<lane>  (these links are live; op.gg/lol/... links can be old cached copies). Read the patch shown on the page and store that exact patch.
+ Fetch 6 to 10 pages at a time; more at once hits a rate limit. Never average, round up or guess a number. A page that can't be read keeps its old numbers with its old patch label.
+ Order: champions in changes.json for this patch, then champions with two or more builds, then the rest as time allows.
+ Win rates are for players who finished all three items, so ignore rows under 300 games and "win-more" items such as Mejai's Soulstealer or Dark Seal.
+ Change the default build only when another has clearly more games and a better result over at least 1,000 games.
+ Then run: python3 tools/builds_check.txt <folder>   It must say "problems 0".
+
+moves.json = {note, c:{ name: {Q,W,E,R, plus Q2/E2 for a recast and q,w,e,r for a second form: "shape effects"} } }  (added Dec 16, 2026; the combo replay)
+ It says how each ability LOOKS in the animated combo: the first word is the movement, the rest is what it does to the target. "+" joins two parts, a number repeats it (home3).
+ shapes: bolt home fan spot nova cone beam crack hook chain dash leap blink past retreat step side hit shield buff hide rain spray spin sky wall trap pull ally boom aura recall ring fling swallow
+ effects: stun root up push slow fear silence charm sleep taunt hold blind drag heal poly berserk ghost big none (none = no damage)
+ Write it from Riot's ability description only. Change a line when the patch reworks that ability. A new champion needs a line; until it has one, its page simply shows no replay.
+ The order comes from the champion's combo text in champions.json ("Q > E (stun) > AA x3 > R"), so keep that format.
+
+reader.json = the scanner's two small neural networks (added Dec 16, 2026). "find" spots portraits, "l" turns a portrait into 64 numbers that are compared with every champion portrait in assets/champs.webp.
+ Nothing to do each patch: a new or reworked champion works as soon as its portrait is in champs.webp, because the comparison numbers are made when the scanner first opens. Never edit reader.json by hand.
+
+ITEM SLOTS (added 2026-12-16, rules checked against the patch 26.1 notes and the wiki)
+Six slots. core + lt must be EXACTLY the items that fit besides boots, or builds_check.txt fails:
+- Support: 4 (5 without boots). The free support item (q) keeps one slot all game. Control Wards have their own slot, so never count them.
+- Bot: 6. Boots move to the quest slot when the lane quest is done.
+- Top, Jungle, Mid: 5 (6 without boots).
+Good items that don't fit go in "or" on the same build; the page shows them as "Also good". champions.json lt = the first build's lt.
+Every jungler has Smite in ss and nobody else does. If Riot changes the role quests or the number of slots, change ROOM in builds_check.txt and itemRoom in the page together.

@@ -1,0 +1,86 @@
+{
+  "name": "rift",
+  "productName": "Rift",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An unofficial League of Legends companion",
+  "main": "desktop/main.js",
+  "scripts": {
+    "web": "python3 build/build_web.py",
+    "icons": "node build/icons.js && python3 build/icons.py",
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "pack": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.lachork.rift",
+    "productName": "Rift",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop/icons"
+    },
+    "files": [
+      "desktop/**/*",
+      "web/**/*",
+      "config.json",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "en"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "icon": "desktop/icons/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSHumanReadableCopyright": "Unofficial. Not endorsed by Riot Games.",
+        "CFBundleDevelopmentRegion": "en"
+      }
+    },
+    "win": {
+      "icon": "desktop/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "lachork",
+      "repo": "rift"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ]
+    },
+    "artifactName": "Rift-${version}-${os}.${ext}"
+  }
+}

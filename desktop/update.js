@@ -1,0 +1,37 @@
+/* Updates. Two kinds, kept apart on purpose:
+   1. Patch data (champions, builds, pictures): downloaded from the Rift site, each file checked against its fingerprint, used from the next reload.
+   2. New versions of the app: Rift only says one exists and opens its download page. Code is never downloaded and run by itself. */
+const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
+const OKNAME = /^(?:[a-z]+\.json|assets\/[a-z]+\.(?:json|webp)|assets\/(?:splash|cine)\/[A-Za-z0-9]{2,30}\.webp)$/, MAX = 6e6, TOTAL = 4e7;
+const sha = b => crypto.createHash("sha256").update(b).digest("hex");
+const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+function checkManifest(m) {
+  if (!m || !Number.isInteger(m.n) || !/^\d+\.\d+$/.test(m.patch || "") || typeof m.updated !== "string" || m.updated.length > 30 || typeof m.files !== "object") throw new Error("bad manifest"); let t = 0;
+  for (const [k, f] of Object.entries(m.files)) { if (!OKNAME.test(k) || !f || !/^[0-9a-f]{64}$/.test(f.sha256 || "") || !(f.size > 0 && f.size < MAX)) throw new Error("bad entry " + k); t += f.size; } if (t > TOTAL) throw new Error("too much"); return m;
+}
+const readJSON = async f => { try { return JSON.parse(await fsp.readFile(f, "utf8")); } catch { return null; } };
+function updater({ cfg, webDir, dataDir, fetch }) {
+  const get = async (u, ms = 20000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms), redirect: "follow", headers: { "User-Agent": "Rift/" + cfg.version } }); if (!r.ok) throw Object.assign(new Error("status " + r.status), { status: r.status }); return Buffer.from(await r.arrayBuffer()); };
+  const current = async () => { const a = await readJSON(path.join(webDir, "data-manifest.json")), b = await readJSON(path.join(dataDir, "data-manifest.json")); return b && a && b.n > a.n ? { m: b, over: true } : { m: a, over: false }; };
+  async function data() {
+    const m = checkManifest(JSON.parse(await get(new URL("data-manifest.json", cfg.site).href))), { m: have } = await current();
+    if (!have || m.n <= have.n) return null; if (newer(m.minApp, cfg.version)) return { needsApp: m.minApp };
+    const tmp = dataDir + ".new"; await fsp.rm(tmp, { recursive: true, force: true }); await fsp.mkdir(tmp, { recursive: true });
+    const todo = Object.entries(m.files), bundled = (await readJSON(path.join(webDir, "data-manifest.json"))).files;
+    for (const [k, f] of todo) {
+      if (bundled[k] && bundled[k].sha256 === f.sha256) continue; /* already inside the app */
+      const to = path.join(tmp, k); await fsp.mkdir(path.dirname(to), { recursive: true }); let b = null; try { b = await fsp.readFile(path.join(dataDir, k)); if (sha(b) !== f.sha256) b = null; } catch {}
+      if (!b) b = await get(new URL(k, cfg.site).href); if (b.length !== f.size || sha(b) !== f.sha256) throw new Error("fingerprint doesn't match: " + k); if (k.endsWith(".json")) JSON.parse(b); await fsp.writeFile(to, b);
+    }
+    await fsp.writeFile(path.join(tmp, "data-manifest.json"), JSON.stringify(m)); await fsp.rm(dataDir, { recursive: true, force: true }); await fsp.rename(tmp, dataDir); return { fresh: m.patch };
+  }
+  async function app() { const r = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`)); const v = String(r.tag_name || "").replace(/^v/, ""); return /^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version) ? v : null; }
+  async function check() {
+    const out = { ok: false, errors: [] };
+    try { const d = await data(); out.ok = true; if (d && d.fresh) out.fresh = d.fresh; } catch (e) { out.errors.push("data: " + e.message); }
+    try { const v = await app(); out.ok = true; if (v) out.app = v; } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
+    const c = await current(); out.data = c.m && c.m.n; return out;
+  }
+  return { check, current };
+}
+module.exports = { updater, checkManifest, newer, OKNAME };

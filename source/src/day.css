@@ -1,0 +1,43 @@
+/* ===== Daylight: ivory and white with the same navy, gold and teal as the dark mode. The header, the bottom bar, art and anything selected stay navy ===== */
+:root[data-rift="light"]::before{background:radial-gradient(1000px 520px at 88% -6%,rgb(18 190 176 / .16),transparent 66%),radial-gradient(1000px 560px at -6% 4%,rgb(216 176 90 / .16),transparent 66%),radial-gradient(1100px 520px at 50% 108%,rgb(216 176 90 / .12),transparent 70%)}
+:root[data-rift="light"] body::before{background:#0B1A33}
+:root[data-rift="light"] .bar{background:linear-gradient(180deg,#14294F,#0A1830);border-bottom:2px solid #C9A355;box-shadow:0 8px 26px rgb(40 30 10 / .20)}
+:root[data-rift="light"] .nav{background:linear-gradient(180deg,#122547,#0A1830);border-top:2px solid #C9A355;box-shadow:0 -8px 26px rgb(40 30 10 / .16)}
+:root[data-rift="light"] .panel{background:#FFFFFF;border-color:#DCC592}
+:root[data-rift="light"] body[data-view="sheet"] .panel{background:linear-gradient(180deg,#FFFFFF,#FBF8F1)}
+:root[data-rift="light"] .panel .hero{box-shadow:0 2px 0 #C9A355}
+:root[data-rift="light"] .stabs{background:#FFFFFF}
+/* selected: navy with a gold edge, as in the dark mode */
+:root[data-rift="light"] :is(.gtabs,.btabs,.seg) button[aria-pressed="true"],:root[data-rift="light"] .bestb[aria-pressed="true"]{background:linear-gradient(180deg,#1B3768,#0E2143);border-color:#C9A355;color:#F6EEDC;box-shadow:0 6px 16px rgb(20 35 70 / .22)}
+:root[data-rift="light"] .gtabs{background:#F4EFE3;border-color:#E2D6BA}
+:root[data-rift="light"] :is(.gtabs,.seg) button:not([aria-pressed="true"]){color:#4A556C}
+:root[data-rift="light"] :is(.btabs button,.bestb):not([aria-pressed="true"]){background:#FFFFFF;border-color:#E2D6BA;box-shadow:0 1px 2px rgb(60 45 15 / .05)}
+:root[data-rift="light"] .btabs button .ico{filter:none;opacity:1}
+/* buttons and cards: clean white, warm edge */
+:root[data-rift="light"] .wrap .icon-btn:not(.gold):not(.start),:root[data-rift="light"] .modal .icon-btn:not(.gold){background:#FFFFFF;border-color:#DCC592;color:#16223C;box-shadow:0 1px 2px rgb(60 45 15 / .06)}
+:root[data-rift="light"] :is(.iwhy,.lsl li,.tbtn,.oddg button,.plm button,.mi,.scan-cta,.sum){background:#FCFAF5;border-color:#E5DDCC}
+:root[data-rift="light"] .iwhy{box-shadow:inset 3px 0 0 #C9A355}
+:root[data-rift="light"] .lineup.six li.on button{background:#F6ECD3}
+:root[data-rift="light"] :is(.card.big,.bancard){background:linear-gradient(180deg,color-mix(in srgb,var(--rc,#C9A355) 13%,#fff),#fff 72%);border-color:color-mix(in srgb,var(--rc,#C9A355) 38%,#EFE6D2);box-shadow:0 1px 2px rgb(60 45 15 / .05),0 10px 24px rgb(60 45 15 / .09)}
+:root[data-rift="light"] .card-btn .pic{box-shadow:0 0 0 2px #fff,0 0 0 3.5px color-mix(in srgb,var(--rc,#C9A355) 70%,#fff),0 6px 14px rgb(60 45 15 / .18)}
+:root[data-rift="light"] .rp-t{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 8%,#fff),#fff 60%);border-color:color-mix(in srgb,var(--tc) 40%,#E9E0CC)}
+:root[data-rift="light"] .rp-i:not(.on){filter:none}
+:root[data-rift="light"] .foe.empty{background:#FFFFFF;border-color:#CDBE9A}
+:root[data-rift="light"] .sc-box{background:#FFFFFF}
+:root[data-rift="light"] .fold > summary:hover{background:#FBF5E6}
+:root[data-rift="light"] .cmpp-b,:root[data-rift="light"] .plb{background:#EDE6D6}:root[data-rift="light"] .cmpp-b i{background:#9AA3B5}:root[data-rift="light"] .cmpp-r.on .cmpp-b i{background:#C9A355}
+:root[data-rift="light"] .card.big{border-radius:16px;background:none;border-color:transparent}
+:root[data-rift="light"] .card.big .card-btn{background:linear-gradient(180deg,color-mix(in srgb,var(--rc,#C9A355) 14%,#fff),#fff 74%);border-color:color-mix(in srgb,var(--rc,#C9A355) 45%,#EFE6D2)}
+:root[data-rift="light"] .card .star svg{background:#FFFFFF;color:#8A93A6;box-shadow:0 1px 5px rgb(60 45 15 / .28)}:root[data-rift="light"] .card .star[aria-pressed="true"] svg{color:#C08A1E;fill:#E2B34A}
+:root[data-rift="light"] .star{background:#FFFFFF;color:#8A93A6}:root[data-rift="light"] .star[aria-pressed="true"]{color:#C08A1E}
+@media (max-width:899.98px),(hover:none){:root[data-rift="light"] .card .star{background:transparent}}
+:root[data-rift="light"] .hero .round{color:#F6EEDC}
+:root[data-rift="light"] .wrb{background:#EBE3D2}:root[data-rift="light"] .wrb::before{background:#A79C84}
+:root[data-rift="light"] .ezmode .sw{background:#E6DDC9;box-shadow:inset 0 0 0 1px #CDBE9A}:root[data-rift="light"] .ezmode[aria-pressed="true"] .sw{background:#0B7548}:root[data-rift="light"] .ezmode[aria-pressed="true"] .sw i{background:#fff}
+:root[data-rift="light"] .back{box-shadow:0 4px 14px rgb(0 40 40 / .35)}
+:root[data-rift="light"] .ebi{color:#00655E}:root[data-rift="light"] .adv-chips .gold{color:#1A1205;border-color:#C9A355}
+
+:root[data-rift="light"] .cv-dm i{background:radial-gradient(circle,rgb(195 59 78) 0 4px,rgb(244 231 204) 4.5px 8px,rgb(195 59 78) 8.5px 12px,rgb(244 231 204) 12.5px 15px,rgb(185 139 82) 15.5px)}
+
+:root[data-rift="light"] .cv-big{color:rgb(246 238 220)}:root[data-rift="light"] .cv-big svg{color:rgb(10 20 40)}
+@media (max-width:600px){:root[data-rift="light"] .wrap .gs-show.icon-btn:not(:disabled){background:linear-gradient(180deg,rgb(241 220 164),rgb(217 185 114) 55%,rgb(176 140 74))!important;border-color:rgb(201 163 85)!important;color:rgb(26 18 5)!important}}

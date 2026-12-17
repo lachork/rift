@@ -1,0 +1,3578 @@
+/* this page's own source, kept before anything is drawn, for the offline copy */
+const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
+const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
+let CHAMPS = [], byId = {}, byName = {}, A = null;
+const ICON = {
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 4h11v16L12 15.500 6.500 20z"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.1"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 8 2.500 12 0v8.500c-4 2.500-8-2.500-12 0"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z"/><circle cx="12" cy="13.300" r="3.300"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>',
+  star:'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4c0 3 1.5 4.5 3.5 5M17 6h3c0 3-1.5 4.5-3.5 5M12 14v4M8.5 20h7"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  patch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
+  swords:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>'
+};
+const ROLE_SVG = {
+  All:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 20 20 4"/></svg>',
+  Top:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V4h16"/><path d="M9 15V9h6" opacity=".55"/></svg>',
+  Jungle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 5 7 5 11a5 5 0 0 1-10 0c0-4 2-7 5-11z"/><path d="M12 21v-8"/></svg>',
+  Mid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" opacity=".45"/><path d="M7 17 17 7"/></svg>',
+  Bot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 4v16H4"/><path d="M15 9v6H9" opacity=".55"/></svg>',
+  Support:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V7z"/><path d="M12 9v6M9 12h6"/></svg>'
+};
+const ROLES = ["All","Top","Jungle","Mid","Bot","Support"];
+/* c.r is the role a champion is played most: the one it is listed under and the one its build is for.
+   c.r2 (other lanes it is sometimes played in) is only used to guess which lane an enemy or teammate is in. */
+const inRole = (c, r) => c.r === r || (c.r2 || []).includes(r);
+const roleTag = c => c.r;
+/* Forgiving picks for someone new to League: simple kits, clear jobs, hard to misplay */
+const EASY = new Set(["Garen","Darius","Malphite","Nasus","Sett","Mordekaiser","Amumu","Master Yi","Warwick","Volibear","Annie","Lux","Veigar","Malzahar","Ashe","Miss Fortune","Caitlyn","Sivir","Sona","Soraka","Leona","Morgana","Janna","Brand"]);
+const SHARE_URL = "https://lachork.github.io/rift/";
+const GLOSS = {
+  builds:"Two main paths and one that is only about damage. The first is the strongest in ranked games, the second plays differently. A percentage is how often players who finished those three items won. It runs high for every build, because you usually finish three items in games that go well, so use it to compare builds with each other. Paths marked Rift's own or Damage only have no win rate. Save the one you like and Rift opens it first.",
+  perks:"Three small bonuses you pick under your runes. Adaptive Force gives attack damage or ability power, whichever your champion uses more. Each row lets you pick one of three. The lit one is the pick; tap any of them to see what it gives.",
+  itemset:"Copies a list the League client can read. In League open Collection, then Items, then Import item sets, and paste it. The build then shows up in your in-game shop. Runes can't be imported this way, so set those by hand.",
+  verdict:"Rift compares this champion's builds for the game you entered: how they do in ranked, how tanky, squishy or mobile the enemies are, what your team is missing, the build you saved and how you've done with it. Tap another build to switch everything to it. It's reasoned advice, not a measured win chance.",
+  compare:"What each team's champions are naturally good at, added up from their kits. It isn't a win prediction. Use it to pick the kind of fight you want.",
+  threats:"How dangerous each enemy is to you: their damage and threat to your champion, the real lane matchup, and how strong they are this patch. Next to each is the item or plan that answers them.",
+  log:"Tap Won or Lost after the match. Rift keeps your record for each champion and build in this browser. After three games with a build, your results start to count when Rift picks a build.",
+  patch:"Riot updates League every two weeks with a patch that makes some champions, items and runes stronger (a buff) or weaker (a nerf). This box lists what changed for this champion since you last opened its sheet, and what that means when you play it.",
+  queue:"Ranked and normal games run on the usual timings. Swift Play is faster: you start at level 3 with 1,400 gold, Baron comes at 12:00 and Elder at 15:00, and Sudden Death starts at 25:00. The switch changes the back timings, the power spike timeline and the objective reminders everywhere on the page, and Rift remembers your choice.",
+  back:"Recalling (B) takes you to base to spend gold. Go back when you can afford something that matters, like a big piece of your first item, not when you'd buy only a small part. Amounts include a 75g Control Ward.",
+  shop:"Open the scoreboard (Tab) to see your gold, then tap the closest amount. Rift tells you what to buy right now toward the item you're building, following your buy order for this enemy team. Tap I bought these afterward so it remembers.",
+  lessons:"Three short lessons for playing this champion well: one for the early game, one for the mid game and one for the late game. Tap Got it when you know one and it folds away (saved in this browser). In Easy mode you see one at a time.",
+  lanelessons:"Three lessons for laning against that champion: what to watch out for, when to trade and what to avoid. Pick an opponent to switch. They also show up in the In game tab once you've added the enemy in your lane.",
+  combo:"The order to press your abilities for the most damage. Q, W, E and R are your ability keys; AA means a basic attack (right-click the enemy).",
+  abilities:"What each of the champion's abilities does. P is the passive, which works on its own. The number on the right is the cooldown in seconds at each rank.",
+  skill:"Which ability to put points into. You get one point every level: always take your ultimate (R) at 6, 11 and 16, and otherwise level the first ability in this list until it's maxed, then the next.",
+  items:"The big items to build, left to right: your first item, your boots, then the rest of your core. After that, finish with the late-game items. Tap any item for its cost and stats.",
+  start:"What to buy at the very start of the game, before leaving base.",
+  swaps:"If the enemy team has what's on the left, buy the item on the right in place of one of your later items.",
+  runes:"Bonuses you choose before the game. This is laid out like the rune page in League: your picks are lit, the rest are greyed out. The big one is your keystone. Then one rune from each row of the main tree, two from the second tree, and three small perks. Tap any rune to see what it does.",
+  summoners:"Two extra spells you pick before the game (keys D and F). Flash, a short teleport, is taken on almost every champion.",
+  matchups:"Real ranked results: how often this champion wins against its most common lane opponents (Emerald rank and above, from lolalytics). Above 50% is a good lane; the bar shows how far from even. Click a champion to open its sheet.",
+  power:"When this champion is strong (gold), even (grey) or weak (dark) over a typical game. Numbers under the bar are levels; item icons above it are your first, second and third core items. Tap any marker for why it matters. Fight in your strong stretches; play safe in your weak ones. Times are typical for the role, worked out from item costs and usual gold income, not your real game.",
+  duo:"How often two champions win when they're on the same team, from ranked Emerald+ games on op.gg. A good duo covers each other's weaknesses, like a carry who needs protecting with a support who protects.",
+  vs:"What to watch out for when this champion is on the enemy team, and how to play against it.",
+  counter:"Champions in the same lane that win most often against this enemy in ranked games. Your starred mains that beat it are listed first.",
+  avoid:"Champions this enemy usually beats, so avoid picking them into it.",
+  damage:"How much of the enemy team's damage is physical (AD, blocked by Armor) versus magic (AP, blocked by Magic Resist). Defensive items work best against the bigger side.",
+  setup:"Your runes, summoner spells and which ability to level first. Set these in champion select before the game loads. Tap any rune or spell to see what it does.",
+  keys:"The few things that decide this game for you: your lane matchup and when you're stronger, the enemy most dangerous to you, how your champion wins against their team, and vision if they have stealth.",
+  order:"Exactly what to buy, top to bottom. Items glowing teal were chosen because of the champions on this enemy team; the line under each says who it's for.",
+  path:"Step by step from the start of the game. Best for this game scores every sensible item against these exact enemies and picks the six that work best together, whatever is popular. The other paths keep their plan and swap an item or two for this team.",
+  buy:"Each enemy champion, the item in your buy order that answers them, and exactly what it does against their kit. The enemy in your lane counts extra.",
+  boots:"Boots give movement speed. Mercury's Treads give Magic Resist and shorten stuns; Plated Steelcaps give Armor and reduce basic-attack damage.",
+  full:"Your six item slots for this game: boots, your three core items, then the items picked for this enemy team.",
+  clock:"Start this when the in-game timer starts and nudge it to match. Then every timer shows the game time things come back, which you can paste into chat.",
+  spells:"Summoner spells have long cooldowns. When an enemy uses Flash, tap it: without Flash they can't escape, so it's a great moment to fight them.",
+  objectives:"Dragons, Baron and jungle buffs come back a set time after they die. Tap one when it dies to see when it's back.",
+  plan:"What to focus on at each stage of the game. The current stage lights up once the game clock is running.",
+  lane:"Pick the enemy you're facing in your lane to see their cooldowns, combo and spells.",
+  cooldowns:"How many seconds before they can use each ability again, from rank 1 to max rank. When they've just used a big one, it's your chance to trade.",
+  advisor:"The strongest picks for the lane you choose, re-ranked as the draft fills in. It counts how each champion is doing this patch, its real win rate against the enemy already in that lane, how well it pairs with the teammates you've added, and what your team is missing (magic or physical damage, a front line, someone to start fights). Your mains get a small boost, because a champion you know beats a counter you don't.",
+  bans:"Enemies in your role that beat your starred champions most often in ranked games, counting how often each one is actually picked. A ban removes that champion from the game for both teams.",
+  team:"What your five champions do together: the kind of damage you deal, who starts fights, who needs protecting and when your team is strongest. Worked out from each champion's kit, not from statistics.",
+  jclear:"Your first route through the jungle camps. A full clear is all six camps; a three-camp clear is quicker and gets you to a lane at level 3.",
+  gank:"A gank is walking into a lane to help your teammate kill their opponent. Lanes are ranked by how easy the enemy is to catch and whether your teammate can hold them in place.",
+  cs:"CS (creep score) is how many minions you've last-hit. Each gives gold, so more CS means items sooner. Check it on the Tab scoreboard.",
+  "t:Heavy magic damage":"Most of their damage is magic. Magic Resist items and Mercury's Treads reduce it.",
+  "t:Heavy physical damage":"Most of their damage is physical. Armor items and Plated Steelcaps reduce it.",
+  "t:Lots of healing":"They heal a lot. Anti-heal items (Grievous Wounds) cut their healing by 40% or more.",
+  "t:Tanky front line":"Tanks build lots of Armor and Magic Resist. Penetration items like Void Staff or Lord Dominik's cut through it.",
+  "t:Burst damage":"Enemies who can kill you in one quick combo. Defensive items like Zhonya's Hourglass or Guardian Angel buy you time.",
+  "t:Lots of crowd control":"Crowd control (CC) means stuns, roots and slows that stop you acting. Mercury's Treads and cleansing items shorten it.",
+  "t:Divers":"Champions that dash or jump onto your back line. Stay near your team and keep defensive items ready.",
+  "t:Crit carries":"Champions whose basic attacks critically strike for big damage. Randuin's Omen reduces critical hits.",
+  "t:Auto-attackers":"Champions who deal most of their damage with basic attacks. Frozen Heart and Armor slow them down.",
+  "t:Ranged team that kites":"They fight from range and walk away as you approach (kiting). Movement speed items help you reach them.",
+  "t:Shields":"They shield their teammates. Serpent's Fang weakens shields."
+};
+const q = k => `<button class="gq" type="button" data-gl="${k}" aria-label="What does this mean?">?</button>`;
+const TREE_VAR = {Precision:"--t-precision",Domination:"--t-domination",Sorcery:"--t-sorcery",Resolve:"--t-resolve",Inspiration:"--t-inspiration"};
+const TREE_OF = {}; for (const [t, ks] of Object.entries(META.keystones)) ks.forEach(k => TREE_OF[k] = t);
+const R_AT_ONE = new Set(["Jayce","Elise","Nidalee","Karma"]);
+
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let favs = new Set(store.get("rcs.favs", []));
+let sortWR = store.get("rcs.sort", false) === true;
+/* Win rate pulled toward 50% when few games were played, so tiny samples do not top the list */
+const wrAdj = c => c.wr ? 50 + (c.wr[0] - 50) * c.wr[4] / (c.wr[4] + 2000) : 0;
+const wrCls = v => v >= 51.5 ? "good" : v < 49 ? "bad" : "mid";
+let easyOnly = store.get("rcs.easy", false) === true, welcomeOpen = false;
+let role = store.get("rcs.role", "All"); if (role === "ADC") role = "Bot"; if (!ROLES.includes(role)) role = "All";
+let mode = "champ", query = "", current = null, enemy = null;
+let view = store.get("rcs.view", "all") === "mains" ? "mains" : "all";
+const mainsView = () => mode === "champ" && view === "mains";
+function syncModes(){ const on = mode === "counter" || mode === "game" || mode === "duo" ? mode : view === "mains" ? "mains" : "champ"; document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === on))); }
+
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+function hue(name){ let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+function initials(n){ const w = n.replace(/[^A-Za-z &.]/g, "").split(/[\s&.]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : n.replace(/[^A-Za-z]/g, "").slice(0, 2)).toUpperCase(); }
+
+/* Every picture comes from sprite sheets published beside this page, so nothing loads from outside hosts. */
+function spriteStyle(kind, index, d){
+  const s = A && A.sprites[kind]; if (!s || index == null || index < 0) return null;
+  const col = index % s.cols, row = Math.floor(index / s.cols);
+  return `width:${d}px;height:${d}px;background-image:var(--s-${kind});background-size:${s.cols * d}px ${s.rows * d}px;background-position:-${col * d}px -${row * d}px`;
+}
+function champPic(c, d){
+  const r = Math.round(d * .18);
+  const st = spriteStyle("champ", A ? A.idx[c.id] : null, d);
+  if (st) return `<span class="pic" style="${st};border-radius:${r}px" aria-hidden="true"></span>`;
+  const h = hue(c.n);
+  return `<span class="pic fallback" style="width:${d}px;height:${d}px;font-size:${Math.round(d * .32)}px;border-radius:${r}px;background:linear-gradient(145deg,hsl(${h} 45% 42%),hsl(${(h + 40) % 360} 50% 28%))" aria-hidden="true">${esc(initials(c.n))}</span>`;
+}
+function ico(kind, map, key, d){
+  const m = A && A[map] && A[map][key];
+  const st = m ? spriteStyle(kind, m.i, d) : null;
+  return `<span class="ico" style="${st || `width:${d}px;height:${d}px`}" aria-hidden="true"></span>`;
+}
+const itemIco = (n, d = 32) => ico("item", "itemMeta", n, d);
+const runeIco = (n, d = 28) => ico("rune", "runeMeta", n, d);
+const sumIco = (n, d = 30) => ico("sum", "sumMeta", n, d);
+const abilities = c => (A && A.abil[c.id]) || null;
+function abilIco(c, k, d){ if (!A || A.idx[c.id] == null) return null; return spriteStyle("abil", A.idx[c.id] * 5 + "PQWER".indexOf(k), d); }
+const gold = n => (A && A.itemMeta[n] && A.itemMeta[n].g) || 0;
+const itemTip = n => { const m = A && A.itemMeta[n]; return m ? `${n} · ${m.g}g · ${m.s || m.t}` : n; };
+const runeTip = n => (A && A.runeMeta[n] && A.runeMeta[n].d) || "";
+
+/* ===== What changed this patch (changes.json, written by the weekly refresh) =====
+   rcs.seen keeps, per champion, [patch you last opened its sheet in, the patch its "What changed" box counts from].
+   Opening a sheet clears that champion's badge; the box itself stays for the rest of the patch. */
+let CHG = null;
+const pnum = p => { const [a, b] = String(p || "").split(".").map(Number); return (a || 0) * 100 + (b || 0); };
+const curP = () => pnum(META.patch);
+let seen = store.get("rcs.seen", {}); if (!seen || typeof seen !== "object" || Array.isArray(seen)) seen = {};
+const CHG_T = { buff:["Buffed","buff"], nerf:["Nerfed","nerf"], adjust:["Adjusted","adj"], fix:["Bug fix","adj"], build:["Build changed","bld"], item:["Items changed","itm"] };
+const buildSet = c => new Set([...(c.sit || []).map(x => x[1]), c.q, ...buildsOf(c).flatMap(b => [...(b.st || []), b.b, ...(b.core || []), ...(b.lt || [])])].filter(Boolean));
+function champChanges(c, from){
+  if (!CHG || !Array.isArray(CHG.patches)) return [];
+  const its = buildSet(c), rs = new Set(buildsOf(c).flatMap(b => [b.k, ...(b.p || []), ...(b.sp || [])]));
+  return CHG.patches.filter(p => pnum(p.p) > from && pnum(p.p) <= curP()).sort((x, y) => pnum(y.p) - pnum(x.p)).map(p => {
+    const d = p.champs && p.champs[c.n];
+    const items = Object.entries(p.items || {}).filter(([n]) => its.has(n)).map(([n, x]) => ({ n, ...x }));
+    const runes = Object.entries(p.runes || {}).filter(([n]) => rs.has(n)).map(([n, x]) => ({ n, ...x }));
+    const build = p.builds && p.builds[c.n], wr0 = p.wr0 && p.wr0[c.n];
+    return d || items.length || runes.length || build ? { p: p.p, date: p.date, d, items, runes, build, wr0 } : null;
+  }).filter(Boolean);
+}
+/* the patch a champion's box counts from: since you last opened it, or just this patch if you never have */
+function chgFrom(c){ const s = seen[c.id]; return Array.isArray(s) ? (s[0] === curP() ? s[1] : s[0]) : curP() - 1; }
+const chgUnseen = c => !(Array.isArray(seen[c.id]) && seen[c.id][0] === curP());
+function markSeen(c){ if (!c || !CHG || !chgUnseen(c)) return; seen[c.id] = [curP(), chgFrom(c)]; store.set("rcs.seen", seen); }
+function chgKind(list){
+  const d = list.find(x => x.d); if (d) return CHG_T[d.d.t] ? d.d.t : "adjust";
+  if (list.some(x => x.build)) return "build";
+  return "item";
+}
+function chgBadge(c, cls = ""){
+  if (!CHG || !chgUnseen(c)) return "";
+  const list = champChanges(c, chgFrom(c)); if (!list.length) return "";
+  const [label, k] = CHG_T[chgKind(list)];
+  return `<span class="pbadge ${k} ${cls}" title="Changed since you last opened ${esc(c.n)}. Open the sheet to see what changed.">${label}</span>`;
+}
+/* one plain line for a list row: the newest direct change, or the build item that changed */
+function chgOneLine(list){
+  const x = list[0];
+  if (x.d && x.d.ch && x.d.ch[0]) return x.d.ch[0][1];
+  if (x.build) return `Recommended core changed to ${x.build.to.join(", ")}.`;
+  if (x.items.length) return `${x.items[0].n} (in your build): ${x.items[0].what}`;
+  if (x.runes.length) return `${x.runes[0].n} (in your runes): ${x.runes[0].what}`;
+  return "";
+}
+function abilChip(c, k){
+  if (k === "Base") return `<span class="pck base" title="Base stats">Stats</span>`;
+  const st = abilIco(c, k, 30), ab = abilities(c), nm = ab ? ab.a["PQWER".indexOf(k)].n : k;
+  return `<span class="pck" title="${esc(nm)}">${st ? `<span class="ico" style="${st}"></span>` : ""}<span class="kb${k === "R" ? " r" : ""}">${esc(k)}</span></span>`;
+}
+function chgRowsHTML(c, x){
+  const rows = [];
+  if (x.d) (x.d.ch || []).forEach(([k, what, means]) => rows.push(`<li>${abilChip(c, k)}<div><span class="pw1">${esc(what)}</span>${means ? `<span class="pw2">${esc(means)}</span>` : ""}</div></li>`));
+  if (x.build) rows.push(`<li><span class="pck base">Build</span><div><span class="pw1">Recommended core changed: ${esc(x.build.from.join(" › "))} → <strong>${esc(x.build.to.join(" › "))}</strong>.</span><span class="pw2">The item list on this sheet is already updated. Follow the new order next game.</span></div></li>`);
+  x.items.forEach(it => rows.push(`<li><span class="pck" data-gx="${esc(itemTip(it.n))}">${itemIco(it.n, 30)}</span><div><span class="pw1"><strong>${esc(it.n)}</strong> (in this build) ${it.t === "buff" ? "was buffed" : it.t === "nerf" ? "was nerfed" : "changed"}: ${esc(it.what)}</span>${it.means ? `<span class="pw2">${esc(it.means)}</span>` : ""}</div></li>`));
+  x.runes.forEach(r => rows.push(`<li><span class="pck">${runeIco(r.n, 30)}</span><div><span class="pw1"><strong>${esc(r.n)}</strong> (in these runes) ${r.t === "buff" ? "was buffed" : r.t === "nerf" ? "was nerfed" : "changed"}: ${esc(r.what)}</span>${r.means ? `<span class="pw2">${esc(r.means)}</span>` : ""}</div></li>`));
+  return `<ul class="pchl">${rows.join("")}</ul>${x.d && x.d.ctx && x.d.t !== "fix" ? `<p class="pctx">Riot's reason: ${esc(x.d.ctx)}</p>` : ""}`;
+}
+function changesHTML(c){
+  if (!CHG) return "";
+  const list = champChanges(c, chgFrom(c));
+  const older = champChanges(c, 0).filter(x => !list.some(y => y.p === x.p) && x.d);
+  const olderHTML = older.length ? `<details class="pold"><summary>${list.length ? "Earlier changes" : `Last changed in patch ${esc(older[0].p)}`}<span class="aside">${older.map(x => esc(x.p)).join(" · ")}</span></summary>${older.map(x => `<div class="pbp"><span class="pbadge ${CHG_T[x.d.t] ? CHG_T[x.d.t][1] : "adj"}">${CHG_T[x.d.t] ? CHG_T[x.d.t][0] : "Adjusted"}</span>Patch ${esc(x.p)}${x.date ? ` · ${esc(x.date)}` : ""}</div>${chgRowsHTML(c, x)}`).join("")}</details>` : "";
+  if (!list.length) return olderHTML ? `<div class="pbox quiet">${olderHTML}</div>` : "";
+  const [label, k] = CHG_T[chgKind(list)];
+  const w0 = list.map(x => x.wr0).find(Boolean);
+  const wrLine = c.wr ? (w0 ? `<p class="pwr">Win rate ${w0[0].toFixed(1)}% <span aria-hidden="true">→</span> <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+</small></p>` : `<p class="pwr">Win rate this patch: <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>${fmtG(c.wr[4])} ranked games, Emerald+. The before-and-after appears once next patch's numbers are in.</small></p>`) : "";
+  const many = list.length > 1;
+  return `<section class="pbox ${k}" aria-labelledby="pbox-h">
+    <div class="pbox-h"><span class="pbadge ${k}">${label}</span><strong id="pbox-h">What changed${many ? " since you last looked" : ""}</strong>${q("patch")}<span class="aside">${many ? `patches ${esc(list[list.length - 1].p)}–${esc(list[0].p)}` : `patch ${esc(list[0].p)}`}</span></div>
+    ${list.map(x => (many ? `<div class="pbp">${x.d ? `<span class="pbadge ${CHG_T[x.d.t] ? CHG_T[x.d.t][1] : "adj"}">${CHG_T[x.d.t] ? CHG_T[x.d.t][0] : "Adjusted"}</span>` : ""}Patch ${esc(x.p)}${x.date ? ` · ${esc(x.date)}` : ""}</div>` : "") + chgRowsHTML(c, x)).join("")}
+    ${wrLine}${olderHTML}
+  </section>`;
+}
+/* "3 of your 5 mains changed in 26.24", with a list that opens each sheet */
+function mainsChangeHTML(){
+  if (!CHG || !favs.size) return "";
+  const mains = [...favs].map(id => byId[id]).filter(Boolean);
+  const hit = mains.map(c => ({ c, l: champChanges(c, chgFrom(c)) })).filter(x => x.l.length).sort((a, b) => (chgUnseen(b.c) - chgUnseen(a.c)) || a.c.n.localeCompare(b.c.n));
+  if (!hit.length) return "";
+  const older = hit.some(x => x.l.some(y => pnum(y.p) < curP())), fresh = hit.filter(x => chgUnseen(x.c)).length;
+  return `<details class="pchg"${pchgOpen ? " open" : ""}><summary data-pchg><span class="pchg-ic" aria-hidden="true">${ICON.patch}</span><span class="pchg-t"><strong>${hit.length} of your ${mains.length} main${mains.length === 1 ? "" : "s"} changed ${older ? "since you last looked" : `in patch ${esc(META.patch)}`}</strong><small>${fresh ? `${fresh} you haven't opened yet` : "You've opened all of them"}</small></span><span class="pchg-bs">${hit.slice(0, 4).map(x => { const [l, k] = CHG_T[chgKind(x.l)]; return `<span class="pbadge ${k}">${l}</span>`; }).join("")}</span><span class="pchg-chev" aria-hidden="true">›</span></summary>
+    <div class="pchg-l">${hit.map(x => { const [l, k] = CHG_T[chgKind(x.l)]; return `<button type="button" class="pchg-r" data-open="${x.c.id}">${champPic(x.c, 40)}<span class="pchg-n"><strong>${esc(x.c.n)}</strong><span class="pbadge ${k}">${l}</span>${chgUnseen(x.c) ? `<span class="pnew">New</span>` : ""}<small>${esc(chgOneLine(x.l))}</small></span><span class="pchg-go" aria-hidden="true">›</span></button>`; }).join("")}</div></details>`;
+}
+let pchgOpen = false;
+
+/* ===== Lessons (lessons.json): three for playing each champion (early, mid, late) and three for laning against it =====
+   "Got it" folds a lesson away; rcs.learned remembers which ones, in this browser only. */
+let LSN = null, lsnMore = false;
+const lsnVs = {};
+let learned = store.get("rcs.learned", {}); if (!learned || typeof learned !== "object" || Array.isArray(learned)) learned = {};
+const LPH = { e: "Early", m: "Mid", l: "Late" };
+const lsnOf = c => (LSN && LSN.c && c && LSN.c[c.n]) || null;
+function lessonLi(x){
+  const done = !!learned[x.key];
+  return `<li class="lsn${done ? " done" : ""}">${x.tag || ""}<strong class="lru">${esc(x.rule)}</strong>${done ? "" : `<span class="lbd">${esc(x.body)}</span>`}<button type="button" class="lgot" data-learn="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Show this lesson again" : "Got it: fold this lesson away"}" title="${done ? "Show this lesson again" : "I know this one: fold it away"}">${done ? "Show" : `${ICON.check}<span>Got it</span>`}</button></li>`;
+}
+/* lessons you haven't marked come first; in Easy mode only the first one shows until you ask for more */
+function lessonList(items){
+  const open = items.filter(x => !learned[x.key]), done = items.filter(x => learned[x.key]);
+  const cut = easyOnly && open.length > 1 && !lsnMore, shown = cut ? open.slice(0, 1) : open;
+  return `<ol class="lsl">${[...shown, ...done].map(lessonLi).join("")}</ol>${cut ? `<button type="button" class="linkish lmore" data-lsnmore>Show ${open.length - 1} more lesson${open.length > 2 ? "s" : ""}</button>` : ""}${items.length && !open.length ? `<p class="note">All learned. Tap Show on any of them to read it again.</p>` : ""}`;
+}
+function lessonsHTML(c){
+  const L = lsnOf(c); if (!L) return "";
+  const items = ["e", "m", "l"].filter(k => L[k]).map(k => ({ key: `${c.id}:${k}`, rule: L[k][0], body: L[k][1], tag: `<span class="lph ${k}">${LPH[k]}</span>` }));
+  return `<section class="sec lsec"><h3><span class="h3t">Lessons${q("lessons")}</span><span class="aside">early · mid · late</span></h3>${lessonList(items)}</section>`;
+}
+const vsItems = o => { const L = lsnOf(o); return L && L.vs ? L.vs.map((x, i) => ({ key: `vs:${o.id}:${i}`, rule: x[0], body: x[1], tag: `<span class="lph vs">${i + 1}</span>` })) : []; };
+/* the sheet's lane lessons: pick one of this champion's most common lane opponents, read three lessons on beating it */
+function laneLessonsHTML(c){
+  if (!LSN) return "";
+  const common = muRows(c).slice().sort((a, b) => b[2] - a[2]).map(r => byName[r[0]]).filter(o => o && o !== c && lsnOf(o)).slice(0, 8);
+  const list = common.length ? common : [...new Set([...(c.w || []), ...(c.g || [])].map(n => byName[n]).filter(o => o && lsnOf(o)))].slice(0, 6);
+  if (!list.length) return "";
+  const sel = list.find(o => o.id === lsnVs[c.id]) || list[0], mx = muWR(c, sel);
+  return `<section class="sec lsec"><h3><span class="h3t">Lane lessons${q("lanelessons")}</span></h3>
+    <div class="lvp" role="group" aria-label="Pick a lane opponent">${list.map(o => { const x = muWR(c, o); return `<button type="button" data-lvs="${c.id}:${o.id}" aria-pressed="${o === sel}" title="${x ? `${esc(c.n)} wins ${x.wr.toFixed(1)}% of ${x.g.toLocaleString()} games vs ${esc(o.n)}` : esc(o.n)}">${champPic(o, 24)}<span>${esc(o.n)}</span>${x ? `<small class="${x.wr >= 50 ? "g" : "b"}">${Math.round(x.wr)}%</small>` : ""}</button>`; }).join("")}</div>
+    <p class="lvh">Vs ${esc(sel.n)}: 3 lessons${mx ? `<small>you win ${mx.wr.toFixed(1)}% of ${fmtG(mx.g)} games</small>` : ""}</p>
+    ${lessonList(vsItems(sel))}</section>`;
+}
+/* ===== When to back: a gold ladder built from each champion's own first item, and an In game shopping helper =====
+   Costs come from this patch's item data (meta.json). BACK_PRI ranks components by how much they change your lane; the text is the callout. */
+const BACK_PRI = {
+  "Sheen":[6,"Sheen is a spike on its own: your next attack after a spell hits much harder. Back the moment you can afford it."],
+  "Lost Chapter":[5,"Lost Chapter fixes your mana and adds ability haste, so it's worth backing for early."],
+  "Catalyst of Aeons":[5,"Catalyst of Aeons gives health, mana and starts your Rod of Ages. Buy it first."],
+  "Bami's Cinder":[5,"Bami's Cinder burns enemies around you and speeds up your wave clear. A great first buy."],
+  "Tiamat":[5,"Tiamat lets you clear waves and camps much faster. Back for it."],
+  "Serrated Dirk":[5,"Serrated Dirk gives lethality, so your burst jumps the moment you buy it."],
+  "The Brutalizer":[5,"The Brutalizer gives lethality and haste, a big early jump in damage."],
+  "B. F. Sword":[4,"B. F. Sword is a big damage jump, but it costs 1,300g; don't back early with only 1,100."],
+  "Hearthbound Axe":[4,"Hearthbound Axe makes your trades noticeably stronger."],
+  "Haunting Guise":[4,"Haunting Guise adds health and magic penetration, a solid first back."],
+  "Tunneler":[4,"Tunneler gives damage and health for the early fights."],
+  "Kindlegem":[3,"Kindlegem gives health and ability haste, so your spells come back faster."],
+  "Caulfield's Warhammer":[3,"Caulfield's Warhammer gives damage and ability haste."],
+  "Bandleglass Mirror":[3,"Bandleglass Mirror gives ability power, haste and mana regeneration."],
+  "Zeal":[3,"Zeal gives attack speed and movement speed."],
+  "Phage":[2],"Hextech Alternator":[2],"Blasting Wand":[2],"Pickaxe":[2],"Aether Wisp":[2],"Fiendish Codex":[2],"Vampiric Scepter":[2],"Recurve Bow":[2],"Rectrix":[2],"Scout's Slingshot":[2],"Forbidden Idol":[2],"Spectre's Cowl":[2],"Giant's Belt":[2],"Bramble Vest":[2],"Chain Vest":[1],"Crystalline Bracer":[1]
+};
+const TEAR_TIP = "Pick up Tear of the Goddess (400g) on an early back: it stacks mana over time, so the sooner the better.";
+const bpri = n => (BACK_PRI[n] || [0])[0];
+const byBackValue = (a, b) => (bpri(b) - bpri(a)) || (gold(b) - gold(a));
+/* the three rungs for building `item`: a great back, a fine back, and the amount below which backing buys nothing useful */
+function backLadder(item){
+  const cs = compsOf(item).filter(gold); if (!cs.length) return null;
+  const great = cs.filter(c => gold(c) <= 1400).sort(byBackValue)[0] || cs.sort((a, b) => gold(a) - gold(b))[0];
+  const pool = [...cs.filter(c => c !== great), ...cs.flatMap(c => compsOf(c))].filter(c => gold(c) >= 300 && gold(c) < gold(great));
+  const fine = pool.sort((a, b) => gold(b) - gold(a))[0] || null;
+  const rest = cs.filter(c => c !== great).sort(byBackValue), combine = gold(item) - cs.reduce((t, c) => t + gold(c), 0);
+  return { item, great, fine, path: [great, ...rest], combine, tip: (BACK_PRI[great] || [])[1] || "", tear: cs.includes("Tear of the Goddess") };
+}
+const BACK_ROLE = {
+  Top: "Push your wave into their tower first, then back, so you don't lose minions while you shop.",
+  Mid: "Push your wave into their tower first, then back. You lose fewer minions and their jungler has less time to catch you.",
+  Bot: "Back together with your support so neither of you is left two against one.",
+  Support: "Back with your bot laner, and buy a Control Ward every single time.",
+  Jungle: "Back after your first full clear, unless a gank or Scuttle Crab is ready right then. Your camps respawn while you shop."
+};
+const gp = n => n.toLocaleString() + "g";
+function backHTML(c){
+  const L = backLadder(c.core[0]); if (!L) return "";
+  const g1 = gold(L.great) + 75, f1 = L.fine ? gold(L.fine) + 75 : null;
+  const rung = (cls, amt, label, body) => `<li class="${cls}"><span class="bkg">${amt}</span><div><strong>${label}</strong>${body}</div></li>`;
+  const guard = c.st.includes("Doran's Ring") ? "Guardian's Orb" : c.st.some(n => /Doran's (Shield|Helm)/.test(n)) ? "Guardian's Horn" : c.st.includes("Doran's Blade") || c.st.includes("Doran's Bow") ? "Guardian's Blade or Hammer" : null;
+  const opener = swift() ? rung("start", "1,400g", "Opening buy", `<small>${c.r === "Jungle" ? "Swift Play starts you with 1,400g. Buy your jungle pet, then put the rest toward the parts below." : c.r === "Support" ? "Swift Play starts you with 1,400g. Buy World Atlas, then put the rest toward the parts below." : `Swift Play starts you with 1,400g at level 3. Buy ${guard ? `a ${guard}` : "your Guardian starter"} (it replaces Doran's items), then put what's left toward ${esc(L.fine || L.great)}.`}</small>`) : "";
+  return `<section class="sec"><h3><span class="h3t">When to back${q("back")}</span><span class="aside">toward ${esc(L.item)}</span></h3>
+    ${queueSwitch()}
+    <ol class="bkl">${opener}
+      ${rung("great", `${gp(g1)}+`, "Great back", `<span class="bkb">${itemChip(L.great)}<span class="bkp">+ Control Ward</span></span>${L.tip ? `<small>${esc(L.tip)}</small>` : ""}`)}
+      ${L.fine ? rung("fine", `${gp(f1)}–${gp(g1 - 1)}`, "Fine back", `<span class="bkb">${itemChip(L.fine)}<span class="bkp">+ Control Ward${c.b ? ", or Boots (300g)" : ""}</span></span>`) : ""}
+      ${rung("avoid", `under ${gp(f1 || g1)}`, "Avoid", `<small>That buys nothing that helps you. Stay in lane unless you're low on health or the wave is about to crash into your tower.</small>`)}
+    </ol>
+    <div class="bkpath"><span class="bkl2">Path to ${esc(L.item)}</span>${L.path.map(n => `<span class="mi" data-gx="${esc(itemTip(n))}">${itemIco(n, 20)}${esc(n)}</span>`).join('<span class="gt" aria-hidden="true">›</span>')}${L.combine > 0 ? `<span class="gt" aria-hidden="true">›</span><span class="mi fin">+${gp(L.combine)} to finish</span>` : ""}</div>
+    ${L.tear || c.st.includes("Tear of the Goddess") || c.core.concat(c.lt).some(n => compsOf(n).includes("Tear of the Goddess")) ? `<p class="note">${esc(TEAR_TIP)}</p>` : ""}
+    <p class="note">${esc(BACK_ROLE[c.r] || "")}${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
+}
+const SWIFT_GOLD = "In Swift Play gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and the game ends by 25:00, so don't sit on gold.";
+
+/* In game shopping helper. rcs.buy keeps, for the current game: which item you're building (k), the parts you already bought (own) and whether you have Boots. */
+let bk = store.get("rcs.buy", null); if (!bk || typeof bk !== "object" || !Array.isArray(bk.own)) bk = { me: null, k: 0, item: null, own: [], boots: false };
+let bkGold = null, bkLine = [], bkLast = null;
+const saveBk = () => store.set("rcs.buy", bk);
+const bkReset = () => { bk = { me: null, k: 0, item: null, own: [], boots: false }; bkGold = null; saveBk(); };
+/* keep the shopping helper on the same item when the enemy team (and so the buy order) changes */
+function bkSync(me, line){
+  bkLine = line;
+  if (bk.me !== me.id) bk = { me: me.id, k: 0, item: line[0], own: [], boots: false };
+  if (line[bk.k] !== bk.item) { const i = line.indexOf(bk.item); if (i >= 0) bk.k = i; else { bk.k = Math.min(bk.k, line.length - 1); bk.item = line[bk.k]; bk.own = []; } }
+  saveBk();
+}
+/* what you already own toward `item`: whole components, or the sub-components of one you haven't finished */
+function bkParts(item, own){
+  const left = [...own], take = n => { const i = left.indexOf(n); if (i < 0) return false; left.splice(i, 1); return true; };
+  return compsOf(item).map(c => {
+    if (take(c)) return { n: c, have: true, paid: gold(c), subs: [] };
+    const subs = compsOf(c).filter(s => take(s));
+    return { n: c, have: false, paid: subs.reduce((t, s) => t + gold(s), 0), subs };
+  });
+}
+function bkShop(money, item, own, needBoots){
+  const parts = bkParts(item, own), paid = parts.reduce((t, p) => t + p.paid, 0), finish = gold(item) - paid, buys = [];
+  let g = money;
+  if (g >= finish) { buys.push({ n: item, cost: finish, done: true }); g -= finish; }
+  else {
+    const todo = parts.filter(p => !p.have).sort((a, b) => byBackValue(a.n, b.n));
+    for (const p of todo) { const cost = gold(p.n) - p.paid; if (cost <= g) { buys.push({ n: p.n, cost, part: true }); g -= cost; } }
+    if (!buys.length) for (const p of todo) {
+      const subs = [...compsOf(p.n)]; p.subs.forEach(s => subs.splice(subs.indexOf(s), 1));
+      subs.sort((a, b) => gold(b) - gold(a)).forEach(s => { if (gold(s) <= g) { buys.push({ n: s, cost: gold(s), sub: p.n }); g -= gold(s); } });
+      if (buys.length) break;
+    }
+  }
+  if (needBoots && g >= 300) { buys.push({ n: "Boots", cost: 300, boots: true }); g -= 300; }
+  if (g >= 75) { buys.push({ n: "Control Ward", cost: 75, ward: true }); g -= 75; }
+  return { buys, left: g, finish };
+}
+/* the next objective coming up, from the Timers tab: a running timer, or a first spawn from the game clock */
+const FIRST_SPAWN_RANKED = [["Dragon", 300], ["Rift Herald", 900], ["Baron", 1200]];
+const FIRST_SPAWN_SWIFT = [["Dragon", 300], ["Baron", 720], ["Elder Dragon", 900]];
+function objSoon(){
+  const now = Date.now(), t = gameSecs(), list = [];
+  for (const [k, l] of [["dragon", "Dragon"], ["baron", "Baron"], ["elder", "Elder Dragon"]]) { const tm = timers["obj:" + k]; if (tm && tm.end > now) list.push({ l, s: (tm.end - now) / 1000 }); }
+  if (t != null) for (const [l, at] of (swift() ? FIRST_SPAWN_SWIFT : FIRST_SPAWN_RANKED)) if (t < at && !list.some(x => x.l === l)) list.push({ l, s: at - t });
+  return list.filter(x => x.s <= 120).sort((a, b) => a.s - b.s)[0] || null;
+}
+function backAlertText(){
+  const x = objSoon(); if (!x) return "";
+  return x.s > 45 ? `${x.l} in ${fmt(x.s)}. Need to shop? Back now so you're bought and back before the fight.` : `${x.l} in ${fmt(x.s)}. Too late to back now: group up with your team.`;
+}
+const backAlertHTML = () => { const t = backAlertText(); return `<p class="bkalert"${t ? "" : " hidden"} data-bkalert>${ICON.clock}<span>${esc(t)}</span></p>`; };
+function shopHTML(me, steps){
+  const line = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
+  if (!line.length) return "";
+  bkSync(me, line);
+  const item = line[bk.k], isBoots = item === steps.find(x => x.stage === "Boots")?.items[0].n;
+  const own = isBoots && bk.boots && !bk.own.includes("Boots") ? [...bk.own, "Boots"] : bk.own;
+  const parts = bkParts(item, own), L = backLadder(line[0]);
+  const needBoots = !bk.boots && !!me.b && bk.k === 0;
+  const res = bkGold != null ? bkShop(bkGold, item, own, needBoots) : null; bkLast = res;
+  return `<section class="sec shop"><h3><span class="h3t">When to back${q("shop")}</span><span class="aside">${bk.k + 1} of ${line.length}</span></h3>
+    ${queueSwitch()}${backAlertHTML()}
+    <div class="bk-now"><button type="button" class="icon-btn" data-bkstep="-1" aria-label="Previous item"${bk.k ? "" : " disabled"}>‹</button>
+      <div class="bk-it">${itemIco(item, 40)}<div><small>Building now</small><strong>${esc(item)}</strong><span>${gp(gold(item))}</span></div></div>
+      <button type="button" class="icon-btn" data-bkstep="1" aria-label="Next item"${bk.k < line.length - 1 ? "" : " disabled"}>›</button></div>
+    ${parts.length ? `<div class="bk-parts"><span class="bkl2">Tap what you already have</span>${parts.map(p => `<button type="button" class="bk-part${p.have ? " on" : ""}" data-bkown="${esc(p.n)}" aria-pressed="${p.have}">${itemIco(p.n, 22)}${esc(p.n)}<small>${p.have ? "have it" : p.paid ? `${gp(gold(p.n) - p.paid)} left` : gp(gold(p.n))}</small></button>`).join("")}</div>` : ""}
+    <div class="bk-gold" role="group" aria-label="How much gold you have"><span class="bkl2">I have about</span>${(swift() && bk.k === 0 && !bk.own.length ? [500, 800, 1100, 1300, 1600, 2000] : [500, 800, 1100, 1300, 1600]).map(v => `<button type="button" data-bkgold="${v}" aria-pressed="${bkGold === v}">${v.toLocaleString()}</button>`).join("")}<span class="bkl2">gold</span></div>
+    ${res ? `<div class="bk-res">${res.buys.length ? `<div class="bk-buys">${res.buys.map(b => `<span class="mi${b.done ? " game" : ""}" data-gx="${esc(itemTip(b.n))}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>
+      <p class="note" style="margin-top:6px">${res.buys.some(b => b.done) ? `That completes ${esc(item)}.` : res.buys.some(b => b.sub) ? `Not enough for a full part yet; these go toward ${esc(res.buys.find(b => b.sub).sub)}.` : `${gp(res.finish - res.buys.filter(b => b.part).reduce((t, b) => t + b.cost, 0))} more finishes ${esc(item)}.`} ${res.left ? `${gp(res.left)} left over.` : ""}${bkGold < (L && L.fine ? gold(L.fine) + 75 : 475) && bk.k === 0 && !bk.own.length ? " Not much for a trip back; stay unless you're low on health." : ""}</p>
+      <button type="button" class="icon-btn" data-bkbuy>${ICON.check}I bought these</button>` : `<p class="note">Nothing to buy with that. Stay in lane and farm a little longer.</p>`}</div>` : `<p class="note">Tap how much gold you have on the scoreboard (Tab) and Rift tells you what to buy right now.</p>`}
+    <p class="note">${esc(BACK_ROLE[myPos(me)] || "")}${L && L.tip && bk.k === 0 ? " " + esc(L.tip) : ""}${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
+}
+
+/* In game: the three lessons for the enemy in your lane */
+function vsLessonsCard(me, o, aside){
+  const items = o ? vsItems(o) : []; if (!items.length) return "";
+  return `<section class="sec lsec vsl"><h3><span class="h3t">Vs ${esc(o.n)}: 3 lessons${q("lanelessons")}</span><span class="aside">${esc(aside)}</span></h3>${lessonList(items)}</section>`;
+}
+
+let justStarred = null, booted = false;
+function starBtn(c, cls = "star"){
+  const on = favs.has(c.id);
+  return `<button class="${cls}${c.id === justStarred ? " pop" : ""}" type="button" data-star="${c.id}" aria-pressed="${on}" aria-label="${on ? "Remove" : "Add"} ${esc(c.n)} ${on ? "from" : "to"} your mains" title="${on ? "Remove from your mains" : "Add to your mains"}">${ICON.star}</button>`;
+}
+function card(c, fav){
+  const sel = mode === "game" ? (game.foes.includes(c.id) || (game.team || []).includes(c.id)) : mode === "duo" ? duoId === c.id : mode === "champ" ? current === c.id : enemy === c.id;
+  return `<div class="card${fav ? " fav" : ""}${fav && mainsView() ? " big" : ""}" data-r="${esc(c.r)}"><button class="card-btn" type="button" data-pick="${c.id}" aria-current="${sel}">${(() => { const pic = champPic(c, fav && mainsView() ? 92 : fav ? 72 : 60), b = fav ? chgBadge(c, "on-card") : ""; return b ? `<span class="picw">${pic}${b}</span>` : pic; })()}<span class="nm">${esc(c.n)}<span class="rl" data-r="${esc(c.r)}">${esc(roleTag(c))}${EASY.has(c.n) ? `<span class="ez" title="Easy to learn" aria-label="Easy to learn">${ICON.leaf}</span>` : ""}</span></span>${(sortWR || (fav && mainsView())) && mode === "champ" && c.wr ? `<span class="cwr ${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}</button>${starBtn(c)}</div>`;
+}
+
+function renderRoles(){
+  document.getElementById("roles").innerHTML = ROLES.map(r => `<button class="role-btn" type="button" data-role="${r}" aria-pressed="${r === curRole()}">${ROLE_SVG[r]}${r}</button>`).join("") + `<button class="role-btn wrs" type="button" data-sortwr aria-pressed="${sortWR}" title="Put the champions winning the most ranked games this patch first">${ICON.trophy}Winning most</button>`;
+}
+function renderFavs(){
+  document.getElementById("welcome").hidden = !(welcomeOpen || (!store.get("rcs.welcomed", false) && mode !== "game"));
+  document.getElementById("mcount").textContent = favs.size ? favs.size : "";
+  document.getElementById("favsec").hidden = mainsView() || mode === "game";
+  renderGameSetup(); renderAdvisor(); renderPicker(); renderBans();
+  const pf0 = document.getElementById("profsec"); pf0.hidden = !mainsView() || !CHAMPS.length; pf0.innerHTML = pf0.hidden ? "" : profileHTML();
+  const pc = mainsChangeHTML(), pf = document.getElementById("pchgF"), pm = document.getElementById("pchgM");
+  pf.innerHTML = mainsView() ? "" : pc; pm.innerHTML = mainsView() ? pc : ""; pm.hidden = !mainsView() || !pc;
+  const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));
+  document.getElementById("favs").innerHTML = list.length
+    ? `<div class="fav-row">${list.map(c => card(c, true)).join("")}</div>`
+    : `<div class="fav-empty">${ICON.star}<span>Tap the star on any champion to pin your mains here. They also jump to the top of the counter finder.</span></div>`;
+}
+/* Nicknames players actually type; anything else matches by part of the name */
+const ALIAS = {mf:"Miss Fortune",tf:"Twisted Fate",j4:"Jarvan IV",asol:"Aurelion Sol",lb:"LeBlanc",ww:"Warwick",gp:"Gangplank",tk:"Tahm Kench",k6:"Kha'Zix",ks:"K'Sante",donger:"Heimerdinger",monkey:"Wukong",mundo:"Dr. Mundo",yi:"Master Yi",cait:"Caitlyn",ez:"Ezreal",naut:"Nautilus",morde:"Mordekaiser",kog:"Kog'Maw",fid:"Fiddlesticks",fiddle:"Fiddlesticks",sej:"Sejuani",voli:"Volibear",blitz:"Blitzcrank",ori:"Orianna",raka:"Soraka",trynd:"Tryndamere",heimer:"Heimerdinger",vlad:"Vladimir",lux:"Lux",sol:"Aurelion Sol",xin:"Xin Zhao",lee:"Lee Sin",kai:"Kai'Sa",rek:"Rek'Sai",cho:"Cho'Gath",bel:"Bel'Veth",vel:"Vel'Koz",renata:"Renata Glasc",nunu:"Nunu & Willump"};
+const norm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "");
+function findChamp(t){
+  const k = norm(t); if (!k) return null;
+  if (ALIAS[k]) return byName[ALIAS[k]];
+  return CHAMPS.find(c => norm(c.n) === k) || CHAMPS.find(c => norm(c.n).startsWith(k)) || CHAMPS.find(c => norm(c.n).includes(k)) || null;
+}
+function filtered(anyRole = false){
+  const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const al = q && ALIAS[q];
+  return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id)) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
+    .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);
+}
+/* With a role picked, everyone else is still listed underneath: Swift Play and off-role picks put champions in any lane. */
+function offRole(){
+  if (curRole() === "All") return [];
+  const inRole = new Set(filtered().map(c => c.id));
+  return filtered(true).filter(c => !inRole.has(c.id));
+}
+const pickList = () => [...filtered(), ...offRole()];
+/* With a role picked: champions whose main role it is come first, then the ones that are also played there */
+function cardsHTML(l){
+  const R = curRole(), cards = x => x.map(c => card(c, mainsView())).join("");
+  const i = R === "All" || (sortWR && mode === "champ") ? -1 : l.findIndex(c => c.r !== R);
+  return i <= 0 ? cards(l) : cards(l.slice(0, i)) + `<div class="grid-div" role="separator"><span>Also played ${esc(R)}</span><small>These are played ${esc(R)} too. Their sheet shows the build for their main role.</small></div>` + cards(l.slice(i));
+}
+function renderGrid(){
+  /* named "tab", not "mode": the tab buttons use data-mode, and a click anywhere must not be mistaken for one */
+  document.body.dataset.tab = mode; document.body.dataset.q = query.trim() ? "1" : "0";
+  document.getElementById("q").placeholder = mode === "game" ? "Search, or type a team" : "Search champions";
+  const list = filtered();
+  document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy mode" : ""}${sortWR && mode === "champ" ? " · highest win rate first" : ""}`;
+  const ez = document.getElementById("ezmode"); if (ez) { ez.hidden = mode !== "champ" || mainsView(); ez.setAttribute("aria-pressed", String(easyOnly)); }
+  const ws = document.querySelector("[data-sortwr]"); if (ws) ws.hidden = mode !== "champ";
+  /* A filter that hides champions must say so: with "Easy to learn" on, most of each lane is missing */
+  const eb = document.getElementById("easybar"), ezOn = easyOnly && mode === "champ" && !mainsView();
+  eb.hidden = !ezOn;
+  if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy mode is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
+  const noMains = mainsView() && !favs.size;
+  const gridHTML = () => noMains
+    ? `<div class="mains-empty" style="grid-column:1/-1">${ICON.star}<strong>No mains yet</strong><span>Go to Champions and tap the star on the champions you play. They'll show up here.</span><button class="icon-btn" type="button" data-mode="champ">Browse champions</button></div>`
+    : (list.length || offRole().length) ? cardsHTML(list) + (() => {
+        const rest = offRole(); if (!rest.length) return "";
+        return (mainsView()
+          ? `<div class="grid-div" role="separator"><span>Your other mains</span><small>Starred champions from other roles.</small></div>`
+          : `<div class="grid-div" role="separator"><span>Other champions</span><small>Swift Play or an off-role pick? Everyone else can still go ${esc(curRole())}.</small></div>`) + rest.map(c => card(c, mainsView())).join("");
+      })()
+    : `<p class="none">${mainsView() ? "None of your mains match this filter." : `No champion matches “${esc(query)}”.`}</p>`;
+  { const g = document.getElementById("grid"), k = [mode, view, curRole(), query, sortWR, easyOnly, [...favs].join(), !!A, !!CHG, CHAMPS.length].join("|");
+    if (k !== renderGrid.k || !g.firstElementChild) { const html = gridHTML().replace(/ aria-current="true"/g, ' aria-current="false"'); renderGrid.k = k; if (html !== renderGrid.h) { renderGrid.h = html; g.innerHTML = html; } }
+    const onNow = new Set(mode === "game" ? [...game.foes, ...(game.team || [])] : [mode === "duo" ? duoId : mode === "champ" ? current : enemy]);
+    g.querySelectorAll('.card-btn[aria-current="true"]').forEach(b => { if (!onNow.has(b.dataset.pick)) b.setAttribute("aria-current", "false"); });
+    onNow.forEach(id => { const b = id && g.querySelector(`.card-btn[data-pick="${id}"]`); if (b) b.setAttribute("aria-current", "true"); }); }
+  /* first time the list appears, the cards deal in one after another */
+  if (!booted && list.length) { booted = true; const g = document.getElementById("grid"); [...g.children].slice(0, 70).forEach((el, i) => el.style.setProperty("--i", i)); g.classList.add("boot"); setTimeout(() => g.classList.remove("boot"), 1400); }
+  const nOff = noMains ? 0 : offRole().length;
+  if (nOff && list.length) document.getElementById("count").textContent += ` · ${nOff} more below`;
+  else if (nOff) document.getElementById("count").textContent = `No ${curRole()} champion matches · ${nOff} in other roles`;
+  if (noMains) document.getElementById("count").textContent = "";
+  document.getElementById("list-h").textContent = mode === "game" ? (activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${activeSlot || "teammates"}` : `Pick the enemy ${activeSlot || "team"}`) : mode === "duo" ? "Pick a champion to find its best partners" : mode === "counter" ? "Who are you up against?" : mainsView() ? "My mains" : "All champions";
+  const hint = document.getElementById("hint"); hint.hidden = mode !== "counter" && mode !== "game" && mode !== "duo";
+  hint.textContent = mode === "game" ? (activeSide === "me" ? "Tap the champion you're playing, or tap an empty square in Your team to move yourself to that lane." : "Tap a square in either team and the champions for that lane open right under it. Or type a whole enemy team in the search box at the top, like “zed, ahri, malph, jinx, thresh”, and press Enter.") : mode === "duo" ? "Real ranked results for champions played on the same team. Pick anyone to see who they win most with in each lane." : "Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.";
+  document.getElementById("random").hidden = mode === "game";
+}
+
+/* Skill points by level, worked out from the max order */
+function levelPlan(c){
+  const order = c.s.split(">").map(s => s.trim()[0]);
+  const rBasic = order.includes("R");
+  const rLv = rBasic ? [] : R_AT_ONE.has(c.n) ? [1, 6, 11, 16] : [6, 11, 16];
+  const pri = rBasic ? order.concat(["Q","W","E","R"].filter(k => !order.includes(k))) : order;
+  const cap = k => (k === "R" && !rBasic ? 3 + (R_AT_ONE.has(c.n) ? 1 : 0) : 5);
+  const pts = {Q:0, W:0, E:0, R:0}, lv = [];
+  for (let L = 1; L <= 18; L++) {
+    let k;
+    if (rLv.includes(L)) k = "R";
+    else k = pri.find(x => pts[x] === 0) || pri.find(x => pts[x] < cap(x)) || "R";
+    pts[k]++; lv.push(k);
+  }
+  return { lv, rBasic };
+}
+function levelGrid(c, full = true){
+  if (!/>/.test(c.s)) return `<p class="note" style="margin:0">${esc(c.s)}</p>`;
+  const { lv, rBasic } = levelPlan(c);
+  const ab = abilities(c);
+  const order = c.s.split(">").map(s => s.trim()[0]);
+  const ordHTML = order.map(k => { const st = abilIco(c, k, 30); const nm = ab ? ab.a["PQWER".indexOf(k)].n : k;
+    return `<span class="o" title="${esc(nm)}">${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span>`; }).join('<span class="gt" aria-hidden="true">›</span>');
+  const head = `<tr><th></th>${lv.map((_, i) => `<th scope="col">${i + 1}</th>`).join("")}</tr>`;
+  const rows = ["Q","W","E","R"].map(k => {
+    const st = abilIco(c, k, 18);
+    return `<tr><th scope="row"><span>${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span></th>${lv.map(x => `<td class="${x === k ? "on" + (k === "R" ? " r" : "") : ""}">${x === k ? k : ""}</td>`).join("")}</tr>`;
+  }).join("");
+  const rNote = `<p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
+  if (!full) return `<div class="order">${ordHTML}</div>${rNote.replace("</p>", " Level the first ability whenever you can.</p>")}`;
+  return `<div class="order">${ordHTML}</div><div class="lvl"><table aria-label="Skill points by champion level">${head}${rows}</table></div><p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
+}
+
+const STEP_KEY = /^(?:(Q|W|E|R)([1-3])?|AA|Flash)$/;
+function comboHTML(c){
+  const ab = abilities(c);
+  return c.c.split(">").map(s => s.trim()).filter(Boolean).map(step => {
+    const m = step.match(/^(.*?)(\s*\(.*\))?$/);
+    const main = m[1].trim(), note = m[2] ? m[2].trim().replace(/^\(|\)$/g, "") : "";
+    const tokens = main.split(/\s+/);
+    const keyTok = tokens.find(t => STEP_KEY.test(t.replace(/[,.:]$/, "")));
+    if (!keyTok) return `<span class="cstep"><span class="ctxt">${esc(main)}</span>${note ? `<span class="ct">${esc(note)}</span>` : ""}</span>`;
+    const label = [tokens.filter(t => t !== keyTok).join(" "), note].filter(Boolean).join(" · ");
+    const k = keyTok.replace(/[,.:]$/, "");
+    let pic;
+    if (k === "AA") pic = `<span class="keycap" title="Basic attack">AA</span>`;
+    else if (k === "Flash") pic = `<span class="cico" title="Flash">${sumIco("Flash", 40)}</span>`;
+    else {
+      const st = abilIco(c, k[0], 40);
+      const nm = ab ? ab.a["PQWER".indexOf(k[0])].n : "";
+      pic = st ? `<span class="cico" title="${esc(nm)}"><span class="ico" style="${st}"></span><span class="kb${k[0] === "R" ? " r" : ""}">${esc(k)}</span></span>` : `<span class="keycap">${esc(k)}</span>`;
+    }
+    return `<span class="cstep">${pic}${label ? `<span class="ct">${esc(label)}</span>` : ""}</span>`;
+  }).join('<span class="carrow" aria-hidden="true">›</span>');
+}
+function itemChip(n, cls = ""){
+  const g = gold(n);
+  const cs = compsOf(n);
+  return `<span class="item ${cls}" title="${esc(itemTip(n))}" data-gx="${esc(itemTip(n) + (cs.length ? ` · Built from ${cs.join(" + ")}` : ""))}">${itemIco(n)}<span class="in">${esc(n)}${g ? `<span class="ig">${g.toLocaleString()}g</span>` : ""}</span></span>`;
+}
+function muBtn(n){ const o = byName[n]; return o ? `<button type="button" data-open="${o.id}">${champPic(o, 30)}${esc(n)}</button>` : ""; }
+const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` : "") : "";
+
+
+/* Lane matchup data: each champion's most-played lane opponents with its win rate and games (lolalytics, Emerald+). */
+const muRows = c => (c && c.m && c.m.r) || [];
+function muWR(a, b){
+  let r = muRows(a).find(x => x[0] === b.n); if (r) return { wr: r[1], g: r[2] };
+  r = muRows(b).find(x => x[0] === a.n); if (r) return { wr: Math.round((100 - r[1]) * 10) / 10, g: r[2] };
+  return null;
+}
+const sameLane = (a, b) => a.r === b.r || (["Bot","Support"].includes(a.r) && ["Bot","Support"].includes(b.r));
+const fmtG = g => g >= 1000 ? (g / 1000).toFixed(g >= 10000 ? 0 : 1) + "k" : String(g);
+function wrBar(wr){
+  const d = Math.max(-1, Math.min(1, (wr - 50) / 8)), w = Math.abs(d) * 50;
+  return `<span class="wrb" aria-hidden="true"><span class="${d >= 0 ? "up" : "dn"}" style="${d >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></span></span>`;
+}
+function muList(c, rows){
+  return `<div class="mul">${rows.map(([n, wr, g]) => { const o = byName[n]; if (!o) return ""; return `<button type="button" class="mur" data-open="${o.id}" title="${esc(c.n)} wins ${wr}% of ${g.toLocaleString()} games vs ${esc(n)}">${champPic(o, 30)}<span class="mun">${esc(n)}</span>${wrBar(wr)}<span class="muv ${wr >= 50 ? "g" : "b"}">${wr.toFixed(1)}%</span></button>`; }).join("")}</div>`;
+}
+/* Ban suggestion: the lane this champion loses that it also meets the most */
+function banPick(c){
+  const bad = muRows(c).filter(r => r[1] < 49.5).sort((x, y) => (50 - y[1]) * Math.sqrt(y[2]) - (50 - x[1]) * Math.sqrt(x[2]))[0];
+  return bad && byName[bad[0]] ? { o: byName[bad[0]], wr: bad[1], g: bad[2] } : null;
+}
+function matchupHTML(c){
+  const rows = muRows(c);
+  if (rows.length < 6) return `<div class="two">
+      <div><div class="mu-h g">Strong against</div><div class="mu">${c.g.map(muBtn).join("")}</div></div>
+      <div><div class="mu-h b">Struggles against</div><div class="mu">${c.w.map(muBtn).join("")}</div></div>
+    </div><p class="note">Not enough ranked games on this patch yet for win rates; these are general picks.</p>`;
+  const k = Math.min(5, Math.floor(rows.length / 2)), asc = [...rows].sort((a, b) => a[1] - b[1]);
+  return `<div class="two">
+      <div><div class="mu-h g">Easiest lanes</div>${muList(c, asc.slice(-k).reverse())}</div>
+      <div><div class="mu-h b">Hardest lanes</div>${muList(c, asc.slice(0, k))}</div>
+    </div><p class="note">Win rate vs its ${rows.length} most common lane opponents. Emerald+, patch ${esc(String(c.m.p || META.patch).replace(/^16\./, "26."))}, lolalytics.</p>`;
+}
+
+/* Power curve: how strong a champion is early, mid and late, and the levels where it spikes (guide knowledge, not stats) */
+const PH = ["Early","Mid","Late"];
+const pips = v => `<span class="pips" aria-label="${["weak","average","strong"][v - 1] || "unknown"}">${[1,2,3].map(i => `<i class="${i <= v ? "on s" + v : ""}"></i>`).join("")}</span>`;
+/* ===== Power spike timeline =====
+   A 0–35 minute bar per champion. Strength comes from its early/mid/late rating (pw.c) plus short boosts at its spike levels (pw.lv)
+   and its first item. Level and item times are typical for the role: item times come from this patch's item costs and a usual gold income. */
+/* Ranked (and normal draft) vs Swift Play. Swift Play (Riot's /dev "A Swifter Swiftplay"): start at level 3 with 1,400 gold, Guardian starters
+   instead of Doran's, a cannon minion every wave after the third, no Grubs or Herald, at most two dragons, Baron at 12:00, Elder at 15:00
+   then every 6 minutes, Sudden Death at 25:00. Riot gives no income or XP rates, so the Swift Play level and item times are estimates. */
+let queue = store.get("rcs.queue", "ranked") === "swift" ? "swift" : "ranked";
+const swift = () => queue === "swift";
+const QM = () => swift()
+  ? { max: 25, ph: [8, 15], start: 900, lv: { Top:[0,0,4,10,16], Mid:[0,0,4,10,16], Jungle:[0,0,4.5,11,17], Bot:[0,0,5,11.5,17.5], Support:[0,0,5.5,12.5,19] }, inc: { Top:[300,18], Mid:[300,18], Jungle:[285,17], Bot:[295,18], Support:[185,9] } }
+  : { max: 35, ph: [14, 25], start: 0, lv: { Top:[1.8,2.9,6.5,15,25], Mid:[1.8,2.9,6.5,15,25], Jungle:[2.1,3.1,7,16,27], Bot:[2,3.3,8,17,28], Support:[2.1,3.5,8.5,18,30] }, inc: { Top:[250,12], Mid:[250,12], Jungle:[235,11], Bot:[245,12], Support:[150,6] } };
+const QNAME = () => swift() ? "Swift Play" : "Ranked";
+function queueSwitch(){
+  return `<div class="qsw" role="group" aria-label="Game mode for gold and timings">${[["ranked", "Ranked"], ["swift", "Swift Play"]].map(([k, l]) => `<button type="button" data-queue="${k}" aria-pressed="${queue === k}">${l}</button>`).join("")}</div>${q("queue")}`;
+}
+let TL_MAX = 35;
+const tForGold = (r, g) => { const Q = QM(), [a, b] = Q.inc[r] || Q.inc.Mid, need = Math.max(0, g - Q.start); return 1 + (-a + Math.sqrt(a * a + 2 * b * need)) / b; };
+const mmss = m => fmt(Math.round(m * 60));
+function spikeModel(c, role){
+  const Q = QM(); TL_MAX = Q.max;
+  const r = Q.inc[role] ? role : c.r, lvT = Q.lv[r] || Q.lv.Mid, pw = c.pw || { c: [2, 2, 2], lv: [] }, [p1, p2] = Q.ph;
+  let cum = 0; const items = [];
+  [c.core[0], c.b, c.core[1], c.core[2]].filter(Boolean).forEach(n => { cum += gold(n) || 0; if (c.core.includes(n)) items.push({ n, t: tForGold(r, cum), k: items.length + 1 }); });
+  const lv = [[2, lvT[0]], [3, lvT[1]], [6, lvT[2]], [11, lvT[3]], [16, lvT[4]]];
+  const spikeLv = new Set(pw.lv || []);
+  const boosts = [...lv.filter(([L]) => spikeLv.has(L)).map(([, t]) => t), ...(items[0] ? [items[0].t] : [])];
+  const base = t => { const [e, m, l] = pw.c; return t < p1 - 1.5 ? e : t < p1 + 1.5 ? e + (m - e) * (t - p1 + 1.5) / 3 : t < p2 - 1.5 ? m : t < p2 + 1.5 ? m + (l - m) * (t - p2 + 1.5) / 3 : l; };
+  const val = t => boosts.reduce((v, b) => v + (t >= b && t < b + 4 ? .6 * (1 - (t - b) / 4) : 0), base(t));
+  const lvAt = t => { const pts = [[0, swift() ? 3 : 1], ...lv.filter(([, x]) => x > 0).map(([L, x]) => [x, L]), [lvT[4] + 6, 18]]; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) return Math.floor(pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])); return 18; };
+  return { c, r, lv, items, val, lvAt, spikeLv };
+}
+const tlCls = v => v >= 2.45 ? "s" : v <= 1.55 ? "w" : "e";
+function tlBar(M){
+  const segs = []; for (let t = 0; t < TL_MAX; t += .5) { const k = tlCls(M.val(t + .25)); if (segs.length && segs[segs.length - 1][0] === k) segs[segs.length - 1][1] += .5; else segs.push([k, .5]); }
+  return `<div class="tl-bar">${segs.map(([k, w]) => `<i class="${k}" style="width:${(w / TL_MAX * 100).toFixed(3)}%"></i>`).join("")}</div>`;
+}
+function lvWhy(M, L){
+  const c = M.c, ab = abilities(c), R = ab ? ab.a[4].n : "Your ultimate", spike = M.spikeLv.has(L) || (L === 2 && M.spikeLv.has(3)) || (L === 3 && M.spikeLv.has(2));
+  const big = spike ? ` One of ${c.n}'s spikes: look for a fight here.` : "";
+  if (L === 2 && swift()) return `Swift Play starts you at level 3 with all three basic abilities, so the first fight can happen right away.${big}`;
+  if (L === 2) return `Levels 2–3, about ${mmss(M.lv[0][1])}–${mmss(M.lv[1][1])}: your second and third abilities. ${M.r === "Jungle" ? "Enough for a first skirmish or invade." : "Reaching level 2 first wins early trades, so push the first wave and a half."}${big}`;
+  if (L === 6) return `Level 6, about ${mmss(M.lv[2][1])}: ${R} unlocks.${spike ? ` One of ${c.n}'s biggest spikes: look for all-ins and ganks, especially when their Flash is down.` : " A step up, but your bigger spike comes later."}`;
+  return `Level ${L}, about ${mmss(M.lv[L === 11 ? 3 : 4][1])}: ${R} goes up a rank, stronger and back sooner.${big}`;
+}
+function itemWhy(M, x){
+  const n = ["First item", "Two items", "Three items"][x.k - 1];
+  const tail = x.k === 1 ? " Your first item is your first big jump in power. Fight more once it's done." : x.k === 2 ? (M.c.pw && M.c.pw.c[2] >= 3 ? " This is where you start to take over." : " Most of your damage is online now.") : " You're close to full power.";
+  return `${n} (${x.n}), about ${mmss(x.t)} in a typical ${QNAME()} game${swift() ? " (an estimate: Riot doesn't publish Swift Play gold rates)" : ""}.${tail}`;
+}
+/* one timeline; `dual` draws a second champion's bar underneath with your windows highlighted */
+function timelineHTML(M, O){
+  const pos = t => `${Math.min(97, t / TL_MAX * 100).toFixed(2)}%`;
+  const marks = [[2, M.lv[0][1]], [6, M.lv[2][1]], [11, M.lv[3][1]], [16, M.lv[4][1]]];
+  const lvRow = X => `<div class="tl-lv">${marks.map(([L]) => { const t = X.lv.find(x => x[0] === L)[1], sp = X.spikeLv.has(L) || (L === 2 && (X.spikeLv.has(2) || X.spikeLv.has(3))); return `<span class="tl-m${sp ? " sp" : ""}" style="left:${pos(t)}" data-gx="${esc(lvWhy(X, L))}">${L === 2 ? (swift() ? "3" : "2–3") : L}</span>`; }).join("")}</div>`;
+  const itRow = X => `<div class="tl-it">${X.items.map(x => `<span class="tl-i" style="left:${pos(x.t)}" data-gx="${esc(itemWhy(X, x))}">${itemIco(x.n, 22)}<b>${x.k}</b></span>`).join("")}</div>`;
+  let win = "", winTxt = "";
+  if (O) {
+    const ranges = []; let cur = null;
+    for (let t = 0; t < TL_MAX; t += .5) { const d = M.val(t + .25) - O.val(t + .25), k = d >= .5 ? "g" : d <= -.5 ? "b" : null;
+      if (cur && cur.k === k) cur.to = t + .5; else { if (cur && cur.k) ranges.push(cur); cur = { k, from: t, to: t + .5 }; } }
+    if (cur && cur.k) ranges.push(cur);
+    /* ignore blips under 1.5 minutes: they come from small differences in item timing, not real windows */
+    for (let i = ranges.length - 1; i >= 0; i--) if (ranges[i].to - ranges[i].from < 1.5 && ranges[i].to < TL_MAX) ranges.splice(i, 1);
+    win = ranges.map(x => `<i class="tl-w ${x.k}" style="left:${pos(x.from)};width:${((x.to - x.from) / TL_MAX * 100).toFixed(3)}%"></i>`).join("");
+    const say = k => ranges.filter(x => x.k === k).map(x => x.to >= TL_MAX ? `${mmss(x.from)}+` : `${mmss(x.from)}–${mmss(x.to)}`);
+    const g = say("g"), b = say("b");
+    winTxt = `<p class="tl-sum">${g.length ? `<span class="g">Your window: ${g.join(", ")}</span>` : b.length ? `<span>No clear window for you. Farm safely and fight with your jungler's help.</span>` : `<span>You're about even all game. Trade when their key cooldown is down.</span>`}${b.length ? `<span class="b">${esc(O.c.n)}'s window: ${b.join(", ")}</span>` : ""}</p>`;
+  }
+  const row = (X, who) => `<div class="tl-row">${who ? `<span class="tl-who">${champPic(X.c, 22)}${esc(who)}</span>` : ""}${tlBar(X)}</div>`;
+  return `<div class="tl${O ? " dual" : ""}">
+    ${itRow(M)}
+    <div class="tl-bars">${win}${row(M, O ? "You" : "")}${O ? row(O, O.c.n) : ""}<i class="tl-now" data-tlnow hidden></i></div>
+    ${lvRow(M)}
+    <div class="tl-ax"><span style="left:0">0:00</span>${QM().ph.map(m => `<span style="left:${pos(m)}">${m}:00</span>`).join("")}<span class="r">${swift() ? "25:00" : "35:00+"}</span></div>
+    ${O ? `<div class="tl-it under">${itRow(O).replace('<div class="tl-it">', "").replace(/<\/div>$/, "")}</div>` : ""}
+  </div>${winTxt}`;
+}
+const scaleTag = c => { const [e, m, l] = (c.pw || {}).c || [2, 2, 2]; return l > e && l >= m ? "Late" : e > l && e >= m ? "Early" : "Mid"; };
+function powerHTML(c){
+  const p = c.pw; if (!p) return "";
+  const M = spikeModel(c), tag = scaleTag(c);
+  return `<section class="sec"><h3><span class="h3t">Power spikes${q("power")}</span><span class="aside">${tag} game champion</span></h3>
+    ${queueSwitch()}${timelineHTML(M)}
+    <div class="tl-key"><span><i class="s"></i>Strong</span><span><i class="e"></i>Even</span><span><i class="w"></i>Weak</span>${swift() ? `<span>Sudden Death at 25:00</span>` : ""}<span class="tl-tap">Tap a marker for why it matters</span></div>
+    <p class="note" style="margin-top:8px">${esc(p.s)}</p></section>`;
+}
+function laneCurveHTML(me, o){
+  if (!me.pw || !o.pw) return "";
+  const M = spikeModel(me, myPos(me)), O = spikeModel(o, game.pos[o.id] || o.r);
+  const lv = (o.pw.lv || []).length ? `${esc(o.n)} spikes at level${o.pw.lv.length > 1 ? "s" : ""} ${nameList(o.pw.lv.map(String))}. Respect those moments.` : "";
+  return `<section class="sec"><h3><span class="h3t">Who's stronger when${q("power")}</span><span class="aside">you · them</span></h3>${queueSwitch()}${timelineHTML(M, O)}<p class="note" data-tlnowtxt hidden></p>${lv ? `<p class="note">${lv}</p>` : ""}</section>`;
+}
+/* the live "you're probably here" line, moved by the game clock */
+function tlNowUpdate(){
+  const t = gameSecs(), els = document.querySelectorAll("[data-tlnow]");
+  els.forEach(el => { el.hidden = t == null; if (t != null) el.style.left = `${Math.min(100, t / 60 / QM().max * 100).toFixed(2)}%`; });
+  const txt = document.querySelectorAll("[data-tlnowtxt]");
+  if (!txt.length) return;
+  const me = gameView();
+  if (t == null || !me || mode !== "game") { txt.forEach(el => el.hidden = true); return; }
+  const M = spikeModel(me, myPos(me)), m = t / 60, next = M.items.find(x => x.t > m);
+  const s = `Right now (${fmt(t)}) you're probably about level ${M.lvAt(m)}${next ? `, working toward ${next.n}` : ", with three items or more"}. The white line marks it; a typical game, not your actual stats.`;
+  txt.forEach(el => { el.hidden = false; el.textContent = s; });
+}
+/* ===== Build library (builds.json) and ranked numbers (stats.json) =====
+   builds.json: ranked builds first (b[0] is the default), then Rift's own paths (own:1), designed from the champion's kit and never given a number. stats.json: only numbers read from ranked data.
+   Both load on their own, so either can be updated without touching this page. rcs.bpin keeps the build you saved as yours, per champion. */
+let BLD = null, STAT = null;
+let pinned = store.get("rcs.bpin", {}); if (!pinned || typeof pinned !== "object" || Array.isArray(pinned)) pinned = {};
+const selB = {}, VIEWS = new Map();
+const PERK_ROWS = [["Adaptive Force","Attack Speed","Ability Haste"],["Adaptive Force","Move Speed","Health Scaling"],["Health","Tenacity and Slow Resist","Health Scaling"]];
+const PERK_SHORT = { "Tenacity and Slow Resist": "Tenacity", "Health Scaling": "Scaling health", "Health": "Flat health" };
+const perkName = n => PERK_SHORT[n] || n;
+const legacyB = c => ({ id: "std", label: "Standard", type: "std", core: c.core, lt: c.lt, k: c.k, p: c.p, t: c.t, sp: c.sp, sh: null, s: c.s, ss: c.ss, st: c.st, b: c.b, q: c.q });
+/* ----- the six item slots, and what each lane's quest does to them -----
+   Support: the support item keeps one slot for good, so boots and four items are left. Control Wards have a slot of their own.
+   Bot: boots move out when the lane quest is done, which opens room for a sixth item. Everyone else: boots and five items.
+   Every list in Rift is cut to this. Items that no longer fit stay on the build as b.or, shown as "Also good". */
+const itemRoom = (r, boots) => r === "Support" ? (boots ? 4 : 5) : r === "Bot" ? 6 : boots ? 5 : 6;
+function fitB(b, r){
+  if (b.room === r) return b; const n = itemRoom(r, b.b) - b.core.length, all = [...(b.lt || []), ...(b.or || [])];
+  b.lt = all.slice(0, n); b.or = all.slice(n); b.room = r; return b;
+}
+const SLOT_NOTE = { Support: "Your support item keeps one of your six slots. Control Wards have their own.", Bot: "Finish your lane quest and your boots move to their own slot, so a sixth item fits.", Mid: "Finish your lane quest and your boots upgrade for free." };
+const buildsOf = c => { const l = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b) || [c.leg || (c.leg = legacyB(c))]; for (const b of l) fitB(b, c.home || c.r); return l; };
+const defB = c => { const l = buildsOf(c); return l.find(b => b.id === pinned[c.id]) || l[0]; };
+const shownB = c => buildsOf(c).find(b => b.id === selB[c.id]) || defB(c);
+/* a champion with one build's items, runes and skills laid over it; everything that plans a game reads this */
+function viewOf(c, b){
+  if (b.view) return b.view;
+  const k = c.id + ":" + b.id; let v = VIEWS.get(k);
+  if (!v) { v = { ...c, pure: b.pure, core: b.core, lt: b.lt, or: b.or, k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || c.q, bid: b.id, blabel: b.label, btype: b.type, bown: !!b.own }; if (A) { v.sit = sitFor(c, v); VIEWS.set(k, v); } }
+  return v;
+}
+const SIT_LABEL = { AP: "heavy magic damage", AD: "heavy physical damage", HEAL: "lots of healing", TANK: "tanks", BURST: "burst damage", CC: "lots of crowd control", DIVE: "divers", CRIT: "crit carries", AA: "auto-attackers" };
+/* situational swaps: the champion's own list, or, for a build of a different kind, the swaps that kind of build uses */
+function sitFor(c, v){
+  if (v.pure) return [];
+  const base = buildsOf(c)[0], kd = kindOf(v);
+  const own = v.bid === base.id || kindOf({ ...c, core: base.core }) === kd ? c.sit.filter(([, n]) => !v.core.includes(n)) : [];
+  const seen = new Set(own.map(x => x[1])), ts = new Set(own.map(([w]) => SIT_T[w.toLowerCase()]));
+  for (const t of ["TANK", "HEAL", "AP", "BURST", "AD", "CC"]) { if (own.length >= 4) break; const n = (GEN[kd] || {})[t];
+    if (!n || ts.has(t) || seen.has(n) || v.core.includes(n)) continue; own.push([SIT_LABEL[t], n]); seen.add(n); ts.add(t); }
+  return own.slice(0, 4);
+}
+const TYPE_ICO = { crit: "Infinity Edge", lethality: "Youmuu's Ghostblade", onhit: "Guinsoo's Rageblade", bruiser: "Black Cleaver", ap: "Rabadon's Deathcap", tank: "Sunfire Aegis", enchanter: "Moonstone Renewer" };
+const bStat = b => b.n ? `<b class="${b.n[1] < 300 ? "few" : ""}">${b.n[0].toFixed(1)}%</b> wins` : b.fun ? "For fun" : b.pure ? "Damage only" : b.own ? (b.off ? "Experimental" : "Rift's own") : "Estimate";
+/* the item that tells a path apart: the first one the other paths don't share */
+const pathIco = (l, b) => { const o = new Set(l.filter(x => x !== b).flatMap(x => x.core)); return b.core.find(n => !o.has(n)) || TYPE_ICO[b.type] || b.core[0]; };
+/* where a build's number comes from, in one honest line */
+function bSource(b){
+  if (b.pure) return `<span class="est">Damage only</span> ${b.pure === "burst" ? "Ability power and magic pen. A few of these items bring mana or haste along, because only three have neither." : "Attack speed and damage, with no health, armor, healing or haste" + (b.pure === "apspeed" ? " beyond the little that Nashor's Tooth brings" : "") + "."} Worked out by Rift, so there's no win rate.`;
+  if (b.own) return `<span class="est">${b.off ? "Experimental" : "Rift's own path"}</span> Built from how the abilities and items work together, not from what's popular, so there's no win rate${b.off ? ". It changes what this champion does, so try it in a normal game first" : ""}.`;
+  if (!b.n) return `<span class="est">Estimate</span> There aren't enough ranked games to give this build a win rate, so it's Rift's own suggestion.`;
+  const [w, g, pk, p, src] = b.n;
+  return `<span class="real">Ranked data</span> ${w.toFixed(1)}% of ${g.toLocaleString()} games won ${src === "Mobalytics" ? "with this build" : "by players who finished these three items"}${pk ? `, the choice in ${pk.toFixed(pk < 10 ? 1 : 0)}% of games` : ""}. ${esc(src)}, patch ${esc(p)}${p !== META.patch ? " (older patch)" : ""}.${g < 300 ? " Very few games, so treat it as a hint." : ""}`;
+}
+function buildTabs(c, b, attr = "data-bt", note){
+  const l = buildsOf(c); if (l.length < 2) return "";
+  return `<div class="btabs n${l.length}" role="group" aria-label="Choose a build path">${l.map(x => { const [t, k] = note ? note(x) : [pinned[c.id] === x.id ? "Your build" : bStat(x), ""]; return `<button type="button" ${attr}="${attr === "data-bt" ? c.id + ":" : ""}${x.id}" aria-pressed="${x === b}" data-ty="${x.type}">${itemIco(pathIco(l, x), 34)}<span><strong>${esc(x.label)}</strong><small class="${k}">${t}</small></span></button>`; }).join("")}</div>`;
+}
+/* ----- a section that stays shut until you want it. What you open stays open (rcs.folds) ----- */
+let folds = store.get("rcs.folds", {}); if (!folds || typeof folds !== "object" || Array.isArray(folds)) folds = {};
+const fold = (id, title, sum, body, open = false) => body ? `<details class="fold" data-fold="${id}"${(id in folds ? folds[id] : open) ? " open" : ""}><summary><span>${esc(title)}</span><small>${sum ? esc(sum) : ""}</small></summary><div class="fold-b">${body}</div></details>` : "";
+document.addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.fold || !d.isConnected || folds[d.dataset.fold] === d.open) return; folds[d.dataset.fold] = d.open; store.set("rcs.folds", folds); const z = d.open && d.querySelector("[data-lazy]"); if (z && byId[current]) z.outerHTML = pathsHTML(byId[current]); }, true);
+/* what six items add up to, read straight from the item data */
+const STATS = [["Attack Damage", "attack damage"], ["Ability Power", "ability power"], ["Critical Strike Chance", "crit", "%"], ["Lethality", "lethality"], ["Armor Penetration", "armor pen", "%"], ["Magic Penetration", "magic pen", "*"], ["Attack Speed", "attack speed", "%"], ["Health", "health"], ["Armor", "armor"], ["Magic Resist", "magic resist"], ["Ability Haste", "ability haste"], ["Heal and Shield Power", "heal and shield power", "%"]];
+const STAT_BY = { crit: ["Attack Damage", "Critical Strike Chance", "Armor Penetration", "Attack Speed", "Lethality"], lethality: ["Attack Damage", "Lethality", "Armor Penetration", "Critical Strike Chance", "Ability Haste"], onhit: ["Attack Damage", "Attack Speed", "Magic Resist", "Health", "Ability Power"], bruiser: ["Attack Damage", "Health", "Ability Haste", "Armor"], ap: ["Ability Power", "Magic Penetration", "Ability Haste", "Health"], tank: ["Health", "Armor", "Magic Resist", "Ability Haste"], enchanter: ["Heal and Shield Power", "Ability Power", "Ability Haste", "Health"] };
+function pathStats(names, type){
+  const T = {}, pen = {};
+  for (const n of names) { const s = (A && A.itemMeta[n] && A.itemMeta[n].s) || ""; for (const m of s.matchAll(/(\d+)(%?) ((?:[A-Z][a-z]+)(?: (?:and )?[A-Z][a-z]+)*)/g)) { const k = m[3].trim(); if (k === "Magic Penetration") (pen[m[2] ? "pct" : "flat"] = (pen[m[2] ? "pct" : "flat"] || 0) + +m[1]); else if (!/^Base /.test(k)) T[k] = (T[k] || 0) + +m[1]; } if (n === "Yun Tal Wildarrows") T["Critical Strike Chance"] = (T["Critical Strike Chance"] || 0) + 25; }
+  if (T["Critical Strike Chance"] > 100) T["Critical Strike Chance"] = 100;
+  const out = (STAT_BY[type] || STAT_BY.bruiser).map(k => { const d = STATS.find(x => x[0] === k); if (k === "Magic Penetration") { const v = [pen.pct ? pen.pct + "%" : "", pen.flat || ""].filter(Boolean).join(" + "); return v && [v, d[1]]; } return T[k] ? [T[k] + (d[2] || ""), d[1]] : null; }).filter(Boolean).slice(0, 4);
+  return out.length ? `<p class="pst">${out.map(([v, l]) => `<span><b>${v}</b> ${l}</span>`).join("")}</p>` : "";
+}
+/* ----- the full rune page, laid out like the client: every option is there, yours are lit ----- */
+function runeRow(opts, on, kind = ""){
+  return `<div class="rp-r ${kind}"><span class="rp-o">${opts.map(r => `<span class="rp-i${r === on ? " on" : ""}" data-gx="${esc(r + ": " + runeTip(r))}">${runeIco(r, kind === "ks" ? 38 : 30)}</span>`).join("")}</span><span class="rp-n">${esc(on || "")}</span></div>`;
+}
+function perkRows(v){
+  if (!v.sh) return "";
+  const st = STAT && STAT.c && STAT.c[v.n], src = st && st.sh;
+  return `<div class="rp-t perks" style="--tc:var(--gold)"><div class="rp-h">Small perks${q("perks")}</div>
+    ${PERK_ROWS.map((row, i) => `<div class="rp-r pk"><span class="rp-o">${row.map(n => { const pc = src && src[i] && (src[i].find(x => x[0] === n) || [])[1];
+      return `<span class="rp-i${n === v.sh[i] ? " on" : ""}" data-gx="${esc(n + ": " + runeTip("perk:" + n) + (pc ? ` ${pc.toFixed(1)}% of players on this champion take it.` : ""))}">${runeIco("perk:" + n, 28)}</span>`; }).join("")}</span><span class="rp-n">${esc(perkName(v.sh[i]))}${(() => { const pc = src && src[i] && (src[i].find(x => x[0] === v.sh[i]) || [])[1]; return pc ? `<small>${pc >= 1 ? Math.round(pc) : "<1"}% take it</small>` : ""; })()}</span></div>`).join("")}
+    <p class="rp-src">${st && st.shp ? `Perk pick rates: op.gg, patch ${esc(st.shp)}${st.shp !== META.patch ? ". The perk choices themselves haven't changed since" : ""}.` : ""}</p></div>`;
+}
+function runePage(v){
+  const T = (A && A.trees) || null, tree = TREE_OF[v.k];
+  if (!T) return `<p class="note">${esc(v.k)}, ${v.p.map(esc).join(", ")} + ${esc(v.t)}: ${v.sp.map(esc).join(", ")}${v.sh ? ` + ${v.sh.map(esc).join(", ")}` : ""}</p>`;
+  const st = STAT && STAT.c && STAT.c[v.n], kr = st && (st.keys || []).find(k => k[0] === v.k && k[1] === v.t);
+  return `<div class="rp">
+    <div class="rp-t" style="--tc:var(${TREE_VAR[tree]})"><div class="rp-h">${runeIco(tree, 20)}${esc(tree)}</div>${runeRow(T[tree][0], v.k, "ks")}${[1, 2, 3].map(i => runeRow(T[tree][i], v.p[i - 1])).join("")}</div>
+    <div class="rp-c"><div class="rp-t" style="--tc:var(${TREE_VAR[v.t]})"><div class="rp-h">${runeIco(v.t, 20)}${esc(v.t)}</div>${[1, 2, 3].map(i => { const on = v.sp.find(r => T[v.t][i].includes(r)); return on ? runeRow(T[v.t][i], on) : ""; }).join("")}</div>
+    ${perkRows(v)}</div></div>
+    <p class="note">${kr ? `${esc(v.k)} with ${esc(v.t)} is taken in ${Math.round(kr[2])}% of games and wins ${kr[4].toFixed(1)}% of ${kr[3].toLocaleString()} (op.gg, patch ${esc(st.kp || META.patch)}).` : "Ranked sites don't split runes by build, so this page is matched to the build by Rift."}</p>`;
+}
+const runesText = v => `${v.n} runes (${v.blabel})\n${TREE_OF[v.k]}: ${v.k}, ${v.p.join(", ")}\n${v.t}: ${v.sp.join(", ")}${v.sh ? `\nPerks: ${v.sh.join(", ")}` : ""}`;
+const itemsText = v => `${v.n} items (${v.blabel})\nStart: ${v.st.join(", ")}${v.q ? `\nSupport item: ${v.q} (free)` : ""}\nBuild: ${[v.core[0], v.b, ...v.core.slice(1)].filter(Boolean).join(" > ")}\nThen: ${v.lt.join(", ")}\nSituational: ${v.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`;
+function buildText(v){
+  return [`${v.n} ${v.r} · ${v.blabel} · patch ${META.patch}`, itemsText(v).split("\n").slice(1).join("\n"), runesText(v).split("\n").slice(1).join("\n"), `Spells: ${v.ss.join(" + ")}`, `Skills: max ${v.s}`, `Combo: ${v.c}`].join("\n");
+}
+/* an item set the League client can import: Collection > Items > Import item sets */
+function itemSet(v, extra){
+  const id = n => A && A.itemMeta[n] && A.itemMeta[n].id, blk = (type, l) => ({ hideIfSummonerSpell: "", showIfSummonerSpell: "", type, items: l.filter(id).map(n => ({ id: String(id(n)), count: 1 })) });
+  return JSON.stringify({ title: `Rift: ${v.n} ${v.blabel}${extra ? " (this game)" : ""}`, type: "custom", map: "any", mode: "any", sortrank: 0, startedFrom: "blank", preferredItemSlots: [], associatedChampions: A && A.key ? [A.key[v.id]] : [], associatedMaps: [11],
+    blocks: [blk("Start", v.st), blk("First back", [bigComp(v.core[0]) || "Boots", "Control Ward"]), blk("Build in this order", extra || [v.core[0], v.b, ...v.core.slice(1)].filter(Boolean)), blk("Then finish with", extra ? [] : v.lt), blk("Situational", [...new Set([...v.sit.map(x => x[1]), ...(v.or || [])])])].filter(b => b.items.length) });
+}
+const copyRow = (v, g) => `<div class="copyrow"><span>Copy</span><button type="button" data-cp="items" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Items</button><button type="button" data-cp="runes" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Runes</button><button type="button" data-cp="all" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Everything</button><button type="button" data-cp="set" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Item set for League</button>${q("itemset")}</div>`;
+function doCopy(kind, cid, g){
+  const [c0, b0] = cid.split(":"), c = byId[c0]; if (!c) return; const v = g && gameView() || viewOf(c, b0 === "odd" && oddOf(c) || buildsOf(c).find(b => b.id === b0) || defB(c));
+  let extra = null;
+  if (g) { const foes = game.foes.map(id => byId[id]).filter(Boolean); if (foes.length) extra = upgradePath(v, foes, analyze(v, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); }
+  if (kind === "runes") copyText(runesText(v), "Runes copied, perks included");
+  else if (kind === "items") copyText(extra ? pathText(v, game.foes.map(id => byId[id]).filter(Boolean), upgradePath(v, game.foes.map(id => byId[id]).filter(Boolean), analyze(v, game.foes.map(id => byId[id]).filter(Boolean)))) : itemsText(v), "Items copied");
+  else if (kind === "set") copyText(itemSet(v, extra), "Item set copied. In League: Collection, Items, Import item sets.");
+  else copyText(buildText(v), "Build copied");
+}
+/* items as one clear strip: first item, boots, the rest of the core, then the finishers */
+function itemStrip(v){
+  const line = [v.core[0], ...(v.b ? [v.b] : []), ...v.core.slice(1)], or = (v.or || []).filter(n => !v.sit.some(x => x[1] === n)), tile = n => `<span class="mi" data-gx="${esc(itemTip(n))}">${itemIco(n, 20)}${esc(n)}</span>`, g = line.reduce((t, n) => t + gold(n), 0);
+  return `<ol class="lineup up">${line.map((n, i) => `<li class="${v.core.includes(n) ? "corei" : ""}" data-gx="${esc(itemTip(n))}"><span class="ln">${i + 1}</span>${itemIco(n, 48)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
+    <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}${v.q ? `<li class="qst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 40)}<span class="lnm">${esc(v.q)}</span><small>Free</small></li>` : ""}</ol>
+    ${SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
+    <p class="strip-n">Start with ${v.st.map(tile).join(" ")} <span class="gold-t">${g.toLocaleString()}g for the first ${line.length}</span></p>${or.length ? `<p class="strip-n alsog">Also good ${or.map(tile).join(" ")}</p>` : ""}`;
+}
+const swapsOf = v => v.sit.filter(([, n]) => !v.core.includes(n) && !v.lt.includes(n)); /* never offer a swap for something already in the build */
+const swapsHTML = v => swapsOf(v).length ? `<div class="swaps">${swapsOf(v).map(([w, n]) => `<div class="swap"><span class="w">If they have ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div>` : "";
+const spellsHTML = v => `<div class="sums">${v.ss.map(s => `<span class="sum" data-gx="${esc(s + ": " + ((A && A.sumMeta[s] && A.sumMeta[s].d) || "") + (A && A.sumMeta[s] && A.sumMeta[s].cd ? ` Cooldown ${A.sumMeta[s].cd}s.` : ""))}">${sumIco(s, 32)}${esc(s)}</span>`).join("")}</div>`;
+const proCon = b => b.pro ? `<div class="pcon"><p class="pc g"><b>Strong</b><span>${esc(b.pro)}</span></p><p class="pc b"><b>Weak</b><span>${esc(b.con)}</span></p><p class="pc w"><b>Pick it when</b><span>${esc(b.when)}</span></p></div>` : "";
+
+/* ----- the three paths next to each other, from the calculator: your first path is the 100 mark ----- */
+const CMP = { soft: ["Lux", "Caitlyn", "Zed"], tank: ["Ornn", "Sejuani", "Malphite"], all: ["Aatrox", "Sejuani", "Orianna", "Jinx", "Thresh"] };
+const six = b => [...b.core, ...b.lt, b.b].filter(Boolean); /* the full build, already cut to the lane's slots */
+function pathsHTML(c){
+  if (!KIT || !A || !A.base || !KIT[c.n]) return ""; const L = buildsOf(c), by = n => CHAMPS.find(x => x.n === n), X = k => CALC.ctx(c, CMP[k].map(by).filter(f => f && f !== c));
+  const E = KIT[c.n].k === "E"; let R; try { const a = X("soft"), t = X("tank"), m = X("all"); R = L.map(b => { const l = six(b); return { b, v: [CALC.rate(a, l).kill, CALC.rate(t, l).kill, CALC.rate(m, l).live, CALC.rate(m, l).aps] }; }); } catch (e) { return ""; }
+  const on = shownB(c), M = [["Damage to squishy champions", 0], ["Damage to tanks", 1], ["How long you live", 2]];
+  const rows = ([t, i]) => { const mx = Math.max(...R.map(x => x.v[i])), b0 = R[0].v[i]; return `<div><h5>${t}</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[i] / mx).toFixed(3)})"></i></span><b>${Math.round(x.v[i] / b0 * 100)}</b></div>`).join("")}</div>`; };
+  const asp = L.some(b => b.pure && b.pure !== "burst") ? `<div><h5>Attacks a second</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[3] / 2.5).toFixed(3)})"></i></span><b>${x.v[3].toFixed(1)}</b></div>`).join("")}</div>` : "";
+  return `<section class="sec"><div class="cmpp">${M.map(rows).join("")}${asp}</div><p class="note">Rift's estimate with a full build, where ${esc(L[0].label)} is 100.${E ? " It doesn't count what you do for teammates." : ""}</p></section>`;
+}
+/* one unusual build that the calculator rates at least as high as the usual one */
+const oddOf = c => { const o = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].odd) || null; return o && fitB(o, c.home || c.r); };
+const times = p => p >= 60 ? `${(1 + p / 100).toFixed(1)} times the` : null;
+function oddHTML(c){
+  const o = oddOf(c); if (!o) return ""; const v = viewOf(c, o), [d, l] = o.vs || [0, 0], g = [], x = [];
+  (d >= 3 ? g : d <= -3 ? x : []).push(`${Math.abs(d)}% ${d > 0 ? "more" : "less"} damage`); (l >= 3 ? g : l <= -3 ? x : []).push(l >= 100 ? `live ${(1 + l / 100).toFixed(1)} times as long` : `${l > 0 ? "live" : "die"} ${Math.abs(l)}% ${l > 0 ? "longer" : "sooner"}`);
+  return `<section class="sec odd"><strong>${esc(o.label)}</strong><ol class="lineup up fin">${six(o).map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol><p>${esc(o.pro)}</p><p class="note">${esc(o.con)} Next to your usual build, Rift's math says ${[...g, ...x].join(", ") || "about the same"}. Nobody has a win rate for it, so try it in a normal game first.</p><p class="note">Runes: ${esc(o.k)}, ${o.p.map(esc).join(", ")}, then ${o.sp.map(esc).join(" and ")}.</p>${copyRow(v)}</section>`;
+}
+/* ----- the champion sheet. Phones show one tab at a time; big screens show every group in columns ----- */
+const SHEET_TABS = [["build","Build"],["runes","Runes"],["play","Play"],["lane","Matchups"],["learn","Learn"]];
+let sheetTab = "build";
+function renderChampion(c){
+  const ab = abilities(c), b = shownB(c), v = viewOf(c, b), multi = buildsOf(c).length > 1, mine = pinned[c.id] === b.id;
+  const duoL = (PARTNER_ORDER[c.r] || [])[0], duos = duoL ? partners(c, duoL).slice(0, 3) : [];
+  return `
+    <header class="hero">${splashImg(c.id)}
+      <div class="hero-actions"><button class="round" type="button" data-share="${c.id}" title="Copy a link to this champion" aria-label="Copy a link to ${esc(c.n)}">${ICON.link}</button><button class="round" type="button" data-play="${c.id}" title="Play ${esc(c.n)} in the In game tab" aria-label="Play ${esc(c.n)} in the In game tab">${ICON.swords}</button>${starBtn(c, "round")}</div>
+      <div class="hero-in">${champPic(c, 76)}<div><h2>${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
+        <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(c.wr[5])}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? " · few games" : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
+    </header>
+    <div class="stabs" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
+    <div class="sheet-cols" data-on="${sheetTab}">
+    <div class="sg" data-g="build">
+      <section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}${proCon(b)}<p class="bsrc">${bSource(b)}</p>
+        <div class="gacts"><button type="button" class="icon-btn" data-pinb="${c.id}:${b.id}" aria-pressed="${mine}">${ICON.save}${mine ? "Your build" : "Make this my build"}</button></div></section>
+      <div class="sg-side">
+      ${swapsOf(v).length ? `<section class="sec"><h3><span class="h3t">Swap in when needed</span></h3>${swapsHTML(v)}</section>` : ""}
+      ${multi ? fold("cmpp", "Compare the paths", "", folds.cmpp ? pathsHTML(c) : `<div data-lazy="cmpp"></div>`) : ""}
+      ${oddOf(c) ? fold("odd", "Off the beaten path", oddOf(c).label, oddHTML(c)) : ""}
+      ${fold("back", "When to go back to base", `toward ${v.core[0]}`, backHTML(v))}
+      ${fold("copy", "Copy this build", "", copyRow(v))}</div>
+    </div>
+    <div class="sg" data-g="runes">
+      <section class="sec rsec">${multi ? buildTabs(c, b) : ""}${runePage(v)}</section>
+      <div class="sg-side"><section class="sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(v)}</section>
+      ${fold("copyr", "Copy these runes", "", copyRow(v))}</div>
+    </div>
+    <div class="sg" data-g="play">
+      <div><p class="tip">${ICON.bulb}<span>${esc(c.tip)}</span></p>
+      <section class="sec"><h3><span class="h3t">Main combo</span></h3>${COMBO.html(c)}<div class="combo">${comboHTML(c)}</div><p class="note cv-ft">An animation by Rift, not game footage. <a href="${esc(footage(c))}" target="_blank" rel="noopener">See real ${esc(c.n)} combos on YouTube</a></p></section>
+      <section class="sec"><h3><span class="h3t">Skill order</span></h3>${levelGrid(v, true)}</section></div>
+      <div class="sg-side">${fold("power", "When you're strong", `${scaleTag(c)} game`, powerHTML(v), innerWidth >= 900)}
+      ${ab ? fold("abil", "Abilities", "", `<section class="sec"><div class="abil">${ab.a.map((a, i) => {
+        const st = spriteStyle("abil", A.idx[c.id] * 5 + i, 34);
+        return `<details><summary>${st ? `<span class="ico" style="${st}"></span>` : ""}<span class="k${a.k === "R" ? " r" : ""}">${a.k}</span><span class="an">${esc(a.n)}</span>${a.cd && a.cd !== "0" ? `<span class="cd">${esc(a.cd)}s</span>` : ""}</summary><div class="ad">${esc(a.d)}</div></details>`;
+      }).join("")}</div></section>`, innerWidth >= 900) : ""}</div>
+    </div>
+    <div class="sg" data-g="lane">
+      <div><section class="sec"><h3><span class="h3t">Lane matchups</span></h3>${matchupHTML(c)}</section>
+      ${duos.length ? `<section class="sec"><h3><span class="h3t">Best ${esc(duoL.toLowerCase())} partners</span></h3><div class="mu">${duos.map(x => `<button type="button" data-open-duo="${c.id}" title="${x.wr}% over ${x.g.toLocaleString()} games together">${champPic(x.c, 30)}${esc(x.c.n)} <span class="muv g">${x.wr.toFixed(1)}%</span></button>`).join("")}</div></section>` : ""}</div>
+      <div class="sg-side">${laneLessonsHTML(c)}</div>
+    </div>
+    <div class="sg" data-g="learn">
+      <div>${planHTML(c)}
+      ${changesHTML(c)}
+      ${lessonsHTML(c)}
+      ${logFor(c)}</div>
+      <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}</div>
+    </div>
+    </div>`;
+}
+
+function renderCounter(e){
+  const scored = CHAMPS.filter(c => c !== e && sameLane(c, e)).map(c => ({ c, x: muWR(c, e) })).filter(p => p.x);
+  let picks, avoid;
+  if (scored.length >= 6) {
+    /* Rank by win rate pulled toward 50% for small samples, so a few hundred lucky games don't outrank thousands */
+    const adj = x => (x.wr * x.g + 50 * 1500) / (x.g + 1500);
+    const best = scored.filter(p => p.x.wr > 50).sort((a, b) => adj(b.x) - adj(a.x));
+    const mine = best.filter(p => favs.has(p.c.id)), top = best.filter(p => !favs.has(p.c.id)).slice(0, 8);
+    picks = [...mine, ...top].map(p => ({ c: p.c, why: `Wins ${p.x.wr.toFixed(1)}% vs ${e.n} · ${fmtG(p.x.g)} games`, wr: p.x.wr }));
+    avoid = scored.filter(p => p.x.wr < 50).sort((a, b) => adj(a.x) - adj(b.x)).slice(0, 5).map(p => p.c);
+  } else {
+    picks = CHAMPS.filter(c => c.g.includes(e.n)).map(c => ({ c, why: `Strong against ${e.n}` }));
+    for (const n of e.w) { const c = byName[n]; if (c && !picks.some(b => b.c === c)) picks.push({ c, why: `${e.n} struggles against them` }); }
+    picks.sort((a, b) => (favs.has(b.c.id) - favs.has(a.c.id)) || ((b.c.r === e.r) - (a.c.r === e.r)) || a.c.n.localeCompare(b.c.n));
+    avoid = e.g.map(n => byName[n]).filter(Boolean);
+  }
+  const row = ({ c, why }) => `<button class="cf-row" type="button" data-open="${c.id}">${champPic(c, 44)}<span><strong>${esc(c.n)}</strong> <span class="why">· ${esc(c.r)}</span><br><span class="why">${esc(why)}</span></span>${favs.has(c.id) ? `<span class="fav-tag">Your main</span>` : ""}</button>`;
+  return `
+    <header class="hero" style="min-height:190px">${splashImg(e.id)}<div class="hero-in">${champPic(e, 64)}<div><div class="title" style="color:var(--bad);text-transform:none">Counter picks against</div><h2>${esc(e.n)}</h2><div class="chips"><span class="chip">${ROLE_SVG[e.r]}${esc(e.r)}</span></div></div></div></header>
+    ${e.vs ? `<p class="tip vs">${ICON.swords}<span><strong>How to beat ${esc(e.n)}:</strong> ${esc(e.vs)}</span></p>` : ""}
+    <section class="sec"><h3><span class="h3t">Pick one of these${q("counter")}</span> <span class="aside">${picks.length} found</span></h3>${picks.length ? `<div class="cf-list">${picks.map(row).join("")}</div>` : `<p class="hint">No counters listed for ${esc(e.n)} yet.</p>`}</section>
+    ${avoid.length ? `<section class="sec"><h3><span class="h3t">Avoid picking${q("avoid")}</span></h3><div class="mu">${avoid.map(c => muBtn(c.n)).join("")}</div></section>` : ""}
+    <section class="sec"><button class="icon-btn" type="button" data-open="${e.id}">${ICON.swords}Open the full ${esc(e.n)} sheet</button></section>`;
+}
+
+
+/* ===== Duos: who wins together (op.gg Emerald+ teammate data, merged from both champions' pages) ===== */
+let duoId = null, duoSheet = true, duoBoard = "Bot+Support", PAIRS = null;
+const pairKey = (a, b) => a < b ? a + "|" + b : b + "|" + a;
+function buildPairs(){
+  PAIRS = new Map();
+  for (const c of CHAMPS) for (const [lane, rows] of Object.entries(c.sy || {})) { if (lane === "p") continue; for (const [n, wr, g] of rows) { const k = pairKey(c.n, n), o = PAIRS.get(k); if (!o || g > o.g) PAIRS.set(k, { wr, g, a: c.n, b: n, la: c.r, lb: lane }); } }
+}
+const adjWR = (wr, g, k = 500) => (wr * g + 50 * k) / (g + k);
+/* partners of c who play `lane`, best first */
+function partners(c, lane){
+  if (!PAIRS) buildPairs();
+  const out = new Map();
+  for (const [n, wr, g] of ((c.sy || {})[lane] || [])) if (byName[n]) out.set(n, { c: byName[n], wr, g });
+  for (const p2 of CHAMPS) { if (p2 === c || p2.r !== lane) continue; const r = ((p2.sy || {})[c.r] || []).find(x => x[0] === c.n); if (r && (!out.has(p2.n) || r[2] > out.get(p2.n).g)) out.set(p2.n, { c: p2, wr: r[1], g: r[2] }); }
+  return [...out.values()].filter(x => x.g >= 60).sort((x, y) => adjWR(y.wr, y.g) - adjWR(x.wr, x.g));
+}
+function duoBoardRows(a, b){
+  if (!PAIRS) buildPairs();
+  const rows = [];
+  for (const v of PAIRS.values()) { const A1 = byName[v.a], B1 = byName[v.b]; if (!A1 || !B1 || v.g < 300) continue; if ((A1.r === a && B1.r === b) || (A1.r === b && B1.r === a)) rows.push(A1.r === a ? { x: A1, y: B1, wr: v.wr, g: v.g } : { x: B1, y: A1, wr: v.wr, g: v.g }); }
+  return rows.sort((p1, p2) => adjWR(p2.wr, p2.g, 1500) - adjWR(p1.wr, p1.g, 1500));
+}
+const PARTNER_ORDER = { Bot:["Support","Jungle","Mid","Top"], Support:["Bot","Jungle","Mid","Top"], Mid:["Jungle","Support","Top","Bot"], Jungle:["Mid","Top","Support","Bot"], Top:["Jungle","Mid","Support","Bot"] };
+function renderDuo(){
+  const c = byId[duoId];
+  if (!c) {
+    const [a, b] = duoBoard.split("+"), rows = duoBoardRows(a, b), mine = rows.filter(r => favs.has(r.x.id) || favs.has(r.y.id)).slice(0, 5), top = rows.slice(0, 14);
+    const row = (r, i) => `<button class="dr" type="button" data-open-duo="${r.x.id}"><span class="drn">${i + 1}</span><span class="drp">${champPic(r.x, 38)}${champPic(r.y, 38)}</span><span class="drt"><strong>${esc(r.x.n)} + ${esc(r.y.n)}</strong><small>${fmtG(r.g)} games${favs.has(r.x.id) || favs.has(r.y.id) ? " · your main" : ""}</small></span>${wrBar(r.wr)}<span class="muv ${r.wr >= 50 ? "g" : "b"}">${r.wr.toFixed(1)}%</span></button>`;
+    return `<header class="hero duoh" style="min-height:120px"><div class="hero-in"><div><div class="title" style="text-transform:none">Champions that win together</div><h2>Best duos</h2></div></div></header>
+      <div class="gtabs" role="group" aria-label="Which pair of roles">${["Bot+Support","Mid+Jungle","Top+Jungle"].map(k => `<button type="button" data-board="${k}" aria-pressed="${k === duoBoard}">${k.replace("+", " + ")}</button>`).join("")}</div>
+      ${mine.length ? `<section class="sec"><h3><span class="h3t">With your mains</span></h3><div class="drl">${mine.map(row).join("")}</div></section>` : ""}
+      <section class="sec"><h3><span class="h3t">Top ${esc(a)} + ${esc(b)} pairs${q("duo")}</span><span class="aside">${rows.length} pairs ranked</span></h3><div class="drl">${top.map(row).join("")}</div>
+      <p class="note">Win rate when both are on the same team, ranked Emerald+ (op.gg). Pairs need 300+ games, and small samples are pulled toward 50% so flukes don't rank first. Pick any champion on the left for its own best partners.</p></section>`;
+  }
+  const order = PARTNER_ORDER[c.r] || [];
+  const lanes = order.map(l => ({ l, rows: partners(c, l) })).filter(x => x.rows.length);
+  const main = lanes[0];
+  const prow = (x, big) => `<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}" title="${esc(c.n)} + ${esc(x.c.n)}: ${x.wr}% over ${x.g.toLocaleString()} games">${champPic(x.c, big ? 38 : 30)}<span class="mun">${esc(x.c.n)}${favs.has(x.c.id) ? `<span class="fav-tag">Your main</span>` : ""}<small>${fmtG(x.g)} games</small></span>${wrBar(x.wr)}<span class="muv ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}%</span></button>`;
+  return `<header class="hero" style="min-height:180px">${splashImg(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for</div><h2>${esc(c.n)}</h2><div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span></div></div></div></header>
+    ${main ? `<section class="sec keys"><h3><span class="h3t">Best ${esc(main.l)} partners${q("duo")}</span><span class="aside">${main.rows.length} ranked</span></h3><div class="mul">${main.rows.slice(0, 6).map(x => prow(x, true)).join("")}</div>
+      ${main.rows.length > 8 ? `<div class="upl" style="margin-top:12px">Avoid pairing with</div><div class="mul">${main.rows.slice(-3).reverse().map(x => prow(x, false)).join("")}</div>` : ""}</section>` : `<section class="sec"><p class="note" style="margin:0">Not enough games yet for ${esc(c.n)}'s partners.</p></section>`}
+    ${lanes.slice(1).map(x => `<section class="sec"><h3><span class="h3t">${x.l === "Jungle" ? "With a jungler" : x.l === "Support" ? "With a support" : `With a ${esc(x.l)} laner`}</span></h3><div class="mul">${x.rows.slice(0, 4).map(r => prow(r, false)).join("")}</div></section>`).join("")}
+    <section class="sec"><p class="note" style="margin:0 0 10px">Win rate when both are on the same team, ranked Emerald+ (op.gg, patch ${esc((c.sy || {}).p || "")}). Small samples are pulled toward 50%.</p><div class="gacts"><button class="icon-btn" type="button" data-open="${c.id}">${ICON.swords}Open the full ${esc(c.n)} sheet</button><button class="icon-btn" type="button" data-mode="duo-home">All best duos</button></div></section>`;
+}
+
+/* ===== Ban helper: enemies in the same role that beat your champions most, weighted by how often they are picked ===== */
+function banRows(mains){
+  const out = [];
+  for (const e of CHAMPS) {
+    if (mains.includes(e)) continue;
+    const hits = [];
+    for (const m of mains) { if (m.r !== e.r) continue; const x = muWR(m, e); if (!x || x.g < 100) continue; const d = 50 - adjWR(x.wr, x.g, 400); if (d > .5) hits.push({ m, wr: x.wr, d }); }
+    if (!hits.length) continue;
+    const pick = e.wr ? e.wr[1] : 2;
+    hits.sort((p, q2) => q2.d - p.d);
+    out.push({ e, hits, score: hits.reduce((t, h) => t + h.d, 0) * Math.sqrt(Math.max(pick, .5)) });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+function renderBans(){
+  const sec = document.getElementById("bansec"), me = byId[game.me];
+  const inGame = mode === "game" && !!me && !game.foes.length;
+  const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean);
+  sec.hidden = !(inGame || (mainsView() && list.length > 0));
+  if (sec.hidden) return;
+  sec.classList.toggle("narrow", inGame);
+  /* My mains: the champions come first and the bans sit under them. Ban phase in a game: bans stay above the champion list. */
+  if (inGame) document.getElementById("list-h").before(sec); else document.getElementById("grid").after(sec);
+  sec.classList.toggle("below", !inGame);
+  document.getElementById("ban-h").innerHTML = (inGame ? `Ban phase: best bans for ${esc(me.n)}` : "Best bans for your mains") + q("bans");
+  /* an enemy that beats several of your mains is worth more as a ban */
+  const all = banRows(list), many = new Map(all.filter(r => r.hits.length > 1).map(r => [r.e.id, r.hits.length]));
+  const groups = list.slice().sort((x, y) => x.n.localeCompare(y.n)).map(m => ({ m, rows: banRows([m]).slice(0, 3) }));
+  const row = r => { const h = r.hits[0], multi = !inGame && many.get(r.e.id);
+    return `<button type="button" class="mur" data-open="vs-${r.e.id}" title="${esc(h.m.n)} wins only ${h.wr.toFixed(1)}% against ${esc(r.e.n)}${r.e.wr ? `, who is picked in ${r.e.wr[1]}% of games` : ""}. Tap to see how to play against it.">${champPic(r.e, 34)}<span class="mun">${esc(r.e.n)}${multi ? ` <span class="fav-tag">beats ${multi} mains</span>` : ""}</span>${wrBar(h.wr)}<span class="muv b">${h.wr.toFixed(1)}%</span></button>`; };
+  document.getElementById("bans").innerHTML = `<div class="banb">${groups.map(g => `<article class="bancard" data-r="${esc(g.m.r)}">
+      <header>${champPic(g.m, 46)}<div><strong>${esc(g.m.n)}</strong><small>${esc(g.m.r)}</small></div><span class="banlbl">${g.rows.length ? "Ban one of" : "No ban needed"}</span></header>
+      ${g.rows.length ? `<div class="mul">${g.rows.map(row).join("")}</div>` : `<p class="bannone">Nobody in this lane beats ${esc(g.m.n)} by much. Ban whoever you find hardest to play against.</p>`}
+    </article>`).join("")}</div><p class="note">The percentage is your champion's win rate against that enemy in ranked games; the worst and most-picked come first. ${inGame ? "Bans come before picks, so this shows until you add the first enemy. " : ""}Tap an enemy to see how to play against it.</p>`;
+}
+
+/* ===== Your team: how your five champions want to fight, read from their kits (damage type, threat tags, power curves) ===== */
+function teamHTML(me, foes, a){
+  const al = teamOf(me);
+  if (!al.length) return `<section class="sec"><p class="note" style="margin:0">Add your teammates in the Your team squares to see how your team wants to fight.</p></section>`;
+  const team = [me, ...al], has = (c, t) => (c.f || []).includes(t), nm = l => nameList(l.map(c => c.n)), out = [];
+  const ap = team.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / team.length;
+  const adMe = ["marksman","fighter","assassin"].includes(a.kd), apMe = ["mage","apfighter"].includes(a.kd);
+  if (team.length >= 3 && ap <= .2) out.push({ h: "Your team is nearly all physical damage", t: "The enemy will stack armor. " + (adMe ? "Armor penetration matters more than usual for you this game." : apMe ? "Your magic damage is the part they can't block, so staying alive to deal it matters most." : "Fights get harder the longer the game goes, so press your early leads."), cls: "b" });
+  else if (team.length >= 3 && ap >= .8) out.push({ h: "Your team is nearly all magic damage", t: "The enemy will stack magic resist. " + (apMe ? "Magic penetration matters more than usual for you this game." : adMe ? "Your physical damage is the part they can't block, so staying alive to deal it matters most." : "Fights get harder the longer the game goes, so press your early leads."), cls: "b" });
+  const starters = team.filter(c => has(c, "cc") && (has(c, "tank") || has(c, "dive"))), tanks = team.filter(c => has(c, "tank"));
+  if (starters.includes(me)) out.push({ h: "You start the fights", t: `Your team is waiting on your engage${starters.length > 1 ? ` (${nm(starters.filter(c => c !== me))} can start one too)` : ""}. Go in when their carry is in reach and your team is close enough to follow.`, cls: "" });
+  else if (starters.length) out.push({ h: `${nm(starters)} start${starters.length > 1 ? "" : "s"} the fights`, t: "Stay close enough to follow the moment they go in. A fight they start without you is usually lost.", cls: "" });
+  else if (team.length >= 3) out.push({ h: "Nobody on your team starts fights", t: "Don't chase or force a five-on-five. Poke, keep vision, and fight when the enemy walks into you or you catch one of them alone.", cls: "b" });
+  if (!tanks.length && team.length >= 3) out.push({ h: "No front line", t: "Nobody on your team can soak damage, so long fights go badly. Kill one target quickly and back off.", cls: "b" });
+  const carry = team.filter(c => c.r === "Bot" || has(c, "crit") || (has(c, "aa") && has(c, "ranged"))).sort((x, y) => ((y.pw && y.pw.c[2]) || 2) - ((x.pw && x.pw.c[2]) || 2))[0];
+  const divers = foes.filter(f => has(f, "dive")), front = tanks.filter(c => c !== me);
+  if (carry && carry !== me && (a.kd === "tank" || a.kd === "enchanter" || me.r === "Support")) out.push({ h: `Protect ${carry.n}`, t: `${carry.n} is your team's main damage in fights. ${divers.length ? `Save your crowd control or shield for when ${nameList(divers.slice(0, 2).map(f => f.n))} jump${divers.length > 1 ? "" : "s"} on them.` : "Stay near them and stop whoever walks up."}`, cls: "" });
+  else if (["marksman","mage"].includes(a.kd) && front.length) out.push({ h: "Where to stand", t: `Stay behind ${nm(front)} and hit the closest enemy you can reach safely.`, cls: "" });
+  if (team.length >= 3 && foes.length >= 3) {
+    const avg = (l, i) => l.reduce((t, c) => t + ((c.pw && c.pw.c[i]) || 2), 0) / l.length, d = [0, 1, 2].map(i => avg(team, i) - avg(foes, i));
+    const hi = d.indexOf(Math.max(...d)), lo = d.indexOf(Math.min(...d));
+    if (d[hi] - d[lo] >= .4 && d[hi] > 0) out.push({ h: `Your team is strongest in the ${PH[hi].toLowerCase()} game`, t: hi === 0 ? "Fight for the first dragons and towers, and try to finish before their team catches up." : hi === 2 ? "Skip risky early fights and give up an objective if you have to. Every minute that passes favors your team." : "Group once first items are done and force fights at dragons and Rift Herald.", cls: "g" });
+  }
+  if (!PAIRS) buildPairs();
+  const duo = al.filter(c => c.id !== game.ally).map(c => ({ c, p: PAIRS.get(pairKey(me.n, c.n)) })).filter(x => x.p && x.p.g >= 100 && x.p.wr >= 52).sort((x, y) => y.p.wr - x.p.wr)[0];
+  if (duo) out.push({ h: `You + ${duo.c.n}`, t: `${duo.p.wr.toFixed(1)}% win rate together over ${duo.p.g.toLocaleString()} ranked games. Play around each other.`, cls: "g" });
+  if (!out.length) out.push({ h: "A balanced team", t: "Nothing unusual about this team. Add more teammates for more specific advice.", cls: "" });
+  return `<section class="sec"><h3><span class="h3t">Your team${q("team")}</span><span class="aside">${al.length}/4 teammates</span></h3><ol class="kl plain">${out.slice(0, 5).map(k => `<li class="${k.cls}"><strong>${esc(k.h)}</strong><span>${esc(k.t)}</span></li>`).join("")}</ol></section>`;
+}
+
+/* ===== Jungle: first clear, which lanes to gank against this enemy team, and how their jungler plays ===== */
+/* Champions with no dash, blink or stealth to get out of a gank */
+const NO_ESCAPE = new Set(["Anivia","Annie","Aphelios","Ashe","Blitzcrank","Brand","Cassiopeia","Cho'Gath","Darius","Dr. Mundo","Draven","Garen","Heimerdinger","Hwei","Illaoi","Janna","Jhin","Jinx","Karma","Karthus","Kayle","Kog'Maw","Lulu","Lux","Malzahar","Mel","Milio","Miss Fortune","Mordekaiser","Morgana","Nami","Nasus","Olaf","Orianna","Renata Glasc","Ryze","Senna","Seraphine","Singed","Sivir","Sona","Soraka","Swain","Syndra","Taric","Trundle","Twisted Fate","Varus","Veigar","Vel'Koz","Viktor","Volibear","Xerath","Yorick","Zilean","Zyra"]);
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+function jungleHTML(me, foes){
+  const has = (c, t) => (c.f || []).includes(t), al = teamOf(me), p = me.pw && me.pw.c, lv = (me.pw && me.pw.lv) || [];
+  const clear = [];
+  if (p && p[0] === 3) clear.push("You're strong early. Clear three camps toward the lane you want, then gank or invade at level 3 instead of farming through your best minutes.");
+  else if (p && p[0] === 1) clear.push("You're weak early. Take all six camps before you look for a fight, and let scuttle go if their jungler contests it.");
+  else clear.push("Take all six camps, then look at scuttle (2:55) and the nearest lane.");
+  clear.push("Start on the side of the map opposite the lane you want to gank, so your clear finishes next to it.");
+  if (lv.includes(6) && !lv.includes(3)) clear.push("Your ganks get much stronger at level 6. Until then, gank only lanes that are already set up for you.");
+  const rows = [["Top",["Top"]],["Mid",["Mid"]],["Bot",["Bot","Support"]]].map(([l, rs]) => {
+    const es = foes.filter(f => rs.includes(game.pos[f.id])), as = al.filter(c => rs.includes(game.apos[c.id] || c.r)); if (!es.length) return null;
+    let s = 0; const why = [];
+    const stuck = es.filter(e => NO_ESCAPE.has(e.n));
+    if (stuck.length) { s += 1; why.push(`${nameList(stuck.map(e => e.n))} ${stuck.length > 1 ? "have" : "has"} no dash to get away`); }
+    else if (es.some(e => has(e, "dive") || has(e, "stealth"))) s -= .5;
+    const cc = as.filter(c => has(c, "cc"));
+    if (cc.length) { s += 1.2; why.push(`your ${nameList(cc.map(c => c.n))} ${cc.length > 1 ? "have" : "has"} crowd control to hold them`); }
+    const tk = es.filter(e => has(e, "tank"));
+    if (tk.length) { s -= .6; why.push(`${nameList(tk.map(e => e.n))} ${tk.length > 1 ? "are" : "is"} hard to kill`); }
+    for (const c of as) { const e = es.find(x => game.pos[x.id] === (game.apos[c.id] || c.r)), x = e && muWR(c, e); if (!x) continue;
+      if (x.wr >= 52) { s += .4; why.push(`your ${c.n} usually wins this lane`); } else if (x.wr <= 47.5) { s -= .2; why.push(`your ${c.n} is in a losing lane and may not be able to follow`); } break; }
+    return { l, es, s, why };
+  }).filter(Boolean).sort((x, y) => y.s - x.s);
+  return `<section class="sec"><h3><span class="h3t">Your first clear${q("jclear")}</span></h3><ul class="anl" style="margin-top:0">${clear.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>
+    ${rows.length ? `<section class="sec"><h3><span class="h3t">Where to gank${q("gank")}</span><span class="aside">best first</span></h3><ol class="kl">${rows.map((r, i) => `<li class="${i === 0 && r.s >= 1 ? "g" : r.s < 0 ? "b" : ""}"><strong>${esc(r.l)}: ${esc(nameList(r.es.map(e => e.n)))}</strong><span>${esc(r.why.length ? capFirst(r.why.join("; ")) + "." : "Nothing here makes this lane especially easy or hard to gank.")}</span></li>`).join("")}</ol>${al.length ? "" : `<p class="note">Add your teammates in the Your team squares and this will also count who can help hold the enemy in place.</p>`}</section>` : ""}`;
+}
+function enemyJunglerHTML(me, o){
+  const has = t => (o.f || []).includes(t), op = o.pw && o.pw.c, p = me.pw && me.pw.c, t = [];
+  if (op && op[0] === 3) t.push(`${o.n} is strong early: expect a gank or an invade around level 3, about three minutes in. Ward the entrance to your second buff.`);
+  else if (op && op[0] === 1) t.push(p && p[0] > 1 ? `${o.n} is weak early and wants to farm. You win the early fight, so contest scuttle and take camps on their far side.` : `${o.n} is weak early and wants to farm, so expect few ganks before level 6.`);
+  else if (op) t.push(`${o.n} is average early. Whoever has a laner close by wins the fight over scuttle.`);
+  if (o.pw && (o.pw.lv || []).includes(6)) t.push("Their ganks get much more dangerous at level 6. Tell your laners when they reach it.");
+  t.push("The first time they show on the map, note which side. Junglers clear from one side to the other, so their next gank comes from where that clear ends.");
+  if (o.wd || has("stealth")) t.push(`${o.n} uses stealth: keep a Control Ward in the river.`);
+  return `<ul class="anl">${t.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+function renderPanel(){
+  const p = document.getElementById("panel"), wrap = document.getElementById("panelWrap");
+  /* Champions tab: a full-width grid ("list") until a champion is picked, then that champion fills the page ("sheet"). Other tabs keep the side panel ("split"). */
+  const open = mode === "champ" ? !!byId[current] : mode === "counter" ? !!byId[enemy] : mode === "game" ? gameSheet && !!byId[game.me] : mode === "duo" ? duoSheet : false;
+  const v = mode === "champ" ? (open ? "sheet" : "list") : open ? "split" : "list";
+  if (document.body.dataset.view !== v) { document.body.dataset.view = v; if (v === "sheet") wrap.scrollTop = 0; }
+  if (mode === "champ" && byId[current]) { wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current); }
+  else if (mode === "counter" && byId[enemy]) { wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy); }
+  else if (mode === "game") { wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab); }
+  else if (mode === "duo") { wrap.dataset.open = String(duoSheet); FX.paint(p, renderDuo(), "d:" + duoId); }
+  else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">${mode === "counter" ? "Pick the enemy champion to see who beats them." : "Pick a champion to see their combo, build and runes."}</div>`; }
+  tlNowUpdate();
+}
+function renderAll(){ renderFavs(); renderGrid(); renderPanel(); }
+
+/* In-game mode: you tap the enemy team, the page reads their damage mix and threats and adjusts your swaps. */
+let game = store.get("rcs.game", null); if (!game || !Array.isArray(game.foes)) game = { me: null, foes: [] };
+/* Clean slate: a saved draft only comes back if it was touched in the last 90 minutes (a reload mid-game). Older ones, and any saved before this rule existed, start empty. */
+if (!game.t || Date.now() - game.t > 90 * 60000) game = { me: null, foes: [] };
+/* Enemy slots are by position. game.pos maps an enemy's id to the slot it fills, so off-role picks land in the right lane. */
+const SLOTS = ["Top","Jungle","Mid","Bot","Support"];
+if (!game.pos || typeof game.pos !== "object") game.pos = {};
+if (!Array.isArray(game.team)) game.team = [];
+if (!game.apos || typeof game.apos !== "object") game.apos = {};
+if (!game.apin || typeof game.apin !== "object") game.apin = {};
+if (game.ally && !game.team.includes(game.ally)) game.team.push(game.ally);
+/* Your teammates this game (not counting you). game.apos maps each one to the lane square it sits in. */
+const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me && !game.foes.includes(c.id)).slice(0, 4);
+/* which team the next tapped champion goes to */
+let activeSide = "foe";
+let gameRole = "All", activeSlot = null;
+const curRole = () => mode === "game" ? gameRole : role;
+const slotOf = id => game.pos[id];
+const slotFree = r => !game.foes.some(id => game.pos[id] === r);
+const nextFree = after => { const i = SLOTS.indexOf(after); for (let k = 1; k <= 5; k++) { const r = SLOTS[(i + k) % 5]; if (slotFree(r)) return r; } return null; };
+function fixSlots(){
+  for (const id of Object.keys(game.pos)) if (!game.foes.includes(id)) delete game.pos[id];
+  for (const id of game.foes) if (!SLOTS.includes(game.pos[id]) || game.foes.some(o => o !== id && game.pos[o] === game.pos[id])) {
+    delete game.pos[id]; const c = byId[id]; game.pos[id] = (c && slotFree(c.r)) ? c.r : SLOTS.find(slotFree);
+  }
+}
+function pickSlot(r){ activeSlot = r; gameRole = r; renderRoles(); renderAll(); }
+let gameSheet = matchMedia("(min-width:900px)").matches;
+/* work out the best build in a quiet moment, so it is ready before you look */
+const warmBest = () => { clearTimeout(warmBest.t); warmBest.t = setTimeout(() => { const me = byId[game.me], f = game.foes.map(id => byId[id]).filter(Boolean); if (me && f.length >= 3 && !document.hidden) bestFor(me, f); }, 260); };
+const saveGame = () => { game.t = Date.now(); store.set("rcs.game", game); warmBest(); };
+const SIT_T = {"heavy ap":"AP","lots of healing":"HEAL","burst damage":"BURST","heavy burst":"BURST","assassins on you":"BURST","fed assassin":"BURST","tanks":"TANK","tanky team":"TANK","tanky front line":"TANK","magic resist":"TANK","armor stackers":"TANK","stacking armor":"TANK","pick comps":"CC","hard cc on carry":"CC","divers":"DIVE","dashers":"DIVE","crit carries":"CRIT","auto-attackers":"AA","long fights":"AA","kiting":"RANGED","kiting ranged":"RANGED"};
+const GEN = {
+  mage:{AP:"Banshee's Veil",AD:"Zhonya's Hourglass",HEAL:"Morellonomicon",TANK:"Void Staff",BURST:"Zhonya's Hourglass",CC:"Banshee's Veil",DIVE:"Zhonya's Hourglass",CRIT:"Zhonya's Hourglass",AA:"Zhonya's Hourglass"},
+  apfighter:{AP:"Force of Nature",AD:"Zhonya's Hourglass",HEAL:"Morellonomicon",TANK:"Void Staff",BURST:"Zhonya's Hourglass",CRIT:"Zhonya's Hourglass"},
+  marksman:{AP:"Maw of Malmortius",AD:"Guardian Angel",HEAL:"Mortal Reminder",TANK:"Lord Dominik's Regards",BURST:"Guardian Angel",CC:"Mercurial Scimitar",DIVE:"Immortal Shieldbow"},
+  fighter:{AP:"Maw of Malmortius",AD:"Death's Dance",HEAL:"Chempunk Chainsword",TANK:"Serylda's Grudge",BURST:"Death's Dance",DIVE:"Sterak's Gage",RANGED:"Dead Man's Plate",SHIELD:"Serpent's Fang"},
+  assassin:{AP:"Maw of Malmortius",HEAL:"Chempunk Chainsword",TANK:"Serylda's Grudge",BURST:"Edge of Night",CC:"Edge of Night",SHIELD:"Serpent's Fang"},
+  tank:{AP:"Kaenic Rookern",AD:"Frozen Heart",HEAL:"Thornmail",CRIT:"Randuin's Omen",AA:"Frozen Heart",RANGED:"Dead Man's Plate"},
+  enchanter:{AP:"Locket of the Iron Solari",AD:"Locket of the Iron Solari",CC:"Mikael's Blessing",BURST:"Locket of the Iron Solari",DIVE:"Locket of the Iron Solari"}
+};
+const KIND_LABEL = {mage:"mage",apfighter:"AP fighter",marksman:"marksman",fighter:"fighter",assassin:"assassin",tank:"tank",enchanter:"enchanter"};
+/* What kind of build a champion runs, read from the stats of its core items */
+function kindOf(c){
+  const st = c.core.map(n => (A && A.itemMeta[n] && A.itemMeta[n].s) || "");
+  const has = w => st.filter(s => s.includes(w)).length;
+  const ap = has("Ability Power"), ad = has("Attack Damage"), hp = has("Health");
+  const hsp = has("Heal and Shield Power");
+  if (hsp >= 2 || (c.r === "Support" && (hsp >= 1 || (ap === 1 && ad === 0)))) return "enchanter";
+  if (ap <= 1 && ad === 0) return "tank";
+  if (ap >= 2) return (hp >= 2 && (c.r === "Top" || c.r === "Jungle")) ? "apfighter" : "mage";
+  if (has("Critical") >= 2 || (c.r === "Bot" && ad >= 2)) return "marksman";
+  if (has("Lethality") >= 2) return "assassin";
+  return "fighter";
+}
+const nameList = l => l.length <= 2 ? l.join(" and ") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+function analyze(me, foes){
+  const n = foes.length, kd = kindOf(me);
+  const fl = f => foes.filter(c => (c.f || []).includes(f)).map(c => c.n);
+  const apShare = n ? foes.reduce((s, c) => s + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / n : 0;
+  const squishy = ["mage","marksman","enchanter"].includes(kd), melee = ["tank","fighter","assassin","apfighter"].includes(kd);
+  const T = [];
+  if (n >= 2 && apShare >= .6) T.push({ t:"AP", sev: apShare + .2, label:"Heavy magic damage", why:`About ${Math.round(apShare * 100)}% of their damage is magic.` });
+  if (n >= 2 && apShare <= .35) T.push({ t:"AD", sev: 1.2 - apShare, label:"Heavy physical damage", why:`About ${Math.round((1 - apShare) * 100)}% of their damage is physical.` });
+  const heal = fl("heal"); if (heal.length) T.push({ t:"HEAL", sev: .7 + .3 * heal.length, label:"Lots of healing", why:`${nameList(heal)} heal${heal.length > 1 ? "" : "s"} a lot. Anti-heal cuts it by 40% or more.` });
+  const tank = fl("tank"); if (tank.length >= 2) T.push({ t:"TANK", sev: .5 + .25 * tank.length, label:"Tanky front line", why:`${nameList(tank)} will build armor and magic resist.` });
+  const burst = fl("burst"); if (burst.length >= 2 || (burst.length && squishy)) T.push({ t:"BURST", sev: .5 + .3 * burst.length + (squishy ? .2 : 0), label:"Burst damage", why:`${nameList(burst)} can kill you in one combo.` });
+  const cc = fl("cc"); if (cc.length >= 2) T.push({ t:"CC", sev: .4 + .2 * cc.length + (squishy ? .1 : 0), label:"Lots of crowd control", why:`${nameList(cc)} can lock you down.` });
+  const dive = fl("dive"); if (dive.length >= 2) T.push({ t:"DIVE", sev: .4 + .2 * dive.length, label:"Divers", why:`${nameList(dive)} will jump onto your backline.` });
+  const crit = fl("crit"); if (crit.length >= 2 || (crit.length && (kd === "tank" || kd === "fighter"))) T.push({ t:"CRIT", sev: .4 + .25 * crit.length, label:"Crit carries", why:`${nameList(crit)} build critical strike.` });
+  const aa = fl("aa"); if (aa.length >= 2) T.push({ t:"AA", sev: .4 + .2 * aa.length, label:"Auto-attackers", why:`${nameList(aa)} deal most of their damage with basic attacks.` });
+  const rng = fl("ranged"); if (rng.length >= 3 && melee) T.push({ t:"RANGED", sev: .3 + .15 * rng.length, label:"Ranged team that kites", why:`${rng.length} of them fight from range, so you need to close the gap.` });
+  const sh = fl("shield"); if (sh.length >= 2 && (kd === "assassin" || kd === "fighter")) T.push({ t:"SHIELD", sev: .3 + .15 * sh.length, label:"Shields", why:`${nameList(sh)} shield their team.` });
+  T.sort((a, b) => b.sev - a.sev);
+  const picks = [], used = new Set();
+  for (const th of T) {
+    const mine = me.sit.find(([w]) => SIT_T[w.toLowerCase()] === th.t);
+    const item = mine ? mine[1] : (GEN[kd] || {})[th.t];
+    if (!item || used.has(item)) continue;
+    used.add(item); picks.push({ item, th, sheet: !!mine, inCore: me.core.includes(item) });
+    if (picks.length === 3) break;
+  }
+  /* Boots: switch to Mercury's or Steelcaps only when the team leans hard one way */
+  let boots = me.b, bootsWhy = "";
+  const strong = melee, aaN = new Set([...aa, ...crit]).size;
+  if (me.b && me.b !== "Mercury's Treads" && kd !== "marksman" && n >= 3 && (strong ? (cc.length >= 3 || apShare >= .7) : cc.length >= 4)) { boots = "Mercury's Treads"; bootsWhy = cc.length >= 3 ? `${nameList(cc)} all have hard crowd control; Mercury's Treads shorten every stun and root.` : `${nameList(foes.filter(c => c.dt === "AP").map(c => c.n))} deal magic damage, most of their team's total.`; }
+  else if (me.b && me.b !== "Plated Steelcaps" && n >= 3 && apShare <= .3 && aaN >= 2 && (strong || apShare <= .2)) { boots = "Plated Steelcaps"; bootsWhy = `${nameList([...new Set([...aa, ...crit])])} hit you with basic attacks, and their team is mostly physical damage.`; }
+  if (boots === "Plated Steelcaps" && n >= 3 && apShare >= .55 && aaN < 3) { boots = "Mercury's Treads"; bootsWhy = `Most of their damage is magic (${nameList(foes.filter(c => c.dt === "AP").map(c => c.n))}), so the armor on Plated Steelcaps would be wasted.`; }
+  const fill = [...picks.map(p => p.item).filter(i => !me.core.includes(i)), ...me.lt].filter((x, i, a) => a.indexOf(x) === i).slice(0, itemRoom(me.r, boots) - me.core.length);
+  const final = [...(boots ? [boots] : []), ...me.core, ...fill];
+  return { kd, apShare, T, picks, boots, bootsWhy, final, stealth: fl("stealth"), tough: foes.filter(c => { const x = muWR(me, c); return x ? x.wr < 48.5 : me.w.includes(c.n); }).map(c => c.n), easy: foes.filter(c => { const x = muWR(me, c); return x ? x.wr > 51.5 : me.g.includes(c.n); }).map(c => c.n) };
+}
+/* nobody is picked for you: your square stays empty until you choose a champion yourself */
+function defaultMe(){ return (game.me && byId[game.me]) ? game.me : null; }
+function renderGameSetup(){
+  const sec = document.getElementById("gamesec"); sec.hidden = mode !== "game"; if (mode !== "game") return;
+  game.me = defaultMe();
+  const favList = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));
+  document.getElementById("gmains").innerHTML = favList.length
+    ? favList.map(c => {
+        /* During champ select: this main's real win rate against the enemy already in its lane */
+        const opp = game.foes.map(id => byId[id]).find(f => f && game.pos[f.id] === c.r);
+        const x = opp && muWR(c, opp);
+        return `<button class="gm" type="button" data-gme="${c.id}" aria-pressed="${c.id === game.me}"${x ? ` title="${esc(c.n)} wins ${x.wr}% of ${x.g.toLocaleString()} games vs ${esc(opp.n)}"` : ""}>${champPic(c, 36)}<span class="gmn">${esc(c.n)}${x ? `<span class="gmw ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}% vs ${esc(opp.n)}</span>` : ""}</span></button>`;
+      }).join("")
+    : `<span class="gm-empty">${ICON.star}Star your mains on the Champions tab for one-tap picking here. For now, tap a square in Your team and pick your champion.</span>`;
+  { const show = !game.me || activeSide === "me"; document.getElementById("gmh").hidden = !show; document.getElementById("gmains").hidden = !show; }
+  fixSlots();
+  const foes = game.foes.map(id => byId[id]).filter(Boolean);
+  const meC = byId[game.me];
+  fixAllies(meC);
+  const tm = teamOf(meC);
+  const emptyT = (r, side) => { const on = activeSlot === r && activeSide === side; return `<button class="foe empty ${side === "ally" ? "mine" : "theirs"}${on ? " on" : ""}" type="button" data-slot="${r}" data-side="${side}" aria-pressed="${on}" aria-label="Pick ${side === "ally" ? "your" : "the enemy"} ${r}: show ${r} champions first"><span class="fr" data-r="${r}">${ROLE_SVG[r]}${r}</span><span class="fadd">${on ? "Picking" : "+ Pick"}</span></button>`; };
+  const fullT = (c, r, side, you) => `<button class="foe filled ${side === "ally" ? "mine" : "theirs"}${you ? " you" + (activeSide === "me" ? " on" : "") : ""}${c.id === justPlaced ? " lock" : ""}" type="button" ${you ? "data-you" : side === "ally" ? `data-unally="${c.id}"` : `data-unfoe="${c.id}"`} data-r="${r}" data-n="${esc(c.n)}" title="${esc(c.n)} · ${r}${you ? " · you · tap to change your champion or lane" : " · tap to remove"}" aria-label="${you ? `You are playing ${esc(c.n)}, ${r}. Change your champion or lane` : `Remove ${esc(c.n)}, ${side === "ally" ? "your" : "enemy"} ${r}`}">${fillPic(c)}<span class="fbadge" aria-hidden="true">${ROLE_SVG[r]}</span></button>`;
+  document.getElementById("gfoes").innerHTML = SLOTS.map(r => { const c = foes.find(f => game.pos[f.id] === r); return c ? fullT(c, r, "foe") : emptyT(r, "foe"); }).join("");
+  document.getElementById("gcount").textContent = `${foes.length}/5`;
+  document.getElementById("gteam").innerHTML = SLOTS.map(r => { if (meC && r === myPos(meC)) return fullT(meC, r, "ally", true); const c = tm.find(a => game.apos[a.id] === r); return c ? fullT(c, r, "ally") : emptyT(r, "ally"); }).join("");
+  document.getElementById("gtcount").textContent = `${tm.length + (meC ? 1 : 0)}/5`;
+  document.getElementById("gtcount").parentElement.nextElementSibling.textContent = meC ? "" : "Tap your lane and pick your champion.";
+  if (justPlaced) { const j = justPlaced; setTimeout(() => { if (justPlaced === j) justPlaced = null; }, 80); }
+  document.querySelector(".gs-acts [data-gclear]").hidden = !game.me && !foes.length && !tm.length; const gs = document.getElementById("gshow"); gs.disabled = !game.me; gs.textContent = game.me ? `Show my build · ${foes.length}/5` : "Choose your champion first";
+}
+function bestPicks(role, foes){
+  const lane = r => foes.find(f => game.pos[f.id] === r);
+  return CHAMPS.filter(c => c.r === role && !game.foes.includes(c.id)).map(c => {
+    const opp = lane(role) || (role === "Bot" ? lane("Support") : role === "Support" ? lane("Bot") : null);
+    const x = opp && muWR(c, opp);
+    const base = c.wr ? wrAdj(c) : 50;
+    const score = base + (x ? adjWR(x.wr, x.g, 400) - 50 : 0) * 1.5 + (favs.has(c.id) ? 1 : 0);
+    return { c, opp: x ? opp : null, show: x ? x.wr : (c.wr ? c.wr[0] : 50), score };
+  }).sort((a, b) => b.score - a.score);
+}
+function resetGame(){ game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; saveGame(); }
+function addFoe(id){
+  const c = byId[id]; if (!c || game.foes.includes(id) || game.foes.length >= 5) return;
+  placeFoe(id);
+}
+/* Put the enemy team in lanes. A champion dropped on a slot you picked stays there; everyone else is arranged so as many as
+   possible sit in a lane they actually play (main role first, then their other roles). */
+function arrange(ids, pos, pin, slots){
+  const fixed = ids.filter(id => pin[id] && slots.includes(pos[id])), free = ids.filter(id => !fixed.includes(id));
+  const open = slots.filter(r => !fixed.some(id => pos[id] === r));
+  const fit = (id, r) => { const c = byId[id]; if (!c) return 0; if (c.r === r) return 3; const i = (c.r2 || []).indexOf(r); return i < 0 ? 0 : 2 - i * .25; };
+  let best = null, bs = -1;
+  const rec = (i, used, acc, sc) => {
+    if (i === free.length) { if (sc > bs) { bs = sc; best = acc.slice(); } return; }
+    for (const r of open) if (!used.has(r)) { used.add(r); acc.push(r); rec(i + 1, used, acc, sc + fit(free[i], r) + (pos[free[i]] === r ? .1 : 0)); acc.pop(); used.delete(r); }
+  };
+  rec(0, new Set(), [], 0);
+  if (best) free.forEach((id, i) => { pos[id] = best[i]; });
+}
+function autoSlots(){
+  if (!game.pin || typeof game.pin !== "object") game.pin = {};
+  arrange(game.foes, game.pos, game.pin, SLOTS);
+}
+/* Your team: you take the square for your champion's lane; teammates fill the other four */
+const myPos = me => me ? (SLOTS.includes(game.mePos) ? game.mePos : me.r) : null;
+const allySlots = me => SLOTS.filter(r => !me || r !== myPos(me));
+/* Choose (or change) the champion you are playing; pos is the lane square it was dropped on, if any */
+function setMe(id, pos){
+  const c = byId[id]; if (!c) return;
+  if (game.foes.includes(id)) { toast(`${c.n} is on the enemy team.`); return; }
+  game.me = id; game.mePos = pos && SLOTS.includes(pos) ? pos : null; game.bld = null; justPlaced = id;
+  game.team = (game.team || []).filter(x => x !== id);
+  advManual = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); saveGame(); renderAll(); FX.placed(id, "me");
+}
+function fixAllies(me){
+  if (!game.apos || typeof game.apos !== "object") game.apos = {};
+  if (!game.apin || typeof game.apin !== "object") game.apin = {};
+  game.team = [...new Set(game.team || [])].filter(id => byId[id] && id !== game.me && !game.foes.includes(id)).slice(0, 4);
+  for (const id of Object.keys(game.apos)) if (!game.team.includes(id)) { delete game.apos[id]; delete game.apin[id]; }
+  const sl = allySlots(me);
+  for (const id of game.team) if (!sl.includes(game.apos[id]) || game.team.some(o => o !== id && game.apos[o] === game.apos[id])) { delete game.apos[id]; delete game.apin[id]; }
+  if (game.team.some(id => !game.apos[id])) arrange(game.team, game.apos, game.apin, sl);
+  /* lane partner for the duo win rate: whoever shares bot lane with you */
+  const P = myPos(me), want = P === "Bot" ? "Support" : P === "Support" ? "Bot" : null;
+  game.ally = want ? (game.team.find(id => game.apos[id] === want) || null) : null;
+}
+function toggleAlly(id){
+  const me = byId[game.me], i = game.team.indexOf(id);
+  const free = r => allySlots(me).includes(r) && !game.team.some(o => game.apos[o] === r);
+  if (!me) { setMe(id, activeSide === "ally" ? activeSlot : null); return; }
+  if (i >= 0) { game.team.splice(i, 1); delete game.apos[id]; delete game.apin[id]; }
+  else if (id === game.me) { toast("That's the champion you're playing."); return; }
+  else if (game.foes.includes(id)) { toast(`${byId[id].n} is on the enemy team.`); return; }
+  else if (game.team.length >= 4) { toast("Your team is full. Tap a teammate to remove one."); return; }
+  else {
+    const explicit = activeSide === "ally" && activeSlot && free(activeSlot) ? activeSlot : null;
+    game.team.push(id); justPlaced = id;
+    if (explicit) { game.apos[id] = explicit; game.apin[id] = 1; } else arrange(game.team, game.apos, game.apin, allySlots(me));
+    activeSlot = null; activeSide = "foe"; if (gameRole !== "All") { gameRole = "All"; renderRoles(); }
+  }
+  saveGame(); renderAll(); if (i < 0) FX.placed(id, "ally");
+}
+/* The picker under a team row: that lane's champions first, then everyone else A to Z; champions already in the game are left out */
+let pq = "", pickKey = "", justPlaced = null;
+function renderPicker(){
+  const pk = document.getElementById("gpick"); if (!pk) return;
+  const me = byId[game.me], open = mode === "game" && (activeSide === "me" || !!activeSlot);
+  pk.hidden = !open; document.body.dataset.picking = open ? "1" : "0";
+  if (!open) { pickKey = ""; return; }
+  const key = activeSide + ":" + (activeSlot || ""), inp = document.getElementById("gpq");
+  const R = activeSide === "me" ? myPos(me) : activeSlot;
+  const fresh = key !== pickKey;
+  if (fresh) { pickKey = key; pq = ""; inp.value = ""; document.getElementById(activeSide === "foe" ? "gfoes" : "gteam").after(pk); }
+  pk.classList.toggle("mine", activeSide !== "foe"); pk.classList.toggle("theirs", activeSide === "foe");
+  document.getElementById("gpick-h").textContent = activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${R}` : `Pick the enemy ${R}`;
+  const k = norm(pq), al = k && ALIAS[k];
+  const taken = new Set([...game.foes, ...(game.team || []), ...(game.me ? [game.me] : [])]);
+  const list = CHAMPS.filter(c => !taken.has(c.id) && (!k || c.n === al || norm(c.n).includes(k)));
+  const a = R ? list.filter(c => c.r === R) : list, rest = R ? list.filter(c => c.r !== R) : [];
+  document.getElementById("gpgrid").innerHTML = list.length
+    ? a.map(c => card(c, false)).join("") + (a.length && rest.length ? `<div class="grid-div" role="separator"><span>Other champions</span><small>Not usually played ${esc(R)}, A to Z.</small></div>` : "") + rest.map(c => card(c, false)).join("")
+    : `<p class="none" style="grid-column:1/-1">No champion matches “${esc(pq)}”.</p>`;
+  if (fresh) { document.getElementById("gpgrid").scrollTop = 0; if (matchMedia("(hover:hover)").matches) inp.focus({ preventScroll: true }); /* the page stays exactly where it is: no automatic scrolling */ }
+}
+function closePicker(){ activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); renderAll(); }
+/* ===== Draft advisor: best picks for any lane, re-ranked as enemies and teammates are added ===== */
+/* open while you still need a champion, folded once you have one; tapping Hide or Show decides it for this draft */
+let advManual = null, advSet = null;
+const advIsOpen = () => advSet != null ? advSet : !game.me && matchMedia("(min-width:900px)").matches;
+/* lanes a teammate already holds: nothing to suggest there, so the advisor crosses them out */
+const advTaken = me => new Map(teamOf(me).filter(c => SLOTS.includes(game.apos[c.id])).map(c => [game.apos[c.id], c]));
+function advLaneNow(me){
+  const taken = advTaken(me);
+  if (advManual && taken.has(advManual)) advManual = null;
+  const want = advManual || myPos(me) || (activeSide === "ally" && activeSlot) || (role !== "All" ? role : null) || ([...favs].map(id => byId[id]).filter(Boolean)[0] || {}).r || "Mid";
+  return taken.has(want) ? (SLOTS.find(r => !taken.has(r)) || want) : want;
+}
+function advise(lane, me){
+  if (!PAIRS) buildPairs();
+  const has = (c, t) => (c.f || []).includes(t), laneOf = c => game.apos[c.id] || c.r;
+  const foes = game.foes.map(id => byId[id]).filter(Boolean), al = teamOf(me).filter(c => laneOf(c) !== lane);
+  const opp = foes.find(f => game.pos[f.id] === lane) || null;
+  /* pairing only counts with the lanes you actually play around: your lane partner or jungler first, the next closest lane at half weight */
+  const near = (PARTNER_ORDER[lane] || []).slice(0, 2), duo = al.filter(c => near.includes(laneOf(c)));
+  const taken = new Set([...game.foes, ...al.map(c => c.id)]);
+  const apShare = al.length ? al.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / al.length : .5;
+  const needAP = al.length >= 2 && apShare <= .25, needAD = al.length >= 2 && apShare >= .75;
+  const needTank = al.length >= 3 && !al.some(c => has(c, "tank")), needEngage = al.length >= 3 && !al.some(c => has(c, "cc") && (has(c, "tank") || has(c, "dive")));
+  const rows = CHAMPS.filter(c => !taken.has(c.id) && (c.r === lane || (favs.has(c.id) && inRole(c, lane)))).map(c => {
+    const why = []; let score = c.wr ? wrAdj(c) : 49.5;
+    const mu = opp ? muWR(c, opp) : null;
+    if (mu) score += (adjWR(mu.wr, mu.g, 400) - 50) * 1.5;
+    let syn = null;
+    for (const a of duo) { const pr = PAIRS.get(pairKey(c.n, a.n)); if (!pr || pr.g < 300) continue; const v = (adjWR(pr.wr, pr.g, 500) - 50) * (laneOf(a) === near[0] ? 1 : .5); if (!syn || v > syn.v) syn = { a, pr, v }; }
+    if (syn) score += syn.v * .8;
+    const main = favs.has(c.id); if (main) { score += 1.5; why.push({ t: "Your main", k: "gold" }); }
+    if (syn && Math.abs(syn.pr.wr - 50) >= 1) why.push({ t: `${syn.pr.wr.toFixed(1)}% with ${syn.a.n}`, k: syn.pr.wr >= 50 ? "g" : "b" });
+    if (needAP && c.dt === "AP") { score += 1; why.push({ t: "Adds magic damage", k: "n" }); }
+    if (needAD && c.dt === "AD") { score += 1; why.push({ t: "Adds physical damage", k: "n" }); }
+    if (needTank && has(c, "tank")) { score += .8; why.push({ t: "Gives you a front line", k: "n" }); }
+    else if (needEngage && has(c, "cc") && (has(c, "tank") || has(c, "dive"))) { score += .6; why.push({ t: "Can start fights", k: "n" }); }
+    if (c.wr) why.push({ t: `${c.wr[3]} tier`, k: "" });
+    if (EASY.has(c.n)) why.push({ t: "Easy", k: "g" });
+    return { c, score, mu, syn, why, main };
+  }).sort((a, b) => b.score - a.score);
+  return { rows, opp, al, duo, needs: [needAP && "magic damage", needAD && "physical damage", needTank && "a front line", !needTank && needEngage && "someone to start fights"].filter(Boolean) };
+}
+function renderAdvisor(){
+  const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
+  const advOpen = advIsOpen(), me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
+  sec.classList.toggle("shut", !advOpen);
+  document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
+  const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
+  document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
+  const takenL = advTaken(me);
+  document.getElementById("gadv-lanes").innerHTML = SLOTS.map(r => { const t = takenL.get(r); return `<button type="button" class="adv-lane${t ? " gone" : ""}" data-advlane="${r}" data-r="${r}" aria-pressed="${r === lane}"${t ? " disabled" : ""} title="${t ? `${esc(t.n)} is already playing ${r} on your team` : `Best ${r} picks`}">${ROLE_SVG[r]}<span>${r}</span></button>`; }).join("");
+  const x = document.getElementById("gadv-x"); x.textContent = advOpen ? "Hide" : "Show picks"; x.setAttribute("aria-expanded", String(advOpen));
+  document.getElementById("gadv-l").innerHTML = top.length ? top.map((p, i) => {
+    const c = p.c, big = p.mu ? `<span class="adv-big ${p.mu.wr >= 51 ? "g" : p.mu.wr < 49 ? "b" : ""}">${p.mu.wr.toFixed(1)}%<small>vs ${esc(A2.opp.n)} · ${fmtG(p.mu.g)} games</small></span>` : c.wr ? `<span class="adv-big ${c.wr[0] >= 51 ? "g" : c.wr[0] < 49 ? "b" : ""}">${c.wr[0].toFixed(1)}%<small>win rate this patch</small></span>` : `<span class="adv-big">New<small>not enough games yet</small></span>`;
+    return `<button class="adv-c${i === 0 ? " top" : ""}${c.id === game.me ? " cur" : ""}" type="button" data-adv="${c.id}" data-r="${esc(c.r)}" title="Play ${esc(c.n)} ${lane}">${i === 0 ? `<span class="adv-rib">Best pick</span>` : ""}<span class="adv-rank">${i + 1}</span>${champPic(c, 64)}<span class="adv-nm">${esc(c.n)}${c.id === game.me ? ` <em>you</em>` : ""}</span>${big}<span class="adv-chips">${p.why.slice(0, 3).map(w => `<i class="${w.k}">${esc(w.t)}</i>`).join("")}</span></button>`;
+  }).join("") : `<p class="adv-n" style="grid-column:1/-1;margin:0">Every ${esc(lane)} champion is already in this game.</p>`;
+  document.getElementById("gadv-n").textContent = "Tap a pick to play it. Win rates are ranked games, Emerald and above.";
+}
+const pickGame = id => activeSide === "me" ? setMe(id) : activeSide === "ally" ? toggleAlly(id) : toggleFoe(id);
+/* a champion portrait that fills its square edge to edge */
+function fillPic(c){
+  const sp = A && A.sprites.champ, i = A ? A.idx[c.id] : null;
+  if (!sp || i == null) { const h = hue(c.n); return `<span class="fpic fallback" style="background:linear-gradient(145deg,hsl(${h} 45% 42%),hsl(${(h + 40) % 360} 50% 28%))" aria-hidden="true">${esc(initials(c.n))}</span>`; }
+  const col = i % sp.cols, row = Math.floor(i / sp.cols);
+  return `<span class="fpic" style="background-image:var(--s-champ);background-size:${sp.cols * 100}% ${sp.rows * 100}%;background-position:${sp.cols > 1 ? col / (sp.cols - 1) * 100 : 0}% ${sp.rows > 1 ? row / (sp.rows - 1) * 100 : 0}%" aria-hidden="true"></span>`;
+}
+function placeFoe(id){
+  const explicit = activeSide === "foe" && activeSlot && slotFree(activeSlot) ? activeSlot : null;
+  if (!game.pin || typeof game.pin !== "object") game.pin = {};
+  game.foes.push(id); justPlaced = id;
+  if (explicit) { game.pos[id] = explicit; game.pin[id] = 1; } else { delete game.pos[id]; autoSlots(); }
+  return game.pos[id];
+}
+function toggleFoe(id){
+  const i = game.foes.indexOf(id);
+  if (i >= 0) { game.foes.splice(i, 1); delete game.pos[id]; if (game.pin) delete game.pin[id]; if (game.lane === id) game.lane = null; }
+  else if ((game.team || []).includes(id)) { toast(`${byId[id].n} is on your team.`); return; }
+  else if (game.foes.length >= 5) { toast("Enemy team is full. Tap a champion in it to remove one."); return; }
+  else {
+    placeFoe(id);
+    /* the picker closes once a champion is chosen */
+    activeSlot = null; if (gameRole !== "All") { gameRole = "All"; renderRoles(); }
+  }
+  saveGame(); renderAll(); if (i < 0) FX.placed(id, "foe");
+}
+function renderGame(){
+  const base = byId[game.me];
+  if (!base) return `<div class="empty-panel">Pick your champion to see your build.</div>`;
+  const foes = game.foes.map(id => byId[id]).filter(Boolean), me = gameViewOf(base, foes, gamePick(base, foes).cur.b);
+  const plainHead = `<header class="hero" style="min-height:180px">${splashImg(me.id)}<div class="hero-in">${champPic(me, 64)}<div><div class="title" style="text-transform:none">Your game</div><h2>${esc(me.n)}</h2><div class="chips"><span class="chip" data-r="${esc(myPos(me))}">${ROLE_SVG[myPos(me)]}${esc(myPos(me))}</span>${foes.length ? `<span class="chip">vs ${foes.length} enem${foes.length === 1 ? "y" : "ies"}</span>` : ""}</div></div></div></header>`;
+  /* with a lane opponent known, the banner becomes a face-off: you, your win rate against them, and them */
+  const vo = foes.length ? laneOpp(me, foes) : null, vx = vo && muWR(me, vo);
+  const head = vo && A && A.splashSet.has(me.id) && A.splashSet.has(vo.id) ? `<header class="hero versus">
+      <div class="vs-half vs-me">${splashImg(me.id)}</div><div class="vs-half vs-op">${splashImg(vo.id)}</div>
+      <svg class="vs-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="56" y1="0" x2="44" y2="100" vector-effect="non-scaling-stroke"/></svg>
+      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "your win rate" : "no data yet"}</small></div>
+      <div class="hero-in vs-in"><div class="vs-side">${champPic(me, 56)}<div><div class="title">You · ${esc(myPos(me))}</div><h2>${esc(me.n)}</h2></div></div>
+        <div class="vs-side r"><div><div class="title">Enemy ${esc(game.pos[vo.id] || vo.r)}</div><h2>${esc(vo.n)}</h2></div>${champPic(vo, 56)}</div></div></header>` : plainHead;
+  const active = Object.values(timers).filter(t => t.end > Date.now()).length;
+  const tabs = `<div class="gtabs" role="group" aria-label="Game panel">${[["build","Build"],["runes","Runes"],["lane", myPos(me) === "Jungle" ? "Jungle" : "Lane"],["timers","Live"]].map(([k, l]) => `<button type="button" data-gtab="${k}" aria-pressed="${gameTab === k}">${l}${k === "timers" && active ? `<span class="mcount">${active}</span>` : ""}</button>`).join("")}</div>`;
+  return head + tabs + (gameTab === "lane" ? renderLane(me, foes) : gameTab === "timers" ? renderTimers(me, foes) : gameTab === "runes" ? renderSetup(me, foes) : renderBuild(me, foes));
+}
+
+/* Game-specific upgrade path: start items, a first back chosen for your lane opponent, then items in buy order with this team's answers slotted in. */
+const AH_COMP = ["Executioner's Calling","Oblivion Orb","Bramble Vest"];
+const compsOf = n => (A && A.itemMeta[n] && A.itemMeta[n].c) || [];
+function bigComp(item, budget = 1300){ return compsOf(item).filter(c => gold(c) && gold(c) <= budget).sort((x, y) => gold(y) - gold(x))[0] || null; }
+
+/* ===== Game-specific build engine =====
+   Every enemy brings needs (from its own "an" answers, its threat tags and damage type). Items are scored by how much of
+   those needs they cover, on top of the champion's own core, and picked one at a time so the same need isn't bought twice. */
+const ITEMX = {
+  "Zhonya's Hourglass":{armor:1,stasis:1.2,antiDive:.8}, "Banshee's Veil":{mr:1,spellshield:1.2,antiCC:.4}, "Morellonomicon":{antiheal:1.2},
+  "Void Staff":{mpen:1.2}, "Cryptbloom":{mpen:.9}, "Liandry's Torment":{vsTank:1,mpen:.3}, "Rylai's Crystal Scepter":{antiDive:.6,antiKite:.5},
+  "Mortal Reminder":{antiheal:1.2,apen:.8}, "Lord Dominik's Regards":{apen:1.2,vsTank:.8}, "Guardian Angel":{armor:.6,stasis:1,antiDive:.6},
+  "Maw of Malmortius":{mr:1,stasis:.6}, "Wit's End":{mr:.9}, "Mercurial Scimitar":{mr:.6,antiCC:1.2,qss:1.5}, "Immortal Shieldbow":{stasis:.7,antiDive:.9},
+  "Chempunk Chainsword":{antiheal:1.2}, "Serylda's Grudge":{apen:1.1,antiKite:.4}, "Black Cleaver":{apen:1,vsTank:.4}, "Death's Dance":{armor:1,stasis:.6},
+  "Sterak's Gage":{stasis:.8,antiDive:.6}, "Spirit Visage":{mr:.8}, "Force of Nature":{mr:1.1,antiKite:.3}, "Kaenic Rookern":{mr:1.1}, "Abyssal Mask":{mr:1},
+  "Dead Man's Plate":{armor:.6,antiKite:1}, "Randuin's Omen":{armor:1,anticrit:1.3,antiAA:.5}, "Frozen Heart":{armor:1,antiAA:1.1}, "Thornmail":{armor:.8,antiheal:1.1},
+  "Edge of Night":{spellshield:1.1,antiCC:.4}, "Serpent's Fang":{antiShield:1.3}, "Locket of the Iron Solari":{stasis:.8,mr:.4,armor:.4,antiDive:.5},
+  "Mikael's Blessing":{antiCC:1.2}, "Terminus":{apen:.9,mpen:.5}, "Blade of The Ruined King":{vsTank:.8}, "Knight's Vow":{antiDive:.6,armor:.3}, "Jak'Sho, The Protean":{armor:.5,mr:.5}
+};
+const POOL = {
+  mage:["Zhonya's Hourglass","Banshee's Veil","Morellonomicon","Void Staff","Cryptbloom","Liandry's Torment","Rylai's Crystal Scepter"],
+  apfighter:["Zhonya's Hourglass","Morellonomicon","Void Staff","Liandry's Torment","Force of Nature","Spirit Visage","Kaenic Rookern","Abyssal Mask","Rylai's Crystal Scepter"],
+  marksman:["Mortal Reminder","Lord Dominik's Regards","Guardian Angel","Maw of Malmortius","Wit's End","Mercurial Scimitar","Immortal Shieldbow"],
+  fighter:["Chempunk Chainsword","Serylda's Grudge","Black Cleaver","Maw of Malmortius","Death's Dance","Sterak's Gage","Spirit Visage","Force of Nature","Kaenic Rookern","Dead Man's Plate","Randuin's Omen","Frozen Heart","Thornmail","Guardian Angel"],
+  assassin:["Edge of Night","Serpent's Fang","Serylda's Grudge","Chempunk Chainsword","Maw of Malmortius","Guardian Angel","Death's Dance"],
+  tank:["Thornmail","Randuin's Omen","Frozen Heart","Kaenic Rookern","Force of Nature","Abyssal Mask","Spirit Visage","Dead Man's Plate","Jak'Sho, The Protean"],
+  enchanter:["Locket of the Iron Solari","Mikael's Blessing","Knight's Vow","Redemption"]
+};
+const FILL = { marksman:["Bloodthirster","Phantom Dancer","Guardian Angel","Blade of The Ruined King"], fighter:["Sterak's Gage","Death's Dance","Guardian Angel","Spirit Visage","Spear of Shojin"], assassin:["Edge of Night","Guardian Angel","Axiom Arc","Hubris"], mage:["Rabadon's Deathcap","Shadowflame","Zhonya's Hourglass","Stormsurge"], apfighter:["Zhonya's Hourglass","Rabadon's Deathcap","Riftmaker","Shadowflame"], tank:["Jak'Sho, The Protean","Spirit Visage","Dead Man's Plate","Warmog's Armor","Randuin's Omen"], enchanter:["Redemption","Mikael's Blessing","Ardent Censer","Staff of Flowing Water"] };
+/* what each path of attack-damage items may reach for when the enemy team asks for it, so a crit path stays crit and an armor pen path stays armor pen */
+const PATH_POOL = { crit:["Mortal Reminder","Lord Dominik's Regards","Guardian Angel","Maw of Malmortius","Mercurial Scimitar","Immortal Shieldbow"],
+  lethality:["Edge of Night","Serpent's Fang","Serylda's Grudge","Lord Dominik's Regards","Chempunk Chainsword","Guardian Angel","Maw of Malmortius"],
+  onhit:["Wit's End","Terminus","Blade of The Ruined King","Guardian Angel","Mercurial Scimitar","Maw of Malmortius"] };
+const PATH_FILL = { crit:["Bloodthirster","Phantom Dancer","Guardian Angel"], lethality:["Edge of Night","Opportunity","Axiom Arc","Youmuu's Ghostblade"], onhit:["Wit's End","Blade of The Ruined King","Kraken Slayer","Guardian Angel"] };
+const poolFor = (me, kd) => ["marksman","fighter","assassin"].includes(kd) && PATH_POOL[me.btype] ? (kd === "marksman" ? PATH_POOL[me.btype] : [...PATH_POOL[me.btype], "Death's Dance", "Sterak's Gage"]) : POOL[kd] || [];
+const fillFor = (me, kd) => ["marksman","fighter","assassin"].includes(kd) && PATH_FILL[me.btype] || FILL[kd] || [];
+const LIFELINE = ["Sterak's Gage","Maw of Malmortius","Immortal Shieldbow","Protoplasm Harness"];
+const CRIT_PEN = ["Lord Dominik's Regards","Mortal Reminder"];
+const CRIT_ITEMS = ["Infinity Edge","Yun Tal Wildarrows","Phantom Dancer","Runaan's Hurricane","Rapid Firecannon","Navori Flickerblade","Essence Reaver","The Collector","Immortal Shieldbow","Bloodthirster","Lord Dominik's Regards","Mortal Reminder"];
+/* items that cannot be owned together, or that do the same job */
+const EXCL = [["Lord Dominik's Regards","Mortal Reminder","Serylda's Grudge","Black Cleaver","Terminus"],["Void Staff","Cryptbloom","Bloodletter's Curse","Terminus"],["Ravenous Hydra","Titanic Hydra","Profane Hydra","Stridebreaker"],["Trinity Force","Iceborn Gauntlet","Lich Bane","Essence Reaver","Dusk and Dawn"],["Sunfire Aegis","Hollow Radiance"],["Banshee's Veil","Edge of Night"],["Archangel's Staff","Manamune","Winter's Approach"]];
+const OFFENSE_TAGS = ["antiheal","apen","mpen","vsTank","antiShield"];
+const GEN_NOTE = {
+  antiheal:n => `${n} heals a lot; Grievous Wounds cuts that healing.`, apen:n => `${n} stacks armor; armor penetration cuts through it.`, mpen:n => `${n} stacks magic resist; magic penetration cuts through it.`,
+  vsTank:n => `${n} has a huge health pool; percent-health damage melts it.`, stasis:n => `${n} can burst you in one combo; this keeps you alive through it.`,
+  antiCC:n => `${n} has long crowd control; this frees you or shortens it.`, anticrit:n => `${n} builds crit; this reduces critical hits.`, antiAA:n => `${n} relies on basic attacks; this cuts the damage of every hit.`,
+  antiShield:n => `${n} shields allies; this breaks shields.`, antiDive:n => `${n} dives your backline; this lets you survive the jump.`, antiKite:n => `${n} kites from range; the speed helps you reach them.`,
+  armor:n => `${n} deals physical damage.`, mr:n => `${n} deals magic damage.`, spellshield:n => `${n} relies on one key spell; a spell shield blocks it.`, qss:n => `${n} has a suppression only a cleanse item removes.`
+};
+function enemyNeeds(me, foes, kd){
+  const adMe = ["marksman","fighter","assassin"].includes(kd), apMe = ["mage","apfighter"].includes(kd), melee = ["tank","fighter","assassin","apfighter"].includes(kd);
+  const opp = laneOpp(me, foes), need = {}, perFoe = new Map();
+  const add = (f, tag, w, note, specific) => {
+    if (tag === "apen" && !adMe) return; if (tag === "mpen" && !apMe) return; if (tag === "vsTank" && !(adMe || apMe)) return; if (tag === "antiKite" && !melee) return;
+    const k = w * (f === opp ? 1.4 : 1);
+    (need[tag] = need[tag] || { w: 0, src: [] }).w += k; need[tag].src.push({ f, w: k, note, specific });
+    perFoe.get(f).push({ tag, w: k, note, specific });
+  };
+  for (const f of foes) {
+    perFoe.set(f, []);
+    const an = f.an || [], has = t => an.some(a => a[0] === t), fl = f.f || [];
+    for (const [tag, w, note] of an) add(f, tag, w, note, true);
+    const gen = (flag, tag, w) => { if (fl.includes(flag) && !has(tag)) add(f, tag, w, GEN_NOTE[tag](f.n), false); };
+    gen("heal","antiheal",.7); gen("burst","stasis",.5); gen("cc","antiCC",.4); gen("crit","anticrit",.6); gen("aa","antiAA",.5); gen("shield","antiShield",.4); gen("dive","antiDive",.4); gen("ranged","antiKite",.3);
+    if (fl.includes("tank")) { const t = adMe ? "apen" : "mpen"; if (!has(t)) add(f, t, .8, GEN_NOTE[t](f.n), false); if (!has("vsTank")) add(f, "vsTank", .4, GEN_NOTE.vsTank(f.n), false); }
+    if (!has("armor") && !has("mr")) { if (f.dt === "AD") add(f, "armor", .35, GEN_NOTE.armor(f.n), false); else if (f.dt === "AP") add(f, "mr", .35, GEN_NOTE.mr(f.n), false); else { add(f, "armor", .2, GEN_NOTE.armor(f.n), false); add(f, "mr", .2, GEN_NOTE.mr(f.n), false); } }
+  }
+  return { need, perFoe, opp };
+}
+function planBuild(me, foes, a){
+  const kd = a.kd, { need, perFoe, opp } = enemyNeeds(me, foes, kd);
+  const left = Object.fromEntries(Object.entries(need).map(([t, v]) => [t, v.w]));
+  const base = {}; me.core.slice(1).forEach((n, i) => base[n] = [1.25, 1.05][i] || 1); me.lt.forEach((n, i) => { if (!(n in base)) base[n] = .45 - i * .05; }); me.sit.forEach(([, n]) => { if (!(n in base)) base[n] = .15; });
+  const apN0 = foes.reduce((t, f) => t + (f.dt === "AP" ? 1 : f.dt === "AD" ? 0 : .5), 0), adN0 = foes.length - apN0;
+  /* a tank's later core items give way when the enemy team has almost none of the damage they block */
+  if (kd === "tank" && foes.length >= 3) me.core.slice(1).forEach(n => { const x = ITEMX[n]; if (!x) return;
+    if ((x.armor >= .8 && !x.mr && adN0 < 1.5) || (x.mr >= .8 && !x.armor && apN0 < 1.5) || (n === "Thornmail" && (!need.antiheal || adN0 < 2))) base[n] = .1; });
+  const pool = [...new Set([...Object.keys(base), ...poolFor(me, kd)])].filter(n => n !== me.core[0] && n !== a.boots && n !== me.b && (!A || A.itemMeta[n]))
+    /* supports play on little gold: no expensive resist items unless they are that champion's own core */
+    .filter(n => !(me.r === "Support" && (kd === "tank" || kd === "enchanter") && !!ITEMX[n] && gold(n) >= 2800 && !((base[n] || 0) >= 1)))
+    /* class locks: armor anti-heal and mana tank items only on real tanks, team shields only on true enchanters */
+    .filter(n => (base[n] || 0) >= .3 || !(
+      (n === "Thornmail" && (kd !== "tank" || me.r === "Support")) || (n === "Frozen Heart" && kd !== "tank") ||
+      (n === "Locket of the Iron Solari" && /Ability Power/.test((A && A.itemMeta[me.core[0]] && A.itemMeta[me.core[0]].s) || "") && !/Heal and Shield/.test((A && A.itemMeta[me.core[0]] && A.itemMeta[me.core[0]].s) || "")) ||
+      (CRIT_PEN.includes(n) && !me.core.includes(n) && (me.core.filter(x => CRIT_ITEMS.includes(x)).length < 2 || me.core.includes("Guinsoo's Rageblade")))));
+  /* how many real magic / physical damage threats; supports deal about half a carry's damage */
+  const dmgW = f => game.pos[f.id] === "Support" || (!game.pos[f.id] && f.r === "Support") ? .5 : 1;
+  const apN = foes.reduce((t, f) => t + (f.dt === "AP" ? 1 : f.dt === "AD" ? 0 : .5) * dmgW(f), 0), adN = foes.reduce((t, f) => t + (f.dt === "AD" ? 1 : f.dt === "AP" ? 0 : .5) * dmgW(f), 0);
+  const firstDef = kd === "marksman" || kd === "assassin" ? 2 : kd === "mage" ? 1 : 0;
+  const defLike = n => { const x = ITEMX[n]; return !!x && !Object.keys(x).some(t => OFFENSE_TAGS.includes(t)); };
+  const carry = ["marksman","mage","assassin"].includes(kd);
+  const threat = n => { const x = ITEMX[n]; if (!x) return 0; let s = 0; for (const t in x) if (left[t] > 0) s += x[t] * Math.min(left[t], 2.2) * .55; return s; };
+  const isDef = n => { const x = ITEMX[n]; return !!x && !(n in base && base[n] >= 1) && !Object.keys(x).some(t => OFFENSE_TAGS.includes(t)); };
+  const defCap = kd === "tank" || kd === "enchanter" ? 9 : kd === "fighter" || kd === "apfighter" ? 3 : kd === "marksman" && !need.qss ? 1 : 2;
+  /* the first item is fixed, so its coverage counts before anything else is chosen */
+  const consume = n => { const x = ITEMX[n]; if (x) for (const t in x) if (left[t] != null) left[t] = Math.max(0, left[t] - x[t] * 1.3); };
+  consume(me.core[0]);
+  if (a.boots === "Mercury's Treads") { if (left.antiCC != null) left.antiCC = Math.max(0, left.antiCC - .8); if (left.mr != null) left.mr = Math.max(0, left.mr - .4); }
+  if (a.boots === "Plated Steelcaps") { if (left.antiAA != null) left.antiAA = Math.max(0, left.antiAA - .6); if (left.armor != null) left.armor = Math.max(0, left.armor - .4); }
+  const picks = []; let defs = 0;
+  const slots = itemRoom(me.r, me.b) - 1;
+  while (picks.length < slots) {
+    let best = null, bs = -1, bt = 0;
+    /* Power spikes first: both remaining core items are bought by Item 4, so at most one game-specific item jumps ahead of them */
+    const idx = picks.length, coreRest = me.core.slice(1).filter(n => pool.includes(n) && base[n] >= 1 && !picks.some(p => p.n === n));
+    const mustCore = idx <= 2 && coreRest.length >= 3 - idx;
+    const have = [me.core[0], ...picks.map(p => p.n)];
+    if (me.fixed) { best = me.fixed[idx] || null; if (!best) break; bt = me.pure ? 0 : threat(best); }
+    else for (const n of pool) {
+      if (picks.some(p => p.n === n)) continue;
+      if (mustCore && !coreRest.includes(n)) continue;
+      if (isDef(n) && defs >= defCap) continue;
+      if (isDef(n) && idx < firstDef) continue;
+      const ix = ITEMX[n] || {};
+      if (isDef(n) && ix.mr >= .8 && (apN < 1 || (idx < 2 && apN < (opp && opp.dt === "AP" ? 2 : 2.5)) || have.filter(h => (ITEMX[h] || {}).mr >= .8).length >= 2)) continue;
+      if (isDef(n) && ix.armor >= .8 && (adN < 1 || (idx < 2 && adN < (opp && opp.dt === "AD" ? 2 : 2.5)))) continue;
+      if (carry && idx < 2 && defLike(n) && picks.some(p => defLike(p.n))) continue;
+      if (n === "Thornmail" && !(n in base && base[n] >= 1) && (!need.antiheal || adN < 2)) continue;
+      if (ix.antiheal && idx < 2 && ((need.antiheal && need.antiheal.w) || 0) < 2 && !(n in base && base[n] >= 1)) continue;
+      if (EXCL.some(g => g.includes(n) && have.some(h => g.includes(h)))) continue;
+      if (CRIT_PEN.includes(n) && !(base[n] >= 1) && have.filter(h => CRIT_ITEMS.includes(h) && !CRIT_PEN.includes(h)).length < 2) continue;
+      if (LIFELINE.includes(n) && (have.some(h => LIFELINE.includes(h)) || (coreRest.some(h => LIFELINE.includes(h)) && !coreRest.includes(n)))) continue;
+      const th = threat(n), sc = (base[n] || 0) + th;
+      if (!(n in base) && th < .4) continue;
+      if (sc > bs) { bs = sc; best = n; bt = th; }
+    }
+    /* nothing left fits the rules: finish with a solid item of the same kind rather than leave a slot empty */
+    if (!best) { const have2 = [me.core[0], ...picks.map(p => p.n)]; best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.includes(n) && !EXCL.some(g => g.includes(n) && have2.some(h => g.includes(h))) && !(LIFELINE.includes(n) && have2.some(h => LIFELINE.includes(h)))); if (!best) break; }
+    /* who this item is for: the enemies whose needs it covers most */
+    const x = ITEMX[best] || {}, who = [];
+    for (const t in x) for (const sr of (need[t] ? need[t].src : [])) if (left[t] > 0) who.push({ ...sr, tag: t, k: sr.w * x[t] });
+    const fit = w => {
+      let note = w.note;
+      if (w.specific && w.tag === "stasis" && !["Zhonya's Hourglass","Guardian Angel"].includes(best)) note = `${w.f.n} can burst you in one combo; this shield or lifeline keeps you alive through it.`;
+      if (w.specific && w.tag === "antiCC" && ITEMX[best] && !ITEMX[best].qss && best !== "Mikael's Blessing") note = `${w.f.n}'s crowd control starts their kills; this blocks or blunts it.`;
+      if (w.tag === "vsTank" && !/Liandry/.test(best)) note = (ITEMX[best] || {}).apen ? GEN_NOTE.apen(w.f.n) : (ITEMX[best] || {}).mpen ? GEN_NOTE.mpen(w.f.n) : `${w.f.n} is very tanky; this helps you get through them.`;
+      if (best !== "Banshee's Veil") note = note.replace(/Banshee's Veil/g, "a spell shield");
+      return { ...w, note };
+    };
+    for (let i = 0; i < who.length; i++) who[i] = fit(who[i]);
+    who.sort((p, q2) => (q2.k - p.k) || (q2.specific - p.specific));
+    if (me.fixed) for (let i = who.length - 1; i >= 0; i--) if (!who[i].specific && who[i].tag !== "antiheal" || who[i].tag === "armor" || who[i].tag === "mr") who.splice(i, 1);
+    const seen = new Set(), top = who.filter(w => !seen.has(w.f.id) && seen.add(w.f.id)).slice(0, 3);
+    const forGame = bt >= .4 && top.length > 0;
+    let why;
+    if (forGame) why = top.slice(0, 2).map(w => `${w.specific ? `Against ${w.f.n}: ` : ""}${w.note}`).join(" ") + (top.length > 2 ? ` Also helps against ${top[2].f.n}.` : "");
+    else why = best in base && base[best] >= 1 ? "Core item in this build. Nothing on their team calls for replacing it." : "A strong finisher for this build.";
+    if (me.fixed && !forGame) why = calcWhy(byId[me.id], foes, best);
+    if (!me.fixed && forGame && best in base && base[best] >= 1) why = "Core item that also fits this game. " + why;
+    picks.push({ n: best, game: forGame && (!!me.fixed || !(best in base && base[best] >= 1)), core: best in base && base[best] >= 1, why, who: forGame ? top.map(w => w.f) : [] });
+    if (isDef(best)) defs++;
+    consume(best);
+  }
+  /* enemy by enemy: the item in the plan that answers each one's biggest need */
+  const plan = [me.core[0], ...(a.boots ? [a.boots] : []), ...picks.map(p => p.n)];
+  const bootsTags = a.boots === "Mercury's Treads" ? { antiCC: .8, mr: .4 } : a.boots === "Plated Steelcaps" ? { antiAA: .6, armor: .5 } : {};
+  const covers = (n, tag) => (n === a.boots ? bootsTags[tag] : (ITEMX[n] || {})[tag]) || 0;
+  const answers = foes.map(f => {
+    const ns = [...perFoe.get(f)].sort((p, q2) => (q2.specific - p.specific) || (q2.w - p.w));
+    for (const nd of ns) {
+      const it = plan.filter(n => covers(n, nd.tag) > 0).sort((x, y) => covers(y, nd.tag) - covers(x, nd.tag))[0]; if (!it) continue;
+      let note = nd.note;
+      if (nd.specific && nd.tag === "stasis" && !["Zhonya's Hourglass","Guardian Angel"].includes(it)) note = `${f.n} can burst you in one combo; this shield or lifeline keeps you alive through it.`;
+      if (nd.specific && nd.tag === "antiCC" && it !== a.boots && ITEMX[it] && !ITEMX[it].qss && it !== "Mikael's Blessing") note = `${f.n}'s crowd control starts their kills; this blocks or blunts it.`;
+      if (nd.specific && nd.tag === "antiCC" && it === a.boots) note = `${f.n} locks you down with crowd control; Mercury's Treads shorten it.`;
+      if (it !== "Banshee's Veil") note = note.replace(/Banshee's Veil/g, "a spell shield");
+      if (nd.tag === "vsTank" && !/Liandry/.test(it)) note = (ITEMX[it] || {}).apen ? GEN_NOTE.apen(f.n) : (ITEMX[it] || {}).mpen ? GEN_NOTE.mpen(f.n) : `${f.n} is very tanky; this helps you get through them.`;
+      return { f, item: it, note, lane: f === opp, cov: covers(it, nd.tag) };
+    }
+    return { f, item: null, note: ns.length && ns[0].specific ? ns[0].note : (f.vs || ""), lane: f === opp };
+  });
+  const danger = foes.map(f => ({ f, w: perFoe.get(f).reduce((t, x) => t + x.w, 0) })).sort((x, y) => y.w - x.w);
+  return { picks, answers, opp, danger };
+}
+const BOOT_WHY = { "Mercury's Treads": "They have a lot of crowd control or magic damage, and these cut both.", "Plated Steelcaps": "They rely on basic attacks and physical damage, and these block both.", "Berserker's Greaves": "Attack speed is worth the most to you.", "Sorcerer's Shoes": "Magic pen makes every spell hit harder.", "Ionian Boots of Lucidity": "Your abilities and summoner spells come back sooner.", "Boots of Swiftness": "Move speed helps you dodge and keep your distance.", "Gluttonous Greaves": "A little healing from everything you hit." };
+function upgradePath(me, foes, a){
+  /* tanks: the burning first item follows the damage type they face */
+  if (me.fixed && me.b !== a.boots) a = { ...a, boots: me.b, bootsWhy: "" };
+  const flip = !me.fixed && foes.length >= 3 && ({ "Sunfire Aegis": a.apShare >= .6 && "Hollow Radiance", "Hollow Radiance": a.apShare <= .35 && "Sunfire Aegis" })[me.core[0]];
+  const flipped = flip && gold(flip) && !me.core.includes(flip) ? me.core[0] : null;
+  if (flipped) me = { ...me, core: [flip, ...me.core.slice(1)] };
+  const pl = planBuild(me, foes, a), opp = pl.opp, steps = [];
+  const meleeLane = ["tank","fighter","assassin","apfighter"].includes(a.kd) && (me.r === "Top" || me.r === "Mid");
+  const shieldStart = meleeLane && opp && (opp.f || []).includes("ranged") && me.st.includes("Doran's Blade") && gold("Doran's Shield");
+  steps.push({ stage:"Start", items: me.st.map(n => shieldStart && n === "Doran's Blade" ? { n: "Doran's Shield", game: true } : { n }), why: shieldStart ? `Doran's Shield instead of Doran's Blade: ${opp.n} will poke you from range all lane and the shield heals it back.` : "Buy these before leaving base." });
+  let fb = null, fbWhy = "";
+  const ah = pl.picks.find(p => (ITEMX[p.n] || {}).antiheal);
+  if (ah && opp && me.r !== "Jungle" && (opp.f || []).includes("heal")) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb") || null; if (fb) fbWhy = `${opp.n} heals in lane, so early anti-heal hurts them most.`; }
+  if (!fb) { fb = bigComp(me.core[0]); fbWhy = fb ? `The biggest piece of ${me.core[0]}, your first item.` : `Put your gold toward ${me.core[0]}.`; }
+  steps.push({ stage:"First back", note:"about 1,300g", items: [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean).map(n => ({ n, game: n === fb && fbWhy.indexOf("biggest") < 0 })), why: fbWhy + (me.b ? " Add Boots if you have 300g left, and always a Control Ward." : " Always grab a Control Ward.") });
+  if (me.q) steps.push({ stage:"Support quest", items:[{ n: me.q, cls:"quest" }], why:"Your World Atlas turns into this once you finish the support quest. It costs nothing and keeps one of your six slots for the whole game." });
+  steps.push({ stage:"Item 1", items:[{ n: me.core[0], core:true, game: !!flipped }], why: flipped ? `Instead of ${flipped}: ${flip === "Hollow Radiance" ? "most of their damage is magic, and this gives magic resist" : "most of their damage is physical, and this gives armor"} with the same burn.` : me.fixed ? `Your first buy. ${calcWhy(byId[me.id], foes, me.core[0])}` : `${me.n}'s first power spike. Finish it before anything else.` });
+  if (a.boots) steps.push({ stage:"Boots", items:[{ n: a.boots, game: a.boots !== me.b }], why: a.boots !== me.b ? a.bootsWhy : me.fixed && BOOT_WHY[me.b] ? BOOT_WHY[me.b] + " Finish them after your first item." : "Finish your boots after your first item." });
+  pl.picks.forEach((x, i) => steps.push({ stage:`Item ${i + 2}`, items:[x], why: x.why }));
+  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp;
+  return steps;
+}
+function pathText(me, foes, steps){
+  return `${me.n} vs ${foes.map(f => f.n).join(", ")} (patch ${META.patch})\n` + steps.map(s => `${s.stage}: ${s.items.map(x => x.n).join(" + ")}`).join("\n");
+}
+/* The three or four things that decide this game, worked out from the lane matchup, the power curves and who threatens you most */
+/* Summoner spell and rune changes worth making for this enemy team, before the game starts */
+function swapAdvice(me, foes, a, opp){
+  const out = [], fl = (f, t) => (f.f || []).includes(t), anW = (f, t) => ((f.an || []).find(x => x[0] === t) || [0, 0])[1];
+  const other = me.ss.find(x => x !== "Flash") || me.ss[0];
+  const ccs = foes.filter(f => anW(f, "antiCC") >= 1 || (fl(f, "cc") && fl(f, "tank"))), sup = foes.filter(f => anW(f, "qss") >= 1);
+  const killers = foes.filter(f => fl(f, "burst") && (fl(f, "dive") || fl(f, "stealth") || anW(f, "stasis") >= 1)), healers = foes.filter(f => anW(f, "antiheal") >= 1.2);
+  if (["marksman","mage"].includes(a.kd) && ccs.length >= 3 && !me.ss.includes("Cleanse")) out.push(`Take Cleanse instead of ${other}: ${nameList(ccs.slice(0, 3).map(f => f.n))} can chain crowd control on you.${sup.length ? ` It won't remove ${sup[0].n}'s suppression.` : ""}`);
+  else if (me.r === "Support" && killers.length >= 2 && !me.ss.includes("Exhaust")) out.push(`Take Exhaust instead of ${other}: use it on ${nameList(killers.slice(0, 2).map(f => f.n))} the moment they jump your carry.`);
+  else if (me.r === "Bot" && killers.length >= 2 && !me.ss.includes("Exhaust")) out.push(`Ask your support to take Exhaust for ${nameList(killers.slice(0, 2).map(f => f.n))}, or take it yourself instead of ${other}.`);
+  else if (healers.length >= 2 && !me.ss.includes("Ignite") && ["Support","Mid","Top"].includes(me.r) && other !== "Teleport") out.push(`Take Ignite instead of ${other}: it cuts healing from ${nameList(healers.slice(0, 2).map(f => f.n))} before you can afford anti-heal.`);
+  const runes = [...me.p, ...me.sp], tanks = foes.filter(f => fl(f, "tank"));
+  if (opp && runes.includes("Bone Plating") && fl(opp, "ranged") && !fl(opp, "burst")) out.push(`Swap Bone Plating for Second Wind: ${opp.n} hits you from range all lane, and Second Wind heals that back.`);
+  else if (opp && runes.includes("Second Wind") && !fl(opp, "ranged") && (fl(opp, "burst") || fl(opp, "dive"))) out.push(`Swap Second Wind for Bone Plating: ${opp.n} trades in short bursts.`);
+  return out.slice(0, 2).join(" ");
+}
+function winKeys(me, foes, a, steps){
+  const keys = [], opp = steps.opp;
+  if (opp) {
+    const mx = muWR(me, opp), mp = me.pw && me.pw.c, op = opp.pw && opp.pw.c;
+    let t = mx ? `${mx.wr.toFixed(1)}% win rate for you. ` : "";
+    if (mp && op) {
+      const d = mp[0] - op[0], later = [1, 2].find(i => mp[i] > op[i]);
+      const R = me.r, tk = later ? `; you take over in the ${PH[later].toLowerCase()} game` : "";
+      if (d > 0) t += R === "Jungle" ? `You're stronger early: invade and fight ${opp.n} for scuttle and camps before they catch up.` : R === "Support" ? (a.kd === "enchanter" ? `You're stronger early: poke and trade whenever ${opp.n}'s key ability is on cooldown.` : `You're stronger early: look for trades and engages before ${opp.n} catches up.`) : (["tank","fighter","assassin","apfighter"].includes(a.kd) && (opp.f || []).includes("ranged")) ? `You win the all-in, but ${opp.n} outranges you: soak the poke, then commit at level 6 or when your jungler comes.` : `You're stronger early: trade hard and build a lead before ${opp.n} catches up.`;
+      else if (d < 0) t += R === "Jungle" ? `${opp.n} is stronger early: avoid duels, path away from them and ward your camps${tk}.` : R === "Support" ? `${opp.n} is stronger early: stay back, protect your carry and don't take long trades${tk}.` : `${opp.n} is stronger early: farm safely and don't take long trades${tk}.`;
+      else t += R === "Jungle" ? `Even early: fight ${opp.n} only with a lane nearby to help.` : `Even early: trade only when ${opp.n}'s key cooldown is down.`;
+      if ((opp.pw.lv || []).length) t += ` Respect level${opp.pw.lv.length > 1 ? "s" : ""} ${nameList(opp.pw.lv.map(String))}.`;
+    }
+    keys.push({ h: `${me.r === "Jungle" ? "Jungle" : "Lane"} vs ${opp.n}`, t, cls: mx ? (mx.wr >= 51.5 ? "g" : mx.wr < 48.5 ? "b" : "") : "" });
+  }
+  const top = steps.danger[0];
+  if (top && top.w > .6) {
+    const an = steps.answers.find(x => x.f === top.f);
+    keys.push({ h: `Biggest danger: ${top.f.n}`, t: `${an && an.note ? (fitNote(an.note, steps.map(s => s.items[0].n)) || top.f.vs || "") : (top.f.vs || "")}${(() => { if (!(an && an.item && an.cov >= .8)) return ""; const at = steps.findIndex(x => x.items.some(i => i.n === an.item)), late = at >= 0 && /Item [45]/.test(steps[at].stage); return late ? ` ${an.item} answers it, but only as your ${steps[at].stage.toLowerCase()}: until then, play around it.` : ` Your answer: ${an.item}.`; })()}`, cls: "b" });
+  }
+  if (me.pw) {
+    const avg = i => foes.reduce((t, f) => t + ((f.pw && f.pw.c[i]) || 2), 0) / foes.length, m = me.pw.c;
+    let t;
+    if (m[2] - avg(2) >= .5) t = "You outscale them. Skip coin-flip fights early, farm, and take over once you have two items.";
+    else if (avg(2) - m[2] >= .5) t = "They outscale you. Play for early objectives: take towers and dragons before 25 minutes and don't let the game drag on.";
+    else if (m[1] === 3) t = "Your window is the mid game. Group for dragons and force fights as soon as your first item is done.";
+    else if (m[0] === 3) t = "You're strongest early. Win lane, then move to help other lanes before the game evens out.";
+    else t = "Scaling is even, so objectives decide it. Be at every dragon with your team.";
+    keys.push({ h: "How you win", t, cls: "" });
+  }
+  const sw = swapAdvice(me, foes, a, opp);
+  if (sw) keys.push({ h: "Change in champ select", t: sw, cls: "" });
+  const ally = byId[game.ally];
+  if (ally && ally !== me && (me.r === "Bot" || me.r === "Support")) {
+    if (!PAIRS) buildPairs();
+    const pr = PAIRS.get(pairKey(me.n, ally.n));
+    keys.push(pr ? { h: `Your duo: ${me.n} + ${ally.n}`, t: `${pr.wr.toFixed(1)}% win rate together over ${pr.g.toLocaleString()} ranked games.${pr.wr < 48.5 ? " A weak pairing: play the lane safely and look for help from your jungler." : pr.wr >= 52 ? (me.pw && me.pw.c[0] === 1 ? " A strong pairing: stay together and it carries fights once your items come in." : " A strong pairing: look for fights together early.") : ""}`, cls: pr.wr >= 51.5 ? "g" : pr.wr < 48.5 ? "b" : "" } : { h: `Your duo: ${me.n} + ${ally.n}`, t: "Not enough ranked games together to say how this pairing does.", cls: "" });
+  }
+  const st = foes.filter(f => f.wd || (f.f || []).includes("stealth")).map(f => f.n);
+  if (st.length) keys.push({ h: "Vision", t: `${nameList(st)} ${st.length > 1 ? "use" : "uses"} stealth. Buy a Control Ward every time you back and take Oracle Lens later.`, cls: "" });
+  return keys.slice(0, 6);
+}
+/* ===== Which build fits this game =====
+   Every build starts from its ranked results, then gains or loses points for what is actually in the game: how tanky, squishy, mobile or
+   magic-heavy the enemy is, what your own team is missing, the build you saved as yours and how you've done with it.
+   FIT says how much each kind of build cares about each fact; a build can carry its own extra weights (b.fit in builds.json). */
+const FIT = {
+  crit: { tank: .25, squish: .1, front: .35, dive: -.3, healy: .1 },
+  lethality: { squish: .5, tank: -.8, front: 0, allAD: -.3 },
+  onhit: { tank: .75, squish: -.15, front: .15 },
+  bruiser: { dive: .3, burst: .35, noFront: .6, kite: -.35, tank: .1 },
+  ap: { needAP: 1.7, allAP: -1.4, squish: .15, enemyArmor: .4 },
+  tank: { noFront: 1.6, twoFront: -.8, burst: .2, kite: -.2 },
+  enchanter: { carry: .8 }
+};
+const isSquishy = f => !(f.f || []).includes("tank") && ["marksman", "mage", "enchanter", "assassin"].includes(kindOf(f));
+function gameFacts(me, foes){
+  const al = teamOf(me), has = (c, t) => (c.f || []).includes(t), nm = l => nameList(l.slice(0, 3).map(c => c.n));
+  const tanks = foes.filter(f => has(f, "tank")), sq = foes.filter(isSquishy), dv = foes.filter(f => has(f, "dive")), bu = foes.filter(f => has(f, "burst")), rg = foes.filter(f => has(f, "ranged")), hl = foes.filter(f => has(f, "heal"));
+  const front = al.filter(c => has(c, "tank")), apA = al.length ? al.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / al.length : .5;
+  const apE = foes.length ? foes.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / foes.length : .5;
+  const k = foes.length / 5, F = {};
+  const put = (id, v, txt) => { if (v) F[id] = { v, txt }; };
+  if (foes.length >= 2) {
+    put("tank", (tanks.length - 1) * (tanks.length ? 1 : k), tanks.length ? `${nm(tanks)} ${tanks.length > 1 ? "are" : "is"} tanky` : "They have no real tank");
+    put("squish", (sq.length - 3) * (sq.length > 3 ? 1 : k), sq.length >= 3 ? `${nm(sq)} are squishy` : `Only ${sq.length || "none"} of them ${sq.length === 1 ? "is" : "are"} squishy`);
+    if (dv.length >= 2) put("dive", dv.length - 1, `${nm(dv)} will dive you`);
+    if (bu.length >= 2) put("burst", 1, `${nm(bu)} can burst you`);
+    if (rg.length >= 4) put("kite", rg.length - 3, "Most of them fight from range");
+    if (hl.length >= 2) put("healy", 1, `${nm(hl)} heal a lot`);
+    if (foes.length >= 3 && apE >= .6) put("enemyAP", 1, "Their team is mostly magic damage");
+    if (foes.length >= 3 && apE <= .35) put("enemyAD", 1, "Their team is mostly physical damage");
+    if (tanks.length >= 2 || (foes.length >= 3 && foes.filter(f => kindOf(f) === "fighter" || kindOf(f) === "tank").length >= 3)) put("enemyArmor", 1, "Their front line will build armor");
+    const ml = foes.filter(f => !has(f, "ranged")); if (ml.length >= 3) put("melee", ml.length - 2, `${nm(ml)} have to walk up to you`);
+  }
+  if (al.length >= 2) {
+    if (apA <= .25) put("needAP", 1, "Your team has almost no magic damage");
+    if (apA >= .75) put("allAP", 1, "Your team is already nearly all magic damage");
+    if (apA <= .1) put("allAD", 1, "Your team is already all physical damage");
+    if (!front.length && al.length >= 3) put("noFront", 1, "Nobody on your team can take the hits");
+    if (front.length) put("front", 1, `${nm(front)} can stand in front of you`);
+    if (front.length >= 2) put("twoFront", 1, `You already have ${nm(front)} up front`);
+    const carry = al.find(c => c.r === "Bot" || has(c, "crit")); if (carry) put("carry", 1, `${carry.n} is worth protecting`);
+  }
+  return { F, al, tanks, sq, dv, bu, apA, apE };
+}
+const FIT_SAY = {
+  tank: { onhit: ["on-hit damage cuts through them", "on-hit is wasted without them"], crit: ["crit with armor penetration handles them", ""], lethality: ["armor pen items barely scratch them", "armor pen items hit at full strength"], bruiser: ["you'll need lasting damage", ""], ap: ["", ""] },
+  squish: { lethality: ["armor pen items delete them", "armor pen items have few good targets"], ap: ["burst can kill them outright", ""], crit: ["they die to a few crits", ""], onhit: ["they die before on-hit damage stacks up", "fights last long enough for on-hit damage"] },
+  dive: { bruiser: "you need to survive the jump", crit: "you'd be an easy target", tank: "you can take it" }, burst: { bruiser: "the extra health keeps you alive", tank: "you can soak it" },
+  kite: { bruiser: "you'd struggle to reach them", tank: "you'd struggle to reach them" }, needAP: { ap: "they can't just stack armor" }, allAP: { ap: "one magic resist item would blunt everyone" },
+  noFront: { tank: "you'd give the team a front line", bruiser: "you'd give the team some durability" }, twoFront: { tank: "more damage is worth more than another tank" },
+  front: { crit: "you can attack from safety", onhit: "you can keep attacking" }, allAD: { lethality: "expect them to stack armor" }, enemyArmor: { ap: "magic damage goes around it" },
+  enemyAP: { tank: "magic resist pays off" }, enemyAD: { tank: "armor pays off" }, melee: {}, healy: { crit: "Mortal Reminder fits this build" }, carry: { enchanter: "shields multiply their damage" }
+};
+const myRec = (cid, bid) => { const l = glog.filter(g => g.me === cid && (!bid || g.bld === bid)); return { n: l.length, w: l.filter(g => g.win).length }; };
+function rankBuilds(me, foes){
+  const bs = buildsOf(me), { F } = gameFacts(me, foes), st = bs.filter(b => b.n), mean = st.length ? st.reduce((t, b) => t + b.n[0], 0) / st.length : 0;
+  return bs.map((b, i) => {
+    const why = []; let s = i === 0 ? .25 : 0;
+    if (b.n && st.length > 1) { const d = Math.max(-3, Math.min(3, (b.n[0] - mean) * b.n[1] / (b.n[1] + 1500))) * .45; s += d; if (Math.abs(d) >= .3) why.push({ v: d, t: `${b.n[0].toFixed(1)}% of ranked games with these items were won, ${d > 0 ? "better" : "worse"} than ${me.n}'s other ranked build` }); }
+    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3;
+    const fit = { ...(FIT[b.type] || {}) }; for (const [k, w] of Object.entries(b.fit || {})) fit[k] = (fit[k] || 0) + w;
+    for (const [k, w] of Object.entries(fit)) { const f = F[k]; if (!f || !w) continue; const d = w * f.v; s += d; if (Math.abs(d) < .2) continue;
+      let say = (FIT_SAY[k] || {})[b.type]; if (Array.isArray(say)) say = say[f.v > 0 ? 0 : 1]; if (b.say && b.say[k]) say = b.say[k];
+      why.push({ v: d, t: f.txt + (say ? `, ${d > 0 && /wasted|barely|few good|struggle|easy target|stack armor$|blunt|worth more/.test(say) ? "so" : "so"} ${say}` : "") }); }
+    if (pinned[me.id] === b.id) { s += .9; why.push({ v: .9, t: "It's the build you saved as yours" }); }
+    const r = myRec(me.id, b.id); if (r.n >= 3) { const d = Math.max(-.8, Math.min(.8, (r.w / r.n - .5) * 2)); s += d; if (Math.abs(d) >= .2) why.push({ v: d, t: `You've won ${r.w} of your ${r.n} logged games with it` }); }
+    return { b, s, why: why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)) };
+  }).sort((x, y) => y.s - x.s);
+}
+/* the build used everywhere in a game: the one you tapped, or Rift's pick */
+function gamePick(me, foes){
+  const R = rankBuilds(me, foes), best = bestFor(me, foes), top = best ? { b: best.b, s: 99, why: [] } : R[0], lock = game.bld && game.bld.c === me.id && R.find(x => x.b.id === game.bld.b);
+  return { R, best, cur: lock || top, locked: !!lock };
+}
+const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
+/* how well each path suits this game, in one short word: the calculator decides, and falls back to the fit rules without it */
+function pathNote(me, foes, R){
+  const S = pathScores(me, foes), top = R[0];
+  return b => { const rec = myRec(me.id, b.id); if (rec.n >= 3) return [`You're ${rec.w}–${rec.n - rec.w} on it`, rec.w * 2 > rec.n ? "g" : rec.w * 2 < rec.n ? "b" : ""]; if (b.fun) return ["For fun", ""]; const y = S && S.find(x => x.b === b);
+    if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Just as good", "g"] : d < .16 ? ["Close", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
+    const x = R.find(z => z.b === b), d = top.s - (x ? x.s : -9); return d <= 0 ? ["Best of these", "g"] : d < .6 ? ["Close", ""] : d < 1.6 ? ["Okay here", ""] : ["Poor fit", "b"]; };
+}
+/* Best for this game on its own row, the champion's three paths underneath */
+function gameTabs(me, foes, R, best, cur){
+  if (!best) return buildTabs(me, cur, "data-gbuild", foes.length ? pathNote(me, foes, R) : null);
+  const on = cur === best.b;
+  return `<button type="button" class="bestb" data-gbuild="best" aria-pressed="${on}">${ICON.check}<span><strong>Best for this game</strong><small>Picked for ${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}, not by popularity</small></span></button>${buildTabs(me, on ? null : cur, "data-gbuild", pathNote(me, foes, R))}`;
+}
+function verdictHTML(me, foes){
+  const { R, cur, best } = gamePick(me, foes), b = cur.b;
+  if (!foes.length) return `<section class="sec verdict">${buildTabs(me, b, "data-gbuild")}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
+  if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${bestLine(me, foes)}</p></section>`;
+  const why = cur.why || [], pos = why.find(w => w.v > 0 && !/ranked games/.test(w.t)), neg = why.find(w => w.v < -.15 && !/ranked games/.test(w.t));
+  const li = (k, t) => `<li class="${k}">${k === "g" ? ICON.check : ICON.warn}<span>${esc(t)}</span></li>`;
+  return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}
+    <ul class="vd-why">${b.pure || !pos ? li("g", b.pro || b.when || "") : li("g", pos.t + ".")}${neg && !b.pure ? li("b", neg.t + ".") : b.con ? li("b", b.con) : ""}</ul></section>`;
+}
+/* ----- two teams side by side ----- */
+const COMP = [
+  ["Front line", "Champions who can take hits for the team", c => ((c.f || []).includes("tank") ? 1 : kindOf(c) === "fighter" ? .35 : 0), 2],
+  ["Starting fights", "Crowd control on someone who can walk or dash in", c => ((c.f || []).includes("cc") && ((c.f || []).includes("tank") || (c.f || []).includes("dive")) ? 1 : (c.f || []).includes("cc") ? .3 : 0), 2.2],
+  ["Burst", "Killing one target before it can react", c => ((c.f || []).includes("burst") ? 1 : 0), 3],
+  ["Long fights", "Steady damage and healing over time", c => ((c.f || []).includes("aa") ? .8 : 0) + ((c.f || []).includes("heal") ? .5 : 0) + (kindOf(c) === "fighter" ? .3 : 0), 3],
+  ["Range", "Hitting first from a safe distance", c => ((c.f || []).includes("ranged") ? 1 : 0), 4],
+  ["Late game", "How strong the team gets after 25 minutes", c => ((c.pw && c.pw.c[2]) || 2) - 1.4, 5]
+];
+function compareHTML(me, foes){
+  const al = teamOf(me); if (al.length < 2 || foes.length < 3) return "";
+  const team = [me, ...al], sc = (l, f, mx) => Math.max(.04, Math.min(1, l.reduce((t, c) => t + f(c), 0) / mx * (5 / l.length) ** .5));
+  const rows = COMP.map(([n, d, f, mx]) => ({ n, d, a: sc(team, f, mx), b: sc(foes, f, mx) }));
+  const best = [...rows].sort((x, y) => (y.a - y.b) - (x.a - x.b))[0], worst = [...rows].sort((x, y) => (x.a - x.b) - (y.a - y.b))[0];
+  const HOW = { "Front line": ["Walk forward together and let your tanks take the first hits.", "Don't stand and trade blows. Hit and step back."], "Starting fights": ["You choose when fights happen, so start one when a key enemy is alone or their ultimates are down.", "Give them nothing to start on: stay spread out and keep river warded."],
+    "Burst": ["Look for one caught target, then take the objective five against four.", "Never walk alone. One catch decides the fight."], "Long fights": ["Drag fights out. Back off from the first burst, then turn around.", "End fights fast or leave. You lose the long ones."],
+    "Range": ["Poke before every objective and only fight when they're low.", "Fight in tight spaces like the river and dragon pit, where range matters less."], "Late game": ["Time is on your side. Trade objectives and don't rush.", "Take towers and dragons early and look to finish before 30 minutes."] };
+  return `<section class="sec cmp"><h3><span class="h3t">Team against team${q("compare")}</span></h3><div class="cmp-h"><span>Your team</span><span>Their team</span></div>
+    ${rows.map(r => `<div class="cmp-r" title="${esc(r.d)}"><span class="cmp-b l"><i style="width:${(r.a * 100).toFixed(0)}%"></i></span><span class="cmp-n">${r.n}</span><span class="cmp-b r"><i style="width:${(r.b * 100).toFixed(0)}%"></i></span></div>`).join("")}
+    <ol class="kl plain" style="margin-top:12px">${best.a - best.b > .08 ? `<li class="g"><strong>How you win: ${best.n.toLowerCase()}</strong><span>${HOW[best.n][0]}</span></li>` : `<li><strong>Evenly matched</strong><span>Neither team has a clear edge, so vision and objectives decide it.</span></li>`}${worst.b - worst.a > .08 ? `<li class="b"><strong>Their edge: ${worst.n.toLowerCase()}</strong><span>${HOW[worst.n][1]}</span></li>` : ""}</ol></section>`;
+}
+/* a note can name an item this build never buys (Randuin's Omen on a marksman): keep the warning, drop the shopping tip */
+function fitNote(n, own){
+  if (!n || !A) return n || ""; const bad = t => Object.keys(A.itemMeta).some(k => k.length > 5 && t.includes(k) && !own.includes(k));
+  return bad(n) ? n.split(/(?<=[.;:])\s+/).filter(t => !bad(t)).join(" ").replace(/[;:]$/, ".").trim() : n;
+}
+/* ----- threats: every enemy ranked by how dangerous they are to you, with your answer ----- */
+function threatsHTML(me, foes, steps){
+  const mx = Math.max(...steps.danger.map(x => x.w), .1);
+  const rows = steps.danger.map((x, i) => {
+    const an = steps.answers.find(a => a.f === x.f) || {}, mu = muWR(me, x.f);
+    const heat = x.w / mx * .75 + (x.f.wr && x.f.wr[0] >= 52 ? .12 : 0) + (mu && mu.wr < 48 ? .18 : mu && mu.wr > 52 ? -.15 : 0) + (an.lane ? .08 : 0);
+    return { ...x, an, mu, heat };
+  }).sort((a, b) => b.heat - a.heat).map((x, i) => ({ ...x, lv: i === 0 && x.heat > .55 || x.heat >= .82 ? 3 : x.heat >= .5 ? 2 : 1 }));
+  return `<section class="sec"><h3><span class="h3t">Who to watch${q("threats")}</span><span class="aside">most dangerous first</span></h3><div class="ebe">${rows.map(x => `<div class="eb lv${x.lv}"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s page">${champPic(x.f, 42)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.an.lane ? " · your lane" : ""}</small><span class="tlv" aria-label="${["", "Low", "Medium", "High"][x.lv]} threat"><i></i><i></i><i></i><em>${["", "Low", "Medium", "High"][x.lv]}</em></span></span></button><div class="eba">${x.an.item ? `<span class="ebi" data-gx="${esc(itemTip(x.an.item))}">${itemIco(x.an.item, 26)}${esc(x.an.item)}</span>` : `<span class="ebi none">No special item needed</span>`}<p>${esc(fitNote(x.an.note, steps.map(s => s.items[0].n)) || x.f.vs || "")}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p></div></div>`).join("")}</div></section>`;
+}
+/* the runes tab: everything to set before the game loads */
+function renderSetup(me, foes){
+  const c = byId[me.id], { R, cur, best } = gamePick(c, foes), sw = foes.length ? swapAdvice(me, foes, analyze(me, foes), laneOpp(me, foes)) : "";
+  return `<section class="sec verdict"><p class="rfor">Runes: <strong>${esc(cur.b.label)}</strong><button type="button" data-gtab="build">Change build</button></p>${sw ? `<p class="pwhy"><strong>For this enemy team:</strong> ${esc(sw)}</p>` : ""}</section>
+    <section class="sec plainr">${runePage(me)}</section>
+    <section class="sec row-sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(me)}</section>
+    ${fold("g-skill", "Skill order", me.s && /^[QWE] >/.test(me.s) ? me.s : "", `<section class="sec">${levelGrid(me, true)}</section>`)}
+    ${fold("g-combo", "Main combo", "", `<section class="sec">${COMBO.html(me, [laneOpp(me, foes), ...foes])}<div class="combo">${comboHTML(me)}</div></section>`)}
+    ${fold("g-copyr", "Copy runes or the whole build", "", `<section class="sec">${copyRow(me, foes.length ? "1" : "")}</section>`)}`;
+}
+/* the strongest reason for an item, without the second and third */
+const oneWhy = t => { const s = String(t).replace(/^Core item that also fits this game\. /, "").split(/ (?=Against [A-Z][^:.]{1,22}: |Also helps against )/)[0]; const tail = x => x.split("; ").slice(1).join("; "), seen = new Set(); return s.replace(/^Against ([^:]+): (?=\1)/, "").split(/(?<=\.) (?=[A-Z])/).filter(x => { const t = tail(x); if (!t) return true; if (seen.has(t)) return false; seen.add(t); return true; }).join(" "); };
+function renderBuild(me, foes){
+  const c = byId[me.id];
+  if (!foes.length) return `${verdictHTML(c, foes)}<section class="sec">${itemStrip(me)}</section><p class="tip">${ICON.bulb}<span>Add the enemy team and this becomes a plan for that exact game.</span></p>${fold("g-back", "When to go back to base", "", backHTML(me))}${fold("g-copy", "Copy this build", "", `<section class="sec">${copyRow(me)}</section>`)}`;
+  const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a), keys = winKeys(me, foes, a, steps);
+  const st = steps.find(x => x.stage === "Start"), fb = steps.find(x => x.stage === "First back");
+  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = [...buys, ...steps.filter(x => x.stage === "Support quest")];
+  const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
+  const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
+  const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
+  return `${verdictHTML(c, foes)}
+    <section class="sec buy"><ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span></button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}</div>
+      ${pathStats(names, me.btype)}
+      ${SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
+    </section>
+    ${fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
+    ${fold("g-watch", "Who to watch", nameList(hot), threatsHTML(me, foes, steps))}
+    ${fold("g-win", "How to win", ((keys.find(k => /how you win/i.test(k.h)) || {}).t || "").split(/(?<=[.!?])\s/)[0], `<section class="sec"><ol class="kl">${keys.map(k => `<li class="${k.cls}"><strong>${esc(k.h)}</strong><span>${esc(k.t)}</span></li>`).join("")}</ol>
+      <div class="dmgbar" role="img" aria-label="Their damage: ${100 - ap}% physical, ${ap}% magic"><span class="ad" style="width:${100 - ap}%"></span><span class="ap" style="width:${ap}%"></span></div>
+      <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
+    ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} swap${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
+    ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
+    ${logCard(me, foes)}`;
+}
+let gItem = null; /* which of the six items is explained; null = the first one picked for this enemy team */
+
+/* ===== After the game: your own results (rcs.log), saved builds (rcs.saved) and how you like to play =====
+   Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
+let glog = store.get("rcs.log", []); if (!Array.isArray(glog)) glog = [];
+let savedB = store.get("rcs.saved", []); if (!Array.isArray(savedB)) savedB = [];
+let logStep = null, savedOpen = null;
+const gameKey = () => [game.me, ...game.foes].join();
+function logCard(me, foes){
+  const done = logStep && logStep.key === gameKey() ? logStep : null;
+  return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
+    : done.ok == null ? `<p class="lvh">Saved as a ${done.win ? "win" : "loss"}. Was ${esc(me.blabel)} the right build?</p><div class="log-q"><button type="button" class="lg g" data-logok="1">${ICON.check}Good fit</button><button type="button" class="lg b" data-logok="0">${ICON.x}Wrong build</button></div>`
+    : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
+}
+function addLog(win){
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null };
+  glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
+}
+function logFor(c){
+  const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
+  const w = l.filter(g => g.win).length, by = [...buildsOf(c), { id: "best", label: "Best for this game" }].map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
+}
+const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;
+/* My mains: your record, the builds you lean toward, recent games and saved builds */
+function profileHTML(){
+  const n = glog.length, w = glog.filter(g => g.win).length, per = {}, ty = {};
+  for (const g of glog) { const c = byId[g.me]; if (!c) continue; (per[g.me] = per[g.me] || { n: 0, w: 0 }).n++; if (g.win) per[g.me].w++; const b = buildsOf(c).find(x => x.id === g.bld) || (g.bt && { type: g.bt }); if (b) { const t = ty[b.type] = ty[b.type] || { n: 0, w: 0 }; t.n++; if (g.win) t.w++; } }
+  const champs = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 6), styles = Object.entries(ty).sort((a, b) => b[1].n - a[1].n).slice(0, 4), rated = glog.filter(g => g.ok != null);
+  const STY = { crit: "Crit", lethality: "Armor pen", onhit: "On-hit", bruiser: "Bruiser", ap: "AP", tank: "Tank", enchanter: "Enchanter", std: "Standard" };
+  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
+    : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
+      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${STY[t] || t}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
+      <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${g.t}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
+  const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${s.t}">Open</button><button type="button" data-svcopy="${s.t}">Copy</button><button type="button" data-svdel="${s.t}">Delete</button></div></article>`; }).join("")}</div>` : "";
+  const od = CHAMPS.filter(oddOf).sort((x, y) => favs.has(y.id) - favs.has(x.id) || (oddOf(y).vs || [0, 0, 0])[2] - (oddOf(x).vs || [0, 0, 0])[2]);
+  const odd = od.length ? `<div class="oddl">${fold("oddl", "Off the beaten path", `${od.length} unusual builds to try`, `<p class="note">Builds almost nobody plays that Rift's math rates at least as high as the usual one. Nobody has a win rate for them, so try them in a normal game first.</p><div class="oddg">${od.map(c => { const o = oddOf(c); return `<button type="button" data-oddopen="${c.id}">${champPic(c, 40)}<span><strong>${esc(c.n)}</strong><small>${esc(o.label)}</small></span><span class="oddi">${o.core.map(n => itemIco(n, 24)).join("")}</span></button>`; }).join("")}</div>`)}</div>` : "";
+  return `${plansHTML()}<p class="label">Your games</p>${games}${sv}${odd}`;
+}
+function saveGameBuild(){
+  const me = gameView(); if (!me) return; const foes = game.foes.map(id => byId[id]).filter(Boolean);
+  const items = foes.length ? upgradePath(me, foes, analyze(me, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n) : [me.core[0], me.b, ...me.core.slice(1), ...me.lt].filter(Boolean);
+  savedB.unshift({ t: Date.now(), c: me.id, l: me.blabel, b: me.bid, i: items, f: [...game.foes], p: META.patch }); savedB = savedB.slice(0, 30); store.set("rcs.saved", savedB); toast("Saved. Find it under My mains.");
+}
+
+
+/* Game clock and timers. Everything is stored as wall-clock timestamps, so timers keep counting if you close the page. */
+let clock = store.get("rcs.clock", null); if (!clock || typeof clock.start !== "number") clock = null;
+let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};
+let gameTab = store.get("rcs.gtab", "build"); if (!["build","runes","lane","timers"].includes(gameTab)) gameTab = "build";
+const saveTimers = () => store.set("rcs.timers", timers);
+const gameSecs = () => clock ? Math.max(0, Math.floor((Date.now() - clock.start) / 1000)) : null;
+const fmt = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const OBJECTIVES = [["dragon","Dragon",300],["baron","Baron",360],["elder","Elder Dragon",360],["blue","Their Blue buff",300],["red","Their Red buff",300],["oblue","Our Blue buff",300],["ored","Our Red buff",300]];
+const sumCd = s => +((A && A.sumMeta[s] && A.sumMeta[s].cd) || 0);
+function leftText(key, secs){
+  const tm = timers[key]; if (!tm) return fmt(secs);
+  const rem = (tm.end - Date.now()) / 1000;
+  if (rem <= 0) return "Up now";
+  return fmt(rem) + (clock ? ` · back ${fmt((tm.end - clock.start) / 1000)}` : "");
+}
+function timerState(key){ const tm = timers[key]; return !tm ? "idle" : tm.end <= Date.now() ? "up" : "run"; }
+function timerBtn(key, label, secs, icon = ""){
+  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span><span class="tleft" data-left="${esc(key)}" data-secs="${secs}">${esc(leftText(key, secs))}</span></button>`;
+}
+function csGoal(me, t){
+  if (t == null || me.r === "Support" || me.r === "Jungle") return "";
+  if (t < 60) return "CS goal: minions spawn at 0:30 and are in lane about a minute in.";
+  return `CS goal right now: about ${Math.round((t - 60) / 60 * 8)} (8 a minute is solid; 70 by 10:00).`;
+}
+function spellRow(c, short){
+  const ss = (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
+  return `<div class="srow">${champPic(c, short ? 36 : 40)}<div><div class="sname">${esc(c.n)}<span class="snote">likely spells</span></div><div class="sbtns">${ss.map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("")}${ss.length ? "" : `<span class="note">Only Smite</span>`}</div></div></div>`;
+}
+const PLAN = {
+  Top: [["Farm and trade when their key cooldowns are down.","Keep Teleport for dragon fights or to get straight back to lane.","Ward your river bush by 2:00 so you see their jungler coming (camps spawn at 0:55 now, so ganks come early)."],["Push a side lane when no objective is up.","Teleport into dragon fights and the Rift Herald fight (15:00, one time only).","Don't overextend when their jungler isn't shown on the map."],["Group for Baron, or split-push with Teleport ready.","Hold your defensive item or Flash for their engage.","Don't get caught alone before Baron spawns."]],
+  Jungle: [["Do a full clear, then gank a lane that has crowd control.","Track their jungler: note which side they started on.","Be at the first dragon (5:00) 30 seconds early."],["Set up vision around the next objective a minute before it spawns.","Invade their jungle when their laners are pushed out.","Save Smite for the objective, not the fight."],["Ward Baron and Elder with your support.","Look for picks before objectives, not after.","Stay alive: your death costs the next objective."]],
+  Mid: [["Push your wave first, then roam to river or side lanes.","Help your jungler fight for river scuttle (first one at 2:55).","Ward both side bushes against roams."],["Rotate to dragons with your bot lane.","Take mid towers to open up the map.","Keep your lane pushed before every objective."],["Stay with your team; one pick decides fights now.","Hold Zhonya's or Flash until their engage.","Fight around Baron and Elder, not random skirmishes."]],
+  Bot: [["Last-hit every minion you can.","Trade when their support's crowd control is on cooldown.","Back with gold for a full component, not leftovers."],["Take tower plates early when you're ahead: plate gold starts shrinking at 11:00.","Move to mid after bot tower falls.","Group for dragons with your support and jungler."],["Stay behind your front line.","Hit whoever is closest and safe to hit.","Don't face-check bushes; let your support ward first."]],
+  Support: [["Ward river around 1:15 and again before scuttle spawns at 2:55.","Zone their bot lane off minions when your crowd control is up.","Finish your support item quest early."],["Sweep and ward the next objective a minute before it spawns.","Roam mid with your jungler when bot is pushed.","Buy a Control Ward every back."],["Keep vision on Baron and Elder.","Peel for your carry before you engage.","Use Oracle Lens to clear their wards before objectives."]]
+};
+/* the plan's lines are written for Ranked; Swift Play has no Herald and an early Baron */
+function swiftPlan(g){
+  return g.replace(/Teleport into dragon fights and the Rift Herald fight \(15:00, one time only\)\./, "Teleport into dragon fights; Baron spawns at 12:00 in Swift Play.")
+    .replace(/plate gold starts shrinking at 11:00/, "games are short, so take every plate you can")
+    .replace(/Don't get caught alone before Baron spawns\./, "Don't get caught alone before Baron (12:00) or Elder (15:00).");
+}
+function renderPlan(me, t){
+  const P = PLAN[me.r]; if (!P) return "";
+  const [p1, p2] = QM().ph, now = t == null ? -1 : t < p1 * 60 ? 0 : t < p2 * 60 ? 1 : 2;
+  const firstGold = gold(me.core[0]);
+  return `<section class="sec"><h3><span class="h3t">Game plan${q("plan")}</span> <span class="aside">${esc(me.r)}</span></h3>
+    ${firstGold ? `<p class="note" style="margin:0 0 10px">First item: <strong>${esc(me.core[0])}</strong> (${firstGold.toLocaleString()}g). Back when you can buy a full component of it plus a Control Ward.</p>` : ""}
+    <div class="plan">${[`Early · 0–${p1} min`, `Mid · ${p1}–${p2} min`, `Late · ${p2} min+`].map((h, i) => `<div class="phase${i === now ? " now" : ""}"${i === now ? ' data-phase-now' : ""}><div class="ph">${h}${i === now ? "<span>now</span>" : ""}</div>${(() => { const L = lsnOf(me), x = L && L["eml"[i]]; return x ? `<p class="plsn"><strong>${esc(me.n)}: ${esc(x[0])}.</strong> ${esc(x[1])}</p>` : ""; })()}<ul>${P[i].map(g => `<li>${esc(swift() ? swiftPlan(g) : g)}</li>`).join("")}</ul></div>`).join("")}</div></section>`;
+}
+function laneOpp(me, foes){
+  if (game.lane && game.foes.includes(game.lane) && byId[game.lane]) return byId[game.lane];
+  const P = myPos(me);
+  return foes.find(f => game.pos[f.id] === P) || (P === "Support" ? foes.find(f => game.pos[f.id] === "Bot") : P === "Bot" ? foes.find(f => game.pos[f.id] === "Support") : null) || foes.find(f => f.r === P) || foes[0];
+}
+/* ===== Lane and Live: the few things you need mid-game on top, the rest folded ===== */
+function renderLane(me, foes){
+  const J = myPos(me) === "Jungle";
+  if (!foes.length) return (J ? jungleHTML(me, foes) : "") + `<section class="sec"><p class="lead">${J ? "Add the enemy team to see which lanes to gank and how their jungler plays." : "Add the enemy team to see your lane."}</p></section>`;
+  const o = laneOpp(me, foes), mx = muWR(me, o);
+  const tough = mx ? mx.wr < 48.5 : (me.w.includes(o.n) || o.g.includes(me.n)), good = mx ? mx.wr > 51.5 : (me.g.includes(o.n) || o.w.includes(me.n));
+  const say = tough && !good ? (J ? "Hard for you. Only fight them with a laner close by." : "Hard lane. Play safe, farm and wait for help or your first item.") : good && !tough ? (J ? "Good for you. Look for fights in the river." : "Good lane for you. Trade when their key ability is down.") : J ? "Even. Whoever has a laner nearby wins." : "Even lane. Trade around cooldowns.";
+  const ab = abilities(o);
+  const cds = ab ? ab.a.filter(a => a.k !== "P").map((a, i) => { const st = spriteStyle("abil", A.idx[o.id] * 5 + i + 1, 30); return `<div class="cdr">${st ? `<span class="ico" style="${st}"></span>` : ""}<span class="k${a.k === "R" ? " r" : ""}">${a.k}</span><span class="an">${esc(a.n)}</span><span class="cdv">${a.cd && a.cd !== "0" ? esc(a.cd) + "s" : "—"}</span></div>`; }).join("") : "";
+  return `<section class="sec lane-top"><div class="lpick" role="group" aria-label="${J ? "Their jungler" : "Who you're laning against"}">${foes.map(c => `<button type="button" data-lane="${c.id}" aria-pressed="${c.id === o.id}" title="${esc(c.n)}" aria-label="${esc(c.n)}">${champPic(c, 40)}</button>`).join("")}</div>
+      <p class="lead"><strong>${J ? "Against" : "Lane against"} ${esc(o.n)}.</strong> ${say}${mx ? ` <small>You win ${mx.wr.toFixed(1)}% of ${fmtG(mx.g)} ranked games.</small>` : ""}</p>${J ? enemyJunglerHTML(me, o) : ""}</section>
+    ${vsLessonsCard(me, o, "")}
+    ${J ? fold("l-gank", "Which lanes to gank", "", jungleHTML(me, foes), true) : ""}
+    ${fold("l-when", "Who's stronger when", "", laneCurveHTML(me, o))}
+    ${fold("l-cd", `${o.n}'s cooldowns`, "first to last rank", `<section class="sec"><div class="abil cdt">${cds}</div></section>`)}
+    ${fold("l-how", `How ${o.n} fights`, "", `<section class="sec">${COMBO.html(o, [me], true)}<div class="combo">${comboHTML(o)}</div><p class="lead" style="margin-top:12px">${esc(o.vs || o.tip)}</p><div class="gacts" style="margin-top:12px"><button class="icon-btn" type="button" data-open="${o.id}">${ICON.swords}Open ${esc(o.n)}'s page</button></div></section>`)}`;
+}
+function renderTimers(me, foes){
+  const t = gameSecs(), run = Object.values(timers).some(x => x.end > Date.now());
+  const clockHTML = clock
+    ? `<div class="clock"><span class="ctime" data-clock aria-live="off">${fmt(t)}</span><div class="cbtns"><button class="icon-btn" type="button" data-clk="-60">−1m</button><button class="icon-btn" type="button" data-clk="-10">−10s</button><button class="icon-btn" type="button" data-clk="10">+10s</button><button class="icon-btn" type="button" data-clk="60">+1m</button><button class="icon-btn" type="button" data-clk="stop">Stop</button></div></div><p class="note" data-csgoal>${esc(csGoal(me, t))}</p>`
+    : `<div class="clock"><button class="icon-btn start" type="button" data-clk="start">Start clock</button><span class="note">Tap when the game timer hits 0:00.</span></div>`;
+  const ss = c => (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
+  return `<section class="sec">${clockHTML}${backAlertHTML()}</section>
+    <section class="sec" aria-live="off"><h3><span class="h3t">Enemy spells</span>${run ? `<button type="button" class="pinb" data-copytimers>${ICON.copy}Copy for chat</button>` : `<span class="aside">tap when used</span>`}</h3>
+      ${foes.length ? `<div class="sgrid">${foes.map(c => `<div class="sgr">${champPic(c, 38)}${ss(c).map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("") || `<span class="note">Only Smite</span>`}</div>`).join("")}</div>` : `<p class="note" style="margin:0">Add the enemy team to track their Flashes.</p>`}</section>
+    <section class="sec" aria-live="off"><h3><span class="h3t">Objectives</span><span class="aside">tap when it dies</span></h3><div class="tgrid three">${OBJECTIVES.slice(0, 3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div></section>
+    ${fold("t-buff", "Buffs and spawn times", "", `<section class="sec"><div class="tgrid">${OBJECTIVES.slice(3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div>${queueSwitch()}<p class="note">${swift() ? "Swift Play: no Grubs or Rift Herald · at most two dragons, both needed for Dragon Soul · Baron 12:00 · Elder Dragon 15:00, then every 6 minutes · Sudden Death 25:00." : "First spawns this season: buffs 0:55 · Scuttle 2:55 · Dragon 5:00 · Rift Herald 15:00 (once) · Baron 20:00."}</p></section>`)}
+    ${foes.length ? fold("t-shop", "What can I buy right now?", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes)))) : ""}
+    ${fold("t-plan", "Game plan", "early, mid, late", renderPlan(me, t))}
+    ${logCard(me, foes)}`;
+}
+function timersText(){
+  const out = [];
+  for (const [k, tm] of Object.entries(timers)) {
+    const rem = (tm.end - Date.now()) / 1000; if (rem <= 0) continue;
+    out.push(`${tm.label.toLowerCase()} ${clock ? fmt((tm.end - clock.start) / 1000) : fmt(rem) + " left"}`);
+  }
+  return out.join(" | ");
+}
+function tick(){
+  if (clock || Object.keys(timers).length) remind();
+  if (mode !== "game") return;
+  const t = gameSecs();
+  const [q1, q2] = QM().ph, ph = t == null ? -1 : t < q1 * 60 ? 0 : t < q2 * 60 ? 1 : 2;
+  if (tick.ph !== undefined && tick.ph !== ph && gameTab === "timers") renderPanel();
+  tick.ph = ph;
+  document.querySelectorAll("[data-clock]").forEach(el => el.textContent = fmt(t));
+  const me = byId[game.me]; document.querySelectorAll("[data-csgoal]").forEach(el => el.textContent = me ? csGoal(me, t) : "");
+  tlNowUpdate();
+  const bt = backAlertText(); document.querySelectorAll("[data-bkalert]").forEach(el => { el.hidden = !bt; el.lastElementChild.textContent = bt; });
+  let changed = false;
+  for (const [k, tm] of Object.entries(timers)) if (Date.now() - tm.end > 90000) { delete timers[k]; changed = true; }
+  if (changed) saveTimers();
+  document.querySelectorAll("[data-left]").forEach(el => {
+    const k = el.dataset.left, st = timerState(k), btn = el.closest(".tbtn");
+    if (btn && !btn.classList.contains(st)) { if (st === "up" && btn.classList.contains("run")) { try { navigator.vibrate && navigator.vibrate(150); } catch {} } btn.classList.remove("idle", "run", "up"); btn.classList.add(st); }
+    el.textContent = leftText(k, +el.dataset.secs);
+  });
+}
+setInterval(() => { tick(); if (mode !== "game") tlNowUpdate(); }, 1000);
+
+/* ===== Rift's calculator =====
+   Scores item sets for one champion against the five champions actually in the game. Nothing here looks at popularity or win rates.
+   Base stats per level (A.base) and item stats (A.itemMeta) come from Riot's data files. What an item's effect is worth (FXI) and how a champion
+   deals damage (KIT, kits.json) are Rift's own numbers, written from the ability and item descriptions, so every result is an estimate. */
+let KIT = null, FIX = null;
+const CALC = (() => {
+  const SK = { "Attack Damage": "ad", "Ability Power": "ap", "Critical Strike Chance": "crit", "Critical Strike Damage": "cd", "Attack Speed": "as", "Health": "hp", "Armor": "ar", "Magic Resist": "mr", "Ability Haste": "ah", "Lethality": "leth", "Mana": "mana", "Life Steal": "ls", "Omnivamp": "ov", "Move Speed": "ms", "Tenacity": "ten", "Heal and Shield Power": "hsp" };
+  /* oh on-hit magic, ohap on-hit % AP, ohp on-hit physical, cur % of current health on-hit, k3 every third hit, sb spellblade [% base AD, % AP, magic?], burn % max health a second,
+     pr magic damage per rotation [flat, % AP], pa physical per rotation [flat, % AD], tr true per rotation, once [flat, % AP, % AD] once a fight, amp all damage, aba ability damage, aaa attack damage,
+     sh shield or heal once, heal a second, ehp tougher overall, ep/em tougher against physical/magic, sa armor shred, sm magic resist shred, asx extra attack speed, uh ultimate haste, aoe hits more than one */
+  const FXI = {
+    "Blade of The Ruined King": { cur: 8 }, "Kraken Slayer": { k3: 210 }, "Guinsoo's Rageblade": { oh: 30, asx: 28, ohx: 1.3 }, "Terminus": { oh: 30, apen: 17, mpen: 17, ar: 13, mr: 13 }, "Wit's End": { oh: 45 }, "Nashor's Tooth": { oh: 15, ohap: 15 },
+    "Statikk Shiv": { oh: 20, ohap: 4, aoe: .06 }, "Stormrazor": { oh: 16 }, "Rapid Firecannon": { oh: 7, rng: 1 }, "Runaan's Hurricane": { aoe: .1 }, "Yun Tal Wildarrows": { asx: 15, crit: 25 }, "Hexoptics C44": { aaa: .07 }, "Navori Flickerblade": { cdr: .18 }, "Fiendhunter Bolts": { uh: 30, asx: 12 },
+    "Infinity Edge": {}, "The Collector": { amp: .035 }, "Lord Dominik's Regards": { giant: .15 }, "Bloodthirster": { sh: 250 }, "Immortal Shieldbow": { sh: 520 }, "Essence Reaver": { sb: [130, 0, 0] }, "Trinity Force": { sb: [200, 0, 0] }, "Iceborn Gauntlet": { sb: [110, 0, 0], ehp: .03 }, "Lich Bane": { sb: [75, 45, 1] }, "Dusk and Dawn": { sb: [90, 10, 1], heal: 14, sbhit: 1 },
+    "Black Cleaver": { sa: 24 }, "Eclipse": { sh: 420 }, "Spear of Shojin": { ah: 22, aba: .09 }, "Sundered Sky": { sh: 420, pa: [60, 40] }, "Death's Dance": { ep: .16, em: .06, sh: 120 }, "Sterak's Gage": { adb: 45, shp: .6, ls0: 1 }, "Maw of Malmortius": { shm: 520 }, "Guardian Angel": { ehp: .2 }, "Overlord's Bloodmail": { hpad: 2.5, adx: .05 }, "Endless Hunger": { ahad: .12 },
+    "Titanic Hydra": { ohhp: 1.1, oncehp: 6 }, "Ravenous Hydra": { pa: [0, 55], aoe: .05 }, "Profane Hydra": { pa: [0, 70], aoe: .04 }, "Stridebreaker": { pa: [0, 55], aoe: .05 }, "Hullbreaker": { ohbase: 22 }, "Experimental Hexplate": { asx: 12, uh: 30 }, "Manamune": { ad: 24, ohp: 18, pa: [45, 4] }, "Voltaic Cyclosword": { cur1: 10, leth: 6 }, "Opportunity": { leth: 6 }, "Hubris": { ad: 14 }, "Axiom Arc": { uh: 25 }, "Bastionbreaker": { tr: 60 }, "Umbral Glaive": { once: [80, 0, 0] }, "Youmuu's Ghostblade": {}, "Edge of Night": { ehp: .06 }, "Serylda's Grudge": {}, "Serpent's Fang": {}, "Chempunk Chainsword": {}, "Mercurial Scimitar": { ehp: .03 }, "Mortal Reminder": {}, "Phantom Dancer": {},
+    "Rabadon's Deathcap": { apx: .3 }, "Shadowflame": { ama: .08 }, "Stormsurge": { once: [150, 15, 0] }, "Luden's Echo": { once: [185, 14, 0], aoe: .05 }, "Blackfire Torch": { burnf: [19, 2.6], apx: .055, aoe: .04 }, "Liandry's Torment": { burn: 1.8, aba: .04, aoe: .04 }, "Malignance": { uh: 24, onceu: [200, 17, 0], sm0: 8, aoe: .03 }, "Horizon Focus": { aba: .01 }, "Cosmic Drive": {}, "Riftmaker": { amp: .06, hpap: 2, ov: 6 }, "Actualizer": { aba: .08, ah: 12 }, "Void Staff": {}, "Cryptbloom": {}, "Bloodletter's Curse": { sm: 24 }, "Archangel's Staff": { ap: 16, sh: 230 }, "Rod of Ages": { hp: 100, ap: 30, heal: 8 }, "Zhonya's Hourglass": { ehp: .14 }, "Banshee's Veil": { ehp: .06 }, "Rylai's Crystal Scepter": { aba: .03, ehp: .03 }, "Morellonomicon": {}, "Hextech Gunblade": { once: [215, 30, 0] }, "Hextech Rocketbelt": { once: [125, 10, 0], ehp: .02 }, "Imperial Mandate": { amp: .02 },
+    "Sunfire Aegis": { im: [22, 1] }, "Hollow Radiance": { im: [20, 1] }, "Unending Despair": { im: [8, .35], heal: 16 }, "Heartsteel": { hp: 260, oncehp: 7, o70: 1 }, "Warmog's Armor": { hpx: .12 }, "Jak'Sho, The Protean": { res: .22 }, "Spirit Visage": { healx: .25 }, "Kaenic Rookern": { shmp: .16 }, "Force of Nature": { mr: 40 }, "Frozen Heart": { aaRed: .2 }, "Randuin's Omen": { critRed: .3, ehp: .02 }, "Thornmail": { thorns: 1 }, "Dead Man's Plate": { oh0: 1, ms: 6 }, "Abyssal Mask": { mamp: .12 }, "Winter's Approach": { hp: 130, sh: 220 }, "Protoplasm Harness": { sh: 520 }, "Locket of the Iron Solari": { sh: 330 }, "Knight's Vow": { heal: 10 }, "Zeke's Convergence": {}, "Bandlepipes": {}
+  };
+  const BOOTS = { "Berserker's Greaves": { as: 25 }, "Sorcerer's Shoes": { mpf: 12 }, "Plated Steelcaps": { ar: 25, aaRed: .1 }, "Mercury's Treads": { mr: 20, ten: 30 }, "Ionian Boots of Lucidity": { ah: 10 }, "Boots of Swiftness": { ms: 8 }, "Gluttonous Greaves": { ov: 4 } };
+  const UT = ["antiheal","stasis","spellshield","antiCC","qss","antiShield","antiDive","antiKite"];
+  const cache = new Map(); let sd = 7; const rnd = () => (sd = sd * 48271 % 2147483647) / 2147483647;
+  /* one item as plain numbers: the stat line plus its effect */
+  function item(n){
+    let o = cache.get(n); if (o) return o; o = { n };
+    if (BOOTS[n]) Object.assign(o, BOOTS[n]);
+    else {
+      for (const m of ((A.itemMeta[n] && A.itemMeta[n].s) || "").matchAll(/(\d+)(%?) ((?:Base )?[A-Z][a-z]+(?: (?:and )?[A-Z][a-z]+)*)/g)) {
+        const k = m[3]; if (k === "Armor Penetration") o.apen = (o.apen || 0) + +m[1]; else if (k === "Magic Penetration") { if (m[2]) o.mpen = (o.mpen || 0) + +m[1]; else o.mpf = (o.mpf || 0) + +m[1]; } else if (SK[k]) o[SK[k]] = (o[SK[k]] || 0) + +m[1];
+      }
+      const f = FXI[n] || {}; for (const k in f) o[k] = typeof f[k] === "number" && typeof o[k] === "number" ? o[k] + f[k] : f[k];
+    }
+    o.add = ["ad","ap","crit","cd","as","hp","ar","mr","ah","leth","mpf","ls","ov","ms","ten","hsp","mana","asx","uh","aoe","heal","sh","shm","sa","sm","aaRed","critRed","cdr"].filter(q => o[q]); o.mul = ["ehp","ep","em","amp","aba","aaa","ama","apx"].filter(q => o[q]);
+    o.grow = !!(o.hpad || o.hpap || o.ahad || o.shp); o.hits = ["oh","ohap","ohp","cur","k3","ohhp","ohbase","sb","burn","burnf","im","pa","mh","tr","cur1","once","onceu","oncehp"].some(q => o[q]);
+    const x = (typeof ITEMX !== "undefined" && ITEMX[n]) || {}; o.ut = UT.map((t, i) => x[t] ? [i, x[t]] : 0).filter(Boolean); o.ah1 = !!x.antiheal; o.nudge = (FIX && FIX[n] || 0) * .018;
+    o.stick = n === "Stridebreaker" || n === "Iceborn Gauntlet" || n === "Serylda's Grudge"; o.notDmg = !(o.ad || o.ap || o.as || o.crit); o.panic = n === "Zhonya's Hourglass" || n === "Banshee's Veil" || n === "Guardian Angel"; o.gp = n === "Lord Dominik's Regards" || n === "Mortal Reminder";
+    o.id = Math.floor(rnd() * 2 ** 24) * 2 ** 25 + Math.floor(rnd() * 2 ** 25); /* a set of items is told apart by the sum of these, which is far quicker than joining names */
+    cache.set(n, o); return o;
+  }
+  const ADG = { M: 2.9, A: 2.8, S: 3.6, F: 4.1, T: 3.5, G: 2.8, B: 3, E: 2.9 }, grow = l => (l - 1) * (.7025 + .0175 * (l - 1));
+  const base = (c, l) => { const b = A.base[c.id], k = KIT[c.n], g = grow(l); return { hp: b[0] + b[1] * g, ar: b[2] + b[3] * g, mr: b[4] + b[5] * g, ad: b[6] + (ADG[k.k] || 3) * g, as: b[7], asg: b[8] * g, rng: b[9] }; };
+  /* totals for a champion wearing these items */
+  function totals(c, l, items){
+    const b = base(c, l), k = KIT[c.n], s = { ad: 0, ap: 0, crit: 0, cd: 0, as: 0, hp: 0, ar: 0, mr: 0, ah: 0, leth: 0, apen: 0, mpen: 0, mpf: 0, ls: 0, ov: 0, ms: 0, ten: 0, hsp: 0, mana: 0, asx: 0, uh: 0, aoe: 0, heal: 0, sh: 0, shm: 0, ehp: 1, ep: 1, em: 1, amp: 1, aba: 1, aaa: 1, ama: 1, sa: 0, sm: 0, apx: 1, aaRed: 0, critRed: 0, healx: 1, cdr: 0, hpx: 0, res: 0, shmp: 0, m3: 0, m5: 0, stick: false, rngx: false, big: false, grow: false, HP: 0, AR: 0, MR: 0, AD: 0, AS: 0, bad: 0, over: 0, critMul: 0, baseAD: 0, rng: 0, melee: false, fx: [] };
+    let pA = 1, pM = 1;
+    for (const n of items) { const o = item(n); s.fx.push(o);
+      for (const q of o.add) s[q] += o[q]; if (o.mana >= 300) { s.m3++; if (o.mana >= 500) s.m5++; } if (o.stick) s.stick = true; if (o.rng) s.rngx = true; if (o.giant) s.big = true; if (o.grow) s.grow = true;
+      if (o.apen) pA *= 1 - o.apen / 100; if (o.mpen) pM *= 1 - o.mpen / 100;
+      for (const q of o.mul) s[q] *= 1 + o[q];
+      if (o.healx) s.healx += o.healx; if (o.adb) s.ad += b.ad * o.adb / 100; if (o.hpx) s.hpx = o.hpx; if (o.res) s.res = o.res; if (o.shmp) s.shmp = o.shmp; }
+    if (s.hpx) s.hp *= 1 + s.hpx;
+    if (s.grow) for (const o of s.fx) { if (!o.grow) continue; if (o.hpad) s.ad += s.hp * o.hpad / 100; if (o.hpap) s.ap += s.hp * o.hpap / 100; if (o.ahad) s.ah += s.ad * o.ahad; if (o.shp) s.sh += s.hp * o.shp * .8; }
+    s.bad = s.ad; s.ap *= s.apx; s.apen = 1 - pA; s.mpen = 1 - pM; s.HP = b.hp + s.hp;
+    s.AR = b.ar + s.ar; s.MR = b.mr + s.mr; if (s.res) { s.AR += s.ar * s.res; s.MR += s.mr * s.res; }
+    s.AD = b.ad + s.ad; if (c.n === "Yasuo" || c.n === "Yone") s.crit *= 2; if (c.n === "Tryndamere") s.crit += 30; if (c.n === "Senna") s.crit += 30;
+    s.over = Math.max(0, s.crit - 100); s.crit = Math.min(100, s.crit); if (c.n === "Yasuo" || c.n === "Yone") s.AD += s.over * .4;
+    s.critMul = (c.n === "Yasuo" || c.n === "Yone" ? 1.6 : 1.75) + s.cd / 100; s.baseAD = b.ad; s.rng = b.rng; s.melee = b.rng < 350;
+    s.AS = Math.min(2.5, b.as * (1 + (b.asg + s.as + s.asx + k.as * .7 + (k.u > .6 ? 15 : 5)) / 100)); if (c.n === "Jhin") { s.AD *= 1 + .004 * s.crit + .0025 * s.as; s.AS = .7; }
+    return s;
+  }
+  const WIN = { S: 4.5, G: 6, B: 9, A: 9, M: 9, F: 9, T: 10, E: 8 };
+  const cut = r => r >= 0 ? 100 / (100 + r) : 1;
+  /* damage over a normal fight. Most of it is the same against everyone, so that half is worked out once per set of items (hitter) and each enemy only adds their health and resists (damage) */
+  function hitter(c, s, l, up = 1){
+    const k = KIT[c.n], T = WIN[k.k], lv = Math.max(0, Math.min(1, (l - 3) / 13)), bs = .45 + .55 * lv;
+    const hits = s.AS * T * Math.min(1, k.u * up), rot = 1 + T * .8 / (k.cd * (1 - s.cdr) * 100 / (100 + s.ah)), casts = rot * 2.6, ult = l < 6 ? 0 : 1 + s.uh / 400;
+    const cm = 1 + s.crit / 100 * (s.critMul - 1);
+    let aa = hits * s.AD * cm * s.aaa, ohp = 0, ohm = hits * (k.oh[0] * bs + k.oh[1] / 100 * s.ap), per = k.oh[2] / 100, ab = (k.r[0] * bs + k.r[1] / 100 * s.AD + k.r[2] / 100 * s.ap) * rot, hpd = k.hp / 100 * bs * rot;
+    const uB = (k.ul[0] * bs + k.ul[1] / 100 * s.AD + k.ul[2] / 100 * s.ap) * ult;
+    if (k.c) ab *= 1 + (cm - 1) * k.c;
+    const abHits = k.n * rot; let on = hits + abHits, mag = 0, phy = 0, tru = 0, ohx = 1, phyH = 0, burn0 = 0, burnH = 0; for (const o of s.fx) if (o.ohx) ohx = o.ohx;
+    const rg = s.melee ? 1 : .68; let sbDone = false;
+    for (const o of s.fx) { if (!o.hits) continue;
+      if (o.oh) mag += o.oh * on * ohx; if (o.ohap) mag += o.ohap / 100 * s.ap * on * ohx; if (o.ohp) phy += o.ohp * on; if (o.cur) phyH += o.cur / 100 * (s.melee ? 1.1 : .75) * .55 * on * ohx;
+      if (o.k3) phy += o.k3 * bs * (s.melee ? 1.15 : .92) * on / 3 * 1.2; if (o.ohhp) phy += o.ohhp / 100 * (s.melee ? 1 : .5) * s.HP * on; if (o.ohbase) phy += o.ohbase / 100 * s.baseAD * on;
+      if (o.sb && !sbDone) { sbDone = true; const n = Math.min(rot * 2, hits * .7, T / 1.9), v = o.sb[0] / 100 * s.baseAD + o.sb[1] / 100 * s.ap; if (o.sb[2]) mag += v * n; else phy += v * n; if (o.sbhit) ohm += n * (k.oh[0] * bs + k.oh[1] / 100 * s.ap); }
+      if (o.burn) burnH += o.burn / 100 * Math.min(T, 8); if (o.burnf) burn0 += (o.burnf[0] + o.burnf[1] / 100 * s.ap) * Math.min(T, 8); if (o.im) mag += (o.im[0] + o.im[1] / 100 * s.hp) * T * .8 * 1.25;
+      if (o.pa) phy += (o.pa[0] + o.pa[1] / 100 * s.AD) * Math.max(1, T / 8) * (s.melee ? 1 : .6); if (o.mh) phyH += o.mh / 100 * rg * T / 6; if (o.tr) tru += o.tr * bs * rot; if (o.cur1) phyH += o.cur1 / 100 * rg * .6 * T / 5;
+      if (o.once) { mag += o.once[0] * bs + o.once[1] / 100 * s.ap; } if (o.onceu && l >= 6) mag += o.onceu[0] * bs + o.onceu[1] / 100 * s.ap; if (o.oncehp) phy += o.oncehp / 100 * s.HP * (o.o70 ? .55 : 1);
+    }
+    ohp += per * (1 + s.ap / 1500) * on; /* kits that hit for a share of health */
+    ab *= s.aba;
+    const ty = k.t, split = (x) => ty === "p" ? [x, 0, 0] : ty === "m" ? [0, x, 0] : ty === "t" ? [x * .5, 0, x * .5] : [x * .55, x * .45, 0];
+    const [a1, a2, a3] = split(ab + uB * s.aba), [h1, h2, h3] = split(hpd);
+    return { s, T, aa, ohp, ohm, mag, phy, tru, phyH, burn0, burnH, a1, a2, a3, h1, h2, h3, ad: ty === "p" || ty === "x", trueOn: c.n === "Vayne" || c.n === "Fiora" || c.n === "Camille", giant: s.big };
+  }
+  function damage(h, e){
+    const s = h.s, { T, aa, ohm, tru, trueOn } = h, last = Math.max(.6, Math.min(1.3, e.HP / 3300)); /* a burn needs a target that lives long enough to feel it */
+    const mag = h.mag + (h.burn0 + h.burnH * e.HP) * last, phy = h.phy + h.phyH * e.HP, p1 = h.a1 + h.h1 * e.HP, m1 = h.a2 + h.h2 * e.HP, t1 = h.a3 + h.h3 * e.HP, hpT = h.ohp * e.HP;
+    const armor = Math.max(0, e.AR * (1 - s.sa / 100) * (1 - s.apen) - s.leth), mres = Math.max(0, e.MR * (1 - s.sm / 100) * (1 - s.mpen) - s.mpf);
+    const P = cut(armor), M = cut(mres), giant = 1 + (h.giant ? .15 * Math.min(1, e.bhp / 1500) : 0);
+    const dP = (aa + phy + p1 + (trueOn || !h.ad ? 0 : hpT)) * P, dM = (ohm + mag + m1 + (trueOn || h.ad ? 0 : hpT)) * M * s.ama, dT = tru + t1 + (trueOn ? hpT : 0);
+    return { all: (dP + dM + dT) * s.amp * giant, aa: aa * P, T };
+  }
+  /* one enemy as this game will see them: their usual items, their health, armor, magic resist and the kind of damage they deal */
+  function foeAt(f, l, n){
+    const its = [...f.core, ...f.lt].slice(0, n), s = totals(f, l, f.b && n ? [...its, f.b] : its), k = KIT[f.n];
+    const dummy = { HP: 2600, AR: 90, MR: 60, bhp: 800 }, aad = k.u * s.AS * s.AD * 8, d = damage(hitter(f, s, l), dummy).all;
+    const mg = f.dt === "AP" ? .88 : f.dt === "Mix" ? .5 : .1;
+    return { f, HP: s.HP + s.sh * .5, AR: s.AR, MR: s.MR, bhp: s.hp, dps: d / WIN[k.k], mg, aaS: Math.min(.85, aad / Math.max(1, d)), crit: s.crit, rng: s.rng, pen: s.leth * .6 + s.apen * 70, mpen: s.mpf + s.mpen * 60, k: k.k };
+  }
+  const STAGE = [[8, 1, 1], [12, 3, 2], [17, 5, 4]]; /* level, your items, their items: early, mid, late */
+  const utm = new Float64Array(UT.length);
+  const KW = { M: .8, S: .86, G: .86, A: .78, B: .56, F: .5, T: .22, E: .5 };
+  function ctx(me, foes, opt = {}){
+    const tags = {}; for (const f of foes) { const seen = new Set(); for (const [t, w] of f.an || []) { tags[t] = (tags[t] || 0) + w; seen.add(t); } if ((f.f || []).includes("heal") && !seen.has("antiheal")) tags.antiheal = (tags.antiheal || 0) + .7; if ((f.f || []).includes("shield") && !seen.has("antiShield")) tags.antiShield = (tags.antiShield || 0) + .4; if ((f.f || []).includes("cc") && !seen.has("antiCC")) tags.antiCC = (tags.antiCC || 0) + .4; }
+    const dive = foes.filter(f => (f.f || []).includes("dive") || ((f.f || []).includes("burst") && (f.f || []).includes("stealth"))).length;
+    const al = opt.team || [], gap = 4 - al.length, /* teammates you haven't added yet: assume the usual carry and one caster */
+      need = { pro: al.some(c => KIT[c.n] && (KIT[c.n].k === "M")) || (gap > 0 && me.r !== "Bot" && !al.some(c => c.r === "Bot")), apA: al.filter(c => KIT[c.n] && ["G","B","S","A"].includes(KIT[c.n].k) && c.dt === "AP").length + (gap > 1 ? 1 : 0), carry: al.find(c => KIT[c.n] && KIT[c.n].k === "M") };
+    const front = al.some(c => (c.f || []).includes("tank"));
+    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, need, opt, st: STAGE.map(([l, n, e]) => ({ l, n, foes: foes.map(f => foeAt(f, l, e)) })) };
+  }
+  /* what their team throws at you, the same for every build: worked out once per stage */
+  function incoming(foes){
+    let P = 0, M = 0, aaP = 0, cr = 0, pen = 0, mp = 0, tot = 0; for (const e of foes) { const x = e.dps; tot += x; M += x * e.mg; P += x * (1 - e.mg); aaP += x * e.aaS; cr += x * (e.crit / 100) * e.aaS * .45; pen += x * e.pen; mp += x * e.mpen; }
+    tot = tot || 1; return { P: P / tot, M: M / tot, aaP: aaP / tot, cr: cr / tot, pen: pen / tot, mp: mp / tot };
+  }
+  function score(X, names, stage, detail){
+    const { me } = X, k = kitOf(me), S = X.st[stage], s = totals(me, S.l, names), n = S.foes.length || 1;
+    if (X.pure && !detail) { let g = 0; const h = hitter(me, s, S.l, 1); for (const e of S.foes) g += Math.log(damage(h, e).all / e.HP + .02); return g / n + Math.log(1 + s.aoe * Math.min(1, n / 4)) + (names.filter(x => item(x).crit).length === 1 ? -.06 : 0); } /* damage paths look at damage and nothing else */
+    let w = KW[k.k] - (["M","G","S","A"].includes(k.k) ? Math.min(.14, .045 * Math.max(0, X.dive - 1)) - (X.front ? .03 : 0) : 0) + (k.k === "T" && me.r !== "Support" ? .08 : 0);
+    const burst = k.k === "S" || k.k === "G", rgd = S.rgd != null ? S.rgd : (S.rgd = S.foes.filter(e => e.rng >= 400).length), up = s.melee ? 1 - .055 * rgd + Math.min(.12, s.ms * .011) + (s.stick ? .05 : 0) : 1; let sum = 0, log = 0, dTot = 0, aaS = 0;
+    const h = hitter(me, s, S.l, up); for (const e of S.foes) { const d = damage(h, e), f = d.all / e.HP, tanky = e.k === "T"; dTot += d.all; aaS += d.aa; const wt = burst ? (tanky ? .3 : 1) : 1; sum += wt * Math.min(f, burst ? 1.6 : 9); log += Math.log(f + .02); }
+    const multi = 1 + s.aoe * Math.min(1, n / 4), kill = (burst ? sum / n : Math.exp(log / n)) * multi, T = WIN[k.k];
+    /* staying alive against what this team deals */
+    const { P, M, aaP, cr, pen, mp } = S.in || (S.in = incoming(S.foes));
+    const red = (1 - s.aaRed * aaP) * (1 - s.critRed * cr);
+    const dealt = dTot / n, own = (s.ls / 100 * aaS / n + s.ov / 100 * dealt * .8 + k.h * .13 * dealt * (1 + s.hsp / 100)) * s.healx * (k.k === "M" || k.k === "A" ? .8 : 1), heal = s.heal * T * s.healx + own;
+    const shm = s.shm + (s.shmp || 0) * s.HP, taken = P * cut(Math.max(0, s.AR - pen)) / s.ep + M * cut(Math.max(0, s.MR - mp)) / s.em;
+    const pool = s.HP + (s.sh * (.5 + .5 * S.l / 18)) * s.healx + heal + shm * M, live = pool / (taken * red) * s.ehp;
+    const uw = X.uw || (X.uw = UT.map(t => X.tags[t] ? Math.min(X.tags[t], 2.4) * (t === "antiheal" ? .036 * Math.max(0, 1 - .5 / X.tags[t]) : t === "qss" ? .08 : .02) : 0));
+    let u = 0, ahs = 0; utm.fill(0); for (const o of s.fx) { if (o.ah1) ahs++; for (const [i, v] of o.ut) if (v > utm[i]) utm[i] = v; } for (let i = 0; i < uw.length; i++) if (uw[i]) u += utm[i] * uw[i];
+    if (X.tags.antiheal && ahs > 1) u -= .05;
+    u += Math.min(s.ah, 110) * (k.k === "T" || k.k === "E" ? .0018 : .0006) + Math.min(s.ms, 18) * (k.k === "M" ? .0015 : .0026) + (s.ten ? Math.min(1, s.ten / 30) * Math.min(X.tags.antiCC || 0, 3) * .012 : 0);
+    if (s.rngx && k.k === "M") u += .02;
+    if (s.sa && X.adA) u += .018 * Math.min(3, X.adA); /* armor shred helps every teammate who deals physical damage */
+    for (const o of s.fx) u += o.nudge; /* a small nudge from real results: items that win more, or less, than their stats explain */
+    if (A.base[me.id][10] && (k.k === "G" || k.k === "B") && S.n > 1 && !s.m3) u -= .16;
+    if (k.k === "G" && s.m5 > 1) u -= .05; /* one mana item is enough */
+    if (k.k === "T" || k.k === "E") { for (const o of s.fx) { if (o.mamp) u += .036 * Math.min(3, X.need.apA + (me.dt === "AP" ? 1 : 0)); if (o.n === "Locket of the Iron Solari") u += .07; if (o.n === "Knight's Vow" && X.need.pro) u += .07; if (o.n === "Zeke's Convergence") u += me.r === "Support" ? .08 : .02; if (o.n === "Bandlepipes") u += me.r === "Support" && (me.f || []).includes("cc") ? .08 : 0; if (o.thorns && aaP > .35) u += .02 + .03 * aaP; } }
+    const v = w * Math.log(kill + .001) + (1 - w) * Math.log(live / 3000) + u;
+    return detail ? { v, kill, live, s, dps: dTot / n / T, aps: s.AS } : v;
+  }
+  /* what support players buy to make other people stronger: scored on their own scale */
+  const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .27, "Echoes of Helia": X => .24, "Redemption": X => .22, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive, "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .16 + .03 * Math.min(3, X.tags.antiKite || 0), "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
+  /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
+  const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
+  const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
+  const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
+  const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
+  const SITU = ["Winter's Approach","Actualizer","Serpent's Fang","Umbral Glaive","Protoplasm Harness","Youmuu's Ghostblade"];
+  function pool(me, style, wide){
+    if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
+    const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
+    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
+      if (!sup && SUP.includes(n)) return false; if (SITU.includes(n) && !me.core.includes(n)) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
+      if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
+      const mix = me.dt === "Mix" || k.t === "x" || (me.n === "Katarina"), apUser = me.dt === "AP", critUser = k.k === "M" || k.c >= .35;
+      if (!mix && apUser && !o.ap && (o.ad || o.crit || o.leth || o.ls)) return false; if (!mix && !apUser && o.ap && !(o.ad && o.as)) return false;
+      if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false;
+      if (k.k === "G" && (o.ad || o.as) && !me.core.some(x => item(x).ad || item(x).as)) return false;
+      if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false; if (k.k === "F" && n === "Edge of Night" && !me.core.some(x => item(x).leth)) return false;
+      if (k.k === "T" && (o.ad || (o.ap && !o.hp)) && !me.core.some(x => item(x).ad && o.ad) && !(o.ap && me.core.some(x => item(x).ap))) return false;
+      if (k.k === "E" && ["Zeke's Convergence","Bandlepipes","Unending Despair","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Frozen Heart","Thornmail","Randuin's Omen","Iceborn Gauntlet"].includes(n) && !me.core.includes(n)) return false;
+      const apC = o.ap || 0, adC = (o.ad || 0) + (o.crit || 0) + (o.leth || 0) + (o.as || 0), kAP = k.r[2] + k.ul[2] * .5 + k.oh[1], kAD = k.r[1] + k.u * 160 + k.ul[1] * .3;
+      if (apC && !adC && kAP < 60) return false; if (adC && !apC && kAD < 70) return false;
+      return style ? style(n, o) : true; });
+  }
+  /* search: grow the best partial sets one item at a time, then put the winner in buying order */
+  function solve(X, opt = {}){
+    const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
+    const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
+    const val = (set, b) => { const nm = b ? [...set, b] : set; let v = score(X, nm, stage); if (sup) { v *= .25; for (const n of set) if (AURA[n]) v += AURA[n](X); const s = totals(me, 14, set); v += Math.min(s.hsp, 60) * .004 + Math.min(s.ah, 90) * .0022; } return v; };
+    const defOK = set => { if (opt.wide) return true; let d = 0; for (const n of set) { const o = item(n); if (o.notDmg || o.panic) d++; } return k.k === "T" || k.k === "E" ? true : k.k === "F" || k.k === "B" ? d <= 3 : d <= 1; };
+    const lethOK = set => { const q = set.filter(n => item(n).leth >= 10).length; return q !== 1 || set.some(n => ["Profane Hydra","Serylda's Grudge","Voltaic Cyclosword"].includes(n)) || k.k === "F"; };
+    const penOK = set => { const pen = set.filter(n => ["Lord Dominik's Regards","Mortal Reminder"].includes(n)); return !pen.length || set.filter(n => item(n).crit && !pen.includes(n)).length >= 2; };
+    const critOK = set => { const c = set.filter(n => item(n).crit).length; return !set.includes("Infinity Edge") || c >= 2 || set.length < 3; };
+    /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
+    let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
+    for (const b of tr.slice(0, 1)) {
+      let beam = [{ set: [], v: 0 }];
+      for (let i = 0; i < slots; i++) {
+        const next = new Map();
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) }); }
+        beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
+      }
+      for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); }
+    }
+    all.sort((p, q) => q.v - p.v); best = all[0]; if (!best) return null;
+    return { ...best, order: order(X, best.set, best.boots, sup), all };
+  }
+  /* the third path: attack speed and damage, or for spell champions ability power and magic pen. Nothing that makes you tougher */
+  const PURE = { speed: ["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],
+    apspeed: ["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"], burst: ["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"] };
+  const isAS = n => item(n).as > 0;
+  function pure(foes, me, kind, beam = 12){
+    const X = ctx(me, foes); X.pure = 1; const L = PURE[kind], need = kind === "speed" ? 3 : kind === "apspeed" ? 2 : 0;
+    const R = solve(X, { wide: 1, style: n => L.includes(n), boots: kind === "burst" ? "Sorcerer's Shoes" : "Berserker's Greaves", beam }); if (!R) return null;
+    const ok = R.all.find(x => x.set.filter(isAS).length >= need) || R.all[0]; let o = order(X, ok.set, ok.boots);
+    if (need) { const i = o.findIndex(isAS); if (i > 0) o = [o[i], ...o.slice(0, i), ...o.slice(i + 1)]; } /* speed comes first */
+    return { X, set: ok.set, boots: ok.boots, order: o };
+  }
+  function bootsFor(X){
+    const { me } = X, k = kitOf(me), o = new Set(me.b ? [me.b] : []);
+    if (k.k === "M" || k.k === "A") o.add("Berserker's Greaves"); if (k.k === "G" || k.k === "B" || (k.k === "S" && k.t === "m")) o.add("Sorcerer's Shoes"); if (!["M","G"].includes(k.k) && !(k.k === "S" && k.t === "m") || (X.tags.antiCC || 0) >= 3.2) { o.add("Mercury's Treads"); if (k.k !== "M" && k.k !== "G") o.add("Plated Steelcaps"); } if (["E","T","G","S"].includes(k.k)) o.add("Ionian Boots of Lucidity");
+    if (k.k === "E") { o.delete("Plated Steelcaps"); if ((X.tags.antiCC || 0) < 3) o.delete("Mercury's Treads"); }
+    return [...o].filter(n => A.itemMeta[n]);
+  }
+  /* buying order: the item that helps most right now comes first. Defence waits unless you are the front line */
+  function order(X, set, boots, sup){
+    const left = [...set], out = [], k = kitOf(X.me);
+    while (left.length) {
+      const i = out.length, stage = i < 1 ? 0 : i < 3 ? 1 : 2; let best = null, bs = -1e9;
+      for (const n of left) { const o = item(n); let v = sup && AURA[n] ? AURA[n](X) * (n === "Moonstone Renewer" || n === "Echoes of Helia" ? 1.4 : 1) : score(X, i ? [...out, n, boots].filter(Boolean) : [n], stage) * (3000 / gold(n)) ** .0; v -= (gold(n) - 2900) / 9000;
+        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus") v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .04 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
+        if (v > bs) { bs = v; best = n; } }
+      out.push(best); left.splice(left.indexOf(best), 1);
+    }
+    return out;
+  }
+  /* what one item adds to the finished build, in plain numbers */
+  function worth(X, set, boots, n){
+    const a = score(X, [...set, boots].filter(Boolean), 2, true), b = score(X, [...set.filter(x => x !== n), boots].filter(Boolean), 2, true);
+    return { dmg: Math.round((a.kill / b.kill - 1) * 100), live: Math.round((a.live / b.live - 1) * 100) };
+  }
+  /* side-by-side numbers for any list of items */
+  const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
+  return { kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, item, totals, damage, foeAt, pool, base, FXI, clear: () => cache.clear() };
+})();
+function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
+/* ===== Best for this game =====
+   A build worked out by CALC for the champion you play and the five you face. It ignores what's popular. It behaves like any other build
+   (viewOf, upgradePath, copy, save, log), under the id "best". Runes come from the champion's closest ready-made path. */
+/* one plain sentence on what each item is for */
+const ITEM_WHY = {
+  "Blade of The Ruined King": "Every hit takes a share of their current health, and heals you.", "Kraken Slayer": "Every third hit lands extra damage, and you attack fast enough to trigger it often.", "Guinsoo's Rageblade": "Builds up attack speed as you keep hitting, and makes your on-hit effects trigger more.", "Terminus": "Each hit makes you tougher and cuts into their armor and magic resist.", "Wit's End": "Attack speed and magic damage on every hit, with magic resist for their casters.", "Nashor's Tooth": "Attack speed for a champion who uses ability power, plus magic damage on every hit.",
+  "Statikk Shiv": "Your hits jump to nearby enemies, so you clear waves fast and hurt groups.", "Stormrazor": "A strong first hit, with attack damage, speed and crit together.", "Rapid Firecannon": "Lets you start a fight from farther away.", "Runaan's Hurricane": "Your attacks hit two more enemies, which adds up when they stand together.", "Yun Tal Wildarrows": "A big burst of attack speed in fights, and crit that grows as you attack.", "Hexoptics C44": "Hits harder the farther away you stand.", "Navori Flickerblade": "Each attack brings your abilities back sooner.", "Phantom Dancer": "The most attack speed of any crit item, and you can walk through minions.", "Fiendhunter Bolts": "Your ultimate makes your next three attacks crit.",
+  "Infinity Edge": "Makes every crit hit much harder, once you have crit from other items.", "The Collector": "Finishes off anyone left on low health.", "Bloodthirster": "Heals you as you attack and adds a shield when you're full.", "Immortal Shieldbow": "A big shield the moment you drop low.", "Essence Reaver": "Extra damage on the attack after each ability, and you never run out of mana.", "Trinity Force": "Extra damage on the attack after each ability, with speed and health.", "Iceborn Gauntlet": "Slows people when you hit them after an ability.", "Lich Bane": "A heavy magic hit on the attack after each ability.", "Dusk and Dawn": "Your attack after each ability hits twice and heals you.",
+  "Black Cleaver": "Your hits shred armor, which helps every teammate who deals physical damage.", "Eclipse": "Two quick hits give you a shield.", "Spear of Shojin": "Your abilities come back sooner and hit harder the longer you fight.", "Sundered Sky": "Your first hit on each enemy crits and heals you.", "Death's Dance": "Spreads the damage you take over time, so a burst doesn't kill you.", "Sterak's Gage": "A big shield when you drop low, and more damage from your own health.", "Maw of Malmortius": "A shield against magic when you drop low.", "Guardian Angel": "Brings you back once if they manage to kill you.", "Overlord's Bloodmail": "Turns your health into attack damage.", "Endless Hunger": "Turns your attack damage into ability haste, and healing when you take someone down.",
+  "Titanic Hydra": "Your hits deal more the more health you have.", "Ravenous Hydra": "Heals you from everything you hit and clears waves.", "Profane Hydra": "A slash around you that finishes combos on low targets.", "Stridebreaker": "A slow when you jump in, so they can't walk away.", "Hullbreaker": "Takes towers fast when you push alone.", "Experimental Hexplate": "Speeds you up for a few seconds after your ultimate.", "Manamune": "Grows with your mana into extra damage on every hit and ability.", "Voltaic Cyclosword": "Charges up a hit that takes a share of their health.", "Opportunity": "Armor pen for the start of a fight.", "Hubris": "Grows stronger with every kill you get.", "Axiom Arc": "Brings your ultimate back sooner after each kill.", "Bastionbreaker": "Adds true damage to your abilities, which no armor can block.", "Umbral Glaive": "Extra true damage when they can't see you coming, and it clears wards.", "Edge of Night": "Blocks one ability, so they can't start on you.", "Serylda's Grudge": "Cuts through armor, and slows anyone who is already low.", "Chempunk Chainsword": "Cuts their healing while you fight.", "Mercurial Scimitar": "Press it to break out of crowd control.", "Mortal Reminder": "Cuts through armor and cuts their healing.",
+  "Rabadon's Deathcap": "Multiplies all the ability power you already have.", "Shadowflame": "Your magic damage crits enemies who are low on health.", "Stormsurge": "Extra lightning damage when you burst someone quickly.", "Luden's Echo": "A burst of extra damage on your first ability, and mana for lane.", "Blackfire Torch": "A burn on every ability, stronger the more enemies you hit.", "Liandry's Torment": "Burns a share of their health, so it stays strong on tanks.", "Malignance": "Your ultimate comes back sooner and burns the ground.", "Horizon Focus": "Shows you where they are when you hit from far away.", "Cosmic Drive": "Haste and move speed, so you cast more and stay out of reach.", "Riftmaker": "You deal more and heal more the longer you fight.", "Actualizer": "Spend more mana for stronger, faster spells.", "Void Staff": "Goes through a big part of their magic resist.", "Cryptbloom": "Goes through magic resist, and heals your team after a kill.", "Bloodletter's Curse": "Each spell shreds magic resist, which helps your team's other casters too.", "Archangel's Staff": "Grows into a lot of ability power, plus a shield when you're low.", "Rod of Ages": "Grows stronger for ten minutes and keeps healing you.", "Zhonya's Hourglass": "Press it to become untouchable for a moment.", "Banshee's Veil": "Blocks one ability, so they can't start on you.", "Rylai's Crystal Scepter": "Your abilities slow, so they can't get to you or away from you.", "Morellonomicon": "Cuts their healing with every ability.", "Hextech Gunblade": "A burst of magic damage and a slow you can press.", "Hextech Rocketbelt": "A short dash to land your combo or escape.", "Imperial Mandate": "Marks the people you slow or stun so your team hits them harder.",
+  "Sunfire Aegis": "Burns everyone standing near you.", "Hollow Radiance": "Magic resist, and a burn for everyone near you.", "Unending Despair": "Drains everyone near you, so you heal while you stand in the fight.", "Heartsteel": "Gives you more health for good each time it charges up.", "Warmog's Armor": "A huge health bar that refills when you step out.", "Jak'Sho, The Protean": "Your armor and magic resist grow the longer you fight.", "Spirit Visage": "Magic resist, and all your healing gets stronger.", "Kaenic Rookern": "A large magic shield at the start of every fight.", "Force of Nature": "The best magic resist against repeated spells.", "Frozen Heart": "Slows the attack speed of everyone near you.", "Randuin's Omen": "Takes 30% off every crit, and can slow everyone near you.", "Thornmail": "Cuts the healing of anyone who attacks you.", "Dead Man's Plate": "Gets you to the fight faster.", "Abyssal Mask": "Enemies near you take more magic damage from your whole team.", "Winter's Approach": "Grows with your mana into health and a shield.", "Protoplasm Harness": "Extra health and healing when you drop low.",
+  "Serpent's Fang": "Cuts the shields they rely on.", "Youmuu's Ghostblade": "Speed to reach someone before they can react.", "Lord Dominik's Regards": "Cuts through armor, and hits harder the more health they have.",
+  "Locket of the Iron Solari": "A shield for your whole team when the burst comes.", "Knight's Vow": "Takes some of your carry's damage onto you and heals you for what they deal.", "Zeke's Convergence": "A slowing storm around you after your ultimate.", "Bandlepipes": "Your crowd control gives your teammates attack speed.", "Ardent Censer": "Your heals and shields give a carry attack speed.", "Staff of Flowing Water": "Your heals and shields give casters ability power and haste.", "Moonstone Renewer": "Your heals and shields bounce to a second teammate.", "Echoes of Helia": "Damage you deal comes back as healing for your team.", "Redemption": "A large heal you can drop on a fight, even from far away.", "Dawncore": "Makes every heal and shield bigger.", "Mikael's Blessing": "Press it to free a teammate from crowd control.", "Shurelya's Battlesong": "Speeds up your whole team to start or leave a fight.", "Whispering Circlet": "More mana turns into stronger heals and shields."
+};
+const bestCache = new Map();
+/* a brand-new champion without a profile yet gets a plain one for its class, so the maths still works on patch day */
+const KIT_DEF = { marksman: ["M",.8,[170,120,0],"p",8,0,[220,90,0],20,[0,0,0],0,0,0], mage: ["G",.1,[440,0,200],"m",7,0,[350,0,90],0,[0,0,0],0,0,0], assassin: ["S",.45,[400,250,0],"p",6,0,[280,150,0],10,[0,0,0],1,0,0], fighter: ["F",.65,[300,250,0],"p",8,0,[250,90,0],15,[0,0,0],1,0,.5], apfighter: ["B",.3,[400,0,170],"m",7,0,[300,0,80],0,[0,0,0],0,0,.5], tank: ["T",.4,[320,0,130],"m",9,2,[300,0,70],0,[0,0,0],0,0,0], enchanter: ["E",.15,[300,0,140],"m",8,0,[0,0,0],0,[0,0,0],0,0,0] };
+function needKit(l){ for (const c of l) if (KIT && !KIT[c.n]) { const x = KIT_DEF[kindOf(c)] || KIT_DEF.fighter; KIT[c.n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
+const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me) });
+const bestKey = (me, foes) => me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join();
+/* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
+const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
+function inSeat(c){
+  if (!c || c.home || game.me !== c.id) return c; const p = myPos(c); if (p === c.r) return c;
+  const k = c.id + p; if (!seats.has(k)) seats.set(k, { ...c, r: p, home: c.r, q: p === "Support" ? c.q || SUPQ[kindOf(c)] || "Bloodsong" : null }); return seats.get(k);
+}
+function seatView(c, v){
+  if (!c.home) return v; const r = c.r, kd = kindOf(c), n = itemRoom(r, v.b) - v.core.length, all = [...v.lt, ...(v.or || [])], ap = c.dt === "AP", ml = !(c.f || []).includes("ranged");
+  const lane = kd === "tank" ? "Doran's Shield" : ap ? "Doran's Ring" : "Doran's Blade";
+  const st = r === "Support" ? ["World Atlas", "Health Potion"] : r === "Jungle" ? [kd === "tank" ? "Mosstomper Seedling" : ap || kd === "assassin" ? "Scorchclaw Pup" : "Gustwalker Hatchling", "Health Potion"] : c.home === "Support" || c.home === "Jungle" ? [lane, "Health Potion"] : v.st;
+  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
+  const lt = all.slice(0, n); return { ...v, r, home: c.home, q: c.q, st, ss, lt, or: all.slice(n), ...(v.fixed ? { fixed: [...v.core.slice(1), ...lt] } : {}) };
+}
+function typeOfSet(me, set){
+  const c = { crit: 0, lethality: 0, onhit: 0, bruiser: 0, ap: 0, tank: 0, enchanter: 0 };
+  for (const n of set) { const o = CALC.item(n); if (o.crit) c.crit++; if (o.leth) c.lethality++; if (["Blade of The Ruined King","Guinsoo's Rageblade","Terminus","Kraken Slayer","Wit's End"].includes(n)) c.onhit++; if (o.ad && o.hp) c.bruiser++; if (o.ap) c.ap++; if (!o.ad && !o.ap && !o.as && o.hp) c.tank++; if (o.hsp) c.enchanter += 1.2; }
+  return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+}
+function bestFor(me, foes){
+  if (!KIT || !A || !A.base || !foes.length || [me, ...foes].some(c => !A.base[c.id])) return null; me = inSeat(me); needKit([me, ...foes, ...teamOf(me)]);
+  const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k);
+  let out = null;
+  try {
+    const X = gameCtx(me, foes); let R = CALC.solve(X);
+    /* the search can miss a set the champion's own paths already have, so those get a say too */
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
+    if (R) {
+      const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
+      const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
+      const v = { ...me, core: b.core, lt: b.lt, or: [], k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || me.q, bid: "best", blabel: b.label, btype: ty, bown: false, fixed: R.order.slice(1) };
+      v.sit = sitFor(me, { ...v, bid: near.id }).filter(([, n]) => !R.set.includes(n)); b.view = seatView(me, v); out = { b, X, set: R.set, boots: R.boots };
+    }
+  } catch (e) { out = null; }
+  if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, out); return out;
+}
+/* the damage-only path, re-picked for this enemy team from its own short list of items */
+function pureView(me, foes, b){
+  me = inSeat(me);
+  const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  let v = viewOf(byId[me.id], b);
+  if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
+  else try { const R = CALC.pure(foes, me, b.pure); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
+  v = seatView(me, v); bestCache.set(k, v); return v;
+}
+const gameViewOf = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
+/* every path scored against this team with the same math */
+function pathScores(me, foes){
+  me = inSeat(me);
+  const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
+  const best = bestFor(me, foes); if (!best) return null;
+  const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
+  const S = [best.b, ...buildsOf(me)].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  bestCache.set(k, S); return S;
+}
+const pctMore = (a, b) => Math.round((a / b - 1) * 100);
+/* what one item adds in this game, in a few words */
+function addsText(me, foes, names, n){
+  const best = bestFor(me, foes); if (!best || !FXOK(n)) return ""; const set = names.filter(x => !/Boots|Greaves|Treads|Shoes|Steelcaps/.test(x)), bt = names.find(x => !set.includes(x));
+  if (n === bt) return ""; const w = CALC.worth(best.X, set, bt, n), o = [];
+  if (w.dmg >= 3) o.push(`+${w.dmg}% damage`); if (w.live >= 3) o.push(`you live ${w.live}% longer`); return o.join(", ");
+}
+const FXOK = n => !!CALC.FXI[n];
+/* the plain reason for an item nobody on their team forces */
+function calcWhy(me, foes, n, names){
+  const best = bestFor(me, foes), x = ITEMX[n] || {}; if (!best) return "A strong finisher for this build.";
+  const tanks = foes.filter(f => (f.f || []).includes("tank")).length, o = CALC.item(n), K = CALC.kitOf(me);
+  if (o.apen || n === "Black Cleaver") return tanks ? `Cuts through armor, and ${tanks > 1 ? `${tanks} of them are tanky` : "they have a tank"}.` : "Even squishy champions build some armor by now. This goes through it.";
+  if (o.mpen || n === "Bloodletter's Curse") return tanks ? "Cuts through the magic resist their front line buys." : "Goes through the magic resist they buy against you.";
+  if (K.k === "T" || K.k === "E" || !tanks || !(o.cur || o.burn)) { if (ITEM_WHY[n]) return ITEM_WHY[n]; }
+  return o.cur || o.burn ? "Deals damage based on their health, so it stays strong on tanks." : "The strongest use of this slot against their team.";
+}
+/* one line under the tabs: what the best build gains over the usual one */
+function bestLine(me, foes){
+  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S[1], K = CALC.kitOf(me).k;
+  if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
+  const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
+  if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
+  if (!p.length) return "About as strong as your usual build, so either one is right here.";
+  return `Compared with your usual build: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+}
+/* ===== Reading and controls: colours, text size, keyboard ===== */
+let cbOn = store.get("rcs.cb", false) === true, bigOn = store.get("rcs.big", false) === true;
+function setLook(){ const r = document.documentElement; r.toggleAttribute("data-cb", cbOn); r.toggleAttribute("data-big", bigOn); }
+setLook();
+/* arrow keys move along any row of tabs or choices; Home and End jump to the ends */
+document.addEventListener("keydown", e => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return; const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  const row = b.closest(".btabs,.gtabs,.stabs,.lineup.six,.seg,.roles,.modes,.lpick,.lvp"); if (!row) return; const l = [...row.querySelectorAll("button")].filter(x => x.offsetParent && !x.disabled), i = l.indexOf(b); if (i < 0 || l.length < 2) return;
+  const n = e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + l.length) % l.length; e.preventDefault(); l[n].focus();
+});
+/* an open dialog keeps the Tab key inside it, and closing it puts you back where you were */
+let dlgFrom = null;
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return; const d = [...document.querySelectorAll("#info,#scan,#picker")].find(x => !x.hidden && x.querySelector('[role="dialog"]')); if (!d) return;
+  const l = [...d.querySelectorAll('button,a[href],input,summary,[tabindex="0"]')].filter(x => x.offsetParent && !x.disabled); if (!l.length) return; const f = l[0], z = l[l.length - 1];
+  if (!d.contains(document.activeElement)) { e.preventDefault(); f.focus(); } else if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); }
+});
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-info],[data-scan]"); if (b) dlgFrom = b.matches("[data-info]") ? "[data-info]" : "[data-scan]"; }, true);
+/* after a redraw, keep the keyboard on the control that was just used */
+const KEEP_FOCUS = ["data-gitem", "data-gbuild", "data-bt", "data-gtab", "data-stab", "data-lane", "data-lvs", "data-timer", "data-clk", "data-lsn", "data-pinb"];
+let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true); document.addEventListener("pointerdown", () => { lastKey = 0; }, true);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || Date.now() - lastKey > 800) return; const a = KEEP_FOCUS.find(k => b.hasAttribute(k)); if (!a) return; const q = `[${a}="${CSS.escape(b.getAttribute(a))}"]`;
+  setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const n = document.querySelector("#panel " + q) || document.querySelector(q); if (n) n.focus({ preventScroll: true }); } }, 60); }, true);
+/* ===== Practice plan: five small goals for a champion you want to learn =====
+   Ticks live in this browser (rcs.plan). "Log three games" ticks itself from your own results. */
+let planDone = store.get("rcs.plan", {}); if (!planDone || typeof planDone !== "object" || Array.isArray(planDone)) planDone = {};
+function planSteps(c){
+  const done = planDone[c.id] || {}, J = c.r === "Jungle", S = c.r === "Support", bn = banPick(c), foe = bn ? bn.o : byName[(c.w || [])[0]], L = foe && lsnOf(foe), tip = L && L.vs && L.vs[0], n = myRec(c.id).n, out = [];
+  out.push({ k: "combo", t: "Learn the combo by feel", b: `In the Practice Tool, play ${c.c} until you land it five times in a row without looking at your keys.` });
+  out.push(J ? { k: "farm", t: "Clear every camp in one go", b: "In the Practice Tool, take all your camps once without going back to base. Then try to beat your own time." }
+    : S ? { k: "farm", t: "Always have a Control Ward out", b: "Buy one every time you go back, and put it where the next dragon or Baron fight will be." }
+    : { k: "farm", t: "Get 70 minions by 10:00", b: "Play ten minutes in the Practice Tool with nobody else there. If 70 is far off, aim for 50 first and add five each try." });
+  if (foe) out.push({ k: "lane", t: `Know your hardest lane: ${foe.n}`, b: tip ? `${tip[0]}. ${tip[1]}` : (foe.vs || "Play safe and wait for help.") });
+  if (c.pw && c.pw.s) out.push({ k: "power", t: "Know when you're strong", b: c.pw.s });
+  out.push({ k: "games", t: "Play three games and log them", b: n >= 3 ? `You've logged ${n}. In game shows your own record on each build after three games with it.` : `Tap Won or Lost in the In game tab after each one. ${n ? `${n} of 3 so far.` : "Then In game can show how you do with each build."}`, auto: n >= 3 });
+  return out.map(s => ({ ...s, done: s.auto || (s.k !== "games" && !!done[s.k]) }));
+}
+const planCount = c => { const s = planSteps(c); return [s.filter(x => x.done).length, s.length]; };
+function planHTML(c){
+  const s = planSteps(c), d = s.filter(x => x.done).length;
+  return `<section class="sec plan"><h3><span class="h3t">Practice plan</span><span class="aside">${d === s.length ? "All done" : `${d} of ${s.length} done`}</span></h3><ul>${s.map(x => `<li class="${x.done ? "done" : ""}">${x.k === "games" ? `<span class="plk" aria-hidden="true">${x.done ? ICON.check : ""}</span>` : `<button type="button" class="plk" data-plan="${c.id}:${x.k}" aria-pressed="${x.done}" aria-label="${x.done ? "Mark as not done" : "Mark as done"}: ${esc(x.t)}">${x.done ? ICON.check : ""}</button>`}<div><strong>${esc(x.t)}</strong><p>${esc(x.b)}</p></div></li>`).join("")}</ul></section>`;
+}
+/* My mains: the next thing to practice on each one */
+function plansHTML(){
+  const l = CHAMPS.filter(c => favs.has(c.id)); if (!l.length) return "";
+  return `<p class="label">Practice next</p><div class="plm">${l.slice(0, 6).map(c => { const s = planSteps(c), n = s.find(x => !x.done), d = s.filter(x => x.done).length; return `<button type="button" data-planopen="${c.id}">${champPic(c, 40)}<span><strong>${esc(n ? n.t : "Plan finished")}</strong><small>${esc(c.n)} · ${d} of ${s.length}</small></span><span class="plb" aria-hidden="true"><i style="transform:scaleX(${(d / s.length).toFixed(2)})"></i></span></button>`; }).join("")}</div>`;
+}
+/* ===== Scanner: the window around the reader in read.js =====
+   Rift reads the picture on this device first. If that isn't enough (loading screens, skins, very poor photos) it asks the viewer's own Claude, once they've allowed it. */
+const SC = { open: false, busy: false, res: null, url: null, file: null, ai: null, aiBusy: false, err: "", pick: null, me: null };
+function scIntegral(d, w, h){
+  const W = w + 1, I = new Float64Array(W * (h + 1) * 3);
+  for (let y = 0; y < h; y++) { let r = 0, g = 0, b = 0; for (let x = 0; x < w; x++) { const p = (y * w + x) * 4; r += d[p]; g += d[p + 1]; b += d[p + 2]; const o = ((y + 1) * W + x + 1) * 3, u = o - W * 3; I[o] = I[u] + r; I[o + 1] = I[u + 1] + g; I[o + 2] = I[u + 2] + b; } }
+  return I;
+}
+/* lanes: each champion's usual roles decide; the order on screen (top to support) only breaks ties, because flex picks are common */
+function scRoles(list){
+  const ids = list.map(x => x && x.id), free = ids.map((id, i) => [id, i]).filter(([id]) => id), out = {}; let best = null, bs = -1, alt = -1;
+  const fit = (id, r) => { const c = byId[id]; if (!c) return 0; if (c.r === r) return 3; const i = (c.r2 || []).indexOf(r); return i < 0 ? 0 : 2.1 - i * .3; };
+  const rec = (k, used, acc, s) => { if (k === free.length) { if (s > bs) { alt = bs; bs = s; best = acc.slice(); } else if (s > alt) alt = s; return; } const [id, i] = free[k]; SLOTS.forEach((r, ri) => { if (used & (1 << ri)) return; acc.push(r); rec(k + 1, used | (1 << ri), acc, s + fit(id, r) + (ri === i ? .75 : 0)); acc.pop(); }); };
+  rec(0, 0, [], 0); if (best) free.forEach(([id], k) => { out[id] = best[k]; });
+  return out;
+}
+/* phones hand over pictures of 12 to 48 megapixels; a sensible size keeps reading quick and works within every phone's limits */
+async function scOpen(file){
+  const u = URL.createObjectURL(file), i = new Image(); i.src = u; await i.decode(); const m = Math.max(i.naturalWidth, i.naturalHeight), k = Math.min(1, 2800 / m), c = document.createElement("canvas"); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, c.width, c.height); return { u, c };
+}
+async function scRun(file){
+  if (!file || (file.type && !/^image\//.test(file.type))) { SC.err = "That isn't a picture. Use a photo or a screenshot."; SC.open = true; renderScan(); return; }
+  if (!A || !A.idx) { toast("Still loading champion art. Try again in a second."); return; }
+  if (SC.url) URL.revokeObjectURL(SC.url);
+  Object.assign(SC, { open: true, busy: true, err: "", res: null, file, url: null, pic: null, p: 0, pick: null, me: null, by: "", tip: "" }); renderScan();
+  let pic; try { pic = await scOpen(file); } catch { SC.busy = false; SC.err = "This phone can't open that kind of picture here. Take a screenshot of it and use that instead."; renderScan(); return; }
+  if (SC.file !== file) return; SC.url = pic.u; SC.pic = pic.c; renderScan(); let t = null;
+  try { t = await scRead(pic.c, p => { if (SC.file !== file) return; SC.p = p; const b = document.getElementById("scbar"); if (b) b.style.width = Math.round(p * 100) + "%"; }); } catch (e) { console.warn("reader", e); }
+  if (SC.file !== file || !SC.open) return; if (t && t.sure < 4) { const keep = l => l.map(x => x && x.sure === 2 ? x : null); t.L = keep(t.L); t.R = keep(t.R); t.all = t.sure; } /* mostly guesses means there are no teams in the picture: keep only what is certain */
+  const n = t ? t.all : 0;
+  /* at least seven players: show them. Fewer: let Claude have a look as well, if this viewer can use it */
+  if (n < 7 && SC.ai) { SC.busy = false; SC.part = n >= 2 ? t : null; if (await scAskClaude(true)) return; if (SC.file !== file) return; }
+  if (n >= 2) { if (FX.lv()) { SC.busy = true; renderScan(); await scReveal(t); if (SC.file !== file) return; } scSet(t.L, t.R); SC.by = "match"; SC.fly = t; SC.err = ""; }
+  else { scSet([], []); SC.err = SC.err || "Rift couldn't find the champions in that one. Tap the squares to fill them in, or try another picture: closer, less glare, with all ten champions in it."; }
+  SC.busy = false; renderScan(); if (SC.fly) scFly();
+}
+/* the moment it finds them: brackets snap onto each portrait in your picture, then the portraits fly out into two teams */
+async function scReveal(t){
+  const box = document.querySelector("#scan .sc-img"); if (!box) return; box.classList.remove("busy"); box.classList.add("found"); const ln = box.querySelector(".sc-line"); if (ln) ln.remove(); const im = box.querySelector("img"); if (!box.querySelector(".sc-shot")) { const w = document.createElement("span"); w.className = "sc-shot"; im.replaceWith(w); w.appendChild(im); }
+  const shot = box.querySelector(".sc-shot"), h = document.getElementById("sc-h"); if (h) h.textContent = "Got them"; const all = [...t.L.map(a => [a, "us"]), ...t.R.map(a => [a, "them"])].filter(x => x[0]), ar = im.naturalWidth / im.naturalHeight;
+  SC.pos = {}; all.forEach(([a, side], i) => { const s = a.s * 1.35, x = a.x * 100 - a.s * .175 * 100 / ar, y = (a.y - a.s * .175) * 100, b = document.createElement("i"); b.className = "sc-b " + side; b.style.cssText = `left:${x}%;top:${y}%;width:${s * 100 / ar}%;height:${s * 100}%`; shot.appendChild(b); FX.run(b, [{ transform: "scale(3) rotate(45deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 60 + i * 55 }); SC.pos[a.id] = b; });
+  await new Promise(r => setTimeout(r, 480 + all.length * 55)); for (const id in SC.pos) SC.pos[id] = FX.rect(SC.pos[id]);
+}
+function scFly(){ SC.fly = null; const p = SC.pos || {}; document.querySelectorAll("#scan .sct").forEach((e, i) => { const [s, k] = e.dataset.scpick.split(":"), x = SC.res[s][+k], pic = e.querySelector(".pic"); FX.run(e, [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: i * 26 }); if (x && x.id && p[x.id] && pic) setTimeout(() => { const to = FX.rect(pic); if (FX.seen(to)) { const d = FX.fly(byId[x.id], p[x.id], to, { solo: 1 }); FX.run(pic, [{ opacity: 0 }, { opacity: 0 }], { duration: d }); } }, i * 26); }); SC.pos = null; }
+function scSet(L, R){
+  const pad = l => { const o = l.slice(0, 5); while (o.length < 5) o.push(null); return o; }, mk = l0 => { const l = pad(l0), r = scRoles(l); return l.map(a => a ? { id: a.id, sure: a.sure, role: a.role && SLOTS.includes(a.role) ? a.role : r[a.id] } : { id: null, sure: 0, role: null }); };
+  const fill = l => { const used = new Set(l.map(x => x.role).filter(Boolean)); for (const x of l) if (!x.role) { x.role = SLOTS.find(s => !used.has(s)); used.add(x.role); } const by = {}; l.forEach(x => { if (by[x.role]) { x.role = SLOTS.find(s => !l.some(y => y.role === s)) || x.role; } by[x.role] = x; }); return l.sort((a, b) => SLOTS.indexOf(a.role) - SLOTS.indexOf(b.role)); };
+  SC.res = { us: fill(mk(L)), them: fill(mk(R)) }; scGuessMe();
+}
+/* you: the champion already picked in this game, otherwise your only starred main on that side */
+function scGuessMe(){ const us = SC.res.us.filter(x => x.id), m = us.find(x => x.id === game.me) || (us.filter(x => favs.has(x.id)).length === 1 ? us.find(x => favs.has(x.id)) : null) || us.find(x => x.id === SC.you); SC.me = m ? m.id : null; }
+function scTile(x, side, i){
+  const c = x.id && byId[x.id], me = side === "us" && SC.me && x.id === SC.me, on = SC.pick && SC.pick[0] === side && SC.pick[1] === i;
+  return `<button type="button" class="sct${c ? "" : " none"}${me ? " me" : ""}${on ? " on" : ""}${c && x.sure < 2 ? " unsure" : ""}" data-scpick="${side}:${i}" aria-label="${c ? `${esc(c.n)}, ${x.role}. Tap to change` : `${x.role}: not found. Tap to choose`}">${c ? champPic(c, 54) : `<span class="scq">?</span>`}<strong>${c ? esc(c.n) : "Choose"}</strong><small data-r="${x.role}">${x.role}</small>${c && x.sure < 2 ? `<em>${x.sure ? "check" : "unsure"}</em>` : ""}</button>`;
+}
+function renderScan(){
+  const el = document.getElementById("scan"); if (!el) return; document.body.classList.toggle("scanning", SC.open); if (!SC.open) { FX.shut(el, () => { if (!SC.open) { el.hidden = true; el.innerHTML = ""; } }); return; } el.hidden = false;
+  const r = SC.res, n = r ? [...r.us, ...r.them].filter(x => x.id).length : 0, low = r ? [...r.us, ...r.them].filter(x => !x.id || x.sure < 2).length : 10;
+  const ai = SC.ai ? `<button type="button" class="icon-btn" data-scai${SC.aiBusy ? " disabled" : ""}>${ICON.eye}${SC.aiBusy ? "Claude is reading it…" : "Ask Claude to read it"}</button>` : "";
+  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="sc-h"><div class="sc-top"><strong id="sc-h">${r ? (n === 10 ? "All ten found" : `Found ${n} of 10`) : SC.busy || SC.aiBusy ? "Reading your picture" : "Scan your game"}</strong><button class="pk-x" type="button" data-scclose aria-label="Close the scanner">×</button></div>
+    ${SC.url ? `<div class="sc-img${SC.busy || SC.aiBusy && !r ? " busy" : r ? " done" : ""}"><img src="${SC.url}" alt="Your screenshot">${SC.busy || SC.aiBusy && !r ? `<span class="sc-line"></span>` : ""}</div>` : ""}
+    ${SC.busy ? `<div class="sc-bar"><i id="scbar" style="width:${Math.round((SC.p || 0) * 100)}%"></i></div><p class="note">Rift is looking for all ten champions. The picture stays on this device.</p>` : SC.aiBusy && !r ? `<div class="sc-bar wait"><i></i></div><p class="note">This one is hard to read, so Claude is taking a closer look. It can take up to a minute.</p>` : ""}
+    ${SC.err ? `<p class="sc-err">${ICON.warn}<span>${esc(SC.err)}</span></p>` : ""}
+    ${r ? `<div class="sc-side us"><h4>Your team <button type="button" class="linkish" data-scswap>Swap teams</button></h4><div class="sc-row">${r.us.map((x, i) => scTile(x, "us", i)).join("")}</div></div>
+      <div class="sc-side them"><h4>Enemy team</h4><div class="sc-row">${r.them.map((x, i) => scTile(x, "them", i)).join("")}</div></div>
+      ${SC.pick ? scPicker() : ""}
+      <div class="sc-you"><span>${SC.me ? "You're playing" : "Which one is you?"}</span>${r.us.filter(x => x.id).map(x => `<button type="button" data-scme="${x.id}" aria-pressed="${x.id === SC.me}">${champPic(byId[x.id], 30)}${esc(byId[x.id].n)}</button>`).join("")}</div>
+      ${low ? `<p class="note">${n < 10 || low > 2 ? "Some spots need a look. " : ""}Tap any champion to change it or its lane.</p>` : ""}
+      <div class="gacts"><button type="button" class="icon-btn gold" data-scuse${n && (SC.me || r.us.filter(x => x.id).length < 5) ? "" : " disabled"}>${SC.me ? "Show my build" : r.us.filter(x => x.id).length < 5 ? "Use these teams" : "Tap your champion first"}</button>${low ? ai : ""}<button type="button" class="icon-btn" data-scfile>${ICON.cam}Another picture</button></div>`
+    : SC.busy || SC.aiBusy ? "" : `<div class="sc-drop" data-scfile role="button" tabindex="0">${ICON.cam}<strong>${matchMedia("(hover:hover)").matches ? "Choose a picture" : "Take or choose a photo"}</strong><span>${matchMedia("(hover:hover)").matches ? "or drop it here, or press Ctrl+V to paste one" : "Photos of your monitor work"}</span></div>
+      <p class="note" style="margin-top:12px">Works on champion select, the Tab scoreboard and the end-of-game screen${SC.ai ? ", and on loading screens with Claude's help" : ""}. Get all ten champions in the picture. A little tilt or glare is fine.</p>${matchMedia("(hover:hover)").matches ? `<ul class="sc-tips"><li><b>Champion select:</b> press Win + Shift + S, drag around the League window, then press Ctrl+V here.</li><li><b>In game:</b> hold Tab and press Print Screen, then press Ctrl+V here.</li></ul>` : ""}<p class="note">Rift reads it on this device.${SC.ai ? " Only if that isn't enough, it asks your Claude, and then the picture is sent to Claude." : ""}</p>`}
+  </div>`;
+}
+function scPicker(){
+  const [side, i] = SC.pick, x = SC.res[side][i], k = norm(SC.q || ""), al = k && ALIAS[k], used = new Set([...SC.res.us, ...SC.res.them].map(y => y.id));
+  const l = CHAMPS.filter(c => !used.has(c.id) && (!k || c.n === al || norm(c.n).includes(k))).sort((a, b) => (inRole(b, x.role) - inRole(a, x.role)) || ((b.r === x.role) - (a.r === x.role))).slice(0, k ? 12 : 16);
+  return `<div class="sc-pk"><div class="sc-lanes"><span>Lane</span>${SLOTS.map(r => `<button type="button" data-sclane="${r}" data-r="${r}" aria-pressed="${r === x.role}">${ROLE_SVG[r]}<span>${r}</span></button>`).join("")}</div><input id="scq" type="search" placeholder="Type a champion name" autocomplete="off" value="${esc(SC.q || "")}" aria-label="Type a champion name"><div class="sc-opts">${l.map(c => `<button type="button" data-scset="${c.id}">${champPic(c, 40)}<span>${esc(c.n)}</span></button>`).join("") || `<p class="note">No champion matches.</p>`}</div></div>`;
+}
+function scUse(){
+  const r = SC.res; if (!r) return; const us = r.us.filter(x => x.id), them = r.them.filter(x => x.id), me = us.find(x => x.id === SC.me);
+  resetGame(); game.me = me ? me.id : null; game.mePos = me ? me.role : null;
+  game.foes = them.map(x => x.id); them.forEach(x => { game.pos[x.id] = x.role; game.pin[x.id] = 1; });
+  game.team = us.filter(x => x !== me).map(x => x.id).slice(0, me ? 4 : 5); us.forEach(x => { if (x !== me) { game.apos[x.id] = x.role; game.apin[x.id] = 1; } });
+  if (!me && game.team.length > 4) { SC.need = true; toast("Tap which champion is you first."); renderScan(); return; }
+  saveGame(); SC.open = false; renderScan(); gameTab = "build"; store.set("rcs.gtab", gameTab); gameSheet = !!me; go("game"); if (mode === "game") { renderRoles(); renderAll(); } document.getElementById("panelWrap").scrollTop = 0; if (me) FX.match(() => {});
+  toast(me ? `${byId[me.id].n} against ${them.length} enemies. Your plan is ready.` : "Teams added. Tap your lane to pick your champion.");
+}
+/* the viewer's own Claude reads the picture. It also copes with loading screens and skins. Claude asks for permission the first time.
+   It gets the whole picture and close-ups of it, because small portraits are lost when a big photo is shrunk */
+async function scParts(c, most){
+  const out = [], cut = (x, y, w, h) => new Promise(ok => { const k = Math.min(2, 1500 / Math.max(w, h)), d = document.createElement("canvas"); d.width = Math.round(w * k); d.height = Math.round(h * k); const g = d.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, x, y, w, h, 0, 0, d.width, d.height); d.toBlob(ok, "image/jpeg", .88); }); let x0 = 0, y0 = 0, W = c.width, H = c.height;
+  const p = SC.part; if (p) { const l = [...p.L, ...p.R].filter(Boolean); if (l.length >= 4) { const xs = l.map(a => a.x * W), ys = l.map(a => a.y * H), s = Math.max(...l.map(a => a.s * H)) * 5; x0 = Math.max(0, Math.min(...xs) - s); y0 = Math.max(0, Math.min(...ys) - s); W = Math.min(c.width, Math.max(...xs) + s) - x0; H = Math.min(c.height, Math.max(...ys) + s) - y0; } }
+  out.push(await cut(0, 0, c.width, c.height)); if (most >= 5) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) out.push(await cut(x0 + a * W * .45, y0 + b * H * .45, W * .55, H * .55)); else if (most >= 3) for (const a of [0, 1]) out.push(await cut(x0 + a * W * .45, y0, W * .55, H)); return out.filter(Boolean);
+}
+async function scAskClaude(auto){
+  if (!SC.ai || !SC.file || SC.aiBusy) return false; SC.aiBusy = true; SC.err = ""; const file = SC.file; renderScan(); let ok = false;
+  try {
+    const lim = await SC.ai.limits().catch(() => null), most = lim && lim.images && lim.images.maxCount || 1, pics = SC.pic ? await scParts(SC.pic, most) : [SC.file], sure = SC.part ? [...SC.part.L, ...SC.part.R].filter(a => a && a.sure === 2).map(a => byId[a.id].n) : [];
+    const d = await SC.ai.json(`This is a League of Legends screenshot or a phone photo of one (champion select, loading screen, Tab scoreboard or end-of-game screen).${pics.length > 1 ? " The first picture is all of it; the others are close-ups of parts of the same picture, so the same player can appear in two." : ""} Identify the champions on both teams. Read any champion names written on screen, and recognize champions in skins. In champion select the player's own team is on the left. Ignore banned champions and the grid of champions to pick from.${sure.length ? ` An image reader is already certain that these are in the game: ${sure.join(", ")}.` : ""}
+Reply with only JSON: {"left":[{"name":"Champion","role":"Top|Jungle|Mid|Bot|Support","sure":true}],"right":[...],"you":"Champion name or null"}
+List up to 5 per team in on-screen order, top to bottom (or left to right). If one team is above the other, "left" is the upper team. Use official English champion names. If you can't identify a champion, leave it out; never guess. "you" is the local player's champion only if the screen marks it clearly, for example in gold.`, { images: pics, modelTier: "default" });
+    if (SC.file !== file) return true; const rd = l => { const out = (Array.isArray(l) ? l : []).slice(0, 5).map(x => { const c = findChamp(String((x && x.name) || "")); return c ? { id: c.id, sure: x.sure === false ? 1 : 2, role: SLOTS.includes(x.role) ? x.role : null } : null; }); while (out.length < 5) out.push(null); return out; };
+    const L = rd(d && d.left), R = rd(d && d.right), n = [...L, ...R].filter(Boolean).length; if (!n || SC.part && n < SC.part.all) throw { code: "none" };
+    SC.you = (findChamp(String((d && d.you) || "")) || {}).id; scSet(L, R); SC.by = "claude"; ok = true;
+  } catch (e) { const code = e && e.code, off = code === "not_granted" || code === "sampling_disabled" || code === "images_unavailable"; if (off) SC.ai = null; if (!auto) SC.err = off ? "Claude can't read pictures here. You can still fix the champions by hand." : code === "rate_limited" ? "Claude is busy or your usage limit is reached. Try again later." : code === "none" ? "Claude couldn't make out more than this." : "That didn't work. Try again, or fix the champions by hand."; }
+  SC.aiBusy = false; if (ok) SC.busy = false; renderScan(); return ok;
+}
+const scInput = () => document.getElementById("scfile");
+function openScan(){ SC.open = true; SC.err = ""; renderScan(); document.querySelector("#scan .pk-x").focus({ preventScroll: true }); }
+function scClick(e){
+  if (e.target.closest("[data-scan]")) { if (mode !== "game") go("game"); openScan(); return true; }
+  if (e.target.id === "scan" || e.target.closest("[data-scclose]")) { SC.open = false; renderScan(); return true; }
+  if (e.target.closest("[data-scfile]")) { scInput().value = ""; scInput().click(); return true; }
+  if (e.target.closest("[data-scai]")) { scAskClaude(); return true; }
+  if (e.target.closest("[data-scswap]")) { [SC.res.us, SC.res.them] = [SC.res.them, SC.res.us]; SC.pick = null; scGuessMe(); renderScan(); return true; }
+  const p = e.target.closest("[data-scpick]"); if (p) { const [s, i] = p.dataset.scpick.split(":"), same = SC.pick && SC.pick[0] === s && SC.pick[1] === +i; SC.pick = same ? null : [s, +i]; SC.q = ""; renderScan(); const pk = document.querySelector(".sc-pk"); if (pk) pk.scrollIntoView({ block: "nearest" }); return true; }
+  const m = e.target.closest("[data-scme]"); if (m) { SC.me = SC.me === m.dataset.scme ? null : m.dataset.scme; renderScan(); return true; }
+  const st = e.target.closest("[data-scset]"); if (st && SC.pick) { const x = SC.res[SC.pick[0]][SC.pick[1]]; if (x.id === SC.me) SC.me = null; x.id = st.dataset.scset; x.sure = 2; SC.pick = null; if (!SC.me) scGuessMe(); renderScan(); return true; }
+  const ln = e.target.closest("[data-sclane]"); if (ln && SC.pick) { const l = SC.res[SC.pick[0]], x = l[SC.pick[1]], o = l.find(y => y.role === ln.dataset.sclane); if (o && o !== x) { o.role = x.role; x.role = ln.dataset.sclane; l.sort((a, b) => SLOTS.indexOf(a.role) - SLOTS.indexOf(b.role)); SC.pick[1] = l.indexOf(x); } renderScan(); return true; }
+  if (e.target.closest("[data-scuse]")) { scUse(); return true; }
+  return false;
+}
+/* ===== Reading a picture: made for phone photos as well as screenshots =====
+   Two small neural networks, trained by Rift on the portraits with tilt, blur, glare, frames and badges added, run inside this page.
+   1. the spotter looks for anything that could be a champion portrait, and the reader says who it is;
+   2. find rows of five evenly spaced spots at any tilt, not only perfectly straight ones;
+   3. go back to the full-size picture and read every expected spot again, straightened and enlarged;
+   4. look for the other team where League puts it: beside the first one, or further along the same line. */
+/* ----- the portrait reader: a small neural network (reader.json) that turns a 24 x 24 spot into 64 numbers; the closest portrait wins ----- */
+const NET = { m: null, p: null };
+async function netLoad(){
+  if (NET.m) return NET.m; if (!NET.p) NET.p = load("reader.json"); const j = await NET.p; if (!j || !j.l) { NET.p = null; throw new Error("reader"); }
+  const L = j.l.map(l => { const b = atob(l.w), n = b.length, w = new Float32Array(n), per = n / l.o; for (let i = 0; i < n; i++) { const v = b.charCodeAt(i); w[i] = (v > 127 ? v - 256 : v) * l.z[(i / per) | 0]; } return { ...l, w, b: Float32Array.from(l.b) }; });
+  const F = j.find.map(l => { const b = atob(l.w), n = b.length, w = new Float32Array(n), per = n / l.o; for (let i = 0; i < n; i++) { const v = b.charCodeAt(i); w[i] = (v > 127 ? v - 256 : v) * l.z[(i / per) | 0]; } return { ...l, w, b: Float32Array.from(l.b) }; });
+  const M = { L, F, none: j.none, s: j.s, N: 24 }; let n = 24; for (const l of L) if (!l.fc) { const o = l.s === 2 ? n / 2 : n; l.n = n; l.m = o; l.pad = new Float32Array(l.i * (n + 2) * (n + 2)); l.out = new Float32Array(l.o * o * o); n = o; }
+  /* every champion portrait and every item icon, read once; items are there so an item is never mistaken for a champion */
+  const sheet = async (f, sp, count, want) => { const im = new Image(); im.src = assetURL(f); await im.decode(); const cw = im.naturalWidth / sp.cols, c = document.createElement("canvas"); c.width = c.height = 24; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; const E = new Float32Array(count * 64); for (let i = 0; i < count; i++) { x.drawImage(im, (i % sp.cols) * cw, Math.floor(i / sp.cols) * cw, cw, cw, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data, v = new Float32Array(1728); for (let k = 0; k < 576; k++) for (let q = 0; q < 3; q++) v[q * 576 + k] = d[k * 4 + q]; E.set(netRun(M, v), i * 64); if (i % 60 === 59) await rdPause(); } return E; };
+  M.C = await sheet(A.sprites.champ.file, A.sprites.champ, A.ids.length); M.nI = Object.keys(A.itemMeta).length; M.I = await sheet(A.sprites.item.file, A.sprites.item, M.nI); return NET.m = M;
+}
+/* one output plane of a 3 x 3 convolution. Two input planes go through together, which halves the trips to memory */
+function conv(P, w, p, ni, W, WW, st, out, ob, ow, oh){
+  let c = 0; for (; c + 1 < ni; c += 2, p += 18) { const a0 = w[p], a1 = w[p + 1], a2 = w[p + 2], a3 = w[p + 3], a4 = w[p + 4], a5 = w[p + 5], a6 = w[p + 6], a7 = w[p + 7], a8 = w[p + 8], b0 = w[p + 9], b1 = w[p + 10], b2 = w[p + 11], b3 = w[p + 12], b4 = w[p + 13], b5 = w[p + 14], b6 = w[p + 15], b7 = w[p + 16], b8 = w[p + 17], q0 = c * WW;
+    for (let y = 0; y < oh; y++) { let q = q0 + y * st * W, t = ob + y * ow; const e = t + ow; for (; t < e; t++, q += st) { const r = q + W, u = r + W, Q = q + WW, R = r + WW, U = u + WW; out[t] += a0 * P[q] + a1 * P[q + 1] + a2 * P[q + 2] + a3 * P[r] + a4 * P[r + 1] + a5 * P[r + 2] + a6 * P[u] + a7 * P[u + 1] + a8 * P[u + 2] + b0 * P[Q] + b1 * P[Q + 1] + b2 * P[Q + 2] + b3 * P[R] + b4 * P[R + 1] + b5 * P[R + 2] + b6 * P[U] + b7 * P[U + 1] + b8 * P[U + 2]; } } }
+  if (c < ni) { const a0 = w[p], a1 = w[p + 1], a2 = w[p + 2], a3 = w[p + 3], a4 = w[p + 4], a5 = w[p + 5], a6 = w[p + 6], a7 = w[p + 7], a8 = w[p + 8], q0 = c * WW; for (let y = 0; y < oh; y++) { let q = q0 + y * st * W, t = ob + y * ow; const e = t + ow; for (; t < e; t++, q += st) { const r = q + W, u = r + W; out[t] += a0 * P[q] + a1 * P[q + 1] + a2 * P[q + 2] + a3 * P[r] + a4 * P[r + 1] + a5 * P[r + 2] + a6 * P[u] + a7 * P[u + 1] + a8 * P[u + 2]; } } }
+}
+/* v: red, green and blue planes of one spot, 0 to 255 */
+function netRun(M, v){
+  let m = 0, s = 0; for (let i = 0; i < 1728; i++) m += v[i]; m /= 1728; for (let i = 0; i < 1728; i++) s += (v[i] - m) ** 2; s = 1 / (Math.sqrt(s / 1728) + 6); let x = v; for (let i = 0; i < 1728; i++) x[i] = (x[i] - m) * s;
+  for (const l of M.L) { const { w, b } = l; if (l.fc) { const o = new Float32Array(l.o); let z = 0; for (let j = 0; j < l.o; j++) { let a = b[j]; const p = j * l.i; for (let i = 0; i < l.i; i++) a += w[p + i] * x[i]; o[j] = a; z += a * a; } z = 1 / (Math.sqrt(z) || 1); for (let j = 0; j < l.o; j++) o[j] *= z; return o; }
+    const n = l.n, W = n + 2, o = l.m, st = l.s, P = l.pad, out = l.out, nn = n * n, WW = W * W; for (let c = 0; c < l.i; c++) for (let y = 0; y < n; y++) { const a = c * nn + y * n, q = c * WW + (y + 1) * W + 1; for (let i = 0; i < n; i++) P[q + i] = x[a + i]; }
+    out.fill(0); for (let k = 0; k < l.o; k++) { const ob = k * o * o; conv(P, w, k * l.i * 9, l.i, W, WW, st, out, ob, o, o); const B = b[k]; for (let t = ob; t < ob + o * o; t++) { const z = out[t] + B; out[t] = z > 0 ? z : 0; } } x = out; }
+}
+/* the spotter: answers "is there a portrait about 16 pixels wide here?" for every 4 x 4 block of a picture */
+async function findRun(L, x, w, h){
+  for (const l of L) { const W = w + 2, HH = h + 2, st = l.s, ow = Math.ceil(w / st), oh = Math.ceil(h / st), P = new Float32Array(l.i * W * HH), out = new Float32Array(l.o * ow * oh), { w: K, b } = l; for (let c = 0; c < l.i; c++) for (let y = 0; y < h; y++) P.set(x.subarray((c * h + y) * w, (c * h + y + 1) * w), (c * HH + y + 1) * W + 1);
+    for (let k = 0; k < l.o; k++) { if (k % 6 === 5 && ow * oh > 12000) await rdPause(); const ob = k * ow * oh; conv(P, K, k * l.i * 9, l.i, W, W * HH, st, out, ob, ow, oh); const B = b[k]; if (l.last) for (let t = ob; t < ob + ow * oh; t++) out[t] += B; else for (let t = ob; t < ob + ow * oh; t++) { const v = out[t] + B; out[t] = v > 0 ? v : 0; } }
+    x = out; w = ow; h = oh; await rdPause(); } return { x, w, h };
+}
+/* who is it: the best champion, how sure (0 to 1, after allowing for "an item" and "nothing"), and the next guesses */
+function netWho(M, e, n = A.ids.length){ let b = -2, bi = 0, b2 = -2; const S = new Float32Array(n); for (let t = 0; t < n; t++) { let d = 0; const p = t * 64; for (let i = 0; i < 64; i++) d += e[i] * M.C[p + i]; S[t] = d; if (d > b) { b2 = b; b = d; bi = t; } else if (d > b2) b2 = d; } let it = -2; for (let t = 0; t < M.nI; t++) { let d = 0; const p = t * 64; for (let i = 0; i < 64; i++) d += e[i] * M.I[p + i]; if (d > it) it = d; } const rest = Math.max(it, M.none); let z = Math.exp((rest - b) * M.s); for (let t = 0; t < n; t++) z += Math.exp((S[t] - b) * M.s); return { t: bi, v: b, m: b - Math.max(b2, rest), p: 1 / z, S }; }
+const rdPause = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+/* one expected spot, read from the original picture: straightened by the tilt of its row, then tried at a few sizes and positions */
+function rdSpot(img, M, cx, cy, px, ang, wide = .16){
+  const P = 48, out = 96, k = P / px, cv = rdSpot.c = rdSpot.c || document.createElement("canvas"); if (cv.width !== out) cv.width = cv.height = out; const x = cv.getContext("2d", { willReadFrequently: true }); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, out, out); x.imageSmoothingQuality = "high"; x.translate(out / 2, out / 2); x.rotate(-ang); x.scale(k, k); const h = out / k * .75, sx = Math.max(0, cx - h), sy = Math.max(0, cy - h), ex = Math.min(img.W, cx + h), ey = Math.min(img.H, cy + h); if (ex - sx < 4 || ey - sy < 4) return null; x.drawImage(img.im, sx * img.f, sy * img.f, (ex - sx) * img.f, (ey - sy) * img.f, sx - cx, sy - cy, ex - sx, ey - sy);
+  const I = scIntegral(x.getImageData(0, 0, out, out).data, out, out), tried = new Map(), see = (dx, dy, z) => { const s = Math.round(P * z), x0 = Math.round(out / 2 + dx - s / 2), y0 = Math.round(out / 2 + dy - s / 2), key = x0 + "," + y0 + "," + s; if (tried.has(key)) return tried.get(key); if (x0 < 0 || y0 < 0 || x0 + s > out || y0 + s > out) return null; const e = netRun(M, rdPlanes(I, out, x0, y0, s)), r = { ...netWho(M, e), e, dx, dy, z }; tried.set(key, r); return r; };
+  let a = null; const put = r => { if (r && (!a || r.p * .6 + r.v * .4 > a.p * .6 + a.v * .4)) a = r; }; const w = P * wide; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) put(see(dx, dy, 1)); if (!a) return null; put(see(a.dx, a.dy, 1.16)); put(see(a.dx, a.dy, .87)); for (const st of a.p < .97 ? [w * .5, w * .25] : [w * .5]) { const c = a; for (const [dx, dy] of [[st, 0], [-st, 0], [0, st], [0, -st]]) put(see(c.dx + dx, c.dy + dy, c.z)); }
+  /* the few best looks vote, so one lucky reading can't decide */
+  const top = [...tried.values()].filter(Boolean).sort((p, q) => q.v - p.v).slice(0, 4), E = new Float32Array(64); for (const r of top) for (let q = 0; q < 64; q++) E[q] += r.e[q]; let n = 0; for (let q = 0; q < 64; q++) n += E[q] * E[q]; n = Math.sqrt(n) || 1; for (let q = 0; q < 64; q++) E[q] /= n; const r = netWho(M, E), c = Math.cos(ang), s = Math.sin(ang), ox = a.dx / k, oy = a.dy / k;
+  return { t: r.t, id: A.ids[r.t], v: r.v, m: r.m, p: Math.min(1, r.p), S: r.S, cx: cx + ox * c - oy * s, cy: cy + ox * s + oy * c, px: px * a.z };
+}
+function rdPlanes(I, w, x0, y0, s){ const v = new Float32Array(1728), W = w + 1, st = s / 24; for (let j = 0; j < 24; j++) { const ya = Math.round(y0 + j * st), yb = Math.max(ya + 1, Math.round(y0 + (j + 1) * st)); for (let i = 0; i < 24; i++) { const xa = Math.round(x0 + i * st), xb = Math.max(xa + 1, Math.round(x0 + (i + 1) * st)), a = 1 / ((yb - ya) * (xb - xa)), p = (yb * W + xb) * 3, q1 = (ya * W + xb) * 3, r = (yb * W + xa) * 3, t = (ya * W + xa) * 3, o = j * 24 + i; v[o] = (I[p] - I[q1] - I[r] + I[t]) * a; v[576 + o] = (I[p + 1] - I[q1 + 1] - I[r + 1] + I[t + 1]) * a; v[1152 + o] = (I[p + 2] - I[q1 + 2] - I[r + 2] + I[t + 2]) * a; } } return v; }
+const rdQ = a => a ? a.p : 0;
+const rdSure = a => a.p >= .9 && a.v >= .72 ? 2 : a.p >= .35 ? 1 : 0;
+async function scRead(im, say){
+  const M = await netLoad(), iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, f = Math.max(.5, Math.sqrt(iw * ih / 1.5e6)), w = Math.round(iw / f), h = Math.round(ih / f), img = { im, f, W: w, H: h };
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const x = cv.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, w, h); const I = scIntegral(x.getImageData(0, 0, w, h).data, w, h);
+  /* show the picture to the spotter at shrinking sizes, so small and large portraits all pass through the size it knows */
+  const all = []; let hits = [], best = null; const every = []; for (let s = 14.5; s < Math.min(w, h * 1.3) * .17; s *= 1.3) every.push(s);
+  for (const part of [0, 1]) { const sizes = part ? every.slice(0, 2) : every.slice(2); hits = []; const work = sizes.map(s => 1 / s ** 2), sumW = work.reduce((a, b) => a + b, 0); let did = 0;
+  for (let k = 0; k < sizes.length; k++) { const z = 16 / sizes[k], W = Math.round(w * z / 4) * 4, H = Math.round(h * z / 4) * 4, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, n = W * H, v = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v[i] = (d[i * 4] - 64) / 64; v[n + i] = (d[i * 4 + 1] - 64) / 64; v[2 * n + i] = (d[i * 4 + 2] - 64) / 64; }
+    const o = await findRun(M.F, v, W, H), at = (i, j) => i < 0 || j < 0 || i >= o.w || j >= o.h ? -9 : o.x[j * o.w + i]; for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const p = at(i, j); if (p < -2) continue; let top = true, sx = 0, sy = 0, sw = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = at(i + a, j + b); if (q > p || q === p && (b < 0 || b === 0 && a < 0)) top = false; const e = 1 / (1 + Math.exp(-q)); sx += a * e; sy += b * e; sw += e; } if (top) hits.push({ v: p, cx: (i * 4 + 2 + sx / sw * 4) * w / W, cy: (j * 4 + 2 + sy / sw * 4) * h / H, s: sizes[k] }); } did += work[k]; say && say(part * .5 + did / sumW * .25); }
+  hits.sort((a, b) => b.v - a.v); { const o = []; for (const a of hits) { if (!o.some(b => Math.hypot(a.cx - b.cx, a.cy - b.cy) < Math.min(a.s, b.s) * .3 && a.s / b.s < 1.2 && b.s / a.s < 1.2)) o.push(a); if (o.length >= 260) break; } hits = o; }
+  const look = (cx, cy, s) => { const x0 = Math.round(cx - s / 2), y0 = Math.round(cy - s / 2), z = Math.round(s); return x0 < 0 || y0 < 0 || x0 + z > w || y0 + z > h ? null : netWho(M, netRun(M, rdPlanes(I, w, x0, y0, z))); }, got = [];
+  for (let i = 0; i < hits.length; i++) { let a = hits[i], r = look(a.cx, a.cy, a.s); if (r && r.v > .4) { let b = { ...a, ...r }; const d = a.s * .11; if (b.p > .02 && b.v < .9 && b.v > .48) for (const [dx, dy, dz] of [[d, 0, 1], [-d, 0, 1], [0, d, 1], [0, -d, 1], [0, 0, 1.14], [0, 0, .88]]) { const q = look(a.cx + dx, a.cy + dy, a.s * dz); if (q && q.v > b.v) b = { s: a.s * dz, cx: a.cx + dx, cy: a.cy + dy, ...q }; } if (b.p > .12) got.push({ ...b, q: b.p }); } if (i % 24 === 23) { say && say(part * .5 + .25 + i / hits.length * .15); await rdPause(); } }
+  got.sort((a, b) => b.v - a.v); for (const a of got) if (!all.some(b => Math.abs(a.cx - b.cx) < Math.max(a.s, b.s) * .5 && Math.abs(a.cy - b.cy) < Math.max(a.s, b.s) * .5)) all.push(a); hits = all.slice();
+  /* the champion grid in champion select: portraits with neighbors both beside and above or below. Teams never look like that, so set the grid aside */
+  { const ok = hits.filter(a => a.p > .6 && a.v > .6), side = (a, v) => ok.some(b => b !== a && b.s > a.s * .72 && b.s < a.s * 1.4 && Math.abs(v ? b.cx - a.cx : b.cy - a.cy) < a.s * .34 && Math.abs(v ? b.cy - a.cy : b.cx - a.cx) < a.s * 2.3), g = new Set(ok.filter(a => side(a, 0) && side(a, 1))); if (g.size >= 8) { const s0 = [...g].map(a => a.s).sort((a, b) => a - b)[g.size >> 1]; hits = hits.filter(a => !g.has(a) && !(side(a, 0) && a.s > s0 * .75 && a.s < s0 * 1.35)); } }
+  /* rows of five at any tilt up to 15 degrees */
+  const lines = [], top = hits.filter(a => a.p > .2), G = Math.max(24, w / 30), map = new Map(); for (const z of top) { const k = Math.floor(z.cx / G) + "," + Math.floor(z.cy / G); (map.get(k) || map.set(k, []).get(k)).push(z); }
+  const near = (X, Y, tol, px, ok) => { let c = null; const gx = Math.floor(X / G), gy = Math.floor(Y / G); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const l = map.get((gx + i) + "," + (gy + j)); if (l) for (const z of l) if (Math.abs(z.cx - X) <= tol && Math.abs(z.cy - Y) <= tol && z.s > px * .7 && z.s < px * 1.42 && (!c || z.q > c.q) && (!ok || ok(z))) c = z; } return c; };
+  const row = (x, y, ux, uy, px, g) => { const l = []; let s = 0, c = 0; const ids = new Set(); for (let k = 0; k < 5; k++) { const z = near(x + ux * k, y + uy * k, Math.min(px * .36, g * .22), px); if (z && !ids.has(z.t)) { ids.add(z.t); s += z.q + .06; c++; l.push(z); } else l.push(null); } let skip = 0; if (c >= 2) for (let k = 0; k < 4; k++) for (const f of g > px * 2.7 ? [.5, .334, .667] : [.5]) { const z = near(x + ux * (k + f), y + uy * (k + f), Math.min(px * .3, g * .16), px); if (z && z.p > .7 && z.v > .62) skip++; } return { s: s - skip * .75, c, l }; };
+  for (const a of top) for (const b of top) { if (a === b) continue; const r = b.s / a.s; if (r < .74 || r > 1.35) continue; const px = (a.s + b.s) / 2, dx = b.cx - a.cx, dy = b.cy - a.cy, vert = Math.abs(dy) > Math.abs(dx); if (vert ? dy <= 0 || Math.abs(dx) > dy * .27 : dx <= 0 || Math.abs(dy) > dx * .27) continue; const D = Math.hypot(dx, dy);
+    for (let n = 1; n <= 4; n++) { const g = D / n; if (g < px * .98 || g > px * 3.8) continue; const ux = dx / n, uy = dy / n; for (let k0 = n - 4; k0 <= 0; k0++) { const x = a.cx + ux * k0, y = a.cy + uy * k0; if (x < 0 || y < 0 || x + 4 * ux > w || y + 4 * uy > h || x + 4 * ux < 0) continue; const o = row(x, y, ux, uy, px, g); if (o.c >= 2 && o.s > .6) lines.push({ s: o.s, c: o.c, hit: o.l, px, vert, x, y, ux, uy, g }); } } }
+  lines.sort((a, b) => b.s - a.s); const L2 = []; for (const l of lines) { if (L2.some(m => m.vert === l.vert && Math.hypot(m.x - l.x, m.y - l.y) < l.px * .6 && Math.hypot(m.x + 4 * m.ux - l.x - 4 * l.ux, m.y + 4 * m.uy - l.y - 4 * l.uy) < l.px * .7)) continue; L2.push(l); if (L2.length >= 70) break; }
+  /* the other team: further along the same line (end of game), or beside it on the same rows. Both teams together decide, because item icons and bans never fill ten spots */
+  const pairs = []; for (const l of L2) { const add = (x, y, b) => { const o = row(x, y, l.ux, l.uy, l.px, l.g); pairs.push({ a: l, b: { ...l, x, y, hit: o.l, s: o.s, c: o.c }, s: l.s + o.s + b }); };
+    if (l.vert) for (let t = 5.85; t <= 6.6; t += .15) for (const e of [1, -1]) { const x = l.x + l.ux * t * e, y = l.y + l.uy * t * e; if (y > -l.px && y + 4 * l.uy < h + l.px) add(x, y, 0); }
+    const N = [l.uy / l.g, -l.ux / l.g], vote = new Map(), wd = l.px * .5; for (const z of top) { if (z.s < l.px * .72 || z.s > l.px * 1.4) continue; const rx = z.cx - l.x, ry = z.cy - l.y, u = rx * N[0] + ry * N[1], k = (rx * l.ux + ry * l.uy) / l.g / l.g, kr = Math.round(k); if (Math.abs(u) < l.px * 1.6 || kr < 0 || kr > 4 || Math.abs(k - kr) > .3) continue; for (const o of [0, 1]) { const b = Math.floor(u / wd + o * .5) * 2 + o; const v = vote.get(b) || vote.set(b, { n: 0, u: 0, k: 0, rows: {} }).get(b); if (!(v.rows[kr] >= z.q)) { v.n += z.q - (v.rows[kr] || 0); v.rows[kr] = z.q; v.u += u * z.q; v.k += (k - kr) * z.q; v.w = (v.w || 0) + z.q; } } }
+    [...vote.values()].filter(v => v.w > 0).sort((a, b) => b.n - a.n).slice(0, 3).forEach(v => { const u = v.u / v.w, d = v.k / v.w; add(l.x + N[0] * u + l.ux * d, l.y + N[1] * u + l.uy * d, .1); }); pairs.push({ a: l, b: null, s: l.s * 1.15 }); }
+  pairs.sort((a, b) => b.s - a.s); const P2 = []; const same = (a, b) => a && b ? Math.hypot(a.x - b.x, a.y - b.y) < a.px * .6 && Math.hypot(a.x + 4 * a.ux - b.x - 4 * b.ux, a.y + 4 * a.uy - b.y - 4 * b.uy) < a.px * .7 : a === b; for (const p of pairs) { if (P2.some(q => same(p.a, q.a) && same(p.b, q.b) || p.b && q.b && same(p.a, q.b) && same(p.b, q.a))) continue; P2.push(p); if (P2.length >= 9) break; }
+  /* read a whole row again from the original picture; the good spots correct where the others should be */
+  const memo = new Map(), read = l => { const key = [l.x, l.y, l.x + 4 * l.ux, l.y + 4 * l.uy].map(v => Math.round(v / l.px * 3)).join(); if (memo.has(key)) return memo.get(key); const ang = l.vert ? -Math.atan2(l.ux, l.uy) : Math.atan2(l.uy, l.ux); let S = [0, 1, 2, 3, 4].map(i => { const z = l.hit && l.hit[i]; return rdSpot(img, M, z ? z.cx : l.x + l.ux * i, z ? z.cy : l.y + l.uy * i, z ? (z.s + l.px) / 2 : l.px, ang, z ? .1 : .2); });
+    const good = S.map((a, i) => [a, i]).filter(([a]) => a && rdQ(a) > .55); if (good.length >= 2 && good.length < 5) { const fit = k => { let n = 0, si = 0, s2 = 0, sv = 0, sx = 0; for (const [a, i] of good) { const W = rdQ(a); n += W; si += W * i; s2 += W * i * i; sv += W * a[k]; sx += W * i * a[k]; } const d = n * s2 - si * si || 1, b = (n * sx - si * sv) / d; return [(sv - b * si) / n, b]; }, X = fit("cx"), Y = fit("cy"), pz = good.map(([a]) => a.px).sort((a, b) => a - b)[good.length >> 1]; if (Math.hypot(X[1], Y[1]) > l.g * .85 && Math.hypot(X[1], Y[1]) < l.g * 1.15) { S = S.map((a, i) => { if (a && rdQ(a) > .55) return a; const b = rdSpot(img, M, X[0] + X[1] * i, Y[0] + Y[1] * i, pz, ang, .13); return b && (!a || Math.hypot(a.cx - X[0] - X[1] * i, a.cy - Y[0] - Y[1] * i) > pz * .3 || rdQ(b) > rdQ(a)) ? b : a; }); l = { ...l, x: X[0], y: Y[0], ux: X[1], uy: Y[1], g: Math.hypot(X[1], Y[1]), px: pz }; } }
+    const seen = {}; S.forEach((a, i) => { if (!a) return; const o = seen[a.id]; if (o == null) seen[a.id] = i; else if (rdQ(S[o]) >= rdQ(a)) S[i] = { ...a, dup: 1 }; else { S[o] = { ...S[o], dup: 1 }; seen[a.id] = i; } }); const sc = S.reduce((t, a) => t + (a && !a.dup ? rdQ(a) : 0), 0), r = { ...l, S, sc, ang }; memo.set(key, r); return r; };
+  /* a grid of champions to pick from has neighbors on every side; a team stands alone */
+  const grid = r => r.S.filter(a => a && hits.some(b => b.p > .6 && Math.abs(r.vert ? b.cy - a.cy : b.cx - a.cx) < a.px * .4 && Math.abs(r.vert ? b.cx - a.cx : b.cy - a.cy) > a.px * .8 && Math.abs(r.vert ? b.cx - a.cx : b.cy - a.cy) < a.px * 2)).length >= 3;
+  let one = null, B = null, bs = -1; for (let i = 0; i < P2.length; i++) { const a = read(P2[i].a), b = P2[i].b && read(P2[i].b), ids = b ? a.S.filter(x => x && rdQ(x) > .5 && b.S.some(y => y && rdQ(y) > .5 && y.id === x.id)).length : 0, sc = a.sc + (b ? b.sc : 0) - ids * 1.2 - (grid(a) ? .4 : 0) - (b && grid(b) ? .4 : 0); if (sc > bs) { bs = sc; one = a; B = b; } say && say(part * .5 + .4 + i / P2.length * .1); await rdPause(); if (bs > 8.8) break; }
+  if (one && (!best || bs > best.bs)) best = { one, B, bs }; if (best && best.bs > 8.4) break; }
+  if (!best) return null; let { one, B, bs } = best;
+  if (!one || bs < .9) return null; if (B && B.sc > one.sc) [one, B] = [B, one]; if (B && B.sc < .7) B = null;
+  const slide = r => { for (let n = 0; n < 2; n++) for (const e of [-1, 1]) { const i = e < 0 ? -1 : 5, drop = e < 0 ? 4 : 0, o = r.S[drop], b = rdSpot(img, M, r.x + r.ux * i, r.y + r.uy * i, r.px, r.ang, .14); if (b && rdQ(b) > .7 && rdQ(b) > rdQ(o && !o.dup ? o : null) + .3 && !r.S.some((a, k) => a && k !== drop && a.id === b.id && rdQ(a) >= rdQ(b))) { r.S = e < 0 ? [b, ...r.S.slice(0, 4)] : [...r.S.slice(1), b]; r.x += r.ux * e; r.y += r.uy * e; } } return r; };
+  one = slide(one);
+  if (B) B = slide(B); const pack = r => r ? r.S.map(a => a && !a.dup && a.p > .08 ? { id: a.id, v: a.v, m: a.m, sure: rdSure(a), cx: a.cx, cy: a.cy, px: a.px, x: (a.cx - a.px * .5) / w, y: (a.cy - a.px * .5) / h, s: a.px / h } : null) : [null, null, null, null, null];
+  /* nobody is on both teams */
+  let L = pack(one), Z = pack(B); L.forEach((a, i) => { const j = a ? Z.findIndex(b => b && b.id === a.id) : -1; if (j >= 0) { if (a.v >= Z[j].v) Z[j] = null; else L[i] = null; } });
+  const mid = l => { const g = l.filter(Boolean); return g.reduce((t, a) => [t[0] + a.cx / g.length, t[1] + a.cy / g.length], [0, 0]); }; if (Z.some(Boolean)) { const a = mid(L), b = mid(Z), side = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]); if (side ? a[0] > b[0] : a[1] > b[1]) [L, Z] = [Z, L]; } say && say(1);
+  return { L, R: Z, vert: one.vert, all: [...L, ...Z].filter(Boolean).length, sure: [...L, ...Z].filter(a => a && a.sure === 2).length, w, h };
+}
+/* ===== Clicks for builds, the game plan, results and saved builds ===== */
+function buildClick(e){
+  const t = s => e.target.closest(s); let x;
+  if ((x = t("[data-bt]"))) { const [c, b] = x.dataset.bt.split(":"); selB[c] = b; FX.gl(keepScroll); return true; }
+  if ((x = t("[data-stab]"))) { const ST = SHEET_TABS.map(t => t[0]), dr = Math.sign(ST.indexOf(x.dataset.stab) - ST.indexOf(sheetTab)); if (!dr) return true; sheetTab = x.dataset.stab; const w = document.getElementById("panelWrap"), h = document.querySelector(".stabs"); FX.gl(renderPanel); if (h && w.scrollTop > h.offsetTop) w.scrollTop = document.querySelector(".stabs").offsetTop; FX.tabIn(dr); return true; }
+  if (t("[data-chgjump]")) { sheetTab = "learn"; renderPanel(); const b = document.querySelector("#panel .pbox"); if (b) b.scrollIntoView({ block: "center" }); return true; }
+  if ((x = t("[data-pinb]"))) { const [c, b] = x.dataset.pinb.split(":"), on = pinned[c] === b; if (on) delete pinned[c]; else pinned[c] = b; store.set("rcs.bpin", pinned); selB[c] = b; toast(on ? "Back to Rift's top pick" : "Saved. This is now your build for " + byId[c].n + "."); renderPanel(); return true; }
+  if ((x = t("[data-cp]"))) { doCopy(x.dataset.cp, x.dataset.cid, x.dataset.cg); return true; }
+  if (t("[data-fs]")) { document.getElementById("fsb").click(); infoOpen = false; renderInfo(); return true; }
+  if (t("#info [data-welcome]")) { infoOpen = false; renderInfo(); }
+  if ((x = t("[data-gitem]"))) { gItem = +x.dataset.gitem; keepScroll(); return true; }
+  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : rankBuilds(me, fs)[0].b.id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
+  if (t("[data-savegame]")) { saveGameBuild(); return true; }
+  if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
+  if ((x = t("[data-logok]"))) { if (logStep && glog[0]) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
+  if (t("[data-logundo]")) { if (logStep) { glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
+  if ((x = t("[data-logdel]"))) { glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
+  if ((x = t("[data-svdel]"))) { savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
+  if ((x = t("[data-svcopy]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svcopy); if (s) copyText(`${byId[s.c].n} ${s.l}${s.f && s.f.length ? ` vs ${s.f.map(id => (byId[id] || {}).n).filter(Boolean).join(", ")}` : ""} (patch ${s.p})\n${s.i.join(" > ")}`, "Build copied"); return true; }
+  if ((x = t("[data-plan]"))) { const [c, k] = x.dataset.plan.split(":"), p = planDone[c] = planDone[c] || {}; if (p[k]) delete p[k]; else p[k] = 1; store.set("rcs.plan", planDone); keepScroll(); const b = document.querySelector(`[data-plan="${c}:${k}"]`); if (b) b.focus({ preventScroll: true }); const [d, n] = planCount(byId[c]); if (p[k] && d === n) toast(`${byId[c].n}'s plan is done. Nice work.`); return true; }
+  if ((x = t("[data-planopen]"))) { sheetTab = "learn"; go(x.dataset.planopen); return true; }
+  if ((x = t("[data-oddopen]"))) { folds.odd = true; store.set("rcs.folds", folds); sheetTab = "build"; go(x.dataset.oddopen); setTimeout(() => { const d = document.querySelector('[data-fold="odd"]'); if (d) d.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); }, 450); return true; }
+  if ((x = t("[data-svopen]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svopen); if (s) { selB[s.c] = s.b; sheetTab = "build"; go(s.c); } return true; }
+  if ((x = t("[data-themeset]"))) { if (x.dataset.themeset !== theme) { const to = x.dataset.themeset; FX.dawn(x, () => { setTheme(to); renderInfo(); }, to === "light"); } return true; }
+  if (t("[data-theme-btn]")) { const to = theme === "light" ? "dark" : "light"; FX.dawn(t("[data-theme-btn]"), () => setTheme(to), to === "light"); return true; }
+  if ((x = t("[data-fxset]"))) { FX.set(x.dataset.fxset); FX.gl(renderInfo); toast(FX.level === 2 ? "Cinematic motion on" : FX.level ? "Light motion on" : "Motion off"); return true; }
+  if (t("[data-smooth]")) { SMOOTH.run(); return true; }
+  if (t("[data-info]")) { infoOpen = true; renderInfo(); document.querySelector("#info .pk-x").focus({ preventScroll: true }); return true; }
+  if (t("[data-infoclose]") || e.target.id === "info") { infoOpen = false; renderInfo(); return true; }
+  if ((x = t("[data-look]"))) { if (x.dataset.look === "cb") { cbOn = !cbOn; store.set("rcs.cb", cbOn); } else { bigOn = !bigOn; store.set("rcs.big", bigOn); } setLook(); renderInfo(); const b = document.querySelector(`#info [data-look="${x.dataset.look}"]`); if (b) b.focus({ preventScroll: true }); return true; }
+  if (t("[data-offline]")) { saveOffline(); return true; }
+  if (t("[data-bksave]")) { saveBackup(); return true; }
+  if (t("[data-bkload]")) { pickBackup(); return true; }
+  return false;
+}
+/* re-draw the panel without losing your place; the new content fades in so a change of build is easy to see */
+function keepScroll(){ const w = document.getElementById("panelWrap"), y = w.scrollTop; renderPanel(); w.scrollTop = y; }
+
+/* ===== Light and dark ===== */
+let theme = store.get("rcs.theme", "dark") === "light" ? "light" : "dark";
+function setTheme(t, quiet){
+  theme = t; document.documentElement.dataset.rift = t; store.set("rcs.theme", t);
+  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.innerHTML = t === "light" ? ICON.moon : ICON.sun; b.title = b.ariaLabel = t === "light" ? "Switch to dark mode" : "Switch to light mode"; });
+  if (!quiet) toast(t === "light" ? "Light mode on" : "Dark mode on");
+}
+
+/* ===== Where everything comes from: patch, dates, coverage, what is an estimate, and the offline copy ===== */
+let infoOpen = false, DL = null;
+const OFF = window.RIFT_OFFLINE || null;
+const daysOld = () => { const d = Date.parse(META.updated); return isNaN(d) ? null : Math.max(0, Math.floor((Date.now() - d) / 864e5)); };
+function renderInfo(){
+  const el = document.getElementById("info"); if (!infoOpen) { FX.shut(el, () => { if (!infoOpen) { el.hidden = true; el.innerHTML = ""; } }); return; } el.hidden = false;
+  const cs = BLD && BLD.c ? Object.values(BLD.c) : [], all = cs.flatMap(x => x.b), real = all.filter(b => b.n), cur = real.filter(b => b.n[3] === META.patch), multi = cs.filter(x => x.b.length > 1).length;
+  const wr = CHAMPS.filter(c => c.wr), games = wr.reduce((t, c) => t + c.wr[4], 0), st = STAT && STAT.c ? Object.values(STAT.c) : [], d = daysOld();
+  const row = (b, s) => `<li><b>${b}</b><span>${s}</span></li>`;
+  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="inf-h"><div class="sc-top"><strong id="inf-h">Patch ${esc(META.patch)}</strong><button class="pk-x" type="button" data-infoclose aria-label="Close">×</button></div>
+    <p class="inf-d">Updated ${esc(META.updated)}${d != null ? `, ${d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`}` : ""}. ${OFF ? "This is your offline copy, so it stays on this patch. Save a new one from the live page after each patch." : d != null && d > 16 ? "That's older than usual, so a newer patch may be out." : "Rift checks for a new patch every Thursday evening."}</p>
+    <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
+    <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
+    <h4>Motion</h4><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
+    <h4>Look</h4><div class="seg" role="group" aria-label="Look" style="margin-bottom:18px"><button type="button" data-themeset="dark" aria-pressed="${theme !== "light"}">Dark</button><button type="button" data-themeset="light" aria-pressed="${theme === "light"}">Light</button></div>
+    <h4>Reading</h4><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
+    <h4>Your data</h4><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
+    <h4>What the numbers are</h4>
+    <ul class="inf-l"><li><b>Champion and matchup win rates</b> are ranked games at Emerald and above, from lolalytics.</li>
+    <li><b>Build win rates</b> come from op.gg${real.some(b => b.n[4] === "Mobalytics") ? " and, for a few, Mobalytics" : ""}. ${real.length} of the ${all.filter(b => !b.own).length} ranked builds have one, ${cur.length} of them from patch ${esc(META.patch)}; the rest show their own patch. They count players who finished all three items, who were often already ahead, so compare builds with each other, not with the champion's win rate.</li>
+    <li><b>Rune and perk pick rates</b> cover ${st.filter(x => x.sh).length} of ${CHAMPS.length} champions, from op.gg.</li>
+    <li><b>Rift's own paths</b> (${all.filter(b => b.own).length} of them) are designed from each champion's abilities and what items do, not from popularity. They never show a win rate, because nobody has measured one. That includes every Attack speed and Pure damage path.</li>
+    <li><b>Best for this game</b> and every "Rift's estimate" come from a calculator that uses Riot's champion and item numbers plus Rift's own read of each ability. It ignores popularity. It's a good guide to what fits a team, not a measured win chance.</li></ul>
+    <p class="note">Items, runes, spells and art come from Riot's public Data Dragon. Rift isn't endorsed by Riot Games and doesn't read your game client.</p>
+    ${OFF ? "" : `<h4>Use Rift offline</h4><p class="inf-d">${DL ? "Save one file with every champion, build and icon in it. Open it in any browser with no internet." : "Once Rift is open it keeps working if your connection drops. To save a full offline copy, open Rift while signed in to Claude."}</p>${DL ? `<div class="gacts"><button type="button" class="icon-btn gold" data-offline>${ICON.save}Save an offline copy</button></div>` : ""}`}
+  </div>`;
+}
+/* your data as one small file, so a new phone or computer can pick up where this one stopped */
+const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/i, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
+function backupData(){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); } return { rift: 1, saved: new Date().toISOString(), data: d }; }
+async function saveBackup(){
+  let txt; try { txt = JSON.stringify(backupData()); } catch { toast("This browser doesn't let Rift keep data"); return; }
+  if (!DL) { copyText(txt, "Your data is copied. Paste it into a note to keep it."); return; }
+  try { await DL.save({ filename: `Rift my data ${new Date().toLocaleDateString("en-CA")}.json`, data: new Blob([txt], { type: "application/json" }) }); toast("Saved. Load this file on your other device."); } catch (e) { if (!/cancel|declin|denied|not_granted/i.test((e && e.code) || "")) toast("Couldn't save the file here"); }
+}
+/* returns how many things were loaded, or 0 when the file isn't a Rift one. Nothing is changed unless all of it checks out */
+function loadBackup(txt){
+  let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
+  const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 4e5) return false; try { JSON.parse(v); return true; } catch { return false; } });
+  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { return 0; } return ok.length;
+}
+function pickBackup(){
+  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
+}
+/* builds a single file: this page's own source with the data and icons written into it */
+async function saveOffline(){
+  const btn = document.querySelector("[data-offline]"); if (!DL || !btn || btn.disabled) return; btn.disabled = true; const say = t => { btn.textContent = t; };
+  try {
+    say("Collecting champions…");
+    const json = {}, files = {}, b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+    for (const f of ["champions.json", "builds.json", "stats.json", "kits.json", "lessons.json", "changes.json", "moves.json", "reader.json", "assets/meta.json"]) json[f] = await fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
+    say("Collecting icons…");
+    for (const s of Object.values(A.sprites)) files[s.file] = await fetch("assets/" + s.file).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b64);
+    for (const id of favs) if (A.splashSet.has(id)) files[`splash/${id}.webp`] = await fetch(`assets/splash/${encodeURIComponent(id)}.webp`).then(r => r.blob()).then(b64).catch(() => undefined);
+    say("Writing the file…");
+    const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rift (offline, patch ${META.patch})</title><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>${PAGE.css}</head><body>${PAGE.body}<script>window.RIFT_OFFLINE=${JSON.stringify({ json, files }).replace(/</g, "\\u003c")}<\/script><script>${PAGE.js.replace(/<\/script/g, "<\\/script")}<\/script></body></html>`;
+    await DL.save({ filename: `Rift offline ${META.patch}.html`, data: new Blob([head], { type: "text/html" }) }); toast("Saved. Open the file any time, no internet needed.");
+  } catch (err) { if (!(err && /cancel|declin|denied|not_granted/i.test(err.code || ""))) toast("Couldn't save the offline copy here. Try again in a moment."); }
+  renderInfo();
+}
+
+/* ===== Reminders while the game clock runs: the next dragon or Baron, and enemy Flashes coming back ===== */
+const reminded = new Set();
+function remind(){
+  const x = objSoon(), t = gameSecs();
+  if (x && x.s <= 60 && x.s > 5) { const k = x.l + Math.round((Date.now() / 1000 + x.s) / 45); if (!reminded.has(k) && !reminded.has(x.l + (Math.round((Date.now() / 1000 + x.s) / 45) - 1))) { reminded.add(k); toast(`${x.l} in about ${Math.round(x.s / 10) * 10 || 5} seconds. Group up and get vision.`, true); buzz(); } }
+  for (const [k, tm] of Object.entries(timers)) { const left = (tm.end - Date.now()) / 1000, id = k + tm.end; if (/:Flash$/.test(k) && left <= 0 && left > -20 && !reminded.has(id)) { reminded.add(id); toast(`${tm.label} is back up`, true); buzz(); } }
+}
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(150); } catch {} };
+/* ===== The combo replay =====
+   A short film of a champion's main combo on a target you pick, drawn by Rift in a canvas: portraits and ability icons are Riot's, the movement is Rift's own
+   simplified version (moves.json), so it teaches the order, the distance and what each step does, not exact speeds or ranges.
+   The whole film is a list of things with start and end times, and draw(t) paints any moment of it. That is what makes the slider, half speed,
+   step by step and saving a video possible. It only runs while it is on screen and playing. */
+let MOVES = null;
+const COMBO = (() => {
+  const W2 = { stun: "Stunned", root: "Rooted", up: "Knocked up", push: "Knocked back", slow: "Slowed", fear: "Feared", silence: "Silenced", charm: "Charmed", sleep: "Asleep", taunt: "Taunted", hold: "Held", blind: "Blinded", drag: "Pulled in", poly: "Polymorphed", berserk: "Berserk" };
+  const SAY = { stun: "stuns", root: "roots", up: "knocks them up", push: "knocks them back", slow: "slows", fear: "fears", silence: "silences", charm: "charms", sleep: "puts them to sleep", taunt: "taunts", hold: "holds them in place", blind: "blinds", drag: "pulls them in", poly: "turns them harmless", berserk: "makes them attack each other", heal: "heals you" };
+  const NODMG = new Set(["shield", "buff", "hide", "ally", "retreat", "side", "step", "trap", "wall"]);
+  const FREE = [[/shroom/i, ["R"]], [/barrel/i, ["E"]], [/gold card/i, ["W"]], [/^swap/i, ["W"]], [/brush leap/i, ["jump"]], [/run past/i, ["run"]], [/catch/i, ["catch"]], [/stun up/i, ["charge"]]];
+  const lerp = (a, b, k) => a + (b - a) * k, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, outC = k => 1 - (1 - k) ** 3, io = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  /* ----- reading the combo text ----- */
+  function steps(c){
+    let form = false; const mv = (MOVES && MOVES.c[c.n]) || {};
+    return c.c.split(">").map(s => s.trim()).filter(Boolean).map(raw => {
+      const m = raw.match(/^(.*?)(\s*\(.*\))?$/), main = m[1], note = m[2] ? m[2].trim().replace(/^\(|\)$/g, "") : ""; let acts = [];
+      const read = s => { const re = /(Spider|Hammer|Mega|Human|Ranged|Mini)|\b(?:([QWER])([1-3])?|(AA)|(Flash))\b(?:\s*x\s?(\d|N))?/g; let x; while ((x = re.exec(s))) { if (x[1]) { form = /Spider|Hammer|Mega/.test(x[1]); continue; } const n = x[6] === "N" ? 3 : Math.min(4, +x[6] || 1); for (let i = 0; i < n; i++) acts.push(x[4] ? "AA" : x[5] ? "Flash" : (form ? x[2].toLowerCase() : x[2]) + (x[3] || "")); } };
+      const fr = FREE.find(f => f[0].test(main)); if (fr) acts = [...fr[1]]; else { read(main); if (!acts.length && note) read(note); if (/^AA (spam|stacks)/.test(main)) acts = ["AA", "AA", "AA"]; }
+      if (c.n === "Nidalee" && /^R\b/.test(main)) form = true;
+      return { raw, main, note, acts: acts.map(k => ({ k, mv: mv[k] || mv[k[0]] || mv[k[0].toUpperCase()] || "" })) };
+    });
+  }
+
+  /* ----- how much of the target's health it takes: Rift's estimate at level 11 with three items each, abilities and basic attacks only ----- */
+  function power(c, foe, list){
+    if (!KIT || !KIT[c.n] || !A || !A.base) return null; try {
+      const l = 11, k = KIT[c.n], s = CALC.totals(c, l, [...c.core].slice(0, 3)), e = foe ? CALC.foeAt(foe, l, 3) : { HP: 3000, AR: 80, MR: 60 }, bs = .45 + .55 * .62, mvs = (MOVES && MOVES.c[c.n]) || {}, hurts = v => v && v.split("+").some(p => { const w = p.split(" "); return !NODMG.has(w[0].replace(/\d/, "")) && !w.includes("none"); });
+      const kinds = ["Q", "W", "E"].filter(x => hurts(mvs[x])), n = Math.max(1, kinds.length), acts = list.flatMap(x => x.acts), used = {}; let share = 0, aa = 0, ult = 0;
+      for (const a of acts) { const b = a.k[0].toUpperCase(); if (a.k === "AA" || a.k === "jump") { aa++; continue; } if (a.k === "Flash" || a.k.length > 2) continue; if (b === "R") { if (hurts(a.mv)) ult = 1; continue; } if (!hurts(a.mv)) { if (/^buff/.test(a.mv)) aa += .3; continue; } used[b] = (used[b] || 0) + 1; share += used[b] === 1 ? 1 / n : a.k[1] ? 0 : .45 / n; }
+      const armor = Math.max(0, e.AR * (1 - s.apen) - s.leth), mres = Math.max(0, e.MR * (1 - s.mpen) - s.mpf), cut = r => 100 / (100 + Math.max(0, r)), P = cut(armor), M = cut(mres), cm = 1 + s.crit / 100 * (s.critMul - 1);
+      const raw = x => x[0] * bs + x[1] / 100 * s.AD + x[2] / 100 * s.ap, mul = k.t === "p" ? P : k.t === "m" ? M : k.t === "t" ? (P + 1) / 2 : .55 * P + .45 * M;
+      const ab = (raw(k.r) + k.hp / 100 * bs * e.HP) * Math.min(1.5, share) * mul * s.aba + raw(k.ul) * ult * mul * s.aba, at = aa * (s.AD * cm * P + (k.oh[0] * bs + k.oh[1] / 100 * s.ap) * M);
+      return { dmg: ab + at, hp: e.HP, f: (ab + at) / e.HP };
+    } catch { return null; }
+  }
+
+  /* ----- the film: who moves where and when, what flies, what hits ----- */
+  function film(c, foe, small){
+    const L = steps(c), V = small ? 600 : 820, H = small ? 420 : 430, melee = !A || !A.base || !A.base[c.id] || A.base[c.id][9] < 350, R = small ? 47 : 56, near = R * 2.35, u = small ? .74 : 1;
+    /* ground: x goes right, z goes away from you (half as tall on screen) */
+    const thru = L.filter(s => s.acts.some(a => a.k === "run" || /past|fling/.test(a.mv))).length, back = thru ? .1 : 0; /* leave room on the right when someone runs past */
+    const M = { x: V * (melee ? .29 - back : .2), z: 210 }, T = { x: V * (melee ? .7 - back * 1.5 : .78 - back), z: 360 }, al = { x: M.x + V * (melee ? .1 : .17), z: 490 };
+    const seg = { m: [], t: [] }, fx = [], hits = [], marks = []; let t = 650; const hasAlly = L.some(s => s.acts.some(a => /ally/.test(a.mv)));
+    const move = (w, p, t0, d, o = {}) => { const q = w === "m" ? M : T; p = { x: cl(p.x, R * 1.45, V - R * 1.45), z: cl(p.z, 60, 500) }; seg[w].push({ t0, t1: t0 + d, a: { ...q }, b: p, ...o }); q.x = p.x; q.z = p.z; };
+    const dir = () => { const dx = T.x - M.x, dz = T.z - M.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d }; };
+    const beside = (g = near) => { const d = dir(); return { x: T.x - d.x * g, z: T.z - d.z * g }; };
+    const add = (type, t0, d, o = {}) => { fx.push({ type, t0, t1: t0 + d, ...o }); return t0 + d; };
+    const reach = (max, t0) => { const d = dir().d; if (d <= max + 6) return t0; const ms = Math.min(420, 130 + (d - max) * .9); move("m", beside(max), t0, ms, { walk: 1 }); return t0 + ms; };
+    const hit = (at, w, ef, i, o = {}) => { hits.push({ t: at, w: ef.includes("none") ? 0 : w, i, x: T.x, z: T.z, ...o }); const cc = ef.filter(e => W2[e]); if (cc.length && !o.quiet) cc.forEach((e, n) => { const old = fx.find(f => f.type === "cc" && f.e === e && at < f.t1 + 100); if (old) old.t1 = at + 900; else add("cc", at + n * 60, 900, { txt: W2[e], e }); });
+      if (ef.includes("heal")) add("heal", at, 700); if (ef.includes("up")) move("t", T, at, 620, { arc: 78 * u }); const d = dir();
+      if (ef.includes("push")) move("t", { x: T.x + d.x * 120 * u, z: T.z + d.z * 120 * u }, at, 300, { ease: "out" }); if (ef.includes("drag") && !o.pulled) { const g = Math.max(near, d.d - 100 * u); move("t", { x: M.x + d.x * g, z: M.z + d.z * g }, at, 320, { ease: "out" }); }
+      if (ef.includes("fear")) move("t", { x: T.x + d.x * 60 * u, z: T.z + d.z * 60 * u }, at + 80, 520); if (ef.includes("charm") || ef.includes("taunt")) { const g = Math.max(near, d.d - 110 * u); move("t", { x: M.x + d.x * g, z: M.z + d.z * g }, at + 80, 520); } };
+    function act(word, ef, i, t0){
+      const num = +(word.match(/\d$/) || [0])[0], sh = word.replace(/\d$/, ""), f = { ...M }, d0 = dir(), big = L[i].acts.some(a => /^[Rr]\d?$/.test(a.k)); let e = t0;
+      const at = () => ({ from: { ...M }, to: { ...T } });
+      switch (sh) {
+        case "bolt": e = add("bolt", t0 + 90, 170 + d0.d * .34, { ...at(), i, big: big || ef.includes("big") }); hit(e, 1, ef, i, { big }); return e + 120;
+        case "home": { const n = num || 1; for (let j = 0; j < n; j++) { e = add("home", t0 + 70 + j * 85, 190 + d0.d * .34, { ...at(), i, j, big: big && n === 1 }); hit(e, 1 / n, j === n - 1 ? ef : ef.filter(x => x === "none"), i, { big: big && j === n - 1 }); } return e + 110; }
+        case "fan": { const a = at(); for (let j = -2; j <= 2; j++) add("shard", t0 + 80, 420, { ...a, i, ang: j * .16, over: j !== 0 }); e = t0 + 80 + 330; hit(e, 1, ef, i, { big }); return e + 140; }
+        case "boom": e = add("boom", t0 + 80, 820, { ...at(), i }); hit(t0 + 80 + 330, .5, ef, i); hit(t0 + 80 + 560, .5, ef.filter(x => x === "none"), i); return e + 40;
+        case "beam": { const n = num || 1; add("aim", t0, 260, { ...at(), i }); e = add("beam", t0 + 230, n > 1 ? 1100 : 320, { ...at(), i, big }); for (let j = 0; j < n; j++) hit(t0 + 260 + j * 330, 1 / n, j ? [] : ef, i, { big: big && j === n - 1 }); return e; }
+        case "crack": t0 = reach(260 * u, t0); e = add("crack", t0 + 100, 620, { ...at(), i, big }); hit(t0 + 100 + 220, 1, ef, i, { big }); return t0 + 520;
+        case "spot": add("ring", t0 + 40, 420, { ...at(), i, big }); e = t0 + 460; add("blast", e, 480, { to: { ...T }, i, big }); hit(e, 1, ef, i, { big }); return e + 240;
+        case "sky": add("ring", t0 + 40, 440, { ...at(), i, big: 1 }); add("fall", t0 + 260, 220, { to: { ...T }, i }); e = t0 + 480; add("blast", e, 560, { to: { ...T }, i, big: 1 }); hit(e, 1, ef, i, { big: 1 }); return e + 280;
+        case "rain": add("ring", t0 + 40, 1150, { ...at(), i, big: 1, stay: 1 }); for (let j = 0; j < 4; j++) { const p = { x: T.x + (rnd(i * 9 + j) - .5) * 90 * u, z: T.z + (rnd(i * 5 + j) - .5) * 110 * u }; add("fall", t0 + 160 + j * 230, 170, { to: p, i, thin: 1 }); add("blast", t0 + 330 + j * 230, 320, { to: p, i, small: 1 }); hit(t0 + 330 + j * 230, .25, j ? [] : ef, i, { x: p.x, z: p.z }); } return t0 + 1200;
+        case "nova": t0 = reach(150 * u, t0); add("nova", t0 + 120, 520, { at: { ...M }, i, big }); e = t0 + 240; hit(e, 1, ef, i, { big }); return e + 220;
+        case "aura": t0 = reach(150 * u, t0); add("aura", t0, 1000, { i, big }); for (let j = 0; j < 3; j++) hit(t0 + 220 + j * 270, 1 / 3, j ? [] : ef, i); return t0 + 860;
+        case "spin": t0 = reach(near, t0); e = add("spin", t0 + 40, 700, { i, big }); hit(t0 + 200, .5, ef, i, { big }); hit(t0 + 480, .5, ef.filter(x => x === "none"), i); return e;
+        case "cone": t0 = reach(200 * u, t0); add("cone", t0 + 80, 420, { ...at(), i, big }); e = t0 + 260; hit(e, 1, ef, i, { big }); return e + 200;
+        case "spray": { t0 = reach(melee ? 190 * u : 9999, t0); e = add("spray", t0 + 80, 1250, { ...at(), i, big }); const n = num || 5; for (let j = 0; j < n; j++) hit(t0 + 330 + j * (900 / n), 1 / n, j ? [] : ef, i); return e; }
+        case "dash": add("trail", t0 + 60, 420, { i }); { const ms = Math.min(300, 120 + d0.d * .35); move("m", beside(), t0 + 60, ms, { ease: "in", dash: 1 }); e = t0 + 60 + ms; } hit(e, 1, ef, i, { big }); return e + 200;
+        case "chain": e = add("rope", t0 + 70, 220 + d0.d * .2, { ...at(), i, hold: 260 }); hit(e, 1, ef, i, { big }); add("trail", e + 80, 400, { i }); move("m", beside(), e + 80, 240, { ease: "in", dash: 1 }); return e + 380;
+        case "hook": { t0 = reach(330 * u, t0); e = add("rope", t0 + 100, 240 + dir().d * .25, { ...at(), i, hold: 320, pull: 1 }); hit(e, 1, ef.includes("ghost") ? [] : [...ef, "drag"], i, { big, pulled: 1 }); if (ef.includes("ghost")) add("ghost", e + 40, 620, { from: { ...T }, to: { x: M.x + dir().x * near, z: M.z + dir().z * near }, i }); else move("t", { x: M.x + dir().x * near, z: M.z + dir().z * near }, e + 50, 280, { ease: "in" }); return e + 420; }
+        case "leap": { const ms = 340 + d0.d * .2; move("m", beside(), t0 + 60, ms, { arc: (110 + d0.d * .15) * u, dash: 1 }); e = t0 + 60 + ms; add("blast", e, 460, { to: { ...M }, i, big, low: 1 }); hit(e + 20, 1, ef, i, { big }); return e + 260; }
+        case "blink": add("puff", t0 + 40, 360, { at: { ...M }, i }); { const d = d0; move("m", { x: T.x + d.x * near * .9, z: T.z - d.z * near * .9 }, t0 + 110, 1, { gone: 90 }); } add("puff", t0 + 130, 360, { at: { ...M }, i }); e = t0 + 300; if (!ef.includes("none")) { add("slash", e - 40, 260, { i, big }); hit(e, 1, ef, i, { big }); } return e + 180;
+        case "past": t0 = reach(230 * u, t0); { const d = dir(), g = near * 1.15; add("trail", t0 + 50, 420, { i }); add("slash", t0 + 150, 300, { i, big }); move("m", { x: T.x + d.x * g, z: T.z + d.z * g }, t0 + 50, 230, { ease: "in", dash: 1 }); e = t0 + 190; hit(e, 1, ef, i, { big }); return e + 260; }
+        case "retreat": { const d = d0; add("trail", t0 + 40, 380, { i }); move("m", { x: M.x - d.x * 130 * u, z: M.z - d.z * 130 * u }, t0 + 40, 260, { ease: "out", arc: 26 * u, dash: 1 }); return t0 + 360; }
+        case "step": { const g = Math.max(near, d0.d - (melee ? 170 : 110) * u), far = d0.d - g > 30; add("trail", t0 + 40, 380, { i }); move("m", far ? beside(g) : { x: M.x - d0.z * 70 * u, z: M.z + d0.x * 70 * u }, t0 + 40, 230, { ease: "out", dash: 1 }); return t0 + 340; }
+        case "side": { const s = M.z > 300 ? -1 : 1; add("trail", t0 + 40, 380, { i }); move("m", { x: M.x + 30 * u, z: M.z + 130 * s }, t0 + 40, 250, { ease: "out", dash: 1 }); return t0 + 360; }
+        case "hit": case "aa": { const aa = sh === "aa", ms = aa ? 70 : 110; if (melee) { t0 = reach(near, t0); const d = dir(); add("lunge", t0, 260, { d }); add("slash", t0 + ms, aa ? 200 : 280, { i, big: !aa, plain: aa }); e = t0 + ms + 50; } else e = add("bolt", t0 + 50, 130 + d0.d * .26, { ...at(), i, small: aa, plain: aa, big: !aa }); hit(e, 1, ef, i, { aa, big: !aa && big }); return e + (aa ? 130 : 210); }
+        case "shield": add("shield", t0 + 40, 1000, { i }); return t0 + 380;
+        case "buff": add("buff", t0 + 40, 800, { i, big }); return t0 + (big ? 560 : 380);
+        case "hide": add("puff", t0 + 40, 500, { at: { ...M }, i }); add("hide", t0 + 60, 700, {}); return t0 + 480;
+        case "wall": add("wall", t0 + 100, 1100, { to: { ...T }, d: d0, i, big }); e = t0 + 300; hit(e, ef.length ? 1 : 0, ef, i, { big: ef.length && big, soft: !ef.length }); return e + 280;
+        case "trap": { const p = { x: T.x - d0.x * 64 * u, z: T.z - d0.z * 64 * u + 40 }; add("toss", t0 + 40, 260, { from: f, to: p, i }); add("trap", t0 + 300, 1300, { at: p, i }); e = t0 + 520; hit(e, .6, ef, i, { big: 0 }); add("blast", e, 360, { to: p, i, small: 1 }); return e + 220; }
+        case "pull": t0 = reach(230 * u, t0); add("cone", t0 + 60, 460, { ...at(), i, rev: 1 }); e = t0 + 240; hit(e, 1, [...ef, "drag"], i, { big, pulled: 1 }); { const d = dir(); if (d.d > near) move("t", { x: M.x + d.x * near, z: M.z + d.z * near }, e, 260, { ease: "out" }); } return e + 320;
+        case "ally": add("ally", t0 + 60, 900, { i, big, heal: ef.includes("heal") }); return t0 + 480;
+        case "recall": for (let j = 0; j < 5; j++) add("shard", t0 + 60 + j * 25, 460, { from: { x: T.x + d0.x * 150 * u, z: T.z + d0.z * 150 * u + (j - 2) * 60 }, to: f, i, ang: 0, back: 1 }); e = t0 + 250; hit(e, 1, ef, i, { big: 1 }); return e + 300;
+        case "ring": add("ring", t0 + 40, 360, { ...at(), i, big: 1 }); add("cage", t0 + 380, 1100, { to: { ...T }, i }); e = t0 + 440; hit(e, 1, ef, i); return e + 260;
+        case "fling": t0 = reach(near, t0); { const d = dir(); e = t0 + 140; hit(e, 1, ["push"].filter(() => 0).concat(ef), i, { big }); add("slash", t0 + 60, 260, { i, big: 1 }); move("t", { x: M.x - d.x * near, z: M.z - d.z * near }, e, 420, { arc: 120 * u }); } return e + 480;
+        case "swallow": t0 = reach(near, t0); e = t0 + 160; add("slash", t0 + 80, 240, { i, big: 1 }); hit(e, 1, ["hold"], i, { big: 1 }); add("gulp", e, 760, {}); return e + 820;
+        default: return t0 + 200;
+      }
+    }
+    L.forEach((s, i) => { const t0 = t; let e = t;
+      s.acts.forEach((a, j) => { if (j) e += a.k === "AA" ? 30 : 70; a.t = e;
+        if (a.k === "AA") e = act("aa", [], i, e); else if (a.k === "Flash") { add("flash", e, 420, { at: { ...M } }); const d = dir(), g = Math.max(near * 1.3, d.d - 240 * u); move("m", beside(g), e + 90, 1, { gone: 60 }); add("flash", e + 100, 420, { at: { ...M } }); e += 420; }
+        else if (a.k === "jump") e = act("leap", [], i, e); else if (a.k === "run") { const d = dir(); move("m", { x: T.x + d.x * near, z: T.z + d.z * near + 60 }, e, 620, { walk: 1 }); for (let q = 0; q < 3; q++) hits.push({ t: e + 260 + q * 170, w: .33, i, x: T.x, z: T.z }); e += 700; }
+        else if (a.k === "catch") { add("buff", e, 500, { i }); e += 380; } else if (a.k === "charge") { add("buff", e, 700, { i, big: 1 }); e += 560; }
+        else { const ps = (a.mv || "buff").split("+"); let end = e; ps.forEach((p, n) => { const w = p.split(" "); end = act(w[0], w.slice(1), i, n ? end - 60 : e); }); e = end; } });
+      if (!s.acts.length) { add("buff", e, 500, { i }); e += 420; }
+      marks.push({ t0, t1: e, i }); t = e + 190; });
+    const last = hits.filter(h => h.w > 0).pop(), dur = t + 1250; hits.sort((a, b) => a.t - b.t); for (const w of ["m", "t"]) seg[w].sort((a, b) => a.t0 - b.t0);
+    return { c, foe, L, V, H, R, u, seg, fx, hits, marks, dur, end: t, last: last ? last.t : 0, start: { m: seg.m[0] ? seg.m[0].a : { ...M }, t: seg.t[0] ? seg.t[0].a : { ...T } }, al: hasAlly ? al : null, melee };
+  }
+  /* health lost by a moment: big moves count for more, the total always matches the estimate */
+  function weigh(F, p){ const R = F.hits.map(h => h.w * (F.L[h.i].acts.some(a => /^[Rr]\d?$/.test(a.k)) && !h.aa ? 1.7 : h.aa ? .55 : 1)), s = R.reduce((a, b) => a + b, 0) || 1; let k = 0; F.f = p ? Math.min(1, p.f) : .6; F.hits.forEach((h, i) => { k += R[i] / s; h.sum = k; }); }
+
+  /* ----- drawing ----- */
+  /* the art is unpacked in the background, so the first frame never has to wait for it */
+  const img = {}, pic = k => { const s = A && A.sprites[k]; if (!s) return null; if (!img[k]) { const m = img[k] = {}, url = assetURL(s.file), got = b => { m.b = b; players.forEach(p => p.S && !p.on && p.paint()); }; (window.createImageBitmap ? fetch(url).then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b)) : Promise.reject()).catch(() => { const i = new Image(); i.src = url; return i.decode().then(() => i); }).then(got).catch(() => {}); } return img[k].b || null; }, players = new Set();
+  const tint = new Map();
+  /* an ability's own color, read from its icon once */
+  function colorOf(c, k){ const i = "PQWER".indexOf(k[0].toUpperCase()), key = c.id + i; if (tint.has(key)) return tint.get(key); const im = pic("abil"), s = A && A.sprites.abil; let col = [127, 245, 234]; if (i < 1) return [255, 240, 205]; if (!im || A.idx[c.id] == null) return col;
+    try { const n = A.idx[c.id] * 5 + i, w = im.width / s.cols, x = document.createElement("canvas"); x.width = x.height = 16; const g = x.getContext("2d", { willReadFrequently: true }); g.drawImage(im, n % s.cols * w, Math.floor(n / s.cols) * w, w, w, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gg = 0, b = 0, t = 0; for (let j = 0; j < d.length; j += 4) { const mx = Math.max(d[j], d[j + 1], d[j + 2]), mn = Math.min(d[j], d[j + 1], d[j + 2]), q = (mx - mn) * mx; r += d[j] * q; gg += d[j + 1] * q; b += d[j + 2] * q; t += q; } if (t > 0) { const m = Math.max(r, gg, b) / t, z = 245 / Math.max(60, m); col = [r / t * z, gg / t * z, b / t * z].map(v => Math.round(cl(v * .86 + 34, 0, 255))); } } catch {}
+    tint.set(key, col); return col; }
+  const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, glows = new Map();
+  function glow(c){ const k = c.join(); let g = glows.get(k); if (!g) { g = document.createElement("canvas"); g.width = g.height = 64; const x = g.getContext("2d"), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.22, rgb(c, .95)); r.addColorStop(.55, rgb(c, .34)); r.addColorStop(1, rgb(c, 0)); x.fillStyle = r; x.fillRect(0, 0, 64, 64); glows.set(k, g); if (glows.size > 60) glows.delete(glows.keys().next().value); } return g; }
+  /* the ground, drawn once for each size */
+  const grounds = new Map();
+  function ground(V, H, s){ const key = V + "x" + s.toFixed(2); if (grounds.has(key)) return grounds.get(key); const c = drawGround(V, H, s); grounds.set(key, c); if (grounds.size > 3) grounds.delete(grounds.keys().next().value); return c; }
+  function drawGround(V, H, s){ const c = document.createElement("canvas"); c.width = V * s; c.height = H * s; const g = c.getContext("2d"); g.scale(s, s); let r = g.createLinearGradient(0, 0, 0, H); r.addColorStop(0, "#0C2230"); r.addColorStop(.35, "#1B4540"); r.addColorStop(1, "#17382F"); g.fillStyle = r; g.fillRect(0, 0, V, H);
+    /* the lane: worn stone between grass */ const lane = (a, b) => { g.beginPath(); g.moveTo(0, H * (.80 - a)); g.bezierCurveTo(V * .3, H * (.64 - a), V * .6, H * (.62 - a), V, H * (.46 - a)); g.lineTo(V, H * (.46 + b)); g.bezierCurveTo(V * .7, H * (.62 + b), V * .34, H * (.66 + b), 0, H * (.80 + b)); g.closePath(); }; lane(.22, .24); g.fillStyle = "#2E4C41"; g.fill(); lane(.17, .19); g.fillStyle = "#5C6452"; g.fill(); lane(.10, .12); g.fillStyle = "rgba(146,146,114,.28)"; g.fill(); g.save(); lane(.17, .19); g.clip();
+    for (let i = 0; i < 90; i++) { const x = rnd(i) * V, k = x / V, y = lerp(H * .82, H * .47, k) + (rnd(i + 90) - .5) * H * .36, w = 12 + rnd(i + 40) * 26; g.fillStyle = i % 2 ? `rgba(206,200,160,${.07 + rnd(i + 7) * .10})` : `rgba(18,32,34,${.10 + rnd(i + 7) * .12})`; g.beginPath(); g.ellipse(x, y, w, w * .38, -.2, 0, 7); g.fill(); } g.restore();
+    /* trees and brush along the edges */ for (let i = 0; i < 26; i++) { const x = (i + rnd(i)) / 26 * V, y = H * (.20 - .09 * x / V) + rnd(i + 5) * 20, q = 26 + rnd(i + 3) * 34; g.fillStyle = i % 2 ? "#0A2228" : "#0E2A2C"; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } for (let i = 0; i < 34; i++) { const x = V * .66 + rnd(i + 11) * V * .34, y = H * .93 + rnd(i + 21) * H * .08, q = 24 + rnd(i + 31) * 30; g.strokeStyle = i % 3 ? "#1B4A3D" : "#24604C"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 8); g.quadraticCurveTo(x + 4, y - q * .5, x + (rnd(i) - .5) * 24, y - q); g.stroke(); }
+    r = g.createRadialGradient(V / 2, H * .56, H * .3, V / 2, H * .56, V * .66); r.addColorStop(0, "rgba(255,236,180,.12)"); r.addColorStop(.5, "rgba(20,40,50,.10)"); r.addColorStop(1, "rgba(2,7,16,.78)"); g.fillStyle = r; g.fillRect(0, 0, V, H); return c; }
+
+  function draw(g, F, t, S){
+    const { V, H, R, u } = F, rich = S.rich, sy = z => H * .84 - z * (H * .00082), dep = z => 1.08 - z * .0004, col = i => F.cols[i] || (F.cols[i] = (() => { const a = F.L[i].acts.find(x => /^[QWERqwer]\d?$/.test(x.k)); return a ? colorOf(F.c, a.k) : [255, 240, 205]; })());
+    const where = (w, at) => { let p = F.start[w], o = { x: p.x, z: p.z, y: 0, v: 0, gone: 0 }; for (const s of F.seg[w]) { if (at < s.t0) break; const k = cl((at - s.t0) / Math.max(1, s.t1 - s.t0)), e = s.ease === "out" ? outC(k) : s.ease === "in" ? k * k * (3 - 2 * k) * .4 + k * .6 : s.walk ? k : io(k); o.x = lerp(s.a.x, s.b.x, e); o.z = lerp(s.a.z, s.b.z, e); o.y = s.arc && k < 1 ? Math.sin(k * Math.PI) * s.arc : 0; o.v = s.dash && k < 1 ? 1 : 0; o.gone = s.gone && at < s.t1 + s.gone ? 1 : 0; o.walk = s.walk && k < 1; } return o; };
+    g.setTransform(S.k, 0, 0, S.k, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    const m = where("m", t), T = where("t", t); let sx = 0, syy = 0, zm = 1;
+    if (rich) { for (const h of F.hits) if (h.big && t >= h.t && t < h.t + 260) { const q = (1 - (t - h.t) / 260) * 9 * u; sx = Math.sin(t * .13) * q; syy = Math.cos(t * .17) * q * .7; } zm = 1.02 + .05 * io(cl((t - 300) / (F.end - 300))); }
+    const cx = lerp(V / 2, (m.x + T.x) / 2, rich ? .35 : 0), cy = H * .56; g.translate(cx + sx, cy + syy); g.scale(zm, zm); g.translate(-cx, -cy); g.drawImage(S.bg, 0, 0, V, H);
+    const el = (p, rx, st, lw, fill) => { g.beginPath(); g.ellipse(p.x, sy(p.z), rx, rx * .5, 0, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (st) { g.strokeStyle = st; g.lineWidth = lw; g.stroke(); } };
+    const G = (c, x, y, r, a = 1) => { g.globalAlpha = a; g.drawImage(glow(c), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }, body = p => sy(p.z) - R * .9 - (p.y || 0), add = f => { g.globalCompositeOperation = "lighter"; f(); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; };
+    const on = F.fx.filter(f => t >= f.t0 && t < f.t1 + (f.hold || 0)), P = f => cl((t - f.t0) / (f.t1 - f.t0)), dead = F.f >= 1 && t > F.last + 60;
+    /* ---- on the ground */
+    for (const f of on) { const p = P(f), c = f.i != null ? col(f.i) : [255, 230, 160]; switch (f.type) {
+      case "ring": { const r = (f.big ? 96 : 72) * u, a = f.stay ? Math.min(1, p * 6, (1 - p) * 6) : 1; el(f.to, r, rgb(c, .9 * a), 2.5, rgb(c, .12 * a)); if (!f.stay) el(f.to, r * outC(p), null, 0, rgb(c, .24)); break; }
+      case "nova": { const r = (f.big ? 230 : 175) * u * outC(p); add(() => { el(f.at, r, rgb(c, .9 * (1 - p)), 10 * (1 - p) + 2, rgb(c, .22 * (1 - p))); }); break; }
+      case "aura": { const a = Math.min(1, p * 5, (1 - p) * 5), r = (f.big ? 190 : 150) * u; add(() => { el(m, r, rgb(c, .75 * a), 3, rgb(c, .13 * a)); el(m, r * ((p * 3) % 1), rgb(c, .6 * a * (1 - (p * 3) % 1)), 3); }); break; }
+      case "cone": case "spray": { const b = f.type === "spray" ? { x: m.x, z: m.z } : f.from, dx = f.to.x - b.x, dz = f.to.z - b.z, d = Math.hypot(dx, dz) || 1, a0 = Math.atan2(dz, dx), len = Math.max(d + 60 * u, 190 * u), w = f.type === "spray" ? .26 : .5, a = f.type === "spray" ? Math.min(1, p * 8, (1 - p) * 8) * .22 : (1 - p) * .55, k = f.type === "spray" ? 1 : f.rev ? 1 - p * .6 : outC(cl(p * 2)); add(() => { g.fillStyle = rgb(c, a); g.beginPath(); g.moveTo(b.x, sy(b.z) - R * .6); for (let i = 0; i <= 12; i++) { const q = a0 - w + w * 2 * i / 12; g.lineTo(b.x + Math.cos(q) * len * k, sy(b.z + Math.sin(q) * len * k) - R * .6); } g.closePath(); g.fill(); g.strokeStyle = rgb(c, a * 1.6); g.lineWidth = 2.5; g.stroke(); }); break; }
+      case "crack": { const dx = f.to.x - f.from.x, dz = f.to.z - f.from.z, n = 9; add(() => { for (let i = 1; i <= n; i++) { const q = i / n * 1.15, s = cl((p * 2.4 - q * .9) * 2.2), fade = cl(1 - (p * 2.4 - q * .9 - .5) * .8); if (s <= 0 || fade <= 0) continue; const x = f.from.x + dx * q + (rnd(i) - .5) * 16 * u, y = sy(f.from.z + dz * q) , h = (f.big ? 66 : 46) * u * outC(s) * (.6 + rnd(i + 3) * .6); g.fillStyle = rgb(c, .85 * fade); g.beginPath(); g.moveTo(x - 11 * u, y + 5); g.lineTo(x + (rnd(i + 8) - .5) * 14 * u, y - h); g.lineTo(x + 12 * u, y + 5); g.fill(); G(c, x, y, 30 * u, .4 * fade); } }); break; }
+      case "aim": { g.strokeStyle = rgb(c, .6 * p); g.lineWidth = 2; g.beginPath(); g.moveTo(m.x, sy(m.z)); g.lineTo(f.to.x, sy(f.to.z)); g.stroke(); break; }
+      case "wall": { const a = Math.min(1, p * 9, (1 - p) * 5), px = -f.d.z, pz = f.d.x; for (let i = -4; i <= 4; i++) { const x = f.to.x + f.d.x * 30 * u + px * i * 34 * u, z = f.to.z + f.d.z * 30 * u + pz * i * 40 * u, h = (f.big ? 92 : 70) * u * outC(cl(p * 7 - Math.abs(i) * .12)), y = sy(z); g.globalAlpha = a; const l = g.createLinearGradient(0, y - h, 0, y); l.addColorStop(0, rgb(c, .95)); l.addColorStop(1, rgb(c, .25)); g.fillStyle = l; g.beginPath(); g.moveTo(x - 13 * u, y); g.lineTo(x - 8 * u, y - h * .86); g.lineTo(x + 2, y - h); g.lineTo(x + 12 * u, y - h * .8); g.lineTo(x + 14 * u, y); g.fill(); g.globalAlpha = 1; } break; }
+      case "trap": { const a = Math.min(1, p * 8, (1 - p) * 4); g.globalAlpha = a; el(f.at, 26 * u, rgb(c, .95), 2.5, "rgba(8,18,30,.85)"); add(() => G(c, f.at.x, sy(f.at.z) - 9, 26 * u, .8 * a)); g.globalAlpha = 1; break; } } }
+    /* ---- people, the far one first */
+    const tok = (p, c, o) => { if (o.alpha === 0) return; const s = dep(p.z), r = R * s * (o.sc || 1), x = p.x + (o.dx || 0), y = sy(p.z) - R * .9 - (p.y || 0) + (o.dy || 0) + (p.walk ? Math.abs(Math.sin(t * .018)) * -5 : 0); g.globalAlpha = .42 * o.alpha; g.fillStyle = "#01060C"; g.beginPath(); g.ellipse(x, sy(p.z) + 3, r * (1 - Math.min(.45, (p.y || 0) / 260)), r * .36 * (1 - Math.min(.45, (p.y || 0) / 260)), 0, 0, 7); g.fill(); g.globalAlpha = o.alpha; g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); if (o.sq) g.scale(1 + o.sq, 1 - o.sq); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = "#0A1730"; g.fill(); g.save(); g.clip(); const im = c && pic("champ"), sp = A && A.sprites.champ; if (im && A.idx[c.id] != null) { const n = A.idx[c.id], w = im.width / sp.cols; g.drawImage(im, n % sp.cols * w + 2, Math.floor(n / sp.cols) * w + 2, w - 4, w - 4, -r, -r, r * 2, r * 2); } else dummy(g, r); if (o.flash) { g.fillStyle = `rgba(255,255,255,${o.flash})`; g.fillRect(-r, -r, r * 2, r * 2); } if (o.grey) { g.fillStyle = `rgba(8,14,26,${o.grey})`; g.fillRect(-r, -r, r * 2, r * 2); } g.restore(); g.lineWidth = 4 * u + 1; g.strokeStyle = o.ring; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.restore(); g.globalAlpha = 1; return { x, y, r }; };
+    let mAl = m.gone ? 0 : 1, mdx = 0, mdy = 0, msq = m.v ? .1 : 0; for (const f of on) { if (f.type === "hide") mAl = Math.min(mAl, .28 + .72 * cl((P(f) - .8) * 5)); if (f.type === "lunge") { const q = Math.sin(P(f) * Math.PI) * 26 * u; mdx = f.d.x * q; mdy = -f.d.z * q * .5; } }
+    let fl = 0, tdx = 0, tsc = 1, tal = 1; for (const h of F.hits) if (h.w && t >= h.t && t < h.t + 150) { const q = 1 - (t - h.t) / 150; fl = Math.max(fl, q * .38); tdx = Math.sin(t * .09) * 5 * q * u; } for (const f of on) if (f.type === "gulp") { const q = P(f); tal = q < .12 || q > .88 ? .5 : 0; } let dy = 0; if (dead) { const q = cl((t - F.last - 60) / 420); tsc = 1 - .12 * q; tal *= 1 - .45 * q; dy = R * .3 * q; }
+    const drawT = () => { const q = tok(T, F.foe, { ring: F.vs ? "#E9D29B" : F.foe ? "#FF5A6E" : "#C9A355", alpha: tal, flash: fl, dx: tdx, dy, sc: tsc, grey: dead ? .6 * cl((t - F.last - 60) / 420) : 0, rot: T.y > 4 ? Math.sin(T.y * .03) * .22 : 0 }); }, drawM = () => tok(m, F.c, { ring: F.vs ? "#FF5A6E" : "#E9D29B", alpha: mAl, dx: mdx, dy: mdy, sq: msq }), ghost = () => { for (const f of on) if (f.type === "ghost") { const k = outC(P(f)); g.globalAlpha = .55; tok({ x: lerp(f.from.x, f.to.x, k), z: lerp(f.from.z, f.to.z, k), y: 0 }, F.foe, { ring: rgb(col(f.i)), alpha: .55 }); } };
+    for (const f of on) if (f.type === "trail" && rich) { const c = col(f.i); for (let i = 1; i < 5; i++) { const q = where("m", t - i * 34); if (Math.hypot(q.x - m.x, q.z - m.z) > 8) add(() => G(c, q.x, body(q), R * (1.1 - i * .15), .34 * (1 - P(f)) * (1 - i * .18))); } }
+    if (F.al) { const a = F.al; tok({ ...a, y: 0 }, F.mate, { ring: "#45E29A", alpha: .95, sc: .86 }); }
+    if (T.z >= m.z) { drawT(); ghost(); drawM(); } else { drawM(); drawT(); ghost(); }
+    /* ---- in the air */
+    add(() => { for (const f of on) { const p = P(f), c = f.i != null ? col(f.i) : [255, 240, 200]; switch (f.type) {
+      case "bolt": { if (p >= 1) break; const a = { x: f.from.x, y: sy(f.from.z) - R * .9 }, b = { x: f.to.x, y: sy(f.to.z) - R * .9 }, pc = f.plain ? [255, 240, 205] : c, r = (f.big ? 40 : f.small ? 17 : 28) * u, n = rich ? 6 : 3; for (let i = n; i >= 0; i--) { const q = cl(p - i * .045); G(pc, lerp(a.x, b.x, q), lerp(a.y, b.y, q), r * (1 - i * .11), i ? .3 * (1 - i / (n + 1)) : 1); } break; }
+      case "home": { if (p >= 1) break; const a = { x: f.from.x, y: sy(f.from.z) - R * .9 }, b = { x: f.to.x, y: sy(f.to.z) - R * .9 }, bend = ((f.j || 0) % 2 ? 1 : -1) * (58 + (f.j || 0) * 18) * u, r = (f.big ? 38 : 24) * u; for (let i = rich ? 5 : 2; i >= 0; i--) { const q = cl(p - i * .05), s = Math.sin(q * Math.PI) * bend; G(c, lerp(a.x, b.x, q) + s * .25, lerp(a.y, b.y, q) - s, r * (1 - i * .12), i ? .28 : 1); } break; }
+      case "shard": { const a0 = Math.atan2(f.to.z - f.from.z, f.to.x - f.from.x) + f.ang, d = Math.hypot(f.to.x - f.from.x, f.to.z - f.from.z) * (f.over ? 1.12 : f.back ? 1 : .98) * outC(p) , x = f.from.x + Math.cos(a0) * d, y = sy(f.from.z + Math.sin(a0) * d) - R * .8, x0 = x - Math.cos(a0) * 34 * u, y0 = y + Math.sin(a0) * 17 * u, al = f.over ? 1 - p * .7 : 1; g.strokeStyle = rgb(c, .95 * al); g.lineWidth = 5 * u; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); G(c, x, y, 19 * u, .8 * al); break; }
+      case "boom": { const k = p < .5 ? outC(p * 2) : 1 - outC((p - .5) * 2) * 1, ext = 1.22, b = p < .5 ? f.from : m, x = lerp(b.x, f.to.x + (f.to.x - f.from.x) * (ext - 1), k), z = lerp(b.z, f.to.z + (f.to.z - f.from.z) * (ext - 1), k), y = sy(z) - R * .9; G(c, x, y, 34 * u, 1); g.strokeStyle = rgb(c, .9); g.lineWidth = 4 * u; g.beginPath(); g.arc(x, y, 19 * u, t * .02, t * .02 + 3.6); g.stroke(); break; }
+      case "beam": { const a = Math.min(1, p * 12, (1 - p) * (f.t1 - f.t0 > 600 ? 8 : 1.6)), dx = f.to.x - m.x, dz = f.to.z - m.z, x2 = m.x + dx * 1.5, y2 = sy(m.z + dz * 1.5) - R * .8, y1 = sy(m.z) - R * .9; g.lineCap = "round"; [[(f.big ? 60 : 34) * u, .16], [(f.big ? 34 : 19) * u, .4], [(f.big ? 13 : 7) * u, 1]].forEach(([w, al], i) => { g.strokeStyle = i === 2 ? `rgba(255,255,255,${a})` : rgb(c, al * a); g.lineWidth = w * (.75 + .25 * a); g.beginPath(); g.moveTo(m.x, y1); g.lineTo(x2, y2); g.stroke(); }); break; }
+      case "rope": { const q = cl((t - f.t0) / (f.t1 - f.t0)), over = t > f.t1, e = over ? T : { x: lerp(f.from.x, f.to.x, q), z: lerp(f.from.z, f.to.z, q), y: 0 }; const x1 = m.x, y1 = body(m), x2 = e.x, y2 = sy(e.z) - R * .9; g.strokeStyle = rgb(c, .9); g.lineWidth = 6 * u; g.setLineDash([11 * u, 7 * u]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); G(c, x2, y2, 30 * u, 1); break; }
+      case "fall": { const x = f.to.x, y = sy(f.to.z), h = H * .9 * (1 - p * p); g.strokeStyle = rgb(c, .85); g.lineWidth = (f.thin ? 5 : 15) * u; g.lineCap = "round"; g.beginPath(); g.moveTo(x + 24 * u * (1 - p), y - h - (f.thin ? 60 : 110) * u); g.lineTo(x, y - h); g.stroke(); G(c, x, y - h, (f.thin ? 18 : 46) * u, 1); break; }
+      case "blast": { const r = (f.small ? 52 : f.big ? 128 : 88) * u * outC(p), y = sy(f.to.z); el(f.to, r, rgb(c, .9 * (1 - p)), 8 * (1 - p) + 1, rgb(c, .3 * (1 - p))); if (!f.low) G(c, f.to.x, y - 16 * u, r * 1.1, .8 * (1 - p)); const n = rich ? f.small ? 5 : 11 : 4; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(i), d = r * (.7 + rnd(i + 4) * .7), up = Math.sin(p * Math.PI) * 60 * u * rnd(i + 9); G(c, f.to.x + Math.cos(a) * d, y + Math.sin(a) * d * .5 - up, (5 + rnd(i + 2) * 6) * u, 1 - p); } break; }
+      case "spray": { const dx = f.to.x - m.x, dz = f.to.z - m.z, d = Math.hypot(dx, dz) + 60 * u, a0 = Math.atan2(dz, dx), n = rich ? 40 : 16; g.lineCap = "round"; for (let i = 0; i < n; i++) { const q = p * 5.2 - i * .1; if (q < 0 || (f.t1 - t) < 160 && q % 1 < .4) continue; const k = q % 1, a = a0 + (rnd(i * 3 + Math.floor(q) * 7) - .5) * .46, x = m.x + Math.cos(a) * d * k, z = m.z + Math.sin(a) * d * k; g.strokeStyle = rgb(c, .95 * (1 - k * .5)); g.lineWidth = 5 * u; g.beginPath(); g.moveTo(x - Math.cos(a) * 30 * u, sy(z - Math.sin(a) * 24 * u) - R * .8); g.lineTo(x, sy(z) - R * .8); g.stroke(); } G(c, m.x + dx / d * R, body(m) - dz / d * R * .5, 30 * u * (1 + Math.sin(t * .06) * .25), .8); break; }
+      case "spin": { const a = Math.min(1, p * 6, (1 - p) * 4), r = (f.big ? 150 : 118) * u, q = p * 13; g.lineCap = "round"; for (let i = 0; i < 3; i++) { g.strokeStyle = rgb(c, (.85 - i * .25) * a); g.lineWidth = (13 - i * 3) * u; g.beginPath(); g.ellipse(m.x, sy(m.z) - R * .7, r - i * 9 * u, (r - i * 9 * u) * .5, 0, q - i * .25, q + 2 - i * .25); g.stroke(); } break; }
+      case "slash": { const y = body(T), r = (f.big ? 66 : 46) * u, q = outC(p), pc = f.plain ? [255, 240, 205] : c; g.lineCap = "round"; g.strokeStyle = rgb(pc, .95 * (1 - p)); g.lineWidth = (f.big ? 13 : 8) * u * (1 - p * .6); g.beginPath(); g.arc(T.x - 8 * u, y, r, -2.2 + q * 1.6, -1.2 + q * 2.4); g.stroke(); break; }
+      case "puff": case "flash": { const c2 = f.type === "flash" ? [255, 222, 110] : c, y = sy(f.at.z) - R * .9; G(c2, f.at.x, y, R * (1 + p * 1.1), .9 * (1 - p)); for (let i = 0; i < (rich ? 8 : 4); i++) { const a = i * .785 + rnd(i), d = R * (.5 + outC(p) * 1.2); G(c2, f.at.x + Math.cos(a) * d, y + Math.sin(a) * d * .8, 12 * u * (1 - p * .5), .8 * (1 - p)); } break; }
+      case "shield": { const a = Math.min(1, p * 8, (1 - p) * 4), y = body(m), r = R * 1.38; g.strokeStyle = rgb(c, .95 * a); g.lineWidth = 3.5; g.beginPath(); g.arc(m.x, y, r, 0, 7); g.stroke(); g.fillStyle = rgb(c, .16 * a); g.fill(); g.strokeStyle = `rgba(255,255,255,${.7 * a})`; g.lineWidth = 3; g.beginPath(); g.arc(m.x, y, r - 5, -2.6 + p, -1.7 + p); g.stroke(); break; }
+      case "buff": { const a = 1 - p, y = sy(m.z); el(m, R * (1 + outC(p) * .7), rgb(c, .9 * a), 3); for (let i = 0; i < (rich ? 9 : 4); i++) { const q = (p * 1.3 + rnd(i)) % 1; G(c, m.x + (rnd(i + 3) - .5) * R * 2.2, y - q * R * 2.6, 9 * u, (1 - q) * a); } G(c, m.x, body(m), R * (f.big ? 2 : 1.6), .45 * a); break; }
+      case "heal": { for (let i = 0; i < 5; i++) { const q = cl(p * 1.3 - i * .07), x = m.x + (i - 2) * 16 * u, y = body(m) - q * 46 * u, s = 7 * u; g.strokeStyle = `rgba(90,240,160,${q > 0 ? 1 - q : 0})`; g.lineWidth = 3.5 * u; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + s, y); g.moveTo(x, y - s); g.lineTo(x, y + s); g.stroke(); } break; }
+      case "ally": { if (!F.al) break; const a = F.al, y2 = sy(a.z) - R * .85, k = outC(cl(p * 2.4)), x = lerp(m.x, a.x, k), y = lerp(body(m), y2, k); if (k < 1) G(c, x, y, 28 * u, 1); else { const q = cl((p - .42) / .58), al = Math.min(1, (1 - q) * 3); g.strokeStyle = rgb(f.heal ? [90, 240, 160] : c, .95 * al); g.lineWidth = 3.5; g.beginPath(); g.arc(a.x, y2, R * 1.12, 0, 7); g.stroke(); g.fillStyle = rgb(f.heal ? [90, 240, 160] : c, .2 * al); g.fill(); } break; }
+      case "toss": { const y = lerp(body(m), sy(f.to.z), p) - Math.sin(p * Math.PI) * 60 * u; G(c, lerp(f.from.x, f.to.x, p), y, 22 * u, 1); break; }
+      case "cage": { const a = Math.min(1, p * 6, (1 - p) * 4), r = 104 * u; for (let i = 0; i < 9; i++) { const q = i / 9 * 6.283 + .2, x = f.to.x + Math.cos(q) * r, y = sy(f.to.z) + Math.sin(q) * r * .5; g.strokeStyle = rgb(c, .9 * a); g.lineWidth = 6 * u; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 58 * u * outC(cl(p * 6))); g.stroke(); } el(f.to, r, rgb(c, .7 * a), 3); break; } } }
+      /* sparks on every hit */
+      for (const h of F.hits) { const p = (t - h.t) / 360; if (!h.w || p < 0 || p >= 1) continue; const c = h.aa ? [255, 240, 205] : col(h.i), x = h.x, y = sy(h.z) - R * .9, n = rich ? h.big ? 14 : 7 : 3; G(c, x, y, (h.big ? 96 : 56) * u * (1 + p * .4), (h.big ? .62 : .42) * (1 - p) ** 1.6); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(h.t + i), d = R * (.5 + outC(p) * (h.big ? 2 : 1.3)) * (.7 + rnd(i + h.t) * .6), l = 13 * u * (1 - p); g.strokeStyle = rgb(c, 1 - p); g.lineWidth = 3 * u; g.beginPath(); g.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); g.lineTo(x + Math.cos(a) * (d + l), y + Math.sin(a) * (d + l)); g.stroke(); } }
+    });
+    /* ---- health bars, names and what happened to the target. Sizes are in real pixels so a phone can read them */
+    const px = 1 / S.css, f12 = 12.5 * px, bar = (p, o, w, frac, ghostf, colr, name) => { const s = dep(p.z), y = sy(p.z) - R * .9 - (p.y || 0) - R * s - 15 * px, h = 7 * px, x = p.x - w / 2; g.globalAlpha = o; g.fillStyle = "rgba(1,8,16,.88)"; g.fillRect(x - 1.5 * px, y - 1.5 * px, w + 3 * px, h + 3 * px); if (ghostf > frac) { g.fillStyle = "#FFF1C9"; g.fillRect(x, y, w * ghostf, h); } g.fillStyle = colr; g.fillRect(x, y, w * frac, h); g.fillStyle = "rgba(1,8,16,.55)"; for (let i = 1; i < 8; i++) g.fillRect(x + w * i / 8, y, px, h * .6); if (name) { g.font = `700 ${f12}px ${S.font}`; g.textAlign = "center"; g.lineWidth = 3.5 * px; g.strokeStyle = "rgba(1,8,16,.9)"; g.lineJoin = "round"; g.strokeText(name, p.x, y - 6 * px); g.fillStyle = "#F6EEDC"; g.fillText(name, p.x, y - 6 * px); } g.globalAlpha = 1; return y - 6 * px; };
+    const sumAt = q => { let s = 0; for (const h of F.hits) { if (h.t > q) break; s = h.sum; } return 1 - F.f * s; }, hp = sumAt(t), hg = lerp(hp, sumAt(t - 420), 1), bw = Math.max(74 * px, R * 2.1);
+    bar(m, mAl, bw, 1, 1, F.vs ? "#F0455E" : "#3FD08A", F.vs ? F.c.n : "You"); const top = bar(T, Math.max(.25, tal), bw, Math.max(0, hp), hg, F.vs ? "#3FD08A" : "#F0455E", F.vs ? "You" : F.foe ? F.foe.n : "Dummy");
+    let k = 0; for (const f of on) if (f.type === "cc") { const p = P(f), a = Math.min(1, p * 8, (1 - p) * 4), y = top - (19 + k++ * 19) * px; g.globalAlpha = a; g.font = `800 ${15 * px}px ${S.font}`; g.textAlign = "center"; g.lineWidth = 4 * px; g.strokeStyle = "rgba(1,8,16,.92)"; g.strokeText(f.txt, T.x, y); g.fillStyle = "#FFE08A"; g.fillText(f.txt, T.x, y); g.globalAlpha = 1; }
+    /* ---- the keys you press, drawn into the picture so a saved video has them too */
+    g.setTransform(S.k, 0, 0, S.k, 0, 0); const at = F.marks.filter(q => t >= q.t0 - 40).pop(), n = F.L.length, ks = Math.min(38 * px, (V - 20 * px) / n - 6 * px), gap = 6 * px, tw = n * ks + (n - 1) * gap, x0 = (V - tw) / 2, y0 = H - ks - 10 * px, im = pic("abil"), sp = A && A.sprites.abil; g.fillStyle = "rgba(1,8,18,.62)"; g.beginPath(); g.roundRect ? g.roundRect(x0 - 8 * px, y0 - 6 * px, tw + 16 * px, ks + 12 * px, 9 * px) : g.rect(x0 - 8 * px, y0 - 6 * px, tw + 16 * px, ks + 12 * px); g.fill();
+    F.L.forEach((s, i) => { const on1 = at && at.i === i && t < at.t1 + 120, done = at && i < at.i || at && at.i === i && !on1, a = s.acts.find(q => /^[QWERqwer]\d?$/.test(q.k)) || (s.acts[0] && s.acts[0].k === "charge" ? { k: "P" } : null), key = a ? a.k[0].toUpperCase() : "", pr = on1 ? Math.max(0, 1 - Math.abs(t - at.t0 - 60) / 110) : 0, x = x0 + i * (ks + gap), y = y0 + pr * 4 * px, e = ks * (1 - pr * .1), xx = x + (ks - e) / 2; g.globalAlpha = on1 ? 1 : done ? .95 : .5; g.fillStyle = "#12264A"; g.fillRect(xx, y, e, e);
+      if (a && im && A.idx[F.c.id] != null) { const q = A.idx[F.c.id] * 5 + "PQWER".indexOf(key), w = im.width / sp.cols; g.drawImage(im, q % sp.cols * w, Math.floor(q / sp.cols) * w, w, w, xx, y, e, e); g.fillStyle = "rgba(1,8,18,.78)"; g.fillRect(xx, y + e * .58, e * .42, e * .42); } g.font = `800 ${e * .36}px ${S.font}`; g.textAlign = "center"; g.fillStyle = "#fff"; if (a) g.fillText(key, xx + e * .21, y + e * .91); else { g.font = `800 ${e * .4}px ${S.font}`; const fl0 = s.acts.some(q => q.k === "Flash"), aa = s.acts.some(q => q.k === "AA"); if (fl0) { const si = pic("sum"), sm = A && A.sprites.sum, mi = A && A.sumMeta.Flash; if (si && mi) { const w = si.width / sm.cols; g.drawImage(si, mi.i % sm.cols * w, Math.floor(mi.i / sm.cols) * w, w, w, xx, y, e, e); } else g.fillText("F", xx + e / 2, y + e * .64); } else { const wd = aa || s.acts.some(q => q.k === "jump") ? "AA" : s.acts.some(q => q.k === "run") ? "Run" : s.acts.some(q => q.k === "catch") ? "Grab" : "•"; if (wd.length > 2) g.font = `800 ${e * .3}px ${S.font}`; g.fillText(wd, xx + e / 2, y + e * .62); } }
+      g.strokeStyle = on1 ? "#FFE9A8" : done ? "#C9A355" : "rgba(201,163,85,.45)"; g.lineWidth = (on1 ? 3 : 1.5) * px; g.strokeRect(xx, y, e, e); g.globalAlpha = 1; });
+    if (rich && t < 420) { g.fillStyle = `rgba(2,7,16,${1 - t / 420})`; g.fillRect(0, 0, V, H); }
+  }
+  function dummy(g, r){ g.fillStyle = "#B98B52"; g.fillRect(-r, -r, r * 2, r * 2); [["#F4E7CC", .78], ["#C33B4E", .56], ["#F4E7CC", .34], ["#C33B4E", .15]].forEach(([c, k]) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * k, 0, 7); g.fill(); }); }
+
+  /* ----- the player ----- */
+  let low = store.get("rcs.cvlow", false) === true;
+  const picked = {}; /* the target chosen for each champion this visit */
+  const foesFor = (c, first) => { const l = []; const add = x => { if (x && x.id !== c.id && !l.includes(x)) l.push(x); }; (first || []).forEach(add); (c.m ? c.m.r : []).slice(0, 8).forEach(r => add(CHAMPS.find(x => x.n === r[0]))); return l.slice(0, 4); };
+  /* html for one player; me is who presses the keys, foes are suggested targets, hers: true when it is an enemy's combo against you */
+  function html(c, foes, vs){
+    const l = foesFor(c, foes), sel = !vs && picked[c.id] || (l[0] && l[0].id) || "dummy"; if (sel !== "dummy" && byId[sel] && !l.some(x => x.id === sel)) l.unshift(byId[sel]);
+    return `<div class="cv" data-cv="${c.id}" data-foe="${sel}"${vs ? " data-vs" : ""}><div class="cv-st"><canvas role="img" aria-label="Animated replay of ${esc(c.n)}'s main combo"></canvas><button type="button" class="cv-big" data-cvp aria-label="Play ${esc(c.n)}'s combo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><span>${vs ? "Watch what to dodge" : "Watch the combo"}</span></button></div>
+      <div class="cv-bar" hidden><button type="button" class="cv-b" data-cvp aria-label="Play"></button><input type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the replay"><button type="button" class="cv-b cv-sp" data-cvs aria-pressed="false" title="Half speed">½×</button><button type="button" class="cv-b" data-cvd hidden aria-label="Save as a video" title="Save as a video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg></button></div>
+      <p class="cv-cap" aria-live="polite"></p>
+      ${vs ? "" : `<div class="cv-vs" role="group" aria-label="Target"><span>On</span>${l.slice(0, 4).map(x => `<button type="button" data-cvf="${x.id}" aria-pressed="${sel === x.id}" aria-label="${esc(x.n)}" title="${esc(x.n)}">${champPic(x, 34)}</button>`).join("")}<button type="button" class="cv-dm" data-cvf="dummy" aria-pressed="${sel === "dummy"}" aria-label="Practice dummy" title="Practice dummy"><i></i></button></div>`}</div>`;
+  }
+  function mount(el){
+    const c = byId[el.dataset.cv]; if (!c || el.P || !MOVES || !A || !KIT) return; if (!MOVES.c[c.n]) { const f = el.parentElement.querySelector(".cv-ft"); el.remove(); if (f) f.remove(); return; } /* a champion newer than the move list keeps its plain combo row */ pic("champ"); pic("abil"); const cv = el.querySelector("canvas"), st = el.querySelector(".cv-st"), bar = el.querySelector(".cv-bar"), rng = el.querySelector("input"), cap = el.querySelector(".cv-cap"), big = el.querySelector(".cv-big"), g = cv.getContext("2d", { alpha: false });
+    const chips = () => { const x = el.parentElement.querySelector(".combo"); return x ? [...x.querySelectorAll(".cstep")] : []; };
+    const P = el.P = { el, low, t: 0, on: false, half: false, F: null, S: null, raf: 0, step: -2 }; let pow = null, seen2 = true, stopAt = 0;
+    const foe = () => byId[el.dataset.foe] || null;
+    P.size = () => { const w = st.clientWidth; if (!w) return false; const small = w < 560, V = small ? 600 : 820, H = small ? 420 : 430, h = Math.round(w * H / V), d = Math.min(P.low ? 1.25 : w < 560 ? 2 : 1.75, devicePixelRatio || 1); if (P.S && P.S.w === w && P.S.d === d) return true; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.height = h + "px"; st.style.aspectRatio = "auto"; const k = cv.width / V; P.S = { w, d, k, css: w / V, bg: ground(V, H, Math.min(k, 1.6)), font: getComputedStyle(document.body).fontFamily, rich: FX.level === 2 && !P.low, V }; if (!P.F || P.F.V !== V) P.make(); return true; };
+    P.make = () => { P.F = film(c, foe(), P.S.V === 600); P.F.cols = {}; P.F.vs = el.hasAttribute("data-vs"); pow = power(c, foe(), P.F.L); weigh(P.F, pow); if (P.F.al) { const l = (PARTNER_ORDER[c.r] || [])[0], d = l ? partners(c, l)[0] : null; P.F.mate = d ? d.c : byId.Jinx; } };
+    P.paint = () => { if (!el.isConnected) { P.stop(); players.delete(P); return; } if (!P.size()) return; P.S.rich = FX.level === 2 && !P.low; draw(g, P.F, P.t, P.S); };
+    const line = () => { const F = P.F, total = F.L.length, m = F.marks.filter(q => P.t >= q.t0 - 40).pop(), i = P.t <= 0 ? -1 : P.t >= F.end ? total : m ? m.i : -1; if (i === P.step) return; P.step = i; chips().forEach((e, j) => { e.classList.toggle("cs-on", j === i); e.classList.toggle("cs-dim", i >= 0 && i < total && j > i); });
+      if (i < 0) { cap.textContent = ""; return; } if (i >= total) { cap.innerHTML = result(); return; } const s = F.L[i], a = s.acts.find(q => /^[QWERqwer]\d?$/.test(q.k)), ab = abilities(c), nm = a && ab ? (ab.a.find(q => q.k === a.k[0].toUpperCase()) || {}).n : "", ef = [...new Set(s.acts.flatMap(q => (q.mv || "").split(/[ +]/)).filter(q => SAY[q]))].map(q => SAY[q]), low = s.note.toLowerCase();
+      cap.innerHTML = `<strong>${i + 1} of ${total}: ${esc(a ? a.k.toUpperCase() : s.acts.some(q => q.k === "AA") ? "Basic attack" : s.main)}</strong>${nm ? ` ${esc(nm)}` : ""}${s.note ? `, ${esc(s.note)}` : ""}${ef.length && !ef.some(q => low.includes(q.split(" ")[0].replace(/s$/, ""))) ? `. It ${ef.slice(0, 2).join(" and ")}${/ with | if | on |late|when/.test(low) || /stun on|when/.test(low) ? " when the setup is right" : ""}.` : ""}`; };
+    const result = () => { const f = foe(); if (!pow) return "That's the full combo."; if (!f) return `<strong>About ${(Math.round(pow.dmg / 50) * 50).toLocaleString()} damage</strong> to a practice dummy at level 11 with three items. Rift's estimate.`; const q = Math.round(pow.f * 20) * 5; return q >= 100 ? `<strong>Enough to take ${esc(f.n)} from full health to zero</strong> if everything lands, at level 11 with three items each. Rift's estimate.` : `<strong>About ${Math.max(5, q)}% of ${esc(f.n)}'s health</strong> if everything lands, at level 11 with three items each. Rift's estimate.`; };
+    const icon = () => { const b = bar.querySelector("[data-cvp]"), end = P.t >= P.F.dur; b.setAttribute("aria-label", P.on ? "Pause" : end ? "Play again" : "Play"); b.innerHTML = P.on ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' : end ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>'; };
+    const sync = () => { rng.value = Math.round(P.t / P.F.dur * 1000); rng.setAttribute("aria-valuetext", `${(P.t / 1000).toFixed(1)} of ${(P.F.dur / 1000).toFixed(1)} seconds`); line(); };
+    P.stop = () => { P.on = false; cancelAnimationFrame(P.raf); if (P.F) icon(); };
+    P.play = (from, to) => { if (!P.size()) return; big.hidden = true; bar.hidden = false; players.forEach(q => q !== P && q.stop()); if (from != null) P.t = from; else if (P.t >= P.F.dur - 5) P.t = 0; stopAt = to || 0;
+      if (FX.level === 0 && !P.rec) { /* motion off: one step at a time, as still pictures */ const m = P.F.marks, i = m.findIndex(q => q.t1 > P.t + 1 && stillAt(q) > P.t + 1); P.t = from != null && to ? stillAt(m.find(q => q.t0 >= from - 60) || m[0]) : i < 0 ? P.F.dur : stillAt(m[i]); P.paint(); sync(); icon(); return; }
+      P.on = true; icon(); let last = 0, n = 0, sum = 0; cancelAnimationFrame(P.raf); const f = now => { if (!P.on) return; if (!el.isConnected) return P.stop(); if (last) { /* a device that can't keep up gets a lighter picture after half a second */ if (!P.low && !P.rec) { sum += Math.min(100, now - last); if (++n === 24) { if (sum / n > 21) { P.low = low = true; store.set("rcs.cvlow", true); } n = sum = 0; } } let dt = Math.min(50, now - last) * (P.half ? .5 : 1); if (P.S.rich && P.F.last && P.t > P.F.last - 140 && P.t < P.F.last + 170) dt *= .42; P.t += dt; } last = now; const end = stopAt || P.F.dur; if (P.t >= end) { P.t = end; P.paint(); sync(); P.stop(); if (P.done) P.done(); return; } P.paint(); sync(); P.raf = requestAnimationFrame(f); }; P.raf = requestAnimationFrame(f); };
+    const stillAt = q => { const h = P.F.hits.find(x => x.i === q.i && x.w); return Math.min(q.t1, h ? h.t + 60 : q.t0 + 180); };
+    P.jump = i => { const m = P.F.marks[i]; if (m) P.play(Math.max(0, m.t0 - 60), m.t1 + 160); };
+    el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { if (e.target === cv && !bar.hidden) P.on ? P.stop() : P.play(); return; } if (b.matches("[data-cvp]")) P.on ? P.stop() : P.play(); else if (b.matches("[data-cvs]")) { P.half = !P.half; b.setAttribute("aria-pressed", P.half); if (!P.on) P.play(); } else if (b.matches("[data-cvf]")) { picked[c.id] = el.dataset.foe = b.dataset.cvf; el.querySelectorAll("[data-cvf]").forEach(x => x.setAttribute("aria-pressed", x === b)); P.stop(); if (P.S) P.make(); P.t = 0; P.step = -2; if (bar.hidden) P.paint(); else P.play(0); } else if (b.matches("[data-cvd]")) save(P, c, foe(), b); });
+    rng.addEventListener("input", () => { P.stop(); P.t = rng.value / 1000 * P.F.dur; P.paint(); line(); icon(); });
+    chips().forEach((e, i) => { e.classList.add("cs-tap"); e.tabIndex = 0; e.setAttribute("role", "button"); e.setAttribute("aria-label", `Show step ${i + 1}: ${e.textContent.trim()}`); const go = () => { if (P.size()) P.jump(i); }; e.addEventListener("click", go); e.addEventListener("keydown", k => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); go(); } }); });
+    players.add(P); new ResizeObserver(() => { if (P.ready && st.clientWidth && (!P.S || P.S.w !== st.clientWidth)) P.paint(); }).observe(st); new IntersectionObserver(l => { seen2 = l[l.length - 1].isIntersecting; if (!seen2 && P.on && !P.rec) P.stop(); }).observe(cv); /* the picture is set up after the page has finished sliding in, so it never holds a tab change up */ P.soon = setTimeout(() => { P.ready = true; const go = () => P.paint(); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 500 }) : go(); }, FX.level ? 420 : 0); if (canRec() && DL) bar.querySelector("[data-cvd]").hidden = false;
+  }
+  addEventListener("visibilitychange", () => { if (document.hidden) players.forEach(p => p.stop()); });
+
+  /* ----- saving: the same film recorded from the canvas into a real video file ----- */
+  const TYPES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"], canRec = () => typeof MediaRecorder !== "undefined" && HTMLCanvasElement.prototype.captureStream && TYPES.find(x => MediaRecorder.isTypeSupported(x));
+  async function save(P, c, foe, btn){
+    const type = canRec(); if (!type || !DL || P.rec) return; btn.disabled = true; toast("Recording. This takes as long as the combo."); P.stop(); const cv = P.el.querySelector("canvas"), rec = new MediaRecorder(cv.captureStream(60), { mimeType: type, videoBitsPerSecond: 9e6 }), parts = []; rec.ondataavailable = e => e.data.size && parts.push(e.data); const half = P.half; P.half = false; P.rec = true;
+    const done = () => { P.rec = false; P.half = half; P.done = null; btn.disabled = false; };
+    rec.onstop = async () => { const ok = P.t >= P.F.dur - 5; done(); if (!ok) { toast("Recording stopped"); return; } const ext = type.includes("mp4") ? "mp4" : "webm"; try { await DL.save({ filename: `${c.n.replace(/[^A-Za-z ]/g, "")} combo.${ext}`, data: new Blob(parts, { type: type.split(";")[0] }) }); toast("Video saved"); } catch (e) { if (e && e.code !== "declined") toast("The video couldn't be saved here"); } };
+    rec.onerror = done; rec.start(); P.done = () => setTimeout(() => rec.state !== "inactive" && rec.stop(), 120); const st0 = P.stop; P.play(0); const iv = setInterval(() => { if (!P.rec) return clearInterval(iv); if (!P.on && P.t < P.F.dur - 5) { clearInterval(iv); rec.state !== "inactive" && rec.stop(); } }, 400);
+  }
+
+  /* players appear wherever their html does */
+  let asked = false, q = 0; const scan = () => { q = 0; const l = document.querySelectorAll(".cv"); if (!l.length) return; if (!MOVES) { if (!asked) { asked = true; load("moves.json").then(j => { if (j && j.c) { MOVES = j; scan(); } else asked = false; }).catch(() => { asked = false; }); } return; } l.forEach(mount); };
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(scan); }).observe(document.body, { childList: true, subtree: true });
+  return { html, steps, film, power, weigh, scan, setMoves(m){ MOVES = m; } };
+})();
+const footage = c => `https://www.youtube.com/results?search_query=${encodeURIComponent(c.n + " combo guide league of legends")}`;
+/* ===== Motion =====
+   One film language for the whole app: the logo's diagonal teal cut. Things fly to where they belong, land with a hit, and big moments tear open along the cut.
+   Rules that keep it smooth everywhere: only transform and opacity move, layers are few and removed the moment they finish, the page underneath has
+   already changed (motion never makes you wait), any tap skips a scene, and nothing loops while you're not looking at Rift, so it never costs your game frames.
+   Levels: 2 cinematic, 1 light, 0 off. rcs.fx holds the choice (auto/full/lite/off); on auto, reduced-motion turns it off and a slow device drops to light by itself. */
+const FX = (() => {
+  const OUT = "cubic-bezier(.16,1,.3,1)", IO = "cubic-bezier(.65,0,.2,1)", IN = "cubic-bezier(.6,0,.9,.3)", HIT = "cubic-bezier(.2,1.5,.4,1)", TEAL = "#7FF5EA", GOLD = "#E9D29B";
+  const RM = matchMedia("(prefers-reduced-motion: reduce)"), R = document.documentElement, $ = s => document.querySelector(s), wide = () => innerWidth >= 900;
+  let pref = store.get("rcs.fx", "auto"); if (!["auto", "full", "lite", "off"].includes(pref)) pref = "auto";
+  let slow = store.get("rcs.fxslow2", false) === true, strikes = 0;
+  const nv = navigator, weak = (nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2) || !!(nv.connection && nv.connection.saveData) || !Element.prototype.animate;
+  const pick = () => !Element.prototype.animate || pref === "off" ? 0 : pref === "full" ? 2 : pref === "lite" ? 1 : RM.matches ? 0 : slow || weak ? 1 : 2;
+  const lv = () => document.hidden ? 0 : pick();
+  const mark = () => { R.dataset.fx = pick(); }; mark(); try { RM.addEventListener("change", mark); } catch {}
+  const idle = () => R.classList.toggle("idle", document.hidden || !document.hasFocus()); addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true);
+
+  /* ----- small tools ----- */
+  const live = new Set(), layer = () => document.getElementById("fx");
+  function run(el, kf, o){ if (!el) return null; const a = el.animate(kf, { duration: 300, easing: OUT, fill: "backwards", ...o }); live.add(a); a.finished.catch(() => {}).then(() => live.delete(a)); return a; }
+  const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { left: r.left, top: r.top, width: r.width, height: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
+  const seen = r => r && r.top < innerHeight && r.top + r.height > 0 && r.left < innerWidth && r.left + r.width > 0;
+  const zoom = () => innerWidth < 1800 && !R.hasAttribute("data-big") ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1;
+  /* a short-lived element in the motion layer; it removes itself when its animation ends */
+  function spawn(cls, css, kf, o, html = ""){ const e = document.createElement("div"); e.className = cls; e.style.cssText = css; e.innerHTML = html; layer().appendChild(e); if (kf) { const a = run(e, kf, { fill: "both", ...o }); a.finished.catch(() => {}).then(() => e.remove()); } return e; }
+  function kill(){ if (cur) cur.end(); for (const a of [...live]) a.cancel(); live.clear(); const l = layer(); if (l) l.textContent = ""; }
+  /* watch the frame rate while something plays; three poor runs out of a row and Rift switches itself to light */
+  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2) return; let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) requestAnimationFrame(f); else if (document.hidden || n < 8) return; else if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", true); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
+  const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
+  const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
+
+  /* ----- a hit: hexagon shockwave and a few sparks ----- */
+  function burst(x, y, size, col = TEAL, power = 1){
+    const L = lv(); if (!L) return; const s = size * 1.25, pos = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;color:${col}`;
+    spawn("fx-hex", pos, [{ transform: "scale(.55) rotate(-12deg)", opacity: 1 }, { transform: `scale(${1.55 + .5 * power}) rotate(8deg)`, opacity: 0 }], { duration: 480 + 120 * power }, HEX);
+    if (L < 2) return;
+    spawn("fx-hex", pos, [{ transform: "scale(.4)", opacity: .8 }, { transform: `scale(${2.3 + .8 * power})`, opacity: 0 }], { duration: 700, delay: 70 }, HEX);
+    for (let i = 0, n = Math.round(7 + 5 * power); i < n; i++) { const a = i / n * 6.283 + Math.random() * .5, d = size * (.75 + Math.random() * .75 * power), l = 8 + Math.random() * 14;
+      spawn("fx-sp", `left:${x}px;top:${y}px;width:${l}px;background:${i % 3 ? col : "#FFF6DC"}`, [{ transform: `rotate(${a}rad) translateX(${size * .35}px) scaleX(.4)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d}px) scaleX(1)`, opacity: 0 }], { duration: 380 + Math.random() * 260 }); }
+  }
+  /* the cut: a blade of light along the logo's diagonal, over the whole screen or inside one box */
+  function blade(dir = 1, box, col){
+    if (lv() < 2) return; const r = box || { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.max(90, r.width * .2), far = r.width + r.height * .5 + w;
+    const c = spawn("fx-clip", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`); const b = document.createElement("i"); b.className = "fx-blade"; b.style.cssText = `width:${w}px;left:${-w}px${col ? `;--bc:${col}` : ""}`; c.appendChild(b);
+    const a = dir > 0 ? `translateX(${-r.height * .25}px) skewX(-24deg)` : `translateX(${far}px) skewX(-24deg)`, z = dir > 0 ? `translateX(${far}px) skewX(-24deg)` : `translateX(${-r.height * .25}px) skewX(-24deg)`;
+    run(b, [{ transform: a }, { transform: z }], { duration: box ? 620 : 520, easing: "cubic-bezier(.5,.1,.3,1)" }).finished.catch(() => {}).then(() => c.remove());
+  }
+  /* a portrait travels in an arc from one place to another: sideways and up-down run on different curves */
+  function fly(c, from, to, o = {}){
+    if (!from || !to) { o.land && o.land(); return; } const L = lv(), d = o.ms || Math.max(300, Math.min(520, 250 + Math.hypot(from.x - to.x, from.y - to.y) * .28)), dx = from.x - to.x, dy = from.y - to.y, s0 = from.width / to.width, s1 = o.to || 1;
+    for (let i = 0, n = L === 2 && !o.solo ? 3 : 1; i < n; i++) {
+      const e = spawn("fx-fly", `left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.width}px;z-index:${9 - i}`, null, null, `<div>${champPic(c, Math.round(to.width))}</div>`), op = i ? .38 - i * .1 : 1;
+      run(e, [{ transform: `translateX(${dx}px)`, opacity: op }, { transform: "none", opacity: op }], { duration: d, delay: i * 34, easing: "cubic-bezier(.3,.6,.2,1)", fill: "both" });
+      run(e.firstChild, [{ transform: `translateY(${dy}px) scale(${s0})` }, { transform: `translateY(${dy * .4 - Math.min(46, Math.abs(dx) * .12)}px) scale(${Math.max(s0, s1) * 1.12})`, offset: .5 }, { transform: `scale(${s1})` }], { duration: d, delay: i * 34, easing: "cubic-bezier(.45,.1,.25,1)", fill: "both" }).finished.catch(() => {}).then(() => e.remove());
+    }
+    /* the hit lands as the portrait visually arrives, a touch before its curve has fully settled */
+    if (o.land && !o.off) setTimeout(o.land, d * .84);
+    return d;
+  }
+  const hide = (el, ms) => run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: ms });
+  /* everything on screen in a list arrives one after another */
+  function deal(els, o = {}){
+    const L = lv(); if (!L) return; let n = 0; const max = L === 2 ? o.max || 28 : Math.min(8, o.max || 8), rs = [...els].map(e => [e, rect(e)]);
+    for (const [e, r] of rs) { if (!seen(r)) continue; if (n >= max) break; const dl = o.from ? Math.min(220, Math.hypot(r.x - o.from.x, r.y - o.from.y) * .2) : n * (o.step || 34);
+      run(e, [{ transform: `translate(${o.x || 0}px,${o.y == null ? 18 : o.y}px) scale(${o.s || 1})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: o.ms || 420, delay: (o.delay || 0) + (L === 2 ? dl : dl * .4) }); n++; }
+  }
+  function count(el, ms = 620){ if (!el || lv() < 2) return; const m = el.textContent.match(/^(\d+\.\d)%$/); if (!m) return; const v = +m[1], t0 = performance.now(), from = v > 50 ? v - 9 : v + 9; const f = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), q = 1 - (1 - k) ** 4; el.textContent = (from + (v - from) * q).toFixed(1) + "%"; if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  const bars = root => { if (lv()) root.querySelectorAll(".cmp-b i,.dmgbar,.recb i,.tlv i,.tl-bar").forEach((b, i) => { if (seen(rect(b))) run(b, [{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 560, delay: 160 + Math.min(i, 14) * 24 }); }); };
+
+  /* ----- highlights that glide from the old choice to the new one ----- */
+  const GL = [[".modes", "::before"], [".nav", "::before"], [".gtabs", "::before"], [".stabs", "::before"], [".btabs", "::after"], [".vd-alt", "::after"]];
+  const on = box => box.querySelector('[aria-pressed="true"]');
+  const snapG = () => GL.map(([s]) => [...document.querySelectorAll(s)].map(b => rect(on(b))));
+  function glide(was){ if (!lv() || !was) return; const z = zoom(); GL.forEach(([s, ps], i) => document.querySelectorAll(s).forEach((b, j) => { const e = on(b), r = rect(e), o = was[i] && was[i][j]; if (!r || !o || (Math.abs(r.left - o.left) < 2 && Math.abs(r.top - o.top) < 2)) return;
+    try { run(e, [{ transform: `translate(${(o.left - r.left) / z}px,${(o.top - r.top) / z}px) scale(${o.width / r.width},${o.height / r.height})` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.15,.35,1)", pseudoElement: ps }); } catch {} })); }
+
+  /* ----- updating in place: what didn't change stays on screen, so bars slide, art never blinks and you keep your spot ----- */
+  const sig = n => n.nodeType === 1 ? n.nodeName + "|" + (n.getAttribute("class") || "").split(" ")[0] + "|" + (n.dataset && n.dataset.g || "") : n.nodeType;
+  function morph(a, b){
+    if (a.isEqualNode(b)) return; if (a.nodeType === 1 && (a.P && a.dataset.cv === b.dataset.cv && a.dataset.foe === b.dataset.foe || a.className === "combo" && b.className === "combo" && a.textContent === b.textContent)) return; /* a combo replay that is open keeps playing */ if (a.P) { a.replaceWith(b); return; } if (sig(a) !== sig(b)) { a.replaceWith(b); return; } if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+    for (const t of [...a.attributes]) if (!b.hasAttribute(t.name) && !(t.name === "open" && a.nodeName === "DETAILS" && !b.dataset.fold)) a.removeAttribute(t.name);
+    for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+    kids(a, b);
+  }
+  function kids(a, b){ const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => { if (x[i]) morph(x[i], n); else a.appendChild(n); }); for (let i = y.length; i < x.length; i++) x[i].remove(); }
+  const names = p => [...p.querySelectorAll(".lineup li .lnm")].map(e => e.textContent), lit = p => new Set([...p.querySelectorAll(".rp-i.on")].map(e => e.dataset.gx));
+  function paint(p, html, key, sub = ""){
+    const same = p.dataset.k === key, n0 = same && names(p), r0 = same && lit(p), sub0 = p.dataset.sub; p.dataset.k = key; p.dataset.sub = sub;
+    if (!same) { p.innerHTML = html; return; }
+    const t = document.createElement("template"); t.innerHTML = html;
+    if (sub0 === sub) kids(p, t.content);
+    else { /* another tab of the same game: the banner and tab bar stay, the rest is replaced */
+      const top = (r, q) => [...r.children].find(e => e.matches(q)); /* a template has no :scope, so look through its children */
+      for (const q of ["header", ".gtabs"]) { const a = top(p, q), b = top(t.content, q); if (a && b) { morph(a, b); b.remove(); } }
+      const g = p.querySelector(":scope > .gtabs"); if (!g) { p.innerHTML = html; return; } while (g.nextSibling) g.nextSibling.remove(); for (const n of [...t.content.childNodes]) if (n.nodeType !== 3 || n.data.trim()) p.appendChild(n); return; }
+    forge(p, n0, r0);
+  }
+  /* new items are struck into place and new runes ignite, only the ones that changed */
+  function forge(p, n0, r0){
+    if (!lv()) return; let k = 0;
+    p.querySelectorAll(".lineup li").forEach((li, i) => { if (n0 && n0[i] === li.querySelector(".lnm").textContent) return; const r = rect(li); if (!seen(r)) return; strike(li, k++, r); });
+    ignite(p, r0, k * 30);
+  }
+  function strike(li, k, r){ const ic = li.querySelector(".ico"), d = k * 46, f = "perspective(340px) ";
+    run(ic, lv() === 2 ? [{ transform: f + "rotateY(-100deg) scale(.8)", opacity: 0 }, { transform: f + "rotateY(16deg) scale(1.1)", opacity: 1, offset: .62 }, { transform: f + "rotateY(0) scale(1)", opacity: 1 }] : [{ transform: "scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 460, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
+    run(li.querySelector(".lnm"), [{ transform: "translateY(6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, delay: d + 160 });
+    if (lv() === 2) { const q = rect(ic); if (q) setTimeout(() => { if (li.isConnected) { const n = rect(ic) || q; spawn("fx-hex", `left:${n.x - 34}px;top:${n.y - 34}px;width:68px;height:68px;color:${GOLD}`, [{ transform: "scale(.6)", opacity: .9 }, { transform: "scale(1.35)", opacity: 0 }], { duration: 360 }, HEX); } }, d + 250); } }
+  function ignite(p, r0, d0 = 0){ if (!lv()) return; let k = 0; p.querySelectorAll(".rp-i.on").forEach(e => { if (r0 && r0.has(e.dataset.gx)) return; const r = rect(e); if (!seen(r)) return; const d = d0 + k++ * 70, key = e.closest(".ks");
+    run(e, [{ transform: "scale(.45) rotate(-30deg)", opacity: 0 }, { transform: "scale(1.28) rotate(4deg)", opacity: 1, offset: .55 }, { transform: "none", opacity: 1 }], { duration: key ? 520 : 400, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
+    if (key) setTimeout(() => { const n = rect(e); if (n && e.isConnected) burst(n.x, n.y, n.width, getComputedStyle(e).getPropertyValue("--tc") || GOLD, .5); }, d + 250); }); }
+
+  /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
+  let cur = null; const art = new Map();
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = `assets/cine/${encodeURIComponent(id)}.webp`; m = { i, ok: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => false); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
+  const artURL = id => `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
+  function scene(cls, html, reveal){
+    const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
+    const s = { el, flat, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], at: (ms, f) => T.push(setTimeout(() => over || f(), ms)), show, end(fast){ if (over) return; over = true; T.forEach(clearTimeout); removeEventListener("keydown", key, true); if (cur === s) cur = null; show(true); if (fast) { el.style.pointerEvents = "none"; run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "both" }).finished.catch(() => {}).then(() => el.remove()); } else el.remove(); } };
+    const key = e => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; if (e.key === "Escape" || e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); } s.end(true); };
+    el.addEventListener("pointerdown", e => { e.preventDefault(); s.end(true); }); addEventListener("keydown", key, true); cur = s; return s;
+  }
+  const embers = (n, col) => Array.from({ length: n }, () => `<i class="cx-em" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(45 + Math.random() * 60).toFixed(1)}%;--s:${(3 + Math.random() * 6).toFixed(1)}px;color:${col}"></i>`).join("");
+  const drift = s => s.$$(".cx-em").forEach(e => run(e, [{ transform: "translate(0,0) scale(.4)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${(Math.random() - .4) * 120}px,${-160 - Math.random() * 320}px) scale(1)`, opacity: 0 }], { duration: 1100 + Math.random() * 1100, delay: Math.random() * 500, easing: "linear", fill: "both" }));
+  const tap = p => { try { if (innerWidth < 900 && navigator.vibrate) navigator.vibrate(p); } catch {} };
+  const shake = (el, p = 7) => lv() === 2 && run(el, [{ transform: "none" }, { transform: `translate(${p}px,${-p * .6}px)` }, { transform: `translate(${-p * .7}px,${p * .5}px)` }, { transform: `translate(${p * .35}px,${p * .2}px)` }, { transform: "none" }], { duration: 260, easing: "linear" });
+  const letterbox = s => { run(s.$(".cx-bar.t"), [{ transform: "translateY(-100%)" }, { transform: "none" }], { duration: 300, fill: "both" }); run(s.$(".cx-bar.b"), [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 300, fill: "both" }); };
+  /* how a scene leaves: the finished picture slides off behind its slanted gold edge (loading screen: the two sides part). One or two whole layers move,
+     and nothing has to be redrawn, masked or re-cut while they do */
+  const slabW = () => Math.round(innerHeight * .25) + 60;
+  const slab = inner => `<div class="cx-cam slab" style="--sw:${slabW()}px"><i class="cx-w a"></i><div class="cx-h">${inner}</div><i class="cx-w b"></i></div>`;
+  function slabIn(s, ms = 300){ const x = innerWidth + slabW(); return run(s.$(".cx-cam"), [{ transform: `translateX(${x}px)` }, { transform: "none" }], { duration: ms, easing: "cubic-bezier(.3,.7,.2,1)", fill: "both" }); }
+  function tear(s, ms = 380){
+    s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
+    s.show(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
+      if (s.flat) { const bg = s.$(".cx-bg"); if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
+      else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
+      a.finished.catch(() => {}).then(() => s.end()); }));
+  }
+  const LB = `<i class="cx-bar t"></i><i class="cx-bar b"></i>`;
+
+  /* ----- a champion's entrance. The first time each visit: lock-in, splash, name, tear. After that: a quick flight ----- */
+  const met = new Set(); let last = 0;
+  const heroPic = () => $("#panel .hero .pic");
+  function settle(c, from, col, delay = 0){
+    const to = rect(heroPic()), wrap = $("#panelWrap"), hero = $("#panel .hero"), b = hero && hero.querySelector(".hero-in > div:not(.vs-side)");
+    if (from && seen(to)) { const d = fly(c, from, to, { land: () => { burst(to.x, to.y, to.width, col, .7); } }); hide(heroPic(), d); }
+    const img = hero && hero.querySelector("img"); if (img) run(img, [{ transform: "scale(1.08)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay });
+    if (b) [...b.children].forEach((e, i) => run(e, [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, delay: delay + 120 + i * 60 }));
+    deal(panelBits(), { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
+  }
+  const panelBits = () => [...document.querySelectorAll("#panel > .stabs,#panel > .gtabs,#panel > .sec,#panel > .tip,#panel > .pbox")].concat([...document.querySelectorAll("#panel .sheet-cols .sg > *")]);
+  /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once */
+  function open(id){
+    const c = byId[id]; if (!c || lv() < 2 || met.has(id) || current === id || !load(id) || cur || document.hidden) { go(id); return; }
+    kill(); enter(c, srcFor(id), () => go(id));
+  }
+  async function enter(c, from, later){
+    const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
+    if (L < 2 || met.has(c.id) || !A) { met.add(c.id); return quick(); }
+    const m = load(c.id); if (!m) return quick(); met.add(c.id);
+    const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
+    let veil = null, here = !later; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; if (here) cover();
+    const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
+    if (later) { s.want = c.id; s.arrive = () => {}; }
+    s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
+    const t0 = performance.now(), ok = await within(m.p, 450); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; }
+    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);
+    run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+    run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
+    /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
+    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); }); s.at(1000, () => tear(s));
+  }
+  /* back to the list: the portrait goes home to its card */
+  let leaving = false;
+  function leave(done){
+    const L = lv(), c = byId[current]; if (!L || !c || leaving) { if (!leaving) done(); return; } if (cur) cur.end(); leaving = true;
+    const hp = rect(heroPic()), w = $("#panelWrap"), t0 = performance.now(), el = cardPic(c.id), r = rect(el); let d = 0;
+    if (seen(r) && hp && seen(hp)) { d = fly(c, hp, r, { land: () => burst(r.x, r.y, r.width, roleCol(c), .4) }); hide(el, d); hide(heroPic(), d); }
+    run(w, wide() ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.985)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4%)" }], { duration: 150, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { leaving = false; done(); for (const a of w.getAnimations()) a.cancel(); const n = cardPic(c.id); if (d && n !== el) hide(n, Math.max(0, d - (performance.now() - t0))); });
+  }
+  function home(c, hp){ const el = cardPic(c.id), r = rect(el); if (seen(r) && hp && seen(hp)) { const d = fly(c, hp, r, { land: () => burst(r.x, r.y, r.width, roleCol(c), .4) }); hide(el, d); } }
+  const cardPic = id => { const c = [...document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)]; return c.find(e => seen(rect(e))) || c[0]; };
+  /* phones: the game and duo panels slide away */
+  function away(done){ if (!lv() || wide()) { done(); return; } const w = $("#panelWrap"); run(w, [{ transform: "none", opacity: 1 }, { transform: "translateX(9%)", opacity: 0 }], { duration: 160, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { done(); for (const a of w.getAnimations()) a.cancel(); }); }
+  function sheetIn(){ if (!lv()) return; const w = $("#panelWrap"); if (!wide()) run(w, [{ transform: "translateX(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320 }); else run(w, [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380 }); plan(60); }
+  function plan(d = 0){ deal(panelBits(), { delay: d, step: 36, y: 18, ms: 360, max: 7 }); bars($("#panel")); const p = $("#panel"); setTimeout(() => { let k = 0; p.querySelectorAll(".lineup li").forEach(li => { const r = rect(li); if (seen(r) && k < 12) strike(li, k++, r); }); ignite(p, null, 120); }, d + 60); count($("#panel .vs-wr")); watch(); }
+
+  /* ----- moving between screens ----- */
+  let src = null, pre = null, booted = false;
+  const snap = () => ({ mode, view, current, enemy, duoId, hero: current && rect(heroPic()), g: snapG() });
+  addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); pre = { t: performance.now(), s: snap() }; if (!b) { src = null; return; } const p = b.querySelector(".pic,.fpic"), d = b.dataset; src = { t: performance.now(), el: b, x: e.clientX || (rect(b) || {}).x || innerWidth / 2, y: e.clientY || (rect(b) || {}).y || innerHeight / 2, pic: rect(p), id: d.pick || d.open || d.adv || d.gme || d.openDuo || d.scme || d.play || d.scset || null };
+    if (lv() === 2 && b.matches(".gold,.scan-cta,.ng,.gs-show")) { spawn("fx-hex", `left:${src.x - 40}px;top:${src.y - 40}px;width:80px;height:80px;color:${GOLD}`, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420 }, HEX); } }, true);
+  addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (b && mode !== "game" && lv() === 2 && !met.has(b.dataset.pick || b.dataset.open)) load(b.dataset.pick || b.dataset.open); }, true);
+  const srcFor = id => src && performance.now() - src.t < 900 && src.pic && seen(src.pic) && (src.id === id || !src.id) ? src.pic : (r => seen(r) ? r : null)(rect(cardPic(id)));
+  const ORDER = ["champ", "mains", "counter", "duo", "game"], tab = s => s.mode === "champ" && s.view === "mains" ? "mains" : s.mode;
+  function nav(was){
+    if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
+    const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") { glide(was.g); return; } kill(); glide(was.g);
+    if (mode === "champ" && current && current !== was.current) { const c = byId[current]; return fast ? (met.add(c.id), settle(c, null, roleCol(c))) : void enter(c, was.current ? was.hero && null : srcFor(current)); }
+    if (mode === "counter" && enemy && enemy !== was.enemy) return target(byId[enemy], "#FF5A6E", was);
+    if (mode === "duo" && duoId && duoId !== was.duoId) return target(byId[duoId], TEAL, was);
+    if (was.current && !current && mode === was.mode && view === was.view) return home(byId[was.current], was.hero);
+    if (wiping && tab(was) !== tab({ mode, view })) return;
+    if (tab(was) !== tab({ mode, view })) return swap(Math.sign(ORDER.indexOf(tab({ mode, view })) - ORDER.indexOf(tab(was))) || 1, fast);
+    if (was.enemy && !enemy || was.duoId && !duoId) plan(0);
+  }
+  /* counter finder and duos: the pick flies into the banner and gets locked on */
+  function target(c, col, was){
+    const w = $("#panelWrap"), from = srcFor(c.id); if (!wide()) run(w, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col);
+    const r = rect(heroPic()); if (lv() === 2 && seen(r)) setTimeout(() => { const q = rect(heroPic()); if (q) lock(q, col); }, 360);
+    /* counters strike the enemy; duo partners link to each other */
+    if (lv() === 2) setTimeout(() => { const h = rect(heroPic()); if (!seen(h) || (mode !== "counter" && mode !== "duo")) return; [...document.querySelectorAll(mode === "counter" ? "#panel .cf-row .pic" : "#panel .mur .pic")].slice(0, 3).forEach((e, i) => { const p = rect(e); if (!seen(p)) return; setTimeout(() => { if (mode === "counter") beam(p, h, "#FFB0BA", "#FF5A6E"); else beam(h, p, "#D8FFFA", TEAL); }, i * 130); }); }, 820); watch();
+  }
+  function beam(a, b, hot, col){ const d = Math.hypot(b.x - a.x, b.y - a.y), g = Math.atan2(b.y - a.y, b.x - a.x); spawn("fx-beam", `left:${a.x}px;top:${a.y}px;width:${d}px;background:linear-gradient(90deg,transparent,${col} 55%,${hot} 96%);box-shadow:0 0 12px ${col}`, [{ transform: `rotate(${g}rad) scaleX(0)`, opacity: 1 }, { transform: `rotate(${g}rad) scaleX(1)`, opacity: 1, offset: .42 }, { transform: `rotate(${g}rad) scaleX(1)`, opacity: 0 }], { duration: 420, easing: "cubic-bezier(.4,0,.2,1)" }); setTimeout(() => burst(b.x, b.y, b.width * .8, col, .35), 170); }
+  function lock(r, col, ms = 620){ const p = 9; spawn("fx-lock", `left:${r.left - p}px;top:${r.top - p}px;width:${r.width + 2 * p}px;height:${r.height + 2 * p}px;color:${col}`, [{ transform: "scale(1.9) rotate(45deg)", opacity: 0 }, { transform: "none", opacity: 1, offset: .45 }, { transform: "none", opacity: 1, offset: .8 }, { transform: "scale(.96)", opacity: 0 }], { duration: ms }, "<i></i><i></i><i></i><i></i>"); }
+  /* a main tab: a slanted navy panel with a gold edge sweeps across. The page changes while it is covered, so the work is never seen, and only that one
+     panel ever moves. Taps still go through while it leaves */
+  let wiping = 0;
+  function wipe(want, fn){
+    const a = ORDER.indexOf(tab({ mode, view })), b = ORDER.indexOf(want === "duo-home" ? "duo" : want), dir = Math.sign(b - a), now = performance.now();
+    if (lv() < 2 || !dir || wiping || now - last < 320 || cur) { fn(); return; }
+    kill(); wiping = 1; last = now; const X = innerWidth + slabW(), e = spawn("fx-slab", `--sw:${slabW()}px`, null, null, `<i class="cx-w a"></i><b>${HEX}</b><i class="cx-w b"></i>`); e.style.pointerEvents = "auto"; watch(900);
+    const go = run(e, [{ transform: `translateX(${dir * X}px)` }, { transform: "none" }], { duration: 190, easing: "cubic-bezier(.4,.2,.3,1)", fill: "both" }); let did = false;
+    const swapNow = () => { if (did) return; did = true; pre = null; fn(); if (location.hash && mode === "game") gameIn(); else if (mode === "champ" && view === "mains") roster(90);
+      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.pointerEvents = "none"; wiping = 0; const o = run(e, [{ transform: "none" }, { transform: `translateX(${-dir * X}px)` }], { duration: 300, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" }); o.finished.catch(() => {}).then(() => e.remove()); })); };
+    go.finished.catch(() => {}).then(swapNow); setTimeout(swapNow, 420);
+  }
+  const gameIn = () => draft(60);
+  /* a main tab, simpler: whip-pan. The blade crosses, the new screen ripples in from where you tapped */
+  function swap(dir, fast){
+    const L = lv(), x = dir * (L === 2 ? 46 : 18); 
+    const bits = [...document.querySelectorAll(".wrap > .col:first-child > *:not(.grid),.game > *:not(.picker)")].filter(e => !e.hidden && e.id !== "gamesec"), from = 0;
+    if (fast) { deal(bits, { x: x / 2, y: 0, ms: 220, step: 0 }); return; }
+    if (mode === "game" && L === 2) { draft(); } else deal(bits, { x, y: 0, step: 24, ms: 400 });
+    const cards = [...document.querySelectorAll("#grid .card,#favs .card")]; if (mode !== "game" && cards.length) run($("#grid"), [{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 });
+    if ($("#panelWrap").dataset.open === "true") { run($("#panelWrap"), [{ transform: `translateX(${wide() ? 60 : 12 * dir}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, delay: 60 }); plan(140); } watch();
+  }
+  /* the draft board: your side from the left, theirs from the right, and they meet at VS */
+  function draft(d0 = 0){
+    const a = document.querySelectorAll("#gteam > *"), b = document.querySelectorAll("#gfoes > *"), W = Math.min(innerWidth * .5, 420);
+    deal(document.querySelectorAll(".game > *:not(#gteam):not(#gfoes):not(.vsbar):not(.picker)"), { y: 20, step: 40, ms: 420, delay: d0 * .4 });
+    [[a, -1], [b, 1]].forEach(([l, d]) => l.forEach((e, i) => run(e, [{ transform: `translateX(${d * W}px) scale(.8)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: d0 + 80 + (d < 0 ? 4 - i : i) * 46 })));
+    const v = $(".vsbar span"); run(v, [{ transform: "scale(4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: d0 + 430, easing: IO }); setTimeout(() => { const r = rect(v); if (seen(r) && mode === "game") burst(r.x, r.y, 70, TEAL, 1); }, d0 + 740);
+  }
+  /* filters: cards that stay slide to their new seat, new ones pop in */
+  function shuffle(fn){
+    const L = lv(); if (!L) { fn(); return; } const was = new Map(); document.querySelectorAll("#grid .card").forEach(e => { const r = rect(e); if (seen(r)) was.set(e.firstElementChild.dataset.pick, r); }); fn(); const z = zoom(); let n = 0, k = 0;
+    const l = [...document.querySelectorAll("#grid .card")].map(e => [e, rect(e)]).filter(x => seen(x[1])).slice(0, L === 2 ? 80 : 30);
+    for (const [e, r] of l) { const o = was.get(e.firstElementChild.dataset.pick); if (o) { if (Math.abs(o.left - r.left) + Math.abs(o.top - r.top) > 2) run(e, [{ transform: `translate(${(o.left - r.left) / z}px,${(o.top - r.top) / z}px)` }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.3,1,.3,1)" }); } else run(e, [{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: Math.min(260, k++ * 12) }); }
+    watch(450);
+  }
+  /* inner tabs: the page slides the way you moved */
+  function tabIn(dir){ if (!lv()) return; deal(panelBits().filter(e => !e.matches(".stabs,.gtabs")), { x: dir * 26, y: 0, step: 30, ms: 300, max: 6 }); bars($("#panel")); ignite($("#panel"), null, 90); const c = $("#panel .lanewr .lv"); count(c); levels($("#panel")); }
+  const gl = fn => { const w = snapG(); fn(); glide(w); };
+
+  /* phones: swipe between tabs. The page follows your finger, then finishes the move or springs back */
+  { let g = null; const tabs = () => mode === "champ" && current ? [...document.querySelectorAll("#panel .stabs button")] : mode === "game" && gameSheet ? [...document.querySelectorAll("#panel .gtabs button")] : [];
+    const bits = () => mode === "champ" ? [...document.querySelectorAll("#panel .sheet-cols .sg")].filter(e => e.offsetParent) : [...document.querySelectorAll("#panel > .gtabs ~ *")].slice(0, 12);
+    const move = (dx, w) => g.bits.forEach(e => { e.style.transform = dx ? `translateX(${dx}px)` : ""; e.style.opacity = dx ? String(1 - Math.min(.55, Math.abs(dx) / w * .7)) : ""; });
+    const pan = document.getElementById("panelWrap");
+    pan.addEventListener("pointerdown", e => { g = null; if (e.pointerType === "mouse" || innerWidth >= 900 || e.target.closest(".btabs,.lvl,.stabs,.gtabs,.hero,input,.tl")) return; const t = tabs(); if (t.length) g = { x: e.clientX, y: e.clientY, t: performance.now(), tabs: t, id: e.pointerId, on: false }; }, { passive: true });
+    pan.addEventListener("pointermove", e => { if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; if (!g.on) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.5) return; g.on = true; g.bits = bits(); g.i = g.tabs.findIndex(b => b.getAttribute("aria-pressed") === "true"); try { pan.setPointerCapture(g.id); } catch {} } const edge = (dx > 0 && g.i === 0 && mode === "game") || (dx < 0 && g.i === g.tabs.length - 1); g.dx = edge ? dx * .22 : dx; move(g.dx, innerWidth); }, { passive: true });
+    const end = e => { if (!g || e.pointerId !== g.id) { return; } if (!g.on) { g = null; return; } const s = g, dx = s.dx || 0, v = dx / Math.max(1, performance.now() - s.t), n = s.i + (dx < 0 ? 1 : -1), go = e.type === "pointerup" && (Math.abs(dx) > innerWidth * .24 || Math.abs(v) > .45); s.bits.forEach(b => { b.style.transform = b.style.opacity = ""; });
+      g = null; if (go && s.tabs[n]) { s.tabs[n].click(); return; } if (go && n < 0 && mode === "champ") { closePanel(); return; } if (lv()) s.bits.forEach(b => run(b, [{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 320, easing: HIT })); };
+    pan.addEventListener("pointerup", end); pan.addEventListener("pointercancel", end); }
+
+  /* ----- draft: the pick flies to its square and locks in ----- */
+  let placedAt = 0;
+  function placed(id, side){
+    const L = lv(); if (!L || performance.now() - placedAt < 60) return; placedAt = performance.now();
+    const el = document.querySelector(side === "me" ? "#gteam [data-you]" : side === "ally" ? `#gteam [data-unally="${id}"]` : `#gfoes [data-unfoe="${id}"]`), r = rect(el), c = byId[id]; if (!seen(r)) return; const col = side === "foe" ? "#FF5A6E" : side === "me" ? GOLD : "#45E29A", from = src && src.id === id && src.pic && performance.now() - src.t < 500 ? src.pic : null;
+    const hit = () => { tap(side === "me" ? 22 : 12); burst(r.x, r.y, r.width, col, side === "me" ? 1.4 : .8); spawn("fx-fl", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`, [{ opacity: .85 }, { opacity: 0 }], { duration: 320 }); if (el.isConnected) run(el, [{ transform: "scale(1.14)" }, { transform: "scale(.96)", offset: .5 }, { transform: "none" }], { duration: 340, easing: "ease-out" }); };
+    if (from) { const d = fly(c, from, r, { land: hit }); hide(el.querySelector(".fpic"), d); } else { run(el, [{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260 }); setTimeout(hit, 140); }
+    if (side === "me" && $("#panelWrap").dataset.open === "true") plan(120);
+  }
+  /* new game: everyone recalls, rising away in a column of light */
+  function recall(fn){ const L = lv(); if (!L) { fn(); return; } const g = [...document.querySelectorAll("#gteam .filled,#gfoes .filled")].map(e => [rect(e), e.querySelector(".fpic")]).filter(x => seen(x[0])); const gh = g.map(([r, p], i) => { const e = spawn("fx-gh", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`, [{ transform: "none", opacity: 1 }, { transform: "translateY(-70px) scaleX(.3) scaleY(1.5)", opacity: 0 }], { duration: 480, delay: i * 30, easing: "cubic-bezier(.5,0,.8,.6)" }); if (p) e.appendChild(p.cloneNode(true)); if (L === 2) spawn("fx-col", `left:${r.x - r.width * .4}px;top:${r.top - 160}px;width:${r.width * .8}px;height:${r.height + 160}px`, [{ transform: "scaleX(.1)", opacity: 0 }, { transform: "none", opacity: .9, offset: .4 }, { transform: "scaleX(0)", opacity: 0 }], { duration: 560, delay: i * 30 }); }); fn(); }
+
+  /* ----- the loading screen: ten champions, VS, and the cut that opens onto your plan. Once per game ----- */
+  const shown = new Set();
+  async function match(reveal){
+    const me = byId[game.me], foes = SLOTS.map(r => game.foes.map(id => byId[id]).find(c => c && game.pos[c.id] === r)).filter(Boolean), key = game.me + "|" + [...game.foes].sort().join(); const L = lv();
+    if (!L || !me || foes.length < 3 || shown.has(key) || !A) { reveal(); sheetIn(); return; } shown.add(key);
+    const al = teamOf(me), ally = SLOTS.map(r => r === myPos(me) ? me : al.find(c => game.apos[c.id] === r)).filter(Boolean); if (!ally.includes(me)) ally.unshift(me);
+    const cardH = (c, s) => `<div class="mx-c${c === me ? " you" : ""}" style="--rc:${roleCol({ r: s === "f" ? game.pos[c.id] : c === me ? myPos(me) : game.apos[c.id] })}">${A.splashSet.has(c.id) && !OFF ? `<img src="assets/splash/${encodeURIComponent(c.id)}.webp" alt="">` : fillPic(c)}<span>${c === me ? "<b>You</b>" : ""}${esc(c.n)}</span></div>`;
+    const s = scene("cx-mx", `<i class="cx-bg"></i><div class="cx-cam"><div class="cx-h a"><div class="mx-r f">${foes.map(c => cardH(c, "f")).join("")}</div></div><div class="cx-h b"><div class="mx-r y">${ally.map(c => cardH(c, "a")).join("")}</div></div></div><i class="cx-cut"></i>${LB}<div class="cx-vs"><strong>VS</strong></div><span class="mx-s">Tap to skip</span>`, () => { reveal(); sheetIn(); });
+    run(s.$(".cx-bg"), [{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: "both" }); letterbox(s); watch(1800); const F = s.$$(".mx-r.f .mx-c"), Y = s.$$(".mx-r.y .mx-c"), vs = s.$(".cx-vs"), hold = [...F, ...Y, vs].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 5000 }));
+    await within(Promise.all(s.$$("img").map(i => i.decode().catch(() => {}))), 500); if (cur !== s) return; hold.forEach(a => a.cancel());
+    const h = innerHeight * .62; if (L === 2) { F.forEach((e, i) => run(e, [{ transform: `translateY(${-h}px) rotate(${(i - 2) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 60 + Math.abs(i - 2) * 70 })); Y.forEach((e, i) => run(e, [{ transform: `translateY(${h}px) rotate(${(2 - i) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 170 + Math.abs(i - 2) * 70 })); } else { run(s.$(".mx-r.f"), [{ transform: `translateY(${-h}px)` }, { transform: "none" }], { duration: 460 }); run(s.$(".mx-r.y"), [{ transform: `translateY(${h}px)` }, { transform: "none" }], { duration: 460, delay: 80 }); }
+    const hit = L === 2 ? 760 : 420; run(vs, [{ transform: "scale(5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, delay: hit - 200, easing: IN });
+    s.at(hit + 70, () => { tap([18, 30, 40]); burst(innerWidth / 2, innerHeight / 2, 130, TEAL, 2); spawn("fx-flash", "", [{ opacity: .6 }, { opacity: 0 }], { duration: 240 }); shake(s.$(".cx-cam"), 10); const p = L === 2 ? 14 : 6, k = { duration: 420, easing: OUT }; run(s.$(".mx-r.f"), [{ transform: `translateY(${-p}px)` }, { transform: "none" }], k); run(s.$(".mx-r.y"), [{ transform: `translateY(${p}px)` }, { transform: "none" }], k); const y = s.$(".mx-c.you"); if (y && L === 2) setTimeout(() => { if (y.isConnected) lock(rect(y), GOLD, 700); }, 180); });
+    s.at(hit + (L === 2 ? 1000 : 560), () => tear(s, 420));
+  }
+
+  /* skill points light up level by level */
+  function levels(root){ if (!lv()) return; root.querySelectorAll(".lvl").forEach(t => { if (!seen(rect(t))) return; const on = [...t.querySelectorAll("td.on")].sort((a, b) => a.cellIndex - b.cellIndex); on.forEach((td, i) => run(td, [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.22)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 160 + i * 34 })); }); }
+  /* the opening: when the logo tears apart, the bar drops, your mains step forward and the champions ripple out from the middle */
+  function curtain(){ if (!lv() || !CHAMPS.length) return; if (mode !== "champ" || current) { if (mode === "game") draft(); else plan(0); return; } run($(".bar-in"), [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 60 }); roster(120); deal(document.querySelectorAll("#favsec > .label,.welcome,.pchg-slot,#list-h,.list-top"), { y: 18, step: 50, delay: 90 }); run($("#grid"), [{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 200 }); }
+  function roster(d = 0){ const big = [...document.querySelectorAll("#favs .card,#grid .card.big")].filter(e => seen(rect(e))).slice(0, 12); if (!lv()) return; big.forEach((e, i) => { run(e, lv() === 2 ? [{ transform: "perspective(700px) translateY(60px) rotateX(38deg) scale(.86)", opacity: 0 }, { transform: "perspective(700px) translateY(0) rotateX(0) scale(1)", opacity: 1 }] : [{ transform: "translateY(20px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: d + i * 55 }); }); }
+
+  /* ----- after the game ----- */
+  const WING = [0, 1, 2, 3, 4].map(i => `<path d="M0 ${i * 13} L${-120 + i * 17} ${-38 + i * 15} L${-98 + i * 15} ${-14 + i * 14} L-8 ${i * 13 + 15}Z" opacity="${1 - i * .13}"/>`).join("");
+  function result(win, c, label){
+    if (!lv() || !c) return; const L = lv(), col = win ? GOLD : "#FF5A6E", hasArt = !OFF && A && A.splashSet.has(c.id); if (hasArt) load(c.id);
+    const pic = hasArt ? `<img src="${artURL(c.id)}" alt="">` : "";
+    const s = scene("cx-rz " + (win ? "win" : "loss"), slab(pic) + (win ? `<svg class="rz-rays" viewBox="-100 -100 200 200">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-7 -100L7 -100Z" transform="rotate(${i * 30})"/>`).join("")}</svg>` : `<svg class="rz-crk" viewBox="0 0 100 100" preserveAspectRatio="none">${["M50 46 38 30 41 18 28 0", "M50 46 64 34 70 20 88 8", "M50 46 34 52 22 48 0 60", "M50 46 62 60 60 76 74 100", "M50 46 72 50 84 44 100 52", "M50 46 44 66 30 80 26 100"].map(d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`) + (L === 2 ? embers(win ? 10 : 5, col) : "") + LB + `<div class="cx-t"><div class="rz-c">${win ? `<svg viewBox="-150 -60 300 130"><g class="wl" transform="translate(-16 0)"><g>${WING}</g></g><g class="wr" transform="translate(16 0) scale(-1 1)"><g>${WING}</g></g><polygon class="rz-g" points="0,-52 28,-18 18,40 0,62 -18,40 -28,-18"/><polygon class="rz-i" points="0,-34 15,-13 10,26 0,40 -10,26 -15,-13"/></svg>` : ""}</div><strong>${win ? "Victory" : "Defeat"}</strong><small>${win ? `${esc(c.n)}, ${esc(label)}` : "Shake it off. The next one is yours."}</small></div>`);
+    s.el.style.setProperty("--rc", col); slabIn(s, 260); letterbox(s); drift(s); watch(1500);
+    s.$$(".cx-h img").forEach(i => run(i, [{ transform: win ? "scale(1.22)" : "scale(1.02)" }, { transform: win ? "scale(1.04)" : "scale(1.1)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }));
+    if (win) { run(s.$(".rz-rays"), [{ transform: "translate(-50%,-50%) rotate(-24deg) scale(1.4)", opacity: 0 }, { transform: "translate(-50%,-50%) rotate(0deg) scale(3)", opacity: .9, offset: .35 }, { transform: "translate(-50%,-50%) rotate(26deg) scale(3.2)", opacity: .7 }], { duration: 2400, easing: "linear", fill: "both" }); s.$$(".wl > g,.wr > g").forEach(g => run(g, [{ transform: "rotate(-58deg) scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 200, easing: HIT, fill: "both" })); run(s.$(".rz-c"), [{ transform: "translateY(40px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay: 120 }); }
+    else s.$$(".rz-crk path").forEach((p, i) => run(p, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 330 + i * 26, fill: "both" }));
+    run(s.$(".cx-t strong"), win ? [{ transform: "scale(2.1)", opacity: 0 }, { transform: "none", opacity: 1 }] : [{ transform: "translateY(-46vh)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 330, easing: IN, fill: "both" }); run(s.$(".cx-t small"), [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 520, fill: "both" });
+    s.at(330, () => { tap(win ? [20, 40, 20, 40, 60] : 70); burst(innerWidth / 2, innerHeight / 2, 190, col, 2); spawn("fx-flash" + (win ? "" : " red"), "", [{ opacity: win ? .7 : .35 }, { opacity: 0 }], { duration: 300 }); shake(s.$(".cx-cam"), win ? 9 : 14); }); s.at(win ? 1950 : 1500, () => tear(s, 420));
+  }
+
+  /* ----- smaller beats ----- */
+  function star(id, from){ if (!lv() || !from) return; const t = [...document.querySelectorAll('[data-mode="mains"]')].find(e => seen(rect(e))); const to = rect(t); if (!to) return; const e = spawn("fx-star", `left:${to.x - 12}px;top:${to.y - 12}px`, null, null, `<div>${ICON.star}</div>`), dx = from.x - to.x, dy = from.y - to.y;
+    run(e, [{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.5,.2,.4,1)", fill: "both" }); run(e.firstChild, [{ transform: `translateY(${dy}px) scale(1) rotate(0)` }, { transform: `translateY(${dy * .55 - 60}px) scale(1.7) rotate(150deg)`, offset: .4 }, { transform: "scale(.7) rotate(360deg)" }], { duration: 560, easing: "cubic-bezier(.5,.1,.5,1)", fill: "both" }).finished.catch(() => {}).then(() => { e.remove(); burst(to.x, to.y, 40, GOLD, .5); run(t, [{ transform: "scale(1.14)" }, { transform: "none" }], { duration: 300 }); }); }
+  /* windows close the way they opened */
+  function shut(el, done){ if (!lv() || el.hidden) { done(); return; } if (el.classList.contains("out")) return; el.classList.add("out"); const b = el.firstElementChild; run(b, wide() ? [{ transform: "none", opacity: 1 }, { transform: "translateY(14px) scale(.97)", opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(60%)", opacity: 0 }], { duration: 170, easing: "ease-in", fill: "both" }); run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 190, fill: "both" }).finished.catch(() => {}).then(() => { el.classList.remove("out"); done(); for (const a of el.getAnimations()) a.cancel(); }); }
+  /* day and night: the new light spreads from the button */
+  let dawning = false;
+  function dawn(btn, flip, light){ const L = lv(), r = rect(btn); if (!L || !r) { flip(); return; } const far = Math.hypot(Math.max(r.x, innerWidth - r.x), Math.max(r.y, innerHeight - r.y));
+    if (cur) cur.end(); if (wiping || dawning) { flip(); return; } dawning = true; if (L === 2) burst(r.x, r.y, 44, light ? "#E0A93B" : TEAL, .8);
+    const d = 60, e = spawn("fx-sun", `left:${r.x - d / 2}px;top:${r.y - d / 2}px;width:${d}px;height:${d}px;--c:${light ? "#E9EDF4" : "#030A1A"};--e:${light ? "#FFD98A" : "#12DCCB"}`); run(e, [{ transform: "scale(0)" }, { transform: `scale(${far * 2 / d + .4})` }], { duration: 380, easing: "cubic-bezier(.5,.1,.3,1)", fill: "both" }).finished.catch(() => {}).then(() => { dawning = false; flip(); run(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: "both" }).finished.catch(() => {}).then(() => e.remove()); }); }
+  function set(v){ pref = v; store.set("rcs.fx", v); if (v === "auto" || v === "full") { slow = false; strikes = 0; store.set("rcs.fxslow2", false); } kill(); mark(); met.clear(); shown.clear(); }
+  return { ready(){ booted = true; }, lv, rect, run, spawn, burst, blade, fly, deal, kill, snap, nav, paint, wipe, open, leave, away, sheetIn, plan, shuffle, tabIn, gl, curtain, placed, recall, match, result, star, shut, dawn, lock, set, seen, calm(){ slow = true; store.set("rcs.fxslow2", true); mark(); }, get pref(){ return pref; }, get level(){ return pick(); }, get auto(){ return pref === "auto" && (slow || weak || RM.matches); }, get src(){ return src; } };
+})();
+/* ===== Smoothness check: plays the real transitions on this device, times every frame, and picks the motion level that suits it ===== */
+const SMOOTH = (() => {
+  let busy = false;
+  const wait = ms => new Promise(r => setTimeout(r, ms)), vis = q => [...document.querySelectorAll(q)].find(e => e.offsetParent && !e.disabled), tapOn = q => { const b = vis(q); if (b) b.click(); return !!b; };
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] || 16.7; };
+  function meter(){ const d = []; let on = true, last = 0; const f = t => { if (last) d.push(t - last); last = t; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); return () => { on = false; return d; }; }
+  async function run(rounds = 3){
+    if (busy) return; busy = true; const out = {}, keep = { hash: location.hash, sheetTab, gameTab, gameSheet, game: JSON.stringify(game), role, scroll: scrollY }, ids = CHAMPS.filter(c => c.id !== current && A && A.splashSet.has(c.id)).map(c => c.id).sort(() => Math.random() - .5);
+    infoOpen = false; renderInfo(); const tag = document.createElement("div"); tag.className = "sm-tag"; tag.setAttribute("role", "status"); document.body.appendChild(tag); let stop = false; const esc1 = e => { if (e.key === "Escape") stop = true; }; addEventListener("keydown", esc1);
+    const nav = m => tapOn(`.modes [data-mode="${m}"],.nav [data-mode="${m}"]`); let n = 0, base = 16.7, all = rounds * 10;
+    const step = async (name, fn, ms) => { if (stop || document.hidden) return; tag.textContent = `Checking smoothness: ${name.toLowerCase()} (${Math.min(all, ++n)} of ${all})`; await wait(120); const end = meter(); fn(); await wait(ms); const d = end().slice(1); (out[name] = out[name] || []).push(d); };
+    try {
+      await wait(500); { const end = meter(); await wait(500); base = Math.max(6, med(end())); }
+      const G = { me: "MissFortune", foes: ["Malphite", "LeeSin", "Ahri", "Jinx", "Thresh"] };
+      for (let r = 0; r < rounds; r++) {
+        go("home"); await wait(500);
+        await step("Main tabs", () => { nav("counter"); setTimeout(() => nav("duo"), 900); setTimeout(() => nav("champ"), 1800); }, 2800);
+        await step("Filters", () => { const b = document.querySelectorAll("#roles [data-role]"); b[2] && b[2].click(); setTimeout(() => b[4] && b[4].click(), 650); setTimeout(() => b[0] && b[0].click(), 1300); }, 2000);
+        await step("Opening a champion", () => FX.open(ids[r]), 2300);
+        await step("Champion tabs", () => { ["runes", "play", "lane", "learn", "build"].forEach((t, i) => setTimeout(() => tapOn(`[data-stab="${t}"]`), i * 560)); }, 3000);
+        tapOn('[data-stab="play"]'); for (let i = 0; i < 20 && !(document.querySelector("#panel .cv") || {}).P; i++) await wait(50);
+        await step("Combo replay", () => { const b = vis("#panel .cv-big"); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } }, 3600);
+        await step("Scrolling", () => { const w = document.getElementById("panelWrap"), el = w.scrollHeight > w.clientHeight + 40 ? w : document.scrollingElement, t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / 1300); el.scrollTop = Math.sin(k * Math.PI) * Math.min(1400, el.scrollHeight); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }, 1400);
+        await step("Back to the list", () => { if (!tapOn("#back")) go("home"); }, 1000);
+        await step("Opening In game", () => nav("game"), 1300);
+        Object.assign(game, { me: G.me, foes: [...G.foes], bld: null, mePos: null }); gameSheet = false; renderAll(); await wait(500);
+        await step("In game tabs", () => { gameSheet = true; gameTab = "build"; renderAll(); ["runes", "lane", "timers", "build"].forEach((t, i) => setTimeout(() => tapOn(`[data-gtab="${t}"]`), 700 + i * 600)); }, 3500);
+        await step("Build choices", () => { const b = document.querySelectorAll("#panel .btabs button"); [0, 1, 2].forEach(i => setTimeout(() => { const x = document.querySelectorAll("#panel .btabs button")[i]; x && x.click(); }, i * 600)); }, 2000);
+        gameSheet = false; Object.assign(game, JSON.parse(keep.game)); await wait(100);
+      }
+    } finally {
+      for (const k of Object.keys(game)) delete game[k]; Object.assign(game, JSON.parse(keep.game)); saveGame(); sheetTab = keep.sheetTab; gameTab = keep.gameTab; gameSheet = keep.gameSheet; role = keep.role; store.set("rcs.gtab", gameTab); store.set("rcs.role", role); go(keep.hash.slice(1) || "home"); renderRoles(); renderAll(); tag.remove(); removeEventListener("keydown", esc1); busy = false;
+    }
+    const rows = Object.entries(out).map(([k, runs]) => { const d = runs.flat(), t = d.reduce((a, b) => a + b, 0), lost = d.reduce((a, x) => a + Math.max(0, Math.round(x / base) - 1), 0); return { k, fps: Math.round(1000 * d.length / t), drop: lost / (d.length + lost) * 100, worst: Math.round(Math.max(...d)), runs: runs.length }; });
+    show(rows, Math.round(1000 / base), stop); return rows;
+  }
+  function show(rows, hz, stopped){
+    if (!rows.length) return; const avg = rows.reduce((a, r) => a + r.drop, 0) / rows.length, was = FX.level; let msg = avg < 4 ? "Smooth on this device." : avg < 12 ? "Mostly smooth on this device." : "This device is struggling with the motion."; if (avg >= 12 && FX.pref === "auto" && was === 2 && !stopped) { FX.calm(); msg += " Rift switched to light motion here."; }
+    const m = document.createElement("div"); m.className = "modal"; m.id = "smooth"; m.innerHTML = `<div class="sc-box sm-box" role="dialog" aria-modal="true" aria-label="Smoothness check"><div class="sc-top"><strong>Smoothness check</strong><button type="button" class="pk-x" aria-label="Close">×</button></div><div class="sm-b"><p class="lead"><strong>${msg}</strong></p><table class="sm-t"><thead><tr><th>What moved</th><th>Frames a second</th><th>Skipped</th><th>Longest pause</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.k}</td><td>${r.fps}</td><td>${r.drop.toFixed(1)}%</td><td>${r.worst} ms</td></tr>`).join("")}</tbody></table><p class="note">Each one was played ${rows[0].runs} times. Screen ${innerWidth} × ${innerHeight} at ${(+devicePixelRatio.toFixed(2))}x, about ${hz} frames a second when idle.</p></div></div>`;
+    document.body.appendChild(m); const shut = () => { m.remove(); removeEventListener("keydown", k); }, k = e => { if (e.key === "Escape") shut(); }; addEventListener("keydown", k); m.addEventListener("click", e => { if (e.target === m || e.target.closest(".pk-x")) shut(); }); m.querySelector(".pk-x").focus({ preventScroll: true });
+  }
+  return { run, get busy(){ return busy; } };
+})();
+
+/* ===== Phones: how much room is really there =====
+   1. some phones don't tell a page inside an app about the swipe-up bar, so keep a little space for it anyway;
+   2. sometimes the app shows less of the page than the page thinks. The browser can tell which part of it is truly on screen, so measure that and lift everything up by the difference. */
+const ROOM = (() => {
+  const R = document.documentElement, touch = matchMedia("(pointer:coarse)"), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1; let cut = 0;
+  const env = () => { const p = document.createElement("i"); p.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)"; document.body.appendChild(p); const h = p.offsetHeight; p.remove(); return h; };
+  const set = () => { const e = env(), base = !touch.matches || innerWidth >= 900 ? 0 : e > 8 ? e : ios ? 24 : 14; R.style.setProperty("--sab-min", Math.round(base + cut) + "px"); };
+  const eye = document.createElement("i"); eye.setAttribute("aria-hidden", "true"); eye.style.cssText = "position:fixed;left:50%;top:0;bottom:0;width:1px;pointer-events:none;opacity:0"; document.body.appendChild(eye);
+  if ("IntersectionObserver" in window) new IntersectionObserver(l => { const e = l[l.length - 1]; if (!e.isIntersecting || !e.intersectionRect.height) return; const hid = Math.round(e.boundingClientRect.bottom - e.intersectionRect.bottom), n = hid > 2 && hid < innerHeight * .4 ? hid : 0; if (Math.abs(n - cut) > 2) { cut = n; set(); } }, { threshold: Array.from({ length: 41 }, (_, i) => i / 40).concat(.98, .985, .99, .995, .998) }).observe(eye);
+  addEventListener("resize", set); set();
+  /* the tabs step aside while you scroll down and come back when you scroll up or stop at an end */
+  let last = 0, acc = 0; addEventListener("scroll", () => { if (innerWidth >= 900) return; const y = Math.max(0, scrollY), d = y - last; last = y; acc = Math.sign(d) === Math.sign(acc) ? acc + d : d; const end = y + innerHeight > document.documentElement.scrollHeight - 40; if (y < 60 || end || acc < -24) document.body.classList.remove("nav-off"); else if (acc > 40) document.body.classList.add("nav-off"); }, { passive: true });
+  const pan = document.getElementById("panelWrap"), sheet = () => { const on = innerWidth < 900 && pan.dataset.open === "true" && getComputedStyle(pan).position === "fixed" && getComputedStyle(pan).display !== "none" && !document.querySelector("#panel [data-board]"); document.body.classList.toggle("sheet-open", on); document.body.classList.remove("nav-off"); };
+  new MutationObserver(sheet).observe(pan, { attributes: true, attributeFilter: ["data-open", "class", "style"] }); new MutationObserver(sheet).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); sheet();
+  return { set, sheet, get cut(){ return cut; } };
+})();
+
+/* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
+function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
+  if (h.startsWith("vs-") && byId[h.slice(3)]) { mode = "counter"; enemy = h.slice(3); }
+  else if (byId[h]) { mode = "champ"; current = h; markSeen(byId[h]); }
+  else if (h === "counter") { mode = "counter"; enemy = null; }
+  else if (h === "game") { mode = "game"; }
+  else if (h === "duo") { mode = "duo"; duoId = null; }
+  else if (h.startsWith("duo-") && byId[h.slice(4)]) { mode = "duo"; duoId = h.slice(4); duoSheet = true; }
+  else { mode = "champ"; current = null; }
+  syncModes(); renderRoles();
+  renderAll();
+  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;
+  FX.nav(was);
+}
+function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }
+  if (mode === "duo") { if (duoId) go("duo"); else { duoSheet = false; renderPanel(); } return; } if (mode === "counter") { enemy = null; go("counter"); } else FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); }); }
+function toggleFav(id){
+  const add = !favs.has(id); add ? favs.add(id) : favs.delete(id); store.set("rcs.favs", [...favs]);
+  const sr = FX.src && FX.src.el.dataset.star === id && FX.rect(FX.src.el); justStarred = add ? id : null; renderAll(); justStarred = null; if (add) FX.star(id, sr);
+  if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`);
+}
+function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t);
+  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } a.finished.catch(() => {}).then(() => { if (t.textContent === msg) t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }
+async function copyText(text, msg){
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg); } catch { toast("Couldn't copy here"); } ta.remove(); }
+}
+const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);
+
+function showGloss(btn){
+  const key = btn.dataset.gl || btn.dataset.gx, pop = document.getElementById("gpop"), t = btn.dataset.gl ? GLOSS[btn.dataset.gl] : btn.dataset.gx; if (!t) return;
+  if (!pop.hidden && pop.dataset.for === key) { hideGloss(); return; }
+  pop.textContent = t; pop.dataset.for = key; pop.hidden = false; showGloss.at = Date.now();
+  /* on 2K screens the page is zoomed, so screen positions are converted back to page units */
+  const z = parseFloat(getComputedStyle(document.body).zoom) || 1, r0 = btn.getBoundingClientRect();
+  const r = { left: r0.left / z, top: r0.top / z, bottom: r0.bottom / z }, vw = innerWidth / z, vh = innerHeight / z, w = Math.min(320, vw - 24);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(12, Math.min(r.left - 12, vw - w - 12)) + "px";
+  const below = r.bottom + 8, h = pop.offsetHeight;
+  pop.style.top = (below + h > vh - 8 ? Math.max(8, r.top - h - 8) : below) + "px";
+}
+function hideGloss(){ const pop = document.getElementById("gpop"); if (pop) pop.hidden = true; }
+document.addEventListener("scroll", () => { if (Date.now() - (showGloss.at || 0) > 400) hideGloss(); }, true);
+document.addEventListener("click", e => {
+  const gl = e.target.closest("[data-gl]"); if (gl) { showGloss(gl); return; }
+  const gx = e.target.closest("[data-gx]"); if (gx && !e.target.closest("button,a")) { showGloss(gx); return; }
+  hideGloss();
+  if (scClick(e) || buildClick(e)) return;
+  const wl = e.target.closest("[data-welcome]"); if (wl) { const v = wl.dataset.welcome;
+    if (v === "open") { /* from any tab or champion sheet: back to the champion list with the card showing at the top */
+      welcomeOpen = true; current = null; history.replaceState(null, "", location.pathname + location.search); route(); scrollTo(0, 0); return; }
+    welcomeOpen = false; store.set("rcs.welcomed", true);
+    if (v === "easy") { easyOnly = true; store.set("rcs.easy", true); renderRoles(); }
+    renderAll(); return; }
+  if (e.target.closest("[data-sortwr]")) { sortWR = !sortWR; store.set("rcs.sort", sortWR); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }
+  if (e.target.closest("[data-easy]")) { easyOnly = !easyOnly; store.set("rcs.easy", easyOnly); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }
+  const lr = e.target.closest("[data-learn]"); if (lr) { const k = lr.dataset.learn; if (learned[k]) delete learned[k]; else learned[k] = 1; store.set("rcs.learned", learned); if (learned[k]) toast("Folded away. Tap Show to read it again."); renderPanel(); return; }
+  if (e.target.closest("[data-lsnmore]")) { lsnMore = true; renderPanel(); return; }
+  const qs = e.target.closest("[data-queue]"); if (qs) { queue = qs.dataset.queue === "swift" ? "swift" : "ranked"; store.set("rcs.queue", queue); toast(queue === "swift" ? "Gold and timings now for Swift Play" : "Gold and timings now for Ranked"); renderPanel(); return; }
+  const bg = e.target.closest("[data-bkgold]"); if (bg) { const v = +bg.dataset.bkgold; bkGold = bkGold === v ? null : v; renderPanel(); return; }
+  const bs = e.target.closest("[data-bkstep]"); if (bs) { bk.k = Math.max(0, Math.min(bkLine.length - 1, bk.k + (+bs.dataset.bkstep))); bk.item = bkLine[bk.k]; bk.own = []; bkGold = null; saveBk(); renderPanel(); return; }
+  const bo = e.target.closest("[data-bkown]"); if (bo) { const n = bo.dataset.bkown, i = bk.own.indexOf(n);
+    if (n === "Boots") bk.boots = i < 0 && !bk.boots;
+    if (i >= 0) bk.own.splice(i, 1); else { compsOf(n).forEach(s => { const j = bk.own.indexOf(s); if (j >= 0) bk.own.splice(j, 1); }); bk.own.push(n); }
+    saveBk(); renderPanel(); return; }
+  if (e.target.closest("[data-bkbuy]")) { const r = bkLast; if (r) { for (const b of r.buys) {
+      if (b.done) { bk.k = Math.min(bkLine.length - 1, bk.k + 1); bk.item = bkLine[bk.k]; bk.own = []; }
+      else if (b.boots) bk.boots = true; else if (!b.ward) { if (b.part) compsOf(b.n).forEach(s => { const j = bk.own.indexOf(s); if (j >= 0) bk.own.splice(j, 1); }); bk.own.push(b.n); } }
+    toast(r.buys.some(b => b.done) ? "Item done. On to the next one." : "Saved. Tap your gold again next time you back."); }
+    bkGold = null; saveBk(); renderPanel(); return; }
+  const lv = e.target.closest("[data-lvs]"); if (lv) { const [cid, oid] = lv.dataset.lvs.split(":"); lsnVs[cid] = oid; renderPanel(); return; }
+  const sh = e.target.closest("[data-share]"); if (sh) { const c = byId[sh.dataset.share]; copyText(`${c.n} build (patch ${META.patch}): ${SHARE_URL}#${c.id}`, "Link copied"); return; }
+  const s = e.target.closest("[data-star]"); if (s) { toggleFav(s.dataset.star); return; }
+  const cp = e.target.closest("[data-copy]"); if (cp) { copyBuild(cp.dataset.copy); return; }
+  const od = e.target.closest("[data-open-duo]"); if (od) { go("duo-" + od.dataset.openDuo); return; }
+  const bd = e.target.closest("[data-board]"); if (bd) { duoBoard = bd.dataset.board; FX.gl(renderPanel); FX.tabIn(1); return; }
+  if (e.target.closest('[data-mode="duo-home"]')) { go("duo"); return; }
+  const gt = e.target.closest("[data-gtab]"); if (gt) { const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); const w = document.getElementById("panelWrap"), g = document.querySelector("#panel .gtabs"); if (g && w.scrollTop > g.offsetTop) w.scrollTop = g.offsetTop - 8; FX.tabIn(d); return; }
+  const tb = e.target.closest("[data-timer]"); if (tb) { const k = tb.dataset.timer; if (timers[k]) delete timers[k]; else timers[k] = { end: Date.now() + (+tb.dataset.secs) * 1000, label: !k.startsWith("obj:") && byId[k.split(":")[0]] ? byId[k.split(":")[0]].n + " " + tb.dataset.label : tb.dataset.label }; saveTimers(); renderPanel(); return; }
+  const ck = e.target.closest("[data-clk]"); if (ck) { const v = ck.dataset.clk; if (v === "start") clock = { start: Date.now() }; else if (v === "stop") clock = null; else if (clock) clock.start = Math.min(Date.now(), clock.start - (+v) * 1000); store.set("rcs.clock", clock); renderPanel(); return; }
+  const ln = e.target.closest("[data-lane]"); if (ln) { game.lane = ln.dataset.lane; saveGame(); renderPanel(); return; }
+  if (e.target.closest("[data-copypath]")) { const me = gameView(), foes = game.foes.map(id => byId[id]).filter(Boolean); if (me && foes.length) copyText(pathText(me, foes, upgradePath(me, foes, analyze(me, foes))), "Buy order copied"); return; }
+  if (e.target.closest("[data-copytimers]")) { const t = timersText(); if (t) copyText(t, "Timers copied"); else toast("No timers running"); return; }
+  const pl = e.target.closest("[data-play]"); if (pl) { game.me = pl.dataset.play; game.mePos = null; { const b = shownB(byId[game.me]); game.bld = b === defB(byId[game.me]) ? null : { c: game.me, b: b.id }; } saveGame(); gameSheet = true; go("game"); return; }
+  const ua = e.target.closest("[data-unally]"); if (ua) { const id = ua.dataset.unally; game.team = (game.team || []).filter(x => x !== id); delete game.apos[id]; delete game.apin[id]; saveGame(); renderAll(); return; }
+  const gm = e.target.closest("[data-gme]"); if (gm) { game.me = gm.dataset.gme; game.mePos = null; game.bld = null; advManual = null; if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); FX.placed(game.me, "me"); return; }
+  const uf = e.target.closest("[data-unfoe]"); if (uf) { toggleFoe(uf.dataset.unfoe); return; }
+  if (e.target.closest("[data-gclear]")) { FX.recall(() => { resetGame(); renderRoles(); renderAll(); }); return; }
+  const pk = e.target.closest("[data-pick]"); if (pk) { if (mode === "game") { pickGame(pk.dataset.pick); return; } if (mode === "champ") FX.open(pk.dataset.pick); else go(mode === "counter" ? "vs-" + pk.dataset.pick : "duo-" + pk.dataset.pick); return; }
+  const o = e.target.closest("button[data-open]"); if (o) { FX.open(o.dataset.open); return; }
+  if (e.target.closest("[data-pkclose]")) { closePicker(); return; }
+  const avl = e.target.closest("[data-advlane]"); if (avl) { advManual = avl.dataset.advlane; renderAdvisor(); return; }
+  if (e.target.closest("[data-advtoggle]")) { advSet = !advIsOpen(); renderAdvisor(); return; }
+  const avp = e.target.closest("[data-adv]"); if (avp) { const ln = advLaneNow(byId[game.me]); setMe(avp.dataset.adv, ln); gameSheet = gameSheet || matchMedia("(min-width:900px)").matches; return; }
+  const you = e.target.closest("[data-you]"); if (you) { activeSide = activeSide === "me" ? "foe" : "me"; activeSlot = null; gameRole = "All"; renderRoles(); renderAll(); return; }
+  const sl = e.target.closest("[data-slot]"); if (sl && activeSide === "me" && sl.dataset.side === "ally" && byId[game.me]) { game.mePos = sl.dataset.slot; activeSide = "foe"; saveGame(); renderAll(); return; }
+  if (sl) { const side = sl.dataset.side || "foe", same = activeSlot === sl.dataset.slot && activeSide === side; activeSide = same ? "foe" : side; pickSlot(same ? null : sl.dataset.slot); if (!activeSlot) { gameRole = "All"; renderRoles(); renderAll(); } return; }
+  const r = e.target.closest("[data-role]"); if (r && mode === "game") { activeSide = "foe"; gameRole = r.dataset.role; activeSlot = gameRole !== "All" && slotFree(gameRole) ? gameRole : null; renderRoles(); renderAll(); return; }
+  if (r) { role = r.dataset.role; store.set("rcs.role", role); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }
+  const m = e.target.closest("[data-mode]");
+  if (m) FX.wipe(m.dataset.mode, () => {
+    /* a tab always opens at the top of its page */
+    if (m.dataset.mode !== mode && !(m.dataset.mode === "mains" && mainsView())) scrollTo(0, 0);
+    const want = m.dataset.mode;
+    if (want === "game") { if (mode !== "game") go("game"); else { gameSheet = true; renderPanel(); } return; }
+    if (want === "duo") { duoSheet = true; go(duoId && mode !== "duo" ? "duo-" + duoId : "duo"); return; }
+    if (want === "counter") { if (mode !== "counter") go(enemy ? "vs-" + enemy : "counter"); return; }
+    view = want === "mains" ? "mains" : "all"; store.set("rcs.view", view);
+    current = null;
+    if (current) go(current); else { history.replaceState(null, "", location.pathname + location.search); route(); }
+  });
+});
+document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) return; const c = l[Math.floor(Math.random() * l.length)]; go(mode === "counter" ? "vs-" + c.id : mode === "duo" ? "duo-" + c.id : c.id); });
+const qEl = document.getElementById("q");
+qEl.addEventListener("input", e => { query = e.target.value; renderGrid(); });
+qEl.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  /* B. In game: "zed, ahri, malph, jinx, thresh" adds the whole enemy team at once */
+  if (mode === "game" && /[,;]/.test(qEl.value)) {
+    const got = [], miss = [], had = [], full = [], toAlly = activeSide === "ally";
+    for (const t of qEl.value.split(/[,;]/)) { if (!t.trim()) continue; const c = findChamp(t); if (!c) { miss.push(t.trim()); continue; } if (game.foes.includes(c.id) || game.team.includes(c.id) || (toAlly && c.id === game.me)) { had.push(c.n); continue; } if (toAlly ? game.team.length >= 4 : game.foes.length >= 5) { full.push(c.n); continue; } activeSlot = null; if (toAlly) { game.team.push(c.id); arrange(game.team, game.apos, game.apin, allySlots(byId[game.me])); } else addFoe(c.id); got.push(c.n); }
+    qEl.value = ""; query = ""; gameRole = "All"; activeSlot = null; activeSide = "foe"; renderRoles(); saveGame(); renderAll();
+    toast([got.length ? `Added ${got.join(", ")}` : "", had.length ? `${had.join(", ")} already in` : "", full.length ? `team full, skipped ${full.join(", ")}` : "", miss.length ? `didn't find ${miss.join(", ")}` : ""].filter(Boolean).join(" · ") || "Nothing to add");
+    return;
+  }
+  const f = (query && ALIAS[norm(query)] && byName[ALIAS[norm(query)]]) || pickList()[0]; if (!f) return;
+  if (mode === "game") { pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
+  go(mode === "counter" ? "vs-" + f.id : mode === "duo" ? "duo-" + f.id : f.id); qEl.blur();
+});
+document.getElementById("back").addEventListener("click", closePanel);
+/* Logo = home, like a website: clear search and filters, close anything open, and reload from the top. Mains and the current game are kept. */
+document.getElementById("home").addEventListener("click", () => {
+  store.set("rcs.role", "All"); store.set("rcs.view", "all"); store.set("rcs.easy", false); store.set("rcs.sort", false);
+  try { sessionStorage.removeItem("rift.intro"); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  scrollTo(0, 0); location.reload();
+});
+/* The × on the side panel (In game, Counter finder, Duos): close it so the list takes the full width */
+document.getElementById("gpq").addEventListener("input", e => { pq = e.target.value; renderPicker(); });
+document.getElementById("gpq").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.stopPropagation(); closePicker(); }
+  else if (e.key === "Enter") { const f = document.querySelector("#gpgrid [data-pick]"); if (f) pickGame(f.dataset.pick); }
+  else if (e.key === "/") e.stopPropagation();
+});
+document.getElementById("pclose").addEventListener("click", () => { if (mode === "duo") { duoSheet = false; renderPanel(); } else closePanel(); });
+document.getElementById("gshow").addEventListener("click", () => FX.match(() => { gameSheet = true; renderPanel(); document.getElementById("panelWrap").scrollTop = 0; }));
+/* Full screen like an app. Browsers only allow it after a tap or key press, so the first one switches it on
+   (unless it was turned off with the button, which is remembered under rcs.fs). */
+(() => {
+  const root = document.documentElement, btn = document.getElementById("fsb");
+  const req = root.requestFullscreen || root.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const can = !!req && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (!can) return;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const enter = () => { try { const r = req.call(root, { navigationUI: "hide" }); if (r && r.catch) r.catch(() => {}); } catch {} };
+  btn.hidden = false;
+  const sync = () => { btn.setAttribute("aria-pressed", isFs()); btn.title = isFs() ? "Leave full screen" : "Full screen"; btn.setAttribute("aria-label", btn.title); };
+  document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
+  btn.addEventListener("click", e => { e.stopPropagation(); if (isFs()) { store.set("rcs.fs", false); exit.call(document); } else { store.set("rcs.fs", true); enter(); } });
+  if (store.get("rcs.fs", true) !== false) {
+    const first = e => { if (e.target.closest && e.target.closest("#fsb")) return; if (e.type === "keydown" && e.key === "Escape") return; removeEventListener("pointerup", first, true); removeEventListener("keydown", first, true); if (!isFs()) enter(); };
+    addEventListener("pointerup", first, true); addEventListener("keydown", first, true);
+  }
+})();
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && (SC.open || infoOpen)) { SC.open = infoOpen = false; renderScan(); renderInfo(); return; }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".sc-drop")) { e.preventDefault(); e.target.click(); return; }
+  if (e.key === "/" && !SC.open && document.activeElement !== qEl && !e.metaKey && !e.ctrlKey) { e.preventDefault(); qEl.focus(); qEl.select(); }
+  if (e.key === "Escape" && !document.getElementById("gpop").hidden) { hideGloss(); return; }
+  if (e.key === "Escape" && document.getElementById("panelWrap").dataset.open === "true" && (matchMedia("(max-width:899.98px)").matches || document.body.dataset.view === "sheet")) closePanel();
+});
+window.addEventListener("hashchange", route);
+scInput().addEventListener("change", e => { const f = e.target.files[0]; if (f) scRun(f); });
+document.addEventListener("input", e => { if (e.target.id === "scq") { SC.q = e.target.value; const p = e.target.selectionStart; renderScan(); const i = document.getElementById("scq"); i.focus(); try { i.setSelectionRange(p, p); } catch {} } });
+addEventListener("paste", e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); if (mode !== "game") go("game"); scRun(f); } else if (SC.open && !/INPUT/.test(document.activeElement.tagName)) toast("No picture on your clipboard. Take a screenshot first."); });
+{ const isFile = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files"); let n = 0;
+  addEventListener("dragenter", e => { if (isFile(e)) { n++; document.body.classList.add("dropping"); } }); addEventListener("dragleave", e => { if (isFile(e) && --n <= 0) { n = 0; document.body.classList.remove("dropping"); } });
+  addEventListener("dragover", e => { if (isFile(e)) e.preventDefault(); }); addEventListener("drop", e => { if (!isFile(e)) return; e.preventDefault(); n = 0; document.body.classList.remove("dropping"); if (mode !== "game") go("game"); scRun(e.dataTransfer.files[0]); }); }
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("pchg")) pchgOpen = e.target.open; if (e.target.matches && e.target.matches("[data-why]")) whyOpen = e.target.open; }, true);
+
+{ /* tell the layout how tall the top bar is, so the side panel and picker sit right under it */
+  const bar = document.querySelector(".bar"), setH = () => document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
+  setH(); try { new ResizeObserver(setH).observe(bar); } catch { addEventListener("resize", setH); }
+}
+document.getElementById("patch").textContent = "Patch " + META.patch;
+setTheme(theme, true);
+document.getElementById("foot").innerHTML = `<strong>Know the matchup.</strong>Builds for League of Legends patch ${META.patch} on Summoner's Rift. Last updated ${META.updated}. Your mains, builds, game results and settings are saved in this browser only. <button type="button" class="linkish" data-info>Sources and patch details</button> Champion, item and rune art © Riot Games via Data Dragon; this page isn't affiliated with Riot Games.`;
+renderRoles();
+document.getElementById("count").textContent = "Loading champions…";
+const assetURL = f => OFF ? OFF.files[f] : "assets/" + f;
+const load = f => OFF ? Promise.resolve(OFF.json[f] || null) : fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+(async () => {
+  /* Champion data is small and shows the list; the art/ability file is bigger, so the page draws as soon as the list arrives and fills in pictures when the rest lands. */
+  let assets = null, assetsDone = false;
+  const metaP = load("assets/meta.json").then(a => { assets = a; assetsDone = true; return a; });
+  const bldP = Promise.all([load("builds.json"), load("stats.json"), load("kits.json")]).then(([b, s, kt]) => { if (b && b.c) BLD = b; if (s && s.c) STAT = s; if (kt && kt.c) loadKits(kt); VIEWS.clear(); return true; });
+  load("lessons.json").then(x => { if (x && x.c) { LSN = x; if (CHAMPS.length) renderPanel(); } });
+  const chgP = load("changes.json");
+  const champs = await load("champions.json");
+  CHG = await Promise.race([chgP, new Promise(r => setTimeout(() => r(null), 1500))]);
+  if (CHG && !Array.isArray(CHG.patches)) CHG = null;
+  if (!CHG) chgP.then(x => { if (x && Array.isArray(x.patches) && !CHG) { CHG = x; if (CHAMPS.length) renderAll(); } });
+  if (!champs) { document.getElementById("count").textContent = "Couldn't load the champion list. Reload the page to try again."; return; }
+  await Promise.race([metaP, new Promise(r => setTimeout(r, 250))]);
+  const bldNow = await Promise.race([bldP, new Promise(r => setTimeout(() => r(false), 700))]); if (!bldNow) bldP.then(() => { if (CHAMPS.length) renderAll(); });
+  const useAssets = a => { A = a; if (A) { A.idx = Object.fromEntries(A.ids.map((id, i) => [id, i])); A.splashSet = new Set(A.splash); VIEWS.clear(); for (const [k, s] of Object.entries(A.sprites)) { document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); const i = new Image(); i.src = assetURL(s.file); i.decode().catch(() => {}); (useAssets.warm = useAssets.warm || []).push(i); } } };
+  CHAMPS = champs; useAssets(assets);
+  if (!assetsDone) metaP.then(a => { if (a) { useAssets(a); renderAll(); } });
+  byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]));
+  byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]));
+  favs = new Set([...favs].filter(id => byId[id]));
+  if (location.hash.length > 1) route();
+  else { syncModes(); renderAll(); }
+  FX.ready(); addEventListener("rift:open", () => FX.curtain());
+  /* optional extras that only exist when Rift is opened in Claude: reading a tricky screenshot, and saving a file */
+  if (!OFF && window.claude && window.claude.use) {
+    window.claude.use("sample").then(async s => { const l = s && await s.limits().catch(() => null); if (l && l.images) { SC.ai = s; if (SC.open) renderScan(); } }).catch(() => {});
+    window.claude.use("downloads").then(d => { DL = d; if (infoOpen) renderInfo(); }).catch(() => {});
+  }
+})();

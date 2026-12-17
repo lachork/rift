@@ -1,0 +1,14 @@
+/* ===== Motion for the newer screens. Short, only transform and opacity, and gone when motion is off ===== */
+.cmpp-b i,.plb i{width:100%;transform-origin:0 50%}
+:is(html[data-fx="1"],html[data-fx="2"]) :is(.cmpp-b i,.plb i){transition:transform .42s cubic-bezier(.23,1,.32,1)}
+:is(html[data-fx="1"],html[data-fx="2"]) .bestb{transition:border-color .16s ease,background-color .16s ease,transform .12s ease-out}
+:is(html[data-fx="1"],html[data-fx="2"]) :is(.bestb,.oddg button,.plm button,.plk):active{transform:scale(.98)}
+:is(html[data-fx="1"],html[data-fx="2"]) .fold[open] > .fold-b{animation:foldIn .2s cubic-bezier(.23,1,.32,1)}
+@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}}
+:is(html[data-fx="1"],html[data-fx="2"]) .fold[open] .cmpp-b i{animation:barIn .5s cubic-bezier(.23,1,.32,1) backwards}
+:is(html[data-fx="1"],html[data-fx="2"]) .cmpp > div:nth-child(2) .cmpp-b i{animation-delay:50ms}:is(html[data-fx="1"],html[data-fx="2"]) .cmpp > div:nth-child(3) .cmpp-b i{animation-delay:100ms}:is(html[data-fx="1"],html[data-fx="2"]) .cmpp > div:nth-child(4) .cmpp-b i{animation-delay:150ms}
+@keyframes barIn{from{transform:scaleX(0)}}
+:is(html[data-fx="1"],html[data-fx="2"]) .plan li.done button.plk svg{animation:tickIn .24s cubic-bezier(.23,1,.32,1)}
+@keyframes tickIn{from{opacity:0;transform:scale(.5)}}
+/* during a match nothing waits for an animation: the Live tab answers at once */
+html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}

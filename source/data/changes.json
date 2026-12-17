@@ -1,0 +1,149 @@
+{"v":1,"note":"Newest patch first. Champion keys are display names (n). Each change: [ability key P/Q/W/E/R or Base, what changed in plain words, what it means for you]. t: buff | nerf | adjust | fix. wr0: [win rate before, patch] recorded by the weekly refresh from the old champions.json. builds: {name: {from:[core...], to:[core...]}}.",
+"patches":[
+{"p":"26.24","date":"Dec 8, 2026",
+ "champs":{
+  "Akshan":{"t":"buff","ctx":"Riot is pushing Akshan back toward on-hit item builds.","ch":[
+    ["E","Heroic Swing deals more damage (12–48 base, up from 8–40) and applies 30% of your on-hit effects, up from 25%.","Swinging in to finish someone does noticeably more damage at every rank."],
+    ["R","Comeuppance bullets now apply your on-hit effects at 30% strength.","On-hit items like Kraken Slayer or Blade of the Ruined King now power up your ultimate too."]]},
+  "Briar":{"t":"nerf","ctx":"She was one of the strongest junglers at average ranks.","ch":[
+    ["Q","Head Rush scales less with bonus AD (80% down to 60%).","Your gank opener hits softer once you have items. Don't count on Q alone to finish kills."],
+    ["E","Chilling Scream deals less damage, both when it knocks someone into a wall and at full charge.","The wall-slam one-shot is gone on most targets. Land E, then keep attacking with W instead of backing off."]]},
+  "Darius":{"t":"nerf","ctx":"An earlier Q cooldown buff made him too strong, so his bleed scales less with items.","ch":[
+    ["P","Hemorrhage bleed scales less with bonus AD (30% down to 25% per stack, 150% down to 125% at five stacks).","Your five-stack bleed does a bit less once you have items. Finish kills with R instead of waiting for the bleed to tick."]]},
+  "Ekko":{"t":"nerf","ctx":"Small stat nerfs after a high mid lane win rate.","ch":[
+    ["Base","Less mana per level (70 down to 60) and slightly less health regeneration.","You run out of mana a little sooner. Don't spam Q to push the wave; keep mana for trades and your escape."]]},
+  "Ivern":{"t":"buff","ctx":"Riot wants ability power builds to be a real option on Ivern.","ch":[
+    ["Q","Rootcaller scales more with AP (70% up to 80%).","Your root hits harder if you build some ability power."],
+    ["W","Brushmaker's empowered attack deals more damage (20–60, plus 30% AP, up from 20–50 plus 20% AP).","Clearing camps and poking from brush is a little stronger."],
+    ["E","Triggerseed shield has less base strength at high ranks (215 at max, down from 235) but scales more with AP (60%, up from 50%).","Without AP items your shield is slightly weaker late; with AP items it's stronger."]]},
+  "Kai'Sa":{"t":"nerf","ctx":"She is a staple in solo queue, so Riot hit one core damage source.","ch":[
+    ["Q","Icathian Rain deals less damage (35–95 base, down from 40–100) and scales less with AP (15%, down from 20%).","Early Q trades do a bit less. Reaching the Q evolve (100 bonus AD) matters even more now."]]},
+  "Kennen":{"t":"buff","ctx":"He felt weak, so both his AP and attack-speed builds get help.","ch":[
+    ["E","Lightning Rush's attack speed bonus lasts 5 seconds (up from 4) and is bigger at higher ranks (up to 110%).","After you E in, keep attacking for the full five seconds to stack your stun."],
+    ["R","Slicing Maelstrom deals more damage at ranks 1 and 2 (375 and 638 max, up from 300 and 600).","Your level 6 and level 11 ultimates win more early teamfights."]]},
+  "Leona":{"t":"nerf","ctx":"She was well above other tank supports, so she loses some early durability.","ch":[
+    ["Base","Base armor down from 43 to 38.","You take more damage from enemy basic attacks early. Don't stand in front of the enemy bot lane taking free hits; walk in only when you're going to engage."]]},
+  "Nasus":{"t":"fix","ctx":"Bug fix.","ch":[
+    ["R","Fury of the Sands' damage aura now grows when Nasus grows during his ultimate, as it was meant to.","Your ultimate drains enemies from a little further away."]]},
+  "Neeko":{"t":"buff","ctx":"She felt weak in every role; the buff helps support, mid and on-hit Neeko.","ch":[
+    ["Base","Slightly faster attack speed (0.67 up to 0.70 ratio).","Small help for attack-based builds."],
+    ["W","Shapesplitter's empowered attack now also scales with 30% bonus AD.","On-hit and AD builds get more out of W."],
+    ["E","Tangle-Barbs roots for longer even when it only hits one target (0.9–1.7 seconds, up from 0.7–1.5).","Landing E on a single enemy now gives your team more time to follow up."]]},
+  "Nocturne":{"t":"buff","ctx":"Riot is strengthening his fighting rather than his ultimate cooldown.","ch":[
+    ["Base","More attack damage, armor and magic resist gained per level.","He gets harder to kill and hits harder as he levels, so fights after your ultimate go better."]]},
+  "Rumble":{"t":"buff","ctx":"Strong in pro play but weaker in normal ranks, so his ultimate scales more with AP.","ch":[
+    ["R","The Equalizer scales more with AP (up to 240% total, from 200%).","With AP items your ultimate hits much harder. Aim it where the enemy team has to walk through it."]]},
+  "Ryze":{"t":"buff","ctx":"He was one of the weakest mid mages, especially late game.","ch":[
+    ["Q","Overload scales more with AP (55% up to 60%).","Each item you buy adds more Q damage."],
+    ["E","Spell Flux scales more with AP (50% up to 60%).","Your E into Q combo hits harder late game."]]},
+  "Shaco":{"t":"adjust","ctx":"AP Shaco was too strong, so it's nerfed while AD Shaco gets a little back.","ch":[
+    ["P","Backstab's two-shiv poison bonus is lower at high levels (15–30, down from 15–50) but now scales with 10% bonus AD.","AD builds keep most of this damage; AP builds lose some."],
+    ["W","Jack in the Box scales less with AP (12% down to 10% on several targets, 18% down to 15% on one).","Box-based AP Shaco deals less damage. Place boxes for fear and vision, not just damage."]]},
+  "Vayne":{"t":"buff","ctx":"She performed weakly at Worlds, so Riot felt safe buffing her.","ch":[
+    ["Q","Tumble's empowered attack deals more bonus damage (85–125% AD, up from 75–115%).","Every Tumble attack hits harder. Trade with Q plus an attack whenever it's up."]]},
+  "Wukong":{"t":"nerf","ctx":"He won teamfights too often, especially with ability haste.","ch":[
+    ["W","Warrior Trickster's clone deals less damage (35–55%, down from 40–60%).","Your decoy is a little weaker as a damage tool; use it mainly to dodge and fake."],
+    ["R","Cyclone's cooldown is longer at ranks 2 and 3 (120 and 110 seconds, up from 110 and 90).","Your ultimate is up less often late. Save it for the fight that decides dragon or Baron."]]},
+  "Xayah":{"t":"nerf","ctx":"Her pick and ban rates crept up.","ch":[
+    ["Base","Less attack damage per level (3.5 down to 3).","Slightly less damage as you level. Placing feathers for your E root still decides your fights."]]},
+  "Ziggs":{"t":"buff","ctx":"Riot wants Ziggs viable in mid lane again.","ch":[
+    ["Base","Less mana at level 1 (420, down from 480) but much more per level (40, up from 23.5).","Be careful with mana in the first few minutes; from about level 4 on you'll have more than before."],
+    ["W","Satchel Charge deals more damage at higher ranks (up to 250, from 210).","Your W hurts more, which helps you take turrets and finish trades."]]}
+ },
+ "items":{
+  "Iceborn Gauntlet":{"t":"buff","what":"Ability haste up from 15 to 20.","means":"Your abilities come back a little faster once you finish it."}
+ },
+ "runes":{},
+ "builds":{},
+ "wr0":{}
+},
+{"p":"26.23","date":"Nov 17, 2026",
+ "champs":{
+  "Annie":{"t":"buff","ctx":"Annie underperformed for most players, so Tibbers gets stronger.","ch":[
+    ["R","Tibbers has more health (and now gains 150% of your bonus health), and his aura and attacks deal more damage.","Drop Tibbers on the enemy team and let him keep fighting; he lasts longer and burns harder."]]},
+  "Azir":{"t":"buff","ctx":"His earlier buffs landed lower than expected.","ch":[
+    ["Base","Azir's own attack range is up from 525 to 550 (soldiers are unchanged).","You can attack from a little further back."],
+    ["W","Soldier attacks apply more of your on-hit effects (67%, up from 50%).","On-hit builds like Nashor's Tooth get more out of each soldier attack."]]},
+  "Bard":{"t":"buff","ctx":"Bard was weak and had stopped building ability power.","ch":[
+    ["Q","Cosmic Binding deals more damage and scales more with AP (100%, up from 80%).","Your stun poke hurts more; AP items are worth a look again."]]},
+  "Ezreal":{"t":"buff","ctx":"He underperformed at most ranks.","ch":[
+    ["W","Essence Flux scales more with bonus AD (115%, up from 100%) and AP (100%, up from 90%).","Mark someone with W, then hit them with Q or E to pop it; it's worth more now."],
+    ["R","Trueshot Barrage deals more damage at ranks 2 and 3 (600 and 850, up from 550 and 750).","Your ultimate finishes low-health enemies across the map more often."]]},
+  "Galio":{"t":"buff","ctx":"Galio had been weak; this helps his AP bruiser builds.","ch":[
+    ["W","Shield of Durand's shield is much bigger at higher ranks (up to 20% of max health, from 13.5%). This also boosts the shield from his ultimate.","You and the allies you fly to with R survive longer. Max W earlier if you're fighting a lot."]]},
+  "Gnar":{"t":"buff","ctx":"Strong in pro play but weaker in normal ranks.","ch":[
+    ["Q","Boomerang Throw and Boulder Toss scale more with AD.","Your poke in lane does a little more with every AD item."]]},
+  "K'Sante":{"t":"adjust","ctx":"He fell off late game, so Path Maker scales better.","ch":[
+    ["W","Path Maker always costs 45 mana and deals more base damage (up to 205, from 165); the charged bonus is slightly lower.","You can use W more freely and it hits harder at high ranks."]]},
+  "LeBlanc":{"t":"nerf","ctx":"Her damage was too high, especially when ahead.","ch":[
+    ["Q","Sigil of Malice scales less with AP (35%, down from 40%) on both the hit and the mark.","Your combo deals a bit less. You may need one more item before you can one-shot."]]},
+  "Master Yi":{"t":"nerf","ctx":"His crit build was still a bit strong.","ch":[
+    ["Q","Alpha Strike scales less with AD (60%, down from 70%; 105% on a single target, down from 122.5%). It can still crit.","Your Q burst is smaller. Use it mostly to dodge and reset, and get damage from your attacks."]]},
+  "Mel":{"t":"buff","ctx":"Her recent rework landed weaker than intended.","ch":[
+    ["Q","Radiant Barrage bolts deal more damage and scale more with AP.","Your poke from Q is stronger."],
+    ["W","Rebuttal's shield and the damage it reflects are both bigger at higher ranks.","Use W to block their big spells and punish them for it."]]},
+  "Syndra":{"t":"nerf","ctx":"Her stun was available too often.","ch":[
+    ["E","Scatter the Weak costs more mana (60, up from 50) and has a longer cooldown at low ranks (17 seconds at rank 1, from 15).","Your stun comes back less often early. Don't waste it; save it for the enemy's engage or a sure kill."]]},
+  "Vel'Koz":{"t":"adjust","ctx":"A math correction with little real impact.","ch":[
+    ["R","Life Form Disintegration Ray rank 3 total damage goes from 925 to 950.","Nothing to change in how you play."]]},
+  "Vi":{"t":"buff","ctx":"A boost now that the pro season is over.","ch":[
+    ["E","Relentless Force deals more damage at higher ranks (up to 110, from 90).","Your attack reset after Q hits harder."]]},
+  "Illaoi":{"t":"fix","ctx":"Bug fix.","ch":[
+    ["W","Harsh Lesson no longer has an issue when the target has a spell shield.","Nothing to change in how you play."]]}
+ },
+ "items":{
+  "Voltaic Cyclosword":{"t":"nerf","what":"Bonus damage lowered from 9% (7% ranged) to 8% (6% ranged) of the target's current health.","means":"Your all-in and poke with it deal slightly less."}
+ },
+ "runes":{},
+ "builds":{},
+ "wr0":{}
+},
+{"p":"26.22","date":"Nov 3, 2026",
+ "champs":{
+  "Aurelion Sol":{"t":"buff","ctx":"Most players maxed W before E; E is his signature spell.","ch":[
+    ["E","Singularity deals more damage and scales more with AP at higher ranks.","Maxing E second is worth it now; place it where the enemy has to stand."]]},
+  "Corki":{"t":"buff","ctx":"He had room to be stronger after Worlds.","ch":[
+    ["R","Missile Barrage deals more damage, and the Big One even more.","Your missile poke hurts more. Keep firing it at enemies before fights."]]},
+  "Kayle":{"t":"buff","ctx":"Small early-lane help after her popularity dropped.","ch":[
+    ["Q","Radiant Blast has a shorter cooldown early (10 seconds at rank 1, from 12).","You can poke with Q a little more often in lane."],
+    ["R","Divine Judgment has a shorter cooldown at ranks 1 and 2 (140 and 110 seconds, from 160 and 120).","Your invulnerability ultimate is ready more often in the mid game."]]},
+  "Locke":{"t":"nerf","ctx":"High-level Locke play was too strong, especially early.","ch":[
+    ["Q","Ritual Nails' bonus damage from stacks is lower (up to about 181 at max, down from 210).","Your stacked Q hits softer. Don't rely on one big hit; trade a few times."],
+    ["W","Soul Ignition lasts 5 seconds, down from 6.","Your window to use W's effect is a second shorter; act sooner."]]},
+  "Maokai":{"t":"buff","ctx":"Riot wants him played top and jungle again, not only support.","ch":[
+    ["Q","Bramble Smash deals more damage based on the target's max health.","Your Q hurts tanks and jungle camps more."]]},
+  "Mel":{"t":"adjust","ctx":"A mid-size rework: her power moved from early game to later in the game.","ch":[
+    ["Base","Less starting health (590, from 640) but more health and mana per level.","You're a bit squishier early. Play safer in the first few levels."],
+    ["Q","Radiant Barrage's first hit deals much less, its later bolts deal more, and hitting a champion refunds some cooldown. Lower mana cost.","Q is now a poke tool you use often, not a one-shot. Keep hitting champions to keep it coming back."],
+    ["W","Rebuttal was reworked: it's now a growing circle around Mel that destroys enemy missiles and shields, speeds up you and nearby allies, then fires back.","Stand near your team and use W against their projectiles to protect everyone, not just yourself."],
+    ["E","Solar Snare roots for longer the further it travels, and slows more at higher ranks.","Cast E from further away for a longer root."],
+    ["R","Golden Eclipse comes back much faster at ranks 2 and 3 (90 and 60 seconds, from 100 and 80).","Late game you can use your ultimate in almost every fight."]]},
+  "Naafiri":{"t":"buff","ctx":"Helping her get back into mid lane.","ch":[
+    ["Q","Darkin Daggers heals more.","You sustain better through lane trades."],
+    ["W","The Call of the Pack gives more bonus AD (22%, from 20%).","Slightly more damage when you dive in."]]},
+  "Rumble":{"t":"buff","ctx":"A pro-tuned buff expected to help normal players more.","ch":[
+    ["R","The Equalizer scales more with AP.","Your ultimate does more damage with AP items."]]},
+  "Shen":{"t":"buff","ctx":"Pulling him back into the jungle.","ch":[
+    ["Q","Twilight Assault deals more damage to jungle monsters early (120%, from 100%, at rank 1).","Jungle Shen clears a bit faster."]]},
+  "Smolder":{"t":"buff","ctx":"Earlier buffs landed softer than expected.","ch":[
+    ["W","Achooo!'s explosion deals more base damage (25–125, from 10–110).","Your W poke and wave clear are a little stronger early."]]},
+  "Thresh":{"t":"nerf","ctx":"He stayed at the top of the support tier list.","ch":[
+    ["Base","Base attack damage down from 56 to 54.","Slightly weaker attacks when you poke in lane."],
+    ["R","The Box deals less damage (200–500, from 250–550).","Use your ultimate to trap and slow, not as damage."]]},
+  "Viktor":{"t":"buff","ctx":"Last patch's nerf hit harder than expected.","ch":[
+    ["Base","More health per level (105, from 100).","Slightly harder to kill late."],
+    ["R","Arcane Storm's first hit scales more with AP (60%, from 50%).","Your ultimate opener hits harder late game."]]},
+  "Yasuo":{"t":"nerf","ctx":"His win rate and ban rate kept rising with crit builds.","ch":[
+    ["Q","Steel Tempest scales a little less with AD (100%, from 105%).","Tiny damage loss; keep playing him the same way."]]},
+  "Zaahen":{"t":"buff","ctx":"Faster Q cooldown for more early fighting.","ch":[
+    ["Q","The Darkin Glaive has a shorter cooldown early (8 seconds at rank 1, from 10).","You can trade with Q more often in the first levels."]]}
+ },
+ "items":{
+  "Doran's Bow":{"t":"nerf","what":"Attack damage down from 8 to 7.","means":"Starting with it is a little weaker; Doran's Blade is a fine choice again."},
+  "Overlord's Bloodmail":{"t":"adjust","what":"Attack damage up from 30 to 40; its missing-health bonus down from 12% to 10% of total AD.","means":"It gives more damage up front and a bit less when you're low."}
+ },
+ "runes":{},
+ "builds":{},
+ "wr0":{}
+}
+]}

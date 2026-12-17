@@ -1,0 +1,213 @@
+/* ===== Which build fits this game =====
+   Every build starts from its ranked results, then gains or loses points for what is actually in the game: how tanky, squishy, mobile or
+   magic-heavy the enemy is, what your own team is missing, the build you saved as yours and how you've done with it.
+   FIT says how much each kind of build cares about each fact; a build can carry its own extra weights (b.fit in builds.json). */
+const FIT = {
+  crit: { tank: .25, squish: .1, front: .35, dive: -.3, healy: .1 },
+  lethality: { squish: .5, tank: -.8, front: 0, allAD: -.3 },
+  onhit: { tank: .75, squish: -.15, front: .15 },
+  bruiser: { dive: .3, burst: .35, noFront: .6, kite: -.35, tank: .1 },
+  ap: { needAP: 1.7, allAP: -1.4, squish: .15, enemyArmor: .4 },
+  tank: { noFront: 1.6, twoFront: -.8, burst: .2, kite: -.2 },
+  enchanter: { carry: .8 }
+};
+const isSquishy = f => !(f.f || []).includes("tank") && ["marksman", "mage", "enchanter", "assassin"].includes(kindOf(f));
+function gameFacts(me, foes){
+  const al = teamOf(me), has = (c, t) => (c.f || []).includes(t), nm = l => nameList(l.slice(0, 3).map(c => c.n));
+  const tanks = foes.filter(f => has(f, "tank")), sq = foes.filter(isSquishy), dv = foes.filter(f => has(f, "dive")), bu = foes.filter(f => has(f, "burst")), rg = foes.filter(f => has(f, "ranged")), hl = foes.filter(f => has(f, "heal"));
+  const front = al.filter(c => has(c, "tank")), apA = al.length ? al.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / al.length : .5;
+  const apE = foes.length ? foes.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / foes.length : .5;
+  const k = foes.length / 5, F = {};
+  const put = (id, v, txt) => { if (v) F[id] = { v, txt }; };
+  if (foes.length >= 2) {
+    put("tank", (tanks.length - 1) * (tanks.length ? 1 : k), tanks.length ? `${nm(tanks)} ${tanks.length > 1 ? "are" : "is"} tanky` : "They have no real tank");
+    put("squish", (sq.length - 3) * (sq.length > 3 ? 1 : k), sq.length >= 3 ? `${nm(sq)} are squishy` : `Only ${sq.length || "none"} of them ${sq.length === 1 ? "is" : "are"} squishy`);
+    if (dv.length >= 2) put("dive", dv.length - 1, `${nm(dv)} will dive you`);
+    if (bu.length >= 2) put("burst", 1, `${nm(bu)} can burst you`);
+    if (rg.length >= 4) put("kite", rg.length - 3, "Most of them fight from range");
+    if (hl.length >= 2) put("healy", 1, `${nm(hl)} heal a lot`);
+    if (foes.length >= 3 && apE >= .6) put("enemyAP", 1, "Their team is mostly magic damage");
+    if (foes.length >= 3 && apE <= .35) put("enemyAD", 1, "Their team is mostly physical damage");
+    if (tanks.length >= 2 || (foes.length >= 3 && foes.filter(f => kindOf(f) === "fighter" || kindOf(f) === "tank").length >= 3)) put("enemyArmor", 1, "Their front line will build armor");
+    const ml = foes.filter(f => !has(f, "ranged")); if (ml.length >= 3) put("melee", ml.length - 2, `${nm(ml)} have to walk up to you`);
+  }
+  if (al.length >= 2) {
+    if (apA <= .25) put("needAP", 1, "Your team has almost no magic damage");
+    if (apA >= .75) put("allAP", 1, "Your team is already nearly all magic damage");
+    if (apA <= .1) put("allAD", 1, "Your team is already all physical damage");
+    if (!front.length && al.length >= 3) put("noFront", 1, "Nobody on your team can take the hits");
+    if (front.length) put("front", 1, `${nm(front)} can stand in front of you`);
+    if (front.length >= 2) put("twoFront", 1, `You already have ${nm(front)} up front`);
+    const carry = al.find(c => c.r === "Bot" || has(c, "crit")); if (carry) put("carry", 1, `${carry.n} is worth protecting`);
+  }
+  return { F, al, tanks, sq, dv, bu, apA, apE };
+}
+const FIT_SAY = {
+  tank: { onhit: ["on-hit damage cuts through them", "on-hit is wasted without them"], crit: ["crit with armor penetration handles them", ""], lethality: ["armor pen items barely scratch them", "armor pen items hit at full strength"], bruiser: ["you'll need lasting damage", ""], ap: ["", ""] },
+  squish: { lethality: ["armor pen items delete them", "armor pen items have few good targets"], ap: ["burst can kill them outright", ""], crit: ["they die to a few crits", ""], onhit: ["they die before on-hit damage stacks up", "fights last long enough for on-hit damage"] },
+  dive: { bruiser: "you need to survive the jump", crit: "you'd be an easy target", tank: "you can take it" }, burst: { bruiser: "the extra health keeps you alive", tank: "you can soak it" },
+  kite: { bruiser: "you'd struggle to reach them", tank: "you'd struggle to reach them" }, needAP: { ap: "they can't just stack armor" }, allAP: { ap: "one magic resist item would blunt everyone" },
+  noFront: { tank: "you'd give the team a front line", bruiser: "you'd give the team some durability" }, twoFront: { tank: "more damage is worth more than another tank" },
+  front: { crit: "you can attack from safety", onhit: "you can keep attacking" }, allAD: { lethality: "expect them to stack armor" }, enemyArmor: { ap: "magic damage goes around it" },
+  enemyAP: { tank: "magic resist pays off" }, enemyAD: { tank: "armor pays off" }, melee: {}, healy: { crit: "Mortal Reminder fits this build" }, carry: { enchanter: "shields multiply their damage" }
+};
+const myRec = (cid, bid) => { const l = glog.filter(g => g.me === cid && (!bid || g.bld === bid)); return { n: l.length, w: l.filter(g => g.win).length }; };
+function rankBuilds(me, foes){
+  const bs = buildsOf(me), { F } = gameFacts(me, foes), st = bs.filter(b => b.n), mean = st.length ? st.reduce((t, b) => t + b.n[0], 0) / st.length : 0;
+  return bs.map((b, i) => {
+    const why = []; let s = i === 0 ? .25 : 0;
+    if (b.n && st.length > 1) { const d = Math.max(-3, Math.min(3, (b.n[0] - mean) * b.n[1] / (b.n[1] + 1500))) * .45; s += d; if (Math.abs(d) >= .3) why.push({ v: d, t: `${b.n[0].toFixed(1)}% of ranked games with these items were won, ${d > 0 ? "better" : "worse"} than ${me.n}'s other ranked build` }); }
+    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3;
+    const fit = { ...(FIT[b.type] || {}) }; for (const [k, w] of Object.entries(b.fit || {})) fit[k] = (fit[k] || 0) + w;
+    for (const [k, w] of Object.entries(fit)) { const f = F[k]; if (!f || !w) continue; const d = w * f.v; s += d; if (Math.abs(d) < .2) continue;
+      let say = (FIT_SAY[k] || {})[b.type]; if (Array.isArray(say)) say = say[f.v > 0 ? 0 : 1]; if (b.say && b.say[k]) say = b.say[k];
+      why.push({ v: d, t: f.txt + (say ? `, ${d > 0 && /wasted|barely|few good|struggle|easy target|stack armor$|blunt|worth more/.test(say) ? "so" : "so"} ${say}` : "") }); }
+    if (pinned[me.id] === b.id) { s += .9; why.push({ v: .9, t: "It's the build you saved as yours" }); }
+    const r = myRec(me.id, b.id); if (r.n >= 3) { const d = Math.max(-.8, Math.min(.8, (r.w / r.n - .5) * 2)); s += d; if (Math.abs(d) >= .2) why.push({ v: d, t: `You've won ${r.w} of your ${r.n} logged games with it` }); }
+    return { b, s, why: why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)) };
+  }).sort((x, y) => y.s - x.s);
+}
+/* the build used everywhere in a game: the one you tapped, or Rift's pick */
+function gamePick(me, foes){
+  const R = rankBuilds(me, foes), best = bestFor(me, foes), top = best ? { b: best.b, s: 99, why: [] } : R[0], lock = game.bld && game.bld.c === me.id && R.find(x => x.b.id === game.bld.b);
+  return { R, best, cur: lock || top, locked: !!lock };
+}
+const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
+/* how well each path suits this game, in one short word: the calculator decides, and falls back to the fit rules without it */
+function pathNote(me, foes, R){
+  const S = pathScores(me, foes), top = R[0];
+  return b => { const rec = myRec(me.id, b.id); if (rec.n >= 3) return [`You're ${rec.w}–${rec.n - rec.w} on it`, rec.w * 2 > rec.n ? "g" : rec.w * 2 < rec.n ? "b" : ""]; if (b.fun) return ["For fun", ""]; const y = S && S.find(x => x.b === b);
+    if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Just as good", "g"] : d < .16 ? ["Close", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
+    const x = R.find(z => z.b === b), d = top.s - (x ? x.s : -9); return d <= 0 ? ["Best of these", "g"] : d < .6 ? ["Close", ""] : d < 1.6 ? ["Okay here", ""] : ["Poor fit", "b"]; };
+}
+/* Best for this game on its own row, the champion's three paths underneath */
+function gameTabs(me, foes, R, best, cur){
+  if (!best) return buildTabs(me, cur, "data-gbuild", foes.length ? pathNote(me, foes, R) : null);
+  const on = cur === best.b;
+  return `<button type="button" class="bestb" data-gbuild="best" aria-pressed="${on}">${ICON.check}<span><strong>Best for this game</strong><small>Picked for ${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}, not by popularity</small></span></button>${buildTabs(me, on ? null : cur, "data-gbuild", pathNote(me, foes, R))}`;
+}
+function verdictHTML(me, foes){
+  const { R, cur, best } = gamePick(me, foes), b = cur.b;
+  if (!foes.length) return `<section class="sec verdict">${buildTabs(me, b, "data-gbuild")}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
+  if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${bestLine(me, foes)}</p></section>`;
+  const why = cur.why || [], pos = why.find(w => w.v > 0 && !/ranked games/.test(w.t)), neg = why.find(w => w.v < -.15 && !/ranked games/.test(w.t));
+  const li = (k, t) => `<li class="${k}">${k === "g" ? ICON.check : ICON.warn}<span>${esc(t)}</span></li>`;
+  return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}
+    <ul class="vd-why">${b.pure || !pos ? li("g", b.pro || b.when || "") : li("g", pos.t + ".")}${neg && !b.pure ? li("b", neg.t + ".") : b.con ? li("b", b.con) : ""}</ul></section>`;
+}
+/* ----- two teams side by side ----- */
+const COMP = [
+  ["Front line", "Champions who can take hits for the team", c => ((c.f || []).includes("tank") ? 1 : kindOf(c) === "fighter" ? .35 : 0), 2],
+  ["Starting fights", "Crowd control on someone who can walk or dash in", c => ((c.f || []).includes("cc") && ((c.f || []).includes("tank") || (c.f || []).includes("dive")) ? 1 : (c.f || []).includes("cc") ? .3 : 0), 2.2],
+  ["Burst", "Killing one target before it can react", c => ((c.f || []).includes("burst") ? 1 : 0), 3],
+  ["Long fights", "Steady damage and healing over time", c => ((c.f || []).includes("aa") ? .8 : 0) + ((c.f || []).includes("heal") ? .5 : 0) + (kindOf(c) === "fighter" ? .3 : 0), 3],
+  ["Range", "Hitting first from a safe distance", c => ((c.f || []).includes("ranged") ? 1 : 0), 4],
+  ["Late game", "How strong the team gets after 25 minutes", c => ((c.pw && c.pw.c[2]) || 2) - 1.4, 5]
+];
+function compareHTML(me, foes){
+  const al = teamOf(me); if (al.length < 2 || foes.length < 3) return "";
+  const team = [me, ...al], sc = (l, f, mx) => Math.max(.04, Math.min(1, l.reduce((t, c) => t + f(c), 0) / mx * (5 / l.length) ** .5));
+  const rows = COMP.map(([n, d, f, mx]) => ({ n, d, a: sc(team, f, mx), b: sc(foes, f, mx) }));
+  const best = [...rows].sort((x, y) => (y.a - y.b) - (x.a - x.b))[0], worst = [...rows].sort((x, y) => (x.a - x.b) - (y.a - y.b))[0];
+  const HOW = { "Front line": ["Walk forward together and let your tanks take the first hits.", "Don't stand and trade blows. Hit and step back."], "Starting fights": ["You choose when fights happen, so start one when a key enemy is alone or their ultimates are down.", "Give them nothing to start on: stay spread out and keep river warded."],
+    "Burst": ["Look for one caught target, then take the objective five against four.", "Never walk alone. One catch decides the fight."], "Long fights": ["Drag fights out. Back off from the first burst, then turn around.", "End fights fast or leave. You lose the long ones."],
+    "Range": ["Poke before every objective and only fight when they're low.", "Fight in tight spaces like the river and dragon pit, where range matters less."], "Late game": ["Time is on your side. Trade objectives and don't rush.", "Take towers and dragons early and look to finish before 30 minutes."] };
+  return `<section class="sec cmp"><h3><span class="h3t">Team against team${q("compare")}</span></h3><div class="cmp-h"><span>Your team</span><span>Their team</span></div>
+    ${rows.map(r => `<div class="cmp-r" title="${esc(r.d)}"><span class="cmp-b l"><i style="width:${(r.a * 100).toFixed(0)}%"></i></span><span class="cmp-n">${r.n}</span><span class="cmp-b r"><i style="width:${(r.b * 100).toFixed(0)}%"></i></span></div>`).join("")}
+    <ol class="kl plain" style="margin-top:12px">${best.a - best.b > .08 ? `<li class="g"><strong>How you win: ${best.n.toLowerCase()}</strong><span>${HOW[best.n][0]}</span></li>` : `<li><strong>Evenly matched</strong><span>Neither team has a clear edge, so vision and objectives decide it.</span></li>`}${worst.b - worst.a > .08 ? `<li class="b"><strong>Their edge: ${worst.n.toLowerCase()}</strong><span>${HOW[worst.n][1]}</span></li>` : ""}</ol></section>`;
+}
+/* a note can name an item this build never buys (Randuin's Omen on a marksman): keep the warning, drop the shopping tip */
+function fitNote(n, own){
+  if (!n || !A) return n || ""; const bad = t => Object.keys(A.itemMeta).some(k => k.length > 5 && t.includes(k) && !own.includes(k));
+  return bad(n) ? n.split(/(?<=[.;:])\s+/).filter(t => !bad(t)).join(" ").replace(/[;:]$/, ".").trim() : n;
+}
+/* ----- threats: every enemy ranked by how dangerous they are to you, with your answer ----- */
+function threatsHTML(me, foes, steps){
+  const mx = Math.max(...steps.danger.map(x => x.w), .1);
+  const rows = steps.danger.map((x, i) => {
+    const an = steps.answers.find(a => a.f === x.f) || {}, mu = muWR(me, x.f);
+    const heat = x.w / mx * .75 + (x.f.wr && x.f.wr[0] >= 52 ? .12 : 0) + (mu && mu.wr < 48 ? .18 : mu && mu.wr > 52 ? -.15 : 0) + (an.lane ? .08 : 0);
+    return { ...x, an, mu, heat };
+  }).sort((a, b) => b.heat - a.heat).map((x, i) => ({ ...x, lv: i === 0 && x.heat > .55 || x.heat >= .82 ? 3 : x.heat >= .5 ? 2 : 1 }));
+  return `<section class="sec"><h3><span class="h3t">Who to watch${q("threats")}</span><span class="aside">most dangerous first</span></h3><div class="ebe">${rows.map(x => `<div class="eb lv${x.lv}"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s page">${champPic(x.f, 42)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.an.lane ? " · your lane" : ""}</small><span class="tlv" aria-label="${["", "Low", "Medium", "High"][x.lv]} threat"><i></i><i></i><i></i><em>${["", "Low", "Medium", "High"][x.lv]}</em></span></span></button><div class="eba">${x.an.item ? `<span class="ebi" data-gx="${esc(itemTip(x.an.item))}">${itemIco(x.an.item, 26)}${esc(x.an.item)}</span>` : `<span class="ebi none">No special item needed</span>`}<p>${esc(fitNote(x.an.note, steps.map(s => s.items[0].n)) || x.f.vs || "")}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p></div></div>`).join("")}</div></section>`;
+}
+/* the runes tab: everything to set before the game loads */
+function renderSetup(me, foes){
+  const c = byId[me.id], { R, cur, best } = gamePick(c, foes), sw = foes.length ? swapAdvice(me, foes, analyze(me, foes), laneOpp(me, foes)) : "";
+  return `<section class="sec verdict"><p class="rfor">Runes: <strong>${esc(cur.b.label)}</strong><button type="button" data-gtab="build">Change build</button></p>${sw ? `<p class="pwhy"><strong>For this enemy team:</strong> ${esc(sw)}</p>` : ""}</section>
+    <section class="sec plainr">${runePage(me)}</section>
+    <section class="sec row-sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(me)}</section>
+    ${fold("g-skill", "Skill order", me.s && /^[QWE] >/.test(me.s) ? me.s : "", `<section class="sec">${levelGrid(me, true)}</section>`)}
+    ${fold("g-combo", "Main combo", "", `<section class="sec">${COMBO.html(me, [laneOpp(me, foes), ...foes])}<div class="combo">${comboHTML(me)}</div></section>`)}
+    ${fold("g-copyr", "Copy runes or the whole build", "", `<section class="sec">${copyRow(me, foes.length ? "1" : "")}</section>`)}`;
+}
+/* the strongest reason for an item, without the second and third */
+const oneWhy = t => { const s = String(t).replace(/^Core item that also fits this game\. /, "").split(/ (?=Against [A-Z][^:.]{1,22}: |Also helps against )/)[0]; const tail = x => x.split("; ").slice(1).join("; "), seen = new Set(); return s.replace(/^Against ([^:]+): (?=\1)/, "").split(/(?<=\.) (?=[A-Z])/).filter(x => { const t = tail(x); if (!t) return true; if (seen.has(t)) return false; seen.add(t); return true; }).join(" "); };
+function renderBuild(me, foes){
+  const c = byId[me.id];
+  if (!foes.length) return `${verdictHTML(c, foes)}<section class="sec">${itemStrip(me)}</section><p class="tip">${ICON.bulb}<span>Add the enemy team and this becomes a plan for that exact game.</span></p>${fold("g-back", "When to go back to base", "", backHTML(me))}${fold("g-copy", "Copy this build", "", `<section class="sec">${copyRow(me)}</section>`)}`;
+  const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a), keys = winKeys(me, foes, a, steps);
+  const st = steps.find(x => x.stage === "Start"), fb = steps.find(x => x.stage === "First back");
+  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = [...buys, ...steps.filter(x => x.stage === "Support quest")];
+  const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
+  const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
+  const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
+  return `${verdictHTML(c, foes)}
+    <section class="sec buy"><ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span></button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}</div>
+      ${pathStats(names, me.btype)}
+      ${SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
+    </section>
+    ${fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
+    ${fold("g-watch", "Who to watch", nameList(hot), threatsHTML(me, foes, steps))}
+    ${fold("g-win", "How to win", ((keys.find(k => /how you win/i.test(k.h)) || {}).t || "").split(/(?<=[.!?])\s/)[0], `<section class="sec"><ol class="kl">${keys.map(k => `<li class="${k.cls}"><strong>${esc(k.h)}</strong><span>${esc(k.t)}</span></li>`).join("")}</ol>
+      <div class="dmgbar" role="img" aria-label="Their damage: ${100 - ap}% physical, ${ap}% magic"><span class="ad" style="width:${100 - ap}%"></span><span class="ap" style="width:${ap}%"></span></div>
+      <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
+    ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} swap${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
+    ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
+    ${logCard(me, foes)}`;
+}
+let gItem = null; /* which of the six items is explained; null = the first one picked for this enemy team */
+
+/* ===== After the game: your own results (rcs.log), saved builds (rcs.saved) and how you like to play =====
+   Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
+let glog = store.get("rcs.log", []); if (!Array.isArray(glog)) glog = [];
+let savedB = store.get("rcs.saved", []); if (!Array.isArray(savedB)) savedB = [];
+let logStep = null, savedOpen = null;
+const gameKey = () => [game.me, ...game.foes].join();
+function logCard(me, foes){
+  const done = logStep && logStep.key === gameKey() ? logStep : null;
+  return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
+    : done.ok == null ? `<p class="lvh">Saved as a ${done.win ? "win" : "loss"}. Was ${esc(me.blabel)} the right build?</p><div class="log-q"><button type="button" class="lg g" data-logok="1">${ICON.check}Good fit</button><button type="button" class="lg b" data-logok="0">${ICON.x}Wrong build</button></div>`
+    : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
+}
+function addLog(win){
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null };
+  glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
+}
+function logFor(c){
+  const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
+  const w = l.filter(g => g.win).length, by = [...buildsOf(c), { id: "best", label: "Best for this game" }].map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
+}
+const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;
+/* My mains: your record, the builds you lean toward, recent games and saved builds */
+function profileHTML(){
+  const n = glog.length, w = glog.filter(g => g.win).length, per = {}, ty = {};
+  for (const g of glog) { const c = byId[g.me]; if (!c) continue; (per[g.me] = per[g.me] || { n: 0, w: 0 }).n++; if (g.win) per[g.me].w++; const b = buildsOf(c).find(x => x.id === g.bld) || (g.bt && { type: g.bt }); if (b) { const t = ty[b.type] = ty[b.type] || { n: 0, w: 0 }; t.n++; if (g.win) t.w++; } }
+  const champs = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 6), styles = Object.entries(ty).sort((a, b) => b[1].n - a[1].n).slice(0, 4), rated = glog.filter(g => g.ok != null);
+  const STY = { crit: "Crit", lethality: "Armor pen", onhit: "On-hit", bruiser: "Bruiser", ap: "AP", tank: "Tank", enchanter: "Enchanter", std: "Standard" };
+  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
+    : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
+      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${STY[t] || t}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
+      <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${g.t}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
+  const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${s.t}">Open</button><button type="button" data-svcopy="${s.t}">Copy</button><button type="button" data-svdel="${s.t}">Delete</button></div></article>`; }).join("")}</div>` : "";
+  const od = CHAMPS.filter(oddOf).sort((x, y) => favs.has(y.id) - favs.has(x.id) || (oddOf(y).vs || [0, 0, 0])[2] - (oddOf(x).vs || [0, 0, 0])[2]);
+  const odd = od.length ? `<div class="oddl">${fold("oddl", "Off the beaten path", `${od.length} unusual builds to try`, `<p class="note">Builds almost nobody plays that Rift's math rates at least as high as the usual one. Nobody has a win rate for them, so try them in a normal game first.</p><div class="oddg">${od.map(c => { const o = oddOf(c); return `<button type="button" data-oddopen="${c.id}">${champPic(c, 40)}<span><strong>${esc(c.n)}</strong><small>${esc(o.label)}</small></span><span class="oddi">${o.core.map(n => itemIco(n, 24)).join("")}</span></button>`; }).join("")}</div>`)}</div>` : "";
+  return `${plansHTML()}<p class="label">Your games</p>${games}${sv}${odd}`;
+}
+function saveGameBuild(){
+  const me = gameView(); if (!me) return; const foes = game.foes.map(id => byId[id]).filter(Boolean);
+  const items = foes.length ? upgradePath(me, foes, analyze(me, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n) : [me.core[0], me.b, ...me.core.slice(1), ...me.lt].filter(Boolean);
+  savedB.unshift({ t: Date.now(), c: me.id, l: me.blabel, b: me.bid, i: items, f: [...game.foes], p: META.patch }); savedB = savedB.slice(0, 30); store.set("rcs.saved", savedB); toast("Saved. Find it under My mains.");
+}

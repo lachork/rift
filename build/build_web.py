@@ -1,0 +1,57 @@
+"""Builds the whole website and the app's contents into web/. Run: python3 build/build_web.py
+source/base.html + source/src -> one page (build_page.py) -> split into index.html, app.js and style.css, with fonts, data and icons beside it.
+Nothing in web/ is edited by hand."""
+import hashlib, json, os, re, shutil, subprocess, sys, time
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = ROOT + '/source/'; W = ROOT + '/web/'
+cfg = json.load(open(ROOT + '/config.json')); rd = lambda p: open(p, encoding='utf8').read()
+subprocess.run([sys.executable, ROOT + '/build/build_page.py'], check=True, cwd=ROOT + '/build')
+h = rd(S + 'index.html'); os.remove(S + 'index.html')
+icons = W + 'icons'; keep = os.path.isdir(icons) and shutil.move(icons, ROOT + '/.icons')
+shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
+if keep: shutil.move(ROOT + '/.icons', icons)
+# data and art
+for f in os.listdir(S + 'data'):
+    (shutil.copytree if os.path.isdir(S + 'data/' + f) else shutil.copy)(S + 'data/' + f, W + f)
+shutil.copytree(S + 'fonts', W + 'fonts')
+# css
+css = '\n'.join(re.findall(r'<style data-rift-css>\n?(.*?)</style>', h, re.S)); assert css.count(':root') > 5
+face = ''.join(f'@font-face{{font-family:"{n}";font-weight:{w};font-style:normal;font-display:swap;src:url("fonts/{n.lower()}-latin-{w}-normal.woff2") format("woff2")}}\n' for n, ws in (('Cinzel', (600, 700, 800)), ('Barlow', (400, 500, 600, 700))) for w in ws)
+reset = ':root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}\n'
+open(W + 'style.css', 'w', encoding='utf8').write(face + reset + css + '\n' + rd(S + 'shell.css'))
+# script
+i = h.index("<script>\n/* this page's own"); js = h[i + 9:h.rindex('</script>')]
+js, k = re.subn(r'const SHARE_URL = "[^"]+"', lambda m: 'const SHARE_URL = ' + json.dumps(cfg['site']), js); assert k == 1 # shared links open this site, not the Claude page
+open(W + 'app.js', 'w', encoding='utf8').write(js)
+body = h[:i] + h[h.rindex('</script>') + 9:]
+body = re.sub(r'<style data-rift-css>.*?</style>\n?', '', body, flags=re.S); body = re.sub(r'<(title|meta|link)\b[^>]*>(?:[^<]*</title>)?\n?', '', body)
+inline = re.findall(r'<script>(.*?)</script>', body, re.S); body = re.sub(r'<script>.*?</script>', '<script src="intro.js"></script>', body, flags=re.S); assert len(inline) == 1; open(W + 'intro.js', 'w', encoding='utf8').write(inline[0])
+open(W + 'boot.js', 'w', encoding='utf8').write('window.RIFT_CONFIG=' + json.dumps(cfg) + ';\n' + rd(S + 'boot.js'))
+shutil.copy(S + 'shell.js', W + 'shell.js')
+assert body.count('<script') == 1 and ' onclick=' not in body
+CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+pre = ''.join(f'<link rel="preload" href="{f}" as="fetch" crossorigin>' for f in ('champions.json', 'assets/meta.json', 'builds.json', 'stats.json', 'kits.json', 'changes.json'))
+open(W + 'index.html', 'w', encoding='utf8').write(f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="{CSP}"><title>Rift</title><meta name="description" content="Builds, runes, matchups and a plan for the League of Legends game you're in. Unofficial, and not endorsed by Riot Games.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-dark.svg" media="(prefers-color-scheme: dark)"><link rel="icon" href="icons/icon-light.svg" media="(prefers-color-scheme: light)"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rift"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#010A13">
+{pre}<link rel="stylesheet" href="style.css"><script src="boot.js"></script></head><body>{body}<noscript>Rift needs JavaScript to run.</noscript><script src="app.js"></script><script src="shell.js"></script></body></html>''')
+json.dump({'id': './', 'name': 'Rift', 'short_name': 'Rift', 'description': 'An unofficial League of Legends companion', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#010A13', 'theme_color': '#010A13',
+  'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, open(W + 'manifest.webmanifest', 'w'), indent=1)
+# what the desktop app may download later: data and pictures only, each with its fingerprint. Never code.
+sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
+for d, _, fs in os.walk(W):
+    for f in fs:
+        p = os.path.relpath(os.path.join(d, f), W).replace(os.sep, '/')
+        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
+M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); patch, upd = M['patch'], M['updated']
+finger = hashlib.sha256(json.dumps(L, sort_keys=True).encode()).hexdigest()[:12]
+old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/build/last.json') else {}
+n = old.get('n', 0) + (old.get('finger') != finger); json.dump({'n': n, 'finger': finger}, open(ROOT + '/build/last.json', 'w'))
+json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg['version'], 'files': L}, open(W + 'data-manifest.json', 'w'), separators=(',', ':'))
+# offline copy of everything, renamed whenever anything changes
+core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith('assets/splash') and not x.startswith('assets/cine')) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
+art = sorted(x for x in L if x.startswith('assets/splash') or x.startswith('assets/cine'))
+allh = hashlib.sha256(''.join(sha(W + (p if p != './' else 'index.html')) for p in core).encode()).hexdigest()[:12]
+open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', json.dumps(art)))
+open(W + '.nojekyll', 'w').close(); open(W + 'version.json', 'w').write(json.dumps({'version': cfg['version'], 'patch': patch}))
+print(f"Rift {cfg['version']}, patch {patch}, data {n}, {len(L)} data files, {sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(W) for f in fs) / 1e6:.1f} MB")

@@ -1,0 +1,141 @@
+"""Build sprite sheets, splash banners and meta.json from a local Data Dragon mirror.
+Usage: python3 make_assets.py <ddragon_repo_dir> <out_dir> <champions.json> [index.html] [builds.json]
+<ddragon_repo_dir> is a sparse clone of https://github.com/InFinity54/LoL_DDragon (has latest/ and img/).
+If index.html is given, every item named in its In game tables (GEN, POOL, ITEMX) is included too.
+Items also carry 'c' (their component names), and every component of a listed item is included,
+so the In game upgrade path can show first-back components with icons and gold."""
+import json, os, re, sys, html
+from PIL import Image
+
+SRC, OUT, CJ = sys.argv[1], sys.argv[2], sys.argv[3]
+PAGE = sys.argv[4] if len(sys.argv) > 4 else None
+BUILDS = sys.argv[5] if len(sys.argv) > 5 else None
+L = os.path.join(SRC, 'latest'); D = os.path.join(L, 'data', 'en_US')
+os.makedirs(os.path.join(OUT, 'splash'), exist_ok=True); os.makedirs(os.path.join(OUT, 'cine'), exist_ok=True)
+ld = lambda f: json.load(open(os.path.join(D, f)))
+champ, full, items, runes, sums = ld('champion.json')['data'], ld('championFull.json')['data'], ld('item.json')['data'], ld('runesReforged.json'), ld('summoner.json')['data']
+
+def strip(s, n):
+    s = re.sub(r'<br\s*/?>', ' ', s or '', flags=re.I); s = re.sub(r'<[^>]+>', '', s); s = html.unescape(re.sub(r'\s+', ' ', s)).strip()
+    return s if len(s) <= n else s[:n].rsplit(' ', 1)[0] + '…'
+
+def fix_case(p):
+    """Data Dragon JSON and the mirror's file names sometimes differ only in letter case."""
+    if os.path.exists(p): return p
+    d, f = os.path.split(p)
+    try: return next((os.path.join(d, x) for x in os.listdir(d) if x.lower() == f.lower()), p)
+    except OSError: return p
+
+def sprite(paths, size, cols, name):
+    rows = (len(paths) + cols - 1) // cols
+    sheet = Image.new('RGBA', (cols * size, rows * size), (0, 0, 0, 0)); miss = []
+    for i, p in enumerate(paths):
+        try: im = Image.open(fix_case(p)).convert('RGBA').resize((size, size), Image.LANCZOS)
+        except Exception: miss.append(p); continue
+        sheet.paste(im, ((i % cols) * size, (i // cols) * size))
+    sheet.save(os.path.join(OUT, name), 'WEBP', quality=86, method=6)
+    return {'file': name, 'cols': cols, 'rows': rows}, miss
+
+ids = sorted(champ); full_data = full
+abil, abil_paths = {}, []
+for cid in ids:
+    c = full[cid]; a = [{'k': 'P', 'n': c['passive']['name'], 'd': strip(c['passive']['description'], 300)}]
+    abil_paths.append(os.path.join(L, 'img', 'passive', c['passive']['image']['full']))
+    for i, s in enumerate(c['spells']):
+        a.append({'k': 'QWER'[i], 'n': s['name'], 'd': strip(s['description'], 300), 'cd': s.get('cooldownBurn', '')})
+        abil_paths.append(os.path.join(L, 'img', 'spell', s['image']['full']))
+    abil[cid] = {'title': c['title'], 'a': a}
+
+want = set()
+for c in json.load(open(CJ)):
+    want |= set(c['st']) | set(c['core']) | set(c['lt']) | {x[1] for x in c['sit']} | ({c['b']} if c.get('b') else set()) | ({c['q']} if c.get('q') else set())
+if PAGE:
+    m = re.search(r'const GEN = \{(.*?)\n\};', open(PAGE).read(), re.S)
+    if m: want |= set(re.findall(r':"([^"]+)"', m.group(1)))
+    page = open(PAGE).read()
+    for block in ('POOL', 'ITEMX'):  # items the enemy-specific build engine can suggest
+        m2 = re.search(r'const ' + block + r' = \{(.*?)\n\};', page, re.S)
+        if m2: want |= {x for x in re.findall(r'"([^"]+)"', m2.group(1)) if x in {it['name'] for it in items.values()}}
+if BUILDS:  # every item in the build library
+    for x in json.load(open(BUILDS))['c'].values():
+        for b in x['b'] + ([x['odd']] if 'odd' in x else []): want |= set(b['core']) | set(b['lt']) | set(b['st']) | ({b['b']} if b.get('b') else set()) | ({b['q']} if b.get('q') else set())
+want |= {'Control Ward', 'Boots', "Plated Steelcaps", "Mercury's Treads"}
+def sr_ok(it): return it.get('maps', {}).get('11') and it.get('gold', {}).get('purchasable')
+by_name = {}
+for iid, it in items.items():
+    if sr_ok(it) and int(iid) < 10000: by_name.setdefault(it['name'], (iid, it))
+def comps(name):
+    if name not in by_name: return []
+    return [items[c]['name'] for c in by_name[name][1].get('from', []) if c in items]
+stack = list(want)
+while stack:
+    for c in comps(stack.pop()):
+        if c not in want: want.add(c); stack.append(c)
+best = {}
+for iid, it in items.items():
+    if it['name'] not in want: continue
+    sc = (4 if it.get('maps', {}).get('11') else 0) + (2 if int(iid) < 10000 else 0) + (1 if it.get('gold', {}).get('purchasable') else 0)
+    if it['name'] not in best or sc > best[it['name']][0]: best[it['name']] = (sc, iid, it)
+item_meta, item_paths = {}, []
+for i, name in enumerate(sorted(best)):
+    _, iid, it = best[name]
+    stats = strip((it.get('description') or '').split('</stats>')[0], 160)
+    item_meta[name] = {'i': i, 'id': iid, 'g': it['gold']['total'], 's': stats, 't': strip(it.get('plaintext', ''), 120)}
+    cs = [items[c]['name'] for c in it.get('from', []) if c in items]
+    if cs: item_meta[name]['c'] = cs
+    item_paths.append(os.path.join(L, 'img', 'item', iid + '.png'))
+
+rune_meta, rune_paths = {}, []
+for tr in runes:
+    rune_meta[tr['name']] = {'i': len(rune_paths)}; rune_paths.append(os.path.join(SRC, 'img', tr['icon']))
+    for sl in tr['slots']:
+        for r in sl['runes']:
+            rune_meta[r['name']] = {'i': len(rune_paths), 'd': strip(r['shortDesc'], 200)}; rune_paths.append(os.path.join(SRC, 'img', r['icon']))
+
+# the three small perks (stat shards); the values are not in Data Dragon's JSON, so check them against the wiki when Riot changes runes
+PERKS = {'Adaptive Force': ('AdaptiveForce', '+5.4 attack damage or +9 ability power, whichever your champion uses more.'), 'Attack Speed': ('AttackSpeed', '+10% attack speed.'),
+ 'Ability Haste': ('CDRScaling', '+8 ability haste, so your abilities come back sooner.'), 'Move Speed': ('MovementSpeed', '+2.5% movement speed.'),
+ 'Health Scaling': ('HealthPlus', '+10 to 180 health, growing as you level up.'), 'Health': ('HealthScaling', '+65 health right away.'), 'Tenacity and Slow Resist': ('Tenacity', '+15% tenacity and slow resist, so crowd control wears off sooner.')}
+for n, (f, d) in PERKS.items():
+    rune_meta['perk:' + n] = {'i': len(rune_paths), 'd': d}; rune_paths.append(os.path.join(SRC, 'img', 'perk-images', 'StatMods', f'StatMods{f}Icon.png'))
+
+sum_meta, sum_paths = {}, []
+for s in sorted(sums.values(), key=lambda s: s['name']):
+    if 'CLASSIC' not in s['modes']: continue
+    n = s['name'].replace('Unleashed ', '')
+    if n in sum_meta: continue
+    sum_meta[n] = {'i': len(sum_paths), 'd': strip(s['description'], 200), 'cd': s.get('cooldownBurn', '')}
+    sum_paths.append(os.path.join(L, 'img', 'spell', s['image']['full']))
+
+sprites, missing = {}, []
+for kind, (paths, size, cols, name) in {
+    'champ': ([os.path.join(L, 'img', 'champion', champ[c]['image']['full']) for c in ids], 96, 16, 'champs.webp'),
+    'abil': (abil_paths, 48, 40, 'abilities.webp'),
+    'item': (item_paths, 48, 16, 'items.webp'),
+    'rune': (rune_paths, 48, 12, 'runes.webp'),
+    'sum': (sum_paths, 48, 8, 'summoners.webp')}.items():
+    sprites[kind], m = sprite(paths, size, cols, name); missing += m
+
+splash = []
+W, H = 880, 330
+for cid in ids:
+    p = os.path.join(SRC, 'img', 'champion', 'centered', f'{cid}_0.jpg')
+    try: im = Image.open(p).convert('RGB')
+    except Exception: missing.append(p); continue
+    ch = round(im.width * H / W); top = round((im.height - ch) * 0.3)
+    im.crop((0, top, im.width, top + ch)).resize((W, H), Image.LANCZOS).save(os.path.join(OUT, 'splash', f'{cid}.webp'), 'WEBP', quality=70, method=6)
+    full = im if im.width == 1280 else im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+    full.save(os.path.join(OUT, 'cine', f'{cid}.webp'), 'WEBP', quality=58, method=6)  # full-screen art for the cinematic scenes
+    splash.append(cid)
+
+ver = json.load(open(os.path.join(L, 'manifest.json')))['v']
+# base stats for the damage calculator: health, armor, magic resist (each with growth per level), attack damage, attack speed (with growth), range, uses mana
+base = {}
+for cid in ids:
+    t = full_data[cid]['stats']
+    base[cid] = [t['hp'], t['hpperlevel'], t['armor'], t['armorperlevel'], t['spellblock'], t['spellblockperlevel'], t['attackdamage'], t['attackspeed'], t['attackspeedperlevel'], t['attackrange'], 1 if full_data[cid]['partype'] == 'Mana' else 0]
+# rune trees in client order (rows of options), and champion numbers for item-set export
+trees = {tr['name']: [[r['name'] for r in sl['runes']] for sl in tr['slots']] for tr in sorted(runes, key=lambda t: t['id'])}
+meta = {'v': ver, 'ids': ids, 'key': {c: int(champ[c]['key']) for c in ids}, 'trees': trees, 'abil': abil, 'itemMeta': item_meta, 'runeMeta': rune_meta, 'sumMeta': sum_meta, 'sprites': sprites, 'splash': splash, 'base': base}
+json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print('version', ver, 'champs', len(ids), 'items', len(item_meta), 'runes', len(rune_meta), 'sums', sorted(sum_meta), 'splash', len(splash), 'missing', missing)

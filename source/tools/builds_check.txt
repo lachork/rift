@@ -1,0 +1,64 @@
+# Validates builds.json and stats.json. Run: python3 builds_check.txt <folder with champions.json, builds.json, stats.json, kits.json, assets/meta.json>
+import json,sys
+R=sys.argv[1].rstrip('/')+'/'; J=lambda f:json.load(open(R+f)); C=J('champions.json'); B=J('builds.json'); S=J('stats.json'); M=J('assets/meta.json'); T=M['trees']; I=M['itemMeta']; bad=[]
+ROWS=[["Adaptive Force","Attack Speed","Ability Haste"],["Adaptive Force","Move Speed","Health Scaling"],["Health","Tenacity and Slow Resist","Health Scaling"]]
+EXCL=[["Lord Dominik's Regards","Mortal Reminder","Serylda's Grudge","Black Cleaver","Terminus"],["Void Staff","Cryptbloom","Bloodletter's Curse","Terminus"],["Ravenous Hydra","Titanic Hydra","Profane Hydra","Stridebreaker"],["Trinity Force","Iceborn Gauntlet","Lich Bane","Essence Reaver","Dusk and Dawn"],["Sunfire Aegis","Hollow Radiance"],["Banshee's Veil","Edge of Night"],["Archangel's Staff","Manamune","Winter's Approach"],["Sterak's Gage","Maw of Malmortius","Immortal Shieldbow","Protoplasm Harness"]]
+K=J('kits.json')
+PURE={'speed':["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],'apspeed':["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"],'burst':["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"]}
+TYPES={'crit','lethality','onhit','bruiser','ap','tank','enchanter'}
+by={c['n']:c for c in C}
+# items that fit besides boots: Support keeps one slot for the support item, Bot gains one when boots move out, everyone else has five
+ROOM=lambda r,boots:(4 if boots else 5) if r=='Support' else 6 if r=='Bot' else 5 if boots else 6
+for n in by:
+    if n not in B['c']: bad.append(n+': no entry in builds.json')
+for n,x in B['c'].items():
+    if n not in by: bad.append(n+': not a champion'); continue
+    ids=[b['id'] for b in x['b']]
+    if len(set(ids))!=len(ids): bad.append(n+': two builds share an id')
+    if x['b'][0].get('own'): bad.append(n+': the first build must be the ranked default, not an own path')
+    if len(x['b'])!=3 or x['b'][1].get('pure') or x['b'][2].get('pure') not in PURE: bad.append(n+': needs exactly 3 builds: two main paths, then the damage-only path (pure)'); continue
+    p=x['b'][2]; bad+= [n+' / '+p['label']+': '+i+' is not a damage-only item' for i in p['core']+p['lt'] if i not in PURE[p['pure']]]
+    k=K['c'].get(n)
+    if not k or len(k)!=12 or k[0] not in 'MSFBGATE': bad.append(n+': missing or wrong damage profile in kits.json')
+    if by[n]['id'] not in M.get('base',{}) or len(M['base'][by[n]['id']])!=11: bad.append(n+': meta.json has no base stats (run make_assets again)')
+    if 'odd' in x:
+        o=x['odd']
+        if len(o['core'])!=3 or any(i not in I for i in o['core']+o['lt']) or 'n' in o: bad.append(n+': odd build is broken or carries a win rate')
+        if len(o['core'])+len(o['lt'])!=ROOM(by[n]['r'],o.get('b')): bad.append(n+': odd build does not fill exactly the slots its lane has')
+        if any(len([i for i in o['core']+o['lt'] if i in g])>1 for g in EXCL): bad.append(n+': odd build has items that cannot be owned together')
+    if len(set(b['label'] for b in x['b']))!=len(x['b']): bad.append(n+': two builds share a label')
+    for i,b in enumerate(x['b']):
+        w=f"{n} / {b['label']}: "
+        if b.get('own'):
+            for g in EXCL:
+                if len([i for i in b['core'] if i in g])>1: bad.append(w+'core items that cannot be owned together: '+str([i for i in b['core'] if i in g]))
+        if b['type'] not in TYPES: bad.append(w+'unknown type '+b['type'])
+        if len(b['core'])!=3: bad.append(w+'core needs 3 items')
+        if (by[n]['r']=='Jungle')!=('Smite' in b['ss']) or len(b['ss'])!=2: bad.append(w+'Smite is for junglers, and every jungler needs it: '+str(b['ss']))
+        want=ROOM(by[n]['r'],b.get('b')); have=len(b['core'])+len(b['lt'])
+        if have!=want: bad.append(w+f"{have} items besides boots, but a {by[n]['r']} has room for {want} (extra good items go in \"or\")")
+        if (by[n]['r']=='Support')!=bool(b.get('q')): bad.append(w+'support item (q) is '+('missing' if by[n]['r']=='Support' else 'on a champion who is not a support'))
+        for g in EXCL:
+            if b.get('own') and len([i for i in b['core']+b['lt'] if i in g])>1: bad.append(w+'the full build has items that cannot be owned together: '+str([i for i in b['core']+b['lt'] if i in g]))
+        for it in [*b['core'],*b['lt'],*b['st'],b.get('b'),b.get('q')]:
+            if it and it not in I: bad.append(w+'unknown item '+it)
+        if len(set([*b['core'],*b['lt']]))!=len([*b['core'],*b['lt']]): bad.append(w+'an item appears twice')
+        tr=[t for t in T if b['k'] in T[t][0]]
+        if not tr: bad.append(w+'unknown keystone '+b['k']); continue
+        for r,p in enumerate(b['p']):
+            if p not in T[tr[0]][r+1]: bad.append(w+f'{p} is not in row {r+1} of {tr[0]}')
+        if b['t']==tr[0] or b['t'] not in T: bad.append(w+'second tree is wrong')
+        else:
+            rows=[next((r for r in (1,2,3) if p in T[b['t']][r]),0) for p in b['sp']]
+            if len(rows)!=2 or 0 in rows or rows[0]==rows[1]: bad.append(w+'second-tree runes must come from two different rows')
+        if len(b.get('sh') or [])!=3 or any(b['sh'][r] not in ROWS[r] for r in range(3)): bad.append(w+'the 3 small perks are missing or in the wrong row')
+        if b.get('own') and 'n' in b: bad.append(w+'a path designed by Rift must never carry a win rate')
+        if 'n' in b and not (len(b['n'])==5 and 30<b['n'][0]<75 and b['n'][1]>0): bad.append(w+'odd numbers '+str(b['n']))
+        for k in ('pro','con','when'):
+            if not b.get(k): bad.append(w+'missing '+k)
+        if i==0:
+            for k in ('core','lt','k','p','t','sp','s','ss','st','b'):
+                if by[n].get(k)!=b.get(k): bad.append(w+f'champions.json "{k}" must match the first build')
+for n in S['c']:
+    if n not in by: bad.append('stats.json: unknown champion '+n)
+print('builds',sum(len(x['b']) for x in B['c'].values()),'champions',len(B['c']),'problems',len(bad)); print('\n'.join(bad[:40])); sys.exit(bool(bad))

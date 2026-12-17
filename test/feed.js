@@ -1,0 +1,5 @@
+/* A made-up match in the shape League's feed uses */
+module.exports = ({ time = 30, result = null, map = 11, items = [], me = 3, mode = "CLASSIC" } = {}) => {
+  const T = [["Garen", "Garen", "TOP"], ["LeeSin", "Lee Sin", "JUNGLE"], ["Ahri", "Ahri", "MIDDLE"], ["MissFortune", "Miss Fortune", "BOTTOM"], ["Soraka", "Soraka", "UTILITY"], ["Aatrox", "Aatrox", "TOP"], ["Sejuani", "Sejuani", "JUNGLE"], ["Orianna", "Orianna", "MIDDLE"], ["Jinx", "Jinx", "BOTTOM"], ["Thresh", "Thresh", "UTILITY"]];
+  return { activePlayer: { riotId: `Secret${me}#NA1`, summonerName: `Secret${me}` }, allPlayers: T.map(([id, n, pos], i) => ({ championName: n, rawChampionName: "game_character_displayname_" + id, position: pos, team: i < 5 ? "ORDER" : "CHAOS", riotId: `Secret${i}#NA1`, summonerName: `Secret${i}`, level: 1, items: i === me ? items.map((itemID, slot) => ({ itemID, slot, count: 1 })) : [], scores: {} })), events: { Events: [{ EventID: 0, EventName: "GameStart", EventTime: 0 }, ...(result ? [{ EventID: 9, EventName: "GameEnd", EventTime: time, Result: result }] : [])] }, gameData: { gameMode: mode, gameTime: time, mapNumber: map, mapName: "Map" + map } };
+};

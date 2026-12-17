@@ -1,0 +1,51 @@
+import json, glob, sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from ref import *
+
+def runes_ok(c, errs):
+    k = c['k']; tree = next((t for t, r in RUNES.items() if k in r[0]), None)
+    if not tree: errs.append(f"keystone '{k}'"); return
+    rows = RUNES[tree]
+    for i, rn in enumerate(c['p']):
+        if rn not in rows[i+1]: errs.append(f"primary rune '{rn}' not row {i+2} of {tree}")
+    t = c['t']
+    if t == tree or t not in RUNES: errs.append(f"secondary tree '{t}'"); return
+    used = []
+    for rn in c['sp']:
+        row = next((i for i, r in enumerate(RUNES[t]) if rn in r), None)
+        if row in (None, 0): errs.append(f"secondary rune '{rn}' not in {t}")
+        used.append(row)
+    if len(set(used)) != len(used): errs.append("secondary runes same row")
+
+def main():
+    seen = {}; bad = 0
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), 'data', '*.json'))):
+        for c in json.load(open(f)):
+            errs = []
+            n = c['n']
+            if n not in ROSTER: errs.append('unknown champ')
+            if n in seen: errs.append('duplicate')
+            seen[n] = c
+            if c['r'] not in ROLES: errs.append('role')
+            for key in ('c','s','k','p','t','sp','ss','st','core','lt','sit','g','w','tip'):
+                if key not in c: errs.append('missing '+key)
+            if errs and 'missing' in ' '.join(errs): print(n, errs); bad += 1; continue
+            runes_ok(c, errs)
+            for s in c['ss']:
+                if s not in SUMS: errs.append('sum '+s)
+            for s in c['st']:
+                if s not in STARTERS: errs.append('starter '+s)
+            if c.get('b') and c['b'] not in BOOTS: errs.append('boots '+c['b'])
+            for it in c['core'] + c['lt'] + [x[1] for x in c['sit']]:
+                if it not in ITEMS: errs.append('item '+it)
+            if c.get('q') and c['q'] not in QUEST: errs.append('quest '+c['q'])
+            for x in c['g'] + c['w']:
+                if x not in ROSTER: errs.append('matchup '+x)
+            allit = c['core'] + c['lt']
+            if len(set(allit)) != len(allit): errs.append('dup item in build')
+            if errs: print(n, errs); bad += 1
+    missing = sorted(set(ROSTER) - set(seen))
+    print(f"{len(seen)} champs, {bad} with errors, {len(missing)} missing")
+    if '-m' in sys.argv: print(missing)
+
+main()

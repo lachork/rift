@@ -1,0 +1,60 @@
+/* Rift for Mac and Windows. One window showing the files inside the app; no browser, no Claude, no sign-in. */
+const { app, BrowserWindow, Menu, protocol, shell, ipcMain, session, nativeTheme, nativeImage, dialog, clipboard, screen } = require("electron");
+const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { updater } = require("./update"), cfg = require("../config.json");
+const WEB = path.join(__dirname, "..", "web"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "no-pings"]) app.commandLine.appendSwitch(s); /* Chromium's own background requests: none of them */
+app.setName(cfg.name); if (process.env.RIFT_DATA) app.setPath("userData", process.env.RIFT_DATA); /* otherwise the system's own folder for whoever is signed in */
+const DATA = () => path.join(app.getPath("userData"), "patch-data"), prefsFile = () => path.join(app.getPath("userData"), "window.json");
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
+if (!app.requestSingleInstanceLock()) app.quit();
+let win = null, up = null, live = null, lastErr = "";
+const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
+/* rift://app/<file>: newer patch data first (only when it's newer than what's inside the app), then the app's own files */
+async function serve(req) {
+  const u = new URL(req.url); if (u.host !== "app") return new Response("", { status: 404 }); let f = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html"; if (f.includes("..") || f.includes("\\") || f.includes("\0")) return new Response("", { status: 400 });
+  const ext = path.extname(f), tries = []; if ((ext === ".json" || ext === ".webp") && up && (await up.current()).over) tries.push(path.join(DATA(), f)); tries.push(path.join(WEB, f));
+  for (const p of tries) { try { const b = await fs.promises.readFile(p); return new Response(b, { headers: { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": "no-cache", "x-content-type-options": "nosniff", ...(ext === ".html" ? { "content-security-policy": CSP } : {}) } }); } catch {} } return new Response("", { status: 404 });
+}
+/* without this, Chromium fetches a spelling dictionary from Google on Windows */
+const quiet = s => { s.setSpellCheckerEnabled(false); if (process.platform !== "darwin") { s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL("rift://none/"); } };
+const safeLink = u => { try { const x = new URL(u); return x.protocol === "https:" && ["github.com", "www.youtube.com", new URL(cfg.site).host].includes(x.host); } catch { return false; } };
+const link = u => { if (safeLink(u)) shell.openExternal(u); };
+function place() { let p = {}; try { p = JSON.parse(fs.readFileSync(prefsFile(), "utf8")); } catch {} const a = screen.getPrimaryDisplay().workAreaSize, w = Math.min(p.width || 1320, a.width), h = Math.min(p.height || 880, a.height), seen = Number.isFinite(p.x) && screen.getAllDisplays().some(d => p.x >= d.bounds.x - 20 && p.x < d.bounds.x + d.bounds.width - 80 && p.y >= d.bounds.y - 20 && p.y < d.bounds.y + d.bounds.height - 80); return { width: w, height: h, ...(seen ? { x: p.x, y: p.y } : {}) }; }
+function open() {
+  win = new BrowserWindow({ ...place(), minWidth: 390, minHeight: 560, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
+  const w = win; w.once("ready-to-show", () => process.env.RIFT_TEST ? w.showInactive() : w.show()); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify(w.getNormalBounds())); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); } });
+  const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
+  c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
+  w.loadURL("rift://app/index.html");
+}
+let asking = false;
+async function trouble(msg) { lastErr = msg; if (asking || process.env.RIFT_TEST) return; asking = true; const r = await dialog.showMessageBox({ type: "error", message: msg, detail: "Your mains, builds and game history are safe. If opening it again doesn't help, remove the downloaded patch data and Rift will use the copy inside the app.", buttons: ["Open it again", "Remove patch data and reopen", "Copy details", "Quit"], defaultId: 0, cancelId: 3 }); asking = false; if (r.response === 2) clipboard.writeText(details()); if (r.response === 3) return app.quit(); if (r.response === 1) fs.rmSync(DATA(), { recursive: true, force: true }); if (win) win.loadURL("rift://app/index.html"); else open(); }
+const details = () => `Rift ${cfg.version}\n${process.platform} ${process.getSystemVersion()} ${process.arch}\nElectron ${process.versions.electron}\nLast problem: ${lastErr || "none"}`;
+async function check() { const r = await up.check(); if (r.errors.length) lastErr = r.errors.join("; "); return r; }
+function menu() {
+  const mac = process.platform === "darwin", say = m => () => { if (!win) open(); else { win.show(); send("menu", m); } };
+  const about = { label: `About ${cfg.name}`, click: () => app.showAboutPanel() }, upd = { label: "Check for Updates…", click: async () => { const r = await check(); if (r.app || r.fresh) send("update", r); else dialog.showMessageBox({ message: r.ok ? "You have the newest version." : "Rift couldn't check for updates.", detail: r.ok ? `Rift ${cfg.version}` : "It works without a connection, so you can carry on and try again later.", buttons: ["OK"] }); } };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(mac ? [{ label: cfg.name, submenu: [about, upd, { type: "separator" }, { label: "Settings…", accelerator: "Cmd+,", click: say("settings") }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] }] : [{ label: "File", submenu: [{ label: "Settings…", accelerator: "Ctrl+,", click: say("settings") }, { type: "separator" }, { role: "quit" }] }]),
+    { role: "editMenu" }, { label: "View", submenu: [{ role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] }, { role: "windowMenu" },
+    { role: "help", submenu: [{ label: "Open Rift in Your Browser", click: () => link(cfg.site) }, { label: "Report a Problem…", click: say("issue") }, { label: "Copy Details for a Report", click: () => clipboard.writeText(details()) }, ...(mac ? [] : [{ type: "separator" }, upd, about])] }
+  ]));
+}
+app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); } });
+app.whenReady().then(() => {
+  /* updates use their own connection, kept apart from the page's: the page can reach nothing outside, and this can reach only the Rift site and GitHub */
+  if (process.env.RIFT_TEST_SITE && !app.isPackaged) cfg.site = process.env.RIFT_TEST_SITE;
+  const line = session.fromPartition("updates"), OKHOST = [new URL(cfg.site).host, "api.github.com"]; quiet(line); line.webRequest.onBeforeRequest((d, cb) => { let h = ""; try { h = new URL(d.url).host; } catch {} cb({ cancel: !OKHOST.includes(h) }); });
+  up = updater({ cfg, webDir: WEB, dataDir: DATA(), fetch: (u, o) => line.fetch(u, o) });
+  live = watcher(m => send("live", m), process.env.RIFT_TEST_FEED ? { every: 300, get: () => fs.promises.readFile(process.env.RIFT_TEST_FEED, "utf8").catch(() => { throw Object.assign(new Error(), { code: "ECONNREFUSED" }); }) } : {});
+  const s = session.defaultSession; quiet(s); protocol.handle("rift", serve);
+  /* the page may only load the app's own files. Asking for the camera, microphone, location or anything else is refused */
+  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(rift:\/\/app\/|blob:rift:\/\/app\/|data:|devtools:)/.test(d.url) })); const may = p => p === "clipboard-sanitized-write" || p === "fullscreen"; s.setPermissionRequestHandler((_w, p, cb) => cb(may(p))); s.setPermissionCheckHandler((_w, p) => may(p));
+  const mine = e => win && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url.startsWith("rift://app/");
+  ipcMain.on("live", (e, v) => { if (mine(e)) live.set(v === true); }); ipcMain.on("link", (e, u) => { if (mine(e)) link(u); }); ipcMain.handle("check", e => mine(e) ? check() : null); ipcMain.on("ready", e => { if (mine(e)) setTimeout(async () => { const r = await check(); if (r.app || r.fresh) send("update", r); }, 3000); });
+  app.setAboutPanelOptions({ applicationName: cfg.name, applicationVersion: cfg.version, version: "", copyright: "An unofficial League of Legends companion. Rift isn't endorsed by Riot Games. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.", website: cfg.site, iconPath: path.join(__dirname, "icons", "mac-dark-512.png") });
+  const dock = () => { if (app.dock) app.dock.setIcon(nativeImage.createFromPath(path.join(__dirname, "icons", `mac-${nativeTheme.shouldUseDarkColors ? "dark" : "light"}-512.png`))); }; dock(); nativeTheme.on("updated", dock);
+  menu(); open(); app.on("activate", () => { if (!win) open(); });
+});
+app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

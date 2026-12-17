@@ -1,0 +1,12 @@
+/* ===== Phones and tablets: everything you tap is at least 44 pixels, even when it looks smaller ===== */
+@media (max-width:899.98px),(pointer:coarse){
+  .home,.patch,.bar .icon-btn.help,.bar .icon-btn.thm,.role-btn,.ezmode,.icon-btn,.lgot,.lvp button,.mu button,.mur,.qsw button,.bk-gold button,.bk-part,.adv-x,.linkish,.copyrow button,.seg button,.pk-x,.pinb,.lmore{min-height:44px}
+  .bar .icon-btn.help,.bar .icon-btn.thm,.pk-x{width:44px;min-width:44px;height:44px}
+  .bk .icon-btn,[data-bkstep]{min-width:44px}
+  .star{width:44px;height:44px}.lgot{padding-inline:14px}
+  .patch{padding-inline:10px;position:relative}.patch::after{content:"";position:absolute;inset:-9px 0}.card .star::after{content:"";position:absolute;inset:-4px}
+  .linkish{display:inline-flex;align-items:center}.foot .linkish{display:inline;min-height:0;padding:12px 2px}
+  .gq{position:relative}.gq::after{content:"";position:absolute;inset:-12px}
+  /* no grey flash, no double-tap zoom delay, no text selection while tapping timers */
+  button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.tbtn,.btabs button,.gtabs button{user-select:none;-webkit-user-select:none}
+}

@@ -1,0 +1,101 @@
+/* ===== Best for this game =====
+   A build worked out by CALC for the champion you play and the five you face. It ignores what's popular. It behaves like any other build
+   (viewOf, upgradePath, copy, save, log), under the id "best". Runes come from the champion's closest ready-made path. */
+/* one plain sentence on what each item is for */
+const ITEM_WHY = {
+  "Blade of The Ruined King": "Every hit takes a share of their current health, and heals you.", "Kraken Slayer": "Every third hit lands extra damage, and you attack fast enough to trigger it often.", "Guinsoo's Rageblade": "Builds up attack speed as you keep hitting, and makes your on-hit effects trigger more.", "Terminus": "Each hit makes you tougher and cuts into their armor and magic resist.", "Wit's End": "Attack speed and magic damage on every hit, with magic resist for their casters.", "Nashor's Tooth": "Attack speed for a champion who uses ability power, plus magic damage on every hit.",
+  "Statikk Shiv": "Your hits jump to nearby enemies, so you clear waves fast and hurt groups.", "Stormrazor": "A strong first hit, with attack damage, speed and crit together.", "Rapid Firecannon": "Lets you start a fight from farther away.", "Runaan's Hurricane": "Your attacks hit two more enemies, which adds up when they stand together.", "Yun Tal Wildarrows": "A big burst of attack speed in fights, and crit that grows as you attack.", "Hexoptics C44": "Hits harder the farther away you stand.", "Navori Flickerblade": "Each attack brings your abilities back sooner.", "Phantom Dancer": "The most attack speed of any crit item, and you can walk through minions.", "Fiendhunter Bolts": "Your ultimate makes your next three attacks crit.",
+  "Infinity Edge": "Makes every crit hit much harder, once you have crit from other items.", "The Collector": "Finishes off anyone left on low health.", "Bloodthirster": "Heals you as you attack and adds a shield when you're full.", "Immortal Shieldbow": "A big shield the moment you drop low.", "Essence Reaver": "Extra damage on the attack after each ability, and you never run out of mana.", "Trinity Force": "Extra damage on the attack after each ability, with speed and health.", "Iceborn Gauntlet": "Slows people when you hit them after an ability.", "Lich Bane": "A heavy magic hit on the attack after each ability.", "Dusk and Dawn": "Your attack after each ability hits twice and heals you.",
+  "Black Cleaver": "Your hits shred armor, which helps every teammate who deals physical damage.", "Eclipse": "Two quick hits give you a shield.", "Spear of Shojin": "Your abilities come back sooner and hit harder the longer you fight.", "Sundered Sky": "Your first hit on each enemy crits and heals you.", "Death's Dance": "Spreads the damage you take over time, so a burst doesn't kill you.", "Sterak's Gage": "A big shield when you drop low, and more damage from your own health.", "Maw of Malmortius": "A shield against magic when you drop low.", "Guardian Angel": "Brings you back once if they manage to kill you.", "Overlord's Bloodmail": "Turns your health into attack damage.", "Endless Hunger": "Turns your attack damage into ability haste, and healing when you take someone down.",
+  "Titanic Hydra": "Your hits deal more the more health you have.", "Ravenous Hydra": "Heals you from everything you hit and clears waves.", "Profane Hydra": "A slash around you that finishes combos on low targets.", "Stridebreaker": "A slow when you jump in, so they can't walk away.", "Hullbreaker": "Takes towers fast when you push alone.", "Experimental Hexplate": "Speeds you up for a few seconds after your ultimate.", "Manamune": "Grows with your mana into extra damage on every hit and ability.", "Voltaic Cyclosword": "Charges up a hit that takes a share of their health.", "Opportunity": "Armor pen for the start of a fight.", "Hubris": "Grows stronger with every kill you get.", "Axiom Arc": "Brings your ultimate back sooner after each kill.", "Bastionbreaker": "Adds true damage to your abilities, which no armor can block.", "Umbral Glaive": "Extra true damage when they can't see you coming, and it clears wards.", "Edge of Night": "Blocks one ability, so they can't start on you.", "Serylda's Grudge": "Cuts through armor, and slows anyone who is already low.", "Chempunk Chainsword": "Cuts their healing while you fight.", "Mercurial Scimitar": "Press it to break out of crowd control.", "Mortal Reminder": "Cuts through armor and cuts their healing.",
+  "Rabadon's Deathcap": "Multiplies all the ability power you already have.", "Shadowflame": "Your magic damage crits enemies who are low on health.", "Stormsurge": "Extra lightning damage when you burst someone quickly.", "Luden's Echo": "A burst of extra damage on your first ability, and mana for lane.", "Blackfire Torch": "A burn on every ability, stronger the more enemies you hit.", "Liandry's Torment": "Burns a share of their health, so it stays strong on tanks.", "Malignance": "Your ultimate comes back sooner and burns the ground.", "Horizon Focus": "Shows you where they are when you hit from far away.", "Cosmic Drive": "Haste and move speed, so you cast more and stay out of reach.", "Riftmaker": "You deal more and heal more the longer you fight.", "Actualizer": "Spend more mana for stronger, faster spells.", "Void Staff": "Goes through a big part of their magic resist.", "Cryptbloom": "Goes through magic resist, and heals your team after a kill.", "Bloodletter's Curse": "Each spell shreds magic resist, which helps your team's other casters too.", "Archangel's Staff": "Grows into a lot of ability power, plus a shield when you're low.", "Rod of Ages": "Grows stronger for ten minutes and keeps healing you.", "Zhonya's Hourglass": "Press it to become untouchable for a moment.", "Banshee's Veil": "Blocks one ability, so they can't start on you.", "Rylai's Crystal Scepter": "Your abilities slow, so they can't get to you or away from you.", "Morellonomicon": "Cuts their healing with every ability.", "Hextech Gunblade": "A burst of magic damage and a slow you can press.", "Hextech Rocketbelt": "A short dash to land your combo or escape.", "Imperial Mandate": "Marks the people you slow or stun so your team hits them harder.",
+  "Sunfire Aegis": "Burns everyone standing near you.", "Hollow Radiance": "Magic resist, and a burn for everyone near you.", "Unending Despair": "Drains everyone near you, so you heal while you stand in the fight.", "Heartsteel": "Gives you more health for good each time it charges up.", "Warmog's Armor": "A huge health bar that refills when you step out.", "Jak'Sho, The Protean": "Your armor and magic resist grow the longer you fight.", "Spirit Visage": "Magic resist, and all your healing gets stronger.", "Kaenic Rookern": "A large magic shield at the start of every fight.", "Force of Nature": "The best magic resist against repeated spells.", "Frozen Heart": "Slows the attack speed of everyone near you.", "Randuin's Omen": "Takes 30% off every crit, and can slow everyone near you.", "Thornmail": "Cuts the healing of anyone who attacks you.", "Dead Man's Plate": "Gets you to the fight faster.", "Abyssal Mask": "Enemies near you take more magic damage from your whole team.", "Winter's Approach": "Grows with your mana into health and a shield.", "Protoplasm Harness": "Extra health and healing when you drop low.",
+  "Serpent's Fang": "Cuts the shields they rely on.", "Youmuu's Ghostblade": "Speed to reach someone before they can react.", "Lord Dominik's Regards": "Cuts through armor, and hits harder the more health they have.",
+  "Locket of the Iron Solari": "A shield for your whole team when the burst comes.", "Knight's Vow": "Takes some of your carry's damage onto you and heals you for what they deal.", "Zeke's Convergence": "A slowing storm around you after your ultimate.", "Bandlepipes": "Your crowd control gives your teammates attack speed.", "Ardent Censer": "Your heals and shields give a carry attack speed.", "Staff of Flowing Water": "Your heals and shields give casters ability power and haste.", "Moonstone Renewer": "Your heals and shields bounce to a second teammate.", "Echoes of Helia": "Damage you deal comes back as healing for your team.", "Redemption": "A large heal you can drop on a fight, even from far away.", "Dawncore": "Makes every heal and shield bigger.", "Mikael's Blessing": "Press it to free a teammate from crowd control.", "Shurelya's Battlesong": "Speeds up your whole team to start or leave a fight.", "Whispering Circlet": "More mana turns into stronger heals and shields."
+};
+const bestCache = new Map();
+/* a brand-new champion without a profile yet gets a plain one for its class, so the maths still works on patch day */
+const KIT_DEF = { marksman: ["M",.8,[170,120,0],"p",8,0,[220,90,0],20,[0,0,0],0,0,0], mage: ["G",.1,[440,0,200],"m",7,0,[350,0,90],0,[0,0,0],0,0,0], assassin: ["S",.45,[400,250,0],"p",6,0,[280,150,0],10,[0,0,0],1,0,0], fighter: ["F",.65,[300,250,0],"p",8,0,[250,90,0],15,[0,0,0],1,0,.5], apfighter: ["B",.3,[400,0,170],"m",7,0,[300,0,80],0,[0,0,0],0,0,.5], tank: ["T",.4,[320,0,130],"m",9,2,[300,0,70],0,[0,0,0],0,0,0], enchanter: ["E",.15,[300,0,140],"m",8,0,[0,0,0],0,[0,0,0],0,0,0] };
+function needKit(l){ for (const c of l) if (KIT && !KIT[c.n]) { const x = KIT_DEF[kindOf(c)] || KIT_DEF.fighter; KIT[c.n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
+const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me) });
+const bestKey = (me, foes) => me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join();
+/* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
+const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
+function inSeat(c){
+  if (!c || c.home || game.me !== c.id) return c; const p = myPos(c); if (p === c.r) return c;
+  const k = c.id + p; if (!seats.has(k)) seats.set(k, { ...c, r: p, home: c.r, q: p === "Support" ? c.q || SUPQ[kindOf(c)] || "Bloodsong" : null }); return seats.get(k);
+}
+function seatView(c, v){
+  if (!c.home) return v; const r = c.r, kd = kindOf(c), n = itemRoom(r, v.b) - v.core.length, all = [...v.lt, ...(v.or || [])], ap = c.dt === "AP", ml = !(c.f || []).includes("ranged");
+  const lane = kd === "tank" ? "Doran's Shield" : ap ? "Doran's Ring" : "Doran's Blade";
+  const st = r === "Support" ? ["World Atlas", "Health Potion"] : r === "Jungle" ? [kd === "tank" ? "Mosstomper Seedling" : ap || kd === "assassin" ? "Scorchclaw Pup" : "Gustwalker Hatchling", "Health Potion"] : c.home === "Support" || c.home === "Jungle" ? [lane, "Health Potion"] : v.st;
+  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
+  const lt = all.slice(0, n); return { ...v, r, home: c.home, q: c.q, st, ss, lt, or: all.slice(n), ...(v.fixed ? { fixed: [...v.core.slice(1), ...lt] } : {}) };
+}
+function typeOfSet(me, set){
+  const c = { crit: 0, lethality: 0, onhit: 0, bruiser: 0, ap: 0, tank: 0, enchanter: 0 };
+  for (const n of set) { const o = CALC.item(n); if (o.crit) c.crit++; if (o.leth) c.lethality++; if (["Blade of The Ruined King","Guinsoo's Rageblade","Terminus","Kraken Slayer","Wit's End"].includes(n)) c.onhit++; if (o.ad && o.hp) c.bruiser++; if (o.ap) c.ap++; if (!o.ad && !o.ap && !o.as && o.hp) c.tank++; if (o.hsp) c.enchanter += 1.2; }
+  return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+}
+function bestFor(me, foes){
+  if (!KIT || !A || !A.base || !foes.length || [me, ...foes].some(c => !A.base[c.id])) return null; me = inSeat(me); needKit([me, ...foes, ...teamOf(me)]);
+  const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k);
+  let out = null;
+  try {
+    const X = gameCtx(me, foes); let R = CALC.solve(X);
+    /* the search can miss a set the champion's own paths already have, so those get a say too */
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
+    if (R) {
+      const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
+      const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
+      const v = { ...me, core: b.core, lt: b.lt, or: [], k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || me.q, bid: "best", blabel: b.label, btype: ty, bown: false, fixed: R.order.slice(1) };
+      v.sit = sitFor(me, { ...v, bid: near.id }).filter(([, n]) => !R.set.includes(n)); b.view = seatView(me, v); out = { b, X, set: R.set, boots: R.boots };
+    }
+  } catch (e) { out = null; }
+  if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, out); return out;
+}
+/* the damage-only path, re-picked for this enemy team from its own short list of items */
+function pureView(me, foes, b){
+  me = inSeat(me);
+  const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  let v = viewOf(byId[me.id], b);
+  if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
+  else try { const R = CALC.pure(foes, me, b.pure); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
+  v = seatView(me, v); bestCache.set(k, v); return v;
+}
+const gameViewOf = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
+/* every path scored against this team with the same math */
+function pathScores(me, foes){
+  me = inSeat(me);
+  const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
+  const best = bestFor(me, foes); if (!best) return null;
+  const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
+  const S = [best.b, ...buildsOf(me)].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  bestCache.set(k, S); return S;
+}
+const pctMore = (a, b) => Math.round((a / b - 1) * 100);
+/* what one item adds in this game, in a few words */
+function addsText(me, foes, names, n){
+  const best = bestFor(me, foes); if (!best || !FXOK(n)) return ""; const set = names.filter(x => !/Boots|Greaves|Treads|Shoes|Steelcaps/.test(x)), bt = names.find(x => !set.includes(x));
+  if (n === bt) return ""; const w = CALC.worth(best.X, set, bt, n), o = [];
+  if (w.dmg >= 3) o.push(`+${w.dmg}% damage`); if (w.live >= 3) o.push(`you live ${w.live}% longer`); return o.join(", ");
+}
+const FXOK = n => !!CALC.FXI[n];
+/* the plain reason for an item nobody on their team forces */
+function calcWhy(me, foes, n, names){
+  const best = bestFor(me, foes), x = ITEMX[n] || {}; if (!best) return "A strong finisher for this build.";
+  const tanks = foes.filter(f => (f.f || []).includes("tank")).length, o = CALC.item(n), K = CALC.kitOf(me);
+  if (o.apen || n === "Black Cleaver") return tanks ? `Cuts through armor, and ${tanks > 1 ? `${tanks} of them are tanky` : "they have a tank"}.` : "Even squishy champions build some armor by now. This goes through it.";
+  if (o.mpen || n === "Bloodletter's Curse") return tanks ? "Cuts through the magic resist their front line buys." : "Goes through the magic resist they buy against you.";
+  if (K.k === "T" || K.k === "E" || !tanks || !(o.cur || o.burn)) { if (ITEM_WHY[n]) return ITEM_WHY[n]; }
+  return o.cur || o.burn ? "Deals damage based on their health, so it stays strong on tanks." : "The strongest use of this slot against their team.";
+}
+/* one line under the tabs: what the best build gains over the usual one */
+function bestLine(me, foes){
+  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S[1], K = CALC.kitOf(me).k;
+  if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
+  const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
+  if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
+  if (!p.length) return "About as strong as your usual build, so either one is right here.";
+  return `Compared with your usual build: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+}

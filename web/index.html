@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><title>Rift</title><meta name="description" content="Builds, runes, matchups and a plan for the League of Legends game you're in. Unofficial, and not endorsed by Riot Games.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-dark.svg" media="(prefers-color-scheme: dark)"><link rel="icon" href="icons/icon-light.svg" media="(prefers-color-scheme: light)"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rift"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#010A13">
+<link rel="preload" href="champions.json" as="fetch" crossorigin><link rel="preload" href="assets/meta.json" as="fetch" crossorigin><link rel="preload" href="builds.json" as="fetch" crossorigin><link rel="preload" href="stats.json" as="fetch" crossorigin><link rel="preload" href="kits.json" as="fetch" crossorigin><link rel="preload" href="changes.json" as="fetch" crossorigin><link rel="stylesheet" href="style.css"><script src="boot.js"></script></head><body>
+<div id="intro" aria-hidden="true">
+  <div class="in-p in-a"></div><div class="in-p in-b"></div><div class="in-hex"></div>
+  <div class="in-beam"></div><div class="in-beam b2"></div>
+  <div class="in-ring r1"></div><div class="in-ring r2"></div><div class="in-ring r3"></div>
+  <svg class="in-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" vector-effect="non-scaling-stroke"/></svg>
+  <div class="in-c">
+    <svg class="in-sigil" viewBox="0 0 120 120"><polygon class="in-h1" points="60,6 106,33 106,87 60,114 14,87 14,33"/><polygon class="in-h2" points="60,24 91,42 91,78 60,96 29,78 29,42"/><path class="in-cut" d="M24 96 96 24" pathLength="1"/><path class="in-slash" d="M24 96 96 24" pathLength="1"/></svg>
+    <div class="in-word"><span>R</span><span>I</span><span>F</span><span>T</span></div>
+    <div class="in-line"></div>
+    <div class="in-tag">Know the matchup</div>
+  </div>
+</div>
+<script src="intro.js"></script>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <button class="home" type="button" id="home" title="Rift home: reset and reload" aria-label="Rift home: reset search and filters and reload">
+      <svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="var(--gold)" stroke-width="2"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9z" fill="var(--gold)" opacity=".85"/><path d="M9.5 22.5 22.5 9.5" stroke="#7FF5EA" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <h1>Rift</h1></button><button class="patch" type="button" id="patch" data-info title="Patch, sources and offline copy">PATCH</button><button class="icon-btn help" type="button" data-info title="Settings, help and sources" aria-label="Settings, help and sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" width="16" height="16"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button><button class="icon-btn thm" type="button" data-theme-btn title="Switch to light mode" aria-label="Switch to light mode"></button><button class="icon-btn fsb" type="button" id="fsb" hidden title="Full screen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="modes" role="group" aria-label="Mode">
+      <button type="button" data-mode="champ" aria-pressed="true">Champions</button>
+      <button type="button" data-mode="mains" aria-pressed="false">My mains <span class="mcount" id="mcount"></span></button>
+      <button type="button" data-mode="counter" aria-pressed="false">Counter</button>
+      <button type="button" data-mode="duo" aria-pressed="false">Duos</button>
+      <button type="button" data-mode="game" aria-pressed="false">In game</button>
+    </div>
+    <label class="search"><span class="sr">Search champions</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search champions" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <div class="roles" id="roles" role="group" aria-label="Filter by role"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <section class="welcome" id="welcome" hidden aria-labelledby="wel-h">
+      <div class="wel-top"><h2 id="wel-h">Three steps to get going</h2><button class="icon-btn" type="button" data-welcome="close">Got it</button></div>
+      <ol class="wel-steps">
+        <li><strong>In champion select, scan it.</strong> Open <button class="linkish" type="button" data-scan>In game</button>, then paste or drop a screenshot. Rift fills in both teams and works out the best build against those five, whatever is popular, in the order to buy it. You can also tap the champions in by hand.</li>
+        <li><strong>Look up any champion.</strong> Every champion has two main paths and an Attack speed or Pure damage path, plus runes, combo, matchups and a practice plan. New to League? Turn on <button class="linkish" type="button" data-welcome="easy">Easy mode</button> for forgiving champions.</li>
+        <li><strong>Make it yours.</strong> Star your mains, save the build you like on each one, and tap Won or Lost after a game. After three games with a build, In game shows your own record on it.</li>
+      </ol>
+      <p class="note">Click any <span class="gq" aria-hidden="true">?</span> to see what a term means. Open this again from the settings button next to the logo.</p>
+    </section>
+    <section class="game" id="gamesec" hidden aria-labelledby="game-h">
+      <p class="label" id="game-h">Your game</p>
+      <button type="button" class="scan-cta" data-scan><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M4 12h16"/></svg><span><strong>Scan your game</strong><span>Champion select or the Tab scoreboard fills in both teams</span></span></button>
+      <div class="gs-sub" id="gmh"><span>You're playing</span></div>
+      <div class="gmains" id="gmains" role="group" aria-label="Pick from your mains"></div>
+      <div class="gs-sub"><span>Your team <span id="gtcount"></span></span><span></span></div>
+      <div class="foes" id="gteam"></div>
+      <div class="vsbar" aria-hidden="true"><span>VS</span></div>
+      <div class="gs-sub"><span>Enemy team <span id="gcount"></span></span><span></span></div>
+      <div class="foes" id="gfoes"></div>
+      <div class="picker" id="gpick" hidden>
+        <div class="pk-top"><strong id="gpick-h">Pick a champion</strong>
+          <label class="pk-search"><span class="sr">Search champions by name</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gpq" type="search" placeholder="Search name" autocomplete="off"></label>
+          <button class="pk-x" type="button" data-pkclose aria-label="Close the champion picker" title="Close">×</button></div>
+        <div class="grid" id="gpgrid"></div>
+      </div>
+      <div class="gs-acts"><button class="icon-btn gs-show" id="gshow" type="button">Show my build</button><button class="icon-btn" type="button" data-gclear>New game</button></div>
+      <section class="adv" id="gadv" aria-labelledby="gadv-t">
+        <div class="adv-h">
+          <div class="adv-t1"><strong id="gadv-t"></strong><small id="gadv-ctx"></small></div>
+          <div class="adv-lanes" id="gadv-lanes" role="group" aria-label="Which lane to suggest picks for"></div>
+          <button class="adv-x" type="button" data-advtoggle id="gadv-x"></button>
+        </div>
+        <div class="adv-list" id="gadv-l"></div>
+        <p class="adv-n" id="gadv-n"></p>
+      </section>
+    </section>
+    <section class="favs" id="favsec" aria-labelledby="fav-h">
+      <p class="label" id="fav-h">Your mains</p>
+      <div class="pchg-slot" id="pchgF"></div>
+      <div id="favs"></div>
+    </section>
+    <section class="bans" id="bansec" hidden aria-labelledby="ban-h">
+      <p class="label" id="ban-h">Best bans for your mains</p>
+      <div id="bans"></div>
+    </section>
+    <p class="label" id="list-h">All champions</p>
+    <p class="hint" id="hint" hidden>Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.</p>
+    <div class="pchg-slot" id="pchgM" hidden></div>
+    <div class="list-top"><p class="count" id="count"></p>
+      <button class="ezmode" id="ezmode" type="button" data-easy aria-pressed="false" title="Easy mode: only show champions that are simple to learn and hard to misplay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></svg>Easy mode<span class="sw" aria-hidden="true"><i></i></span></button>
+      <button class="icon-btn" id="random" type="button" title="Open a random champion in this role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Random</button>
+    </div>
+    <div class="easybar" id="easybar" hidden></div>
+    <div class="grid" id="grid"></div>
+    <section class="prof" id="profsec" hidden></section>
+  </div>
+  <div class="col panel-wrap" id="panelWrap" data-open="false">
+    <button class="pclose" id="pclose" type="button" aria-label="Close this panel" title="Close this panel">×</button>
+    <button class="back" id="back" type="button" aria-label="Back to the champion list"><span aria-hidden="true">←</span> Back</button>
+    <article class="panel" id="panel" aria-label="Details"></article>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+<nav class="nav" aria-label="Main">
+  <button type="button" data-mode="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Champions</button>
+  <button type="button" data-mode="mains"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>My mains</button>
+  <button type="button" class="ng" data-mode="game"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg></i>In game</button>
+  <button type="button" data-mode="counter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Counter</button>
+  <button type="button" data-mode="duo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3.5"/><circle cx="16.5" cy="9.5" r="2.7"/><path d="M2.5 19.5c.4-3.7 2.8-5.7 6-5.7s5.600 2 6 5.700M16 14.800c3 0 5 1.700 5.500 4.700"/></svg>Duos</button>
+</nav>
+<div id="fx" aria-hidden="true"></div>
+<div class="modal" id="scan" hidden></div>
+<div class="modal" id="info" hidden></div>
+<input type="file" id="scfile" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="gpop" id="gpop" role="status" hidden></div>
+
+
+<noscript>Rift needs JavaScript to run.</noscript><script src="app.js"></script><script src="shell.js"></script></body></html>

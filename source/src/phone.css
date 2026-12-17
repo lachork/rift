@@ -1,0 +1,65 @@
+/* ===== Phones, rebuilt: shorter, one hand, and clear of the swipe-up bar =====
+   --sab is the space to keep free at the bottom. It starts from what the phone reports and phone.js raises it when the phone reports nothing or part of the page is cut off. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:max(env(safe-area-inset-bottom,0px),var(--sab-min,0px))}
+@media (max-width:899.98px){
+  /* top: one row. Logo, search, settings. Lanes right under it */
+  .bar-in{flex-wrap:wrap!important;padding-block:6px 4px;gap:4px 8px!important;transition:none}
+  .brand{display:contents!important}.home{order:1;min-width:40px;padding:0!important}.home h1{display:none}.home .sigil{width:30px;height:30px}
+  .patch,.bar .icon-btn.thm{display:none!important}
+  .bar .search{order:2;flex:1 1 0!important;min-width:0;width:auto!important;margin:0}.bar .search input{min-height:40px;height:40px}.bar .search kbd{display:none}
+  .bar .icon-btn.help{order:3;width:44px;min-width:44px;height:40px;min-height:40px}.bar .icon-btn.help svg{width:20px;height:20px}
+  .bar .roles{order:4;flex:1 0 100%;margin:0 -16px;padding:0 16px 2px;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .bar .role-btn{min-height:36px;padding:0 11px;font-size:.86rem;position:relative}.bar .role-btn::after{content:"";position:absolute;inset:-4px 0}
+  body[data-tab="game"] .home h1{display:block;font-size:1.25rem}body[data-tab="game"] .bar .icon-btn.help{margin-left:auto}
+  .wrap{padding-top:12px;gap:14px}
+  /* bottom: a slim bar that sits above the swipe-up area and steps aside while you read */
+  .nav{padding-bottom:var(--sab)!important;transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+  .nav button{height:50px!important;gap:1px;font-size:12px}.nav svg{width:21px;height:21px}
+  .nav .ng i{width:34px;height:25px;margin:0;border-radius:10px;box-shadow:none}.nav .ng i svg{width:19px;height:19px}
+  .nav button[aria-pressed="true"]:not(.ng)::before{height:2px}
+  body.nav-off .nav{transform:translateY(calc(100% + 4px))}
+  /* a champion or your build fills the screen: Back is all you need, so the tabs go away */
+  body.sheet-open .nav{transform:translateY(calc(100% + 4px));visibility:hidden}
+  .wrap{padding-bottom:calc(var(--sab) + 66px)!important}.panel-wrap{padding-bottom:calc(var(--sab) + 18px)!important}
+  body:not(.sheet-open) .panel-wrap{padding-bottom:calc(var(--sab) + 66px)!important}
+  .toast{bottom:calc(var(--sab) + 62px)!important}body.sheet-open .toast:not(.ann){bottom:calc(var(--sab) + 16px)!important}
+  .modal .sc-box{max-height:calc(100% - 10px)!important;padding-bottom:calc(var(--sab) + 16px)!important}
+  /* your mains: one row you can swipe, not a wall of cards */
+  #favsec .label{margin-bottom:6px}
+  #favs .fav-row{display:flex!important;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 12px 4px}
+  #favs .card{flex:0 0 74px;background:none!important;border:0!important;box-shadow:none!important}
+  #favs .card-btn{padding:4px 2px!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important}
+  #favs .card .star{display:none}#favs .card-btn small,#favs .card-btn .rl{display:none}
+  #favs .card-btn .pic{width:54px!important;height:54px!important}
+  .fav-empty{padding:10px 14px}
+  .list-top{margin:0 0 8px;min-height:0}.label{margin:0 0 6px}#list-h{display:none}
+  .foot{padding-bottom:0}
+}
+@media (max-width:600px){
+  #grid:not(:has(.card.big)){grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px 4px}
+  #grid:not(:has(.card.big)) .card-btn{padding:2px 0!important}
+  #grid:not(:has(.card.big)) .card .star{width:30px;height:30px;top:-6px;right:-3px}#grid:not(:has(.card.big)) .card .star::after{inset:-3px}
+  #grid:not(:has(.card.big)) .card .star[aria-pressed="false"]{display:none}
+  /* champion page: a short banner, then straight to the build */
+  .hero:not(.versus){min-height:0!important;padding-top:var(--sat)}
+  .hero:not(.versus) .hero-in{padding:54px 14px 10px!important;gap:12px!important;align-items:center!important}
+  .hero:not(.versus) .pic{width:60px!important;height:60px!important;flex:none}
+  .hero:not(.versus) h2{font-size:1.45rem!important;line-height:1.05!important}.hero:not(.versus) .title{display:none}
+  .hero:not(.versus) .meta,.hero:not(.versus) .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-top:5px!important}
+  .hero:not(.versus) .hero-in > div > div > *{white-space:nowrap;flex:none}.hero:not(.versus) .hero-in > div{min-width:0}
+  .back{top:calc(var(--sat) + 8px)!important;left:10px!important;padding:6px 14px 6px 11px!important;min-height:38px;box-shadow:0 2px 10px rgb(0 0 0 / .5)!important}
+  .hero-actions{top:calc(var(--sat) + 7px)!important;right:10px!important;gap:6px}
+  .hero:not(.versus) .hero-in :is(.meta,.chips) > *,.hero:not(.versus) .hero-in > div > div > *{font-size:12px!important;padding-inline:7px!important}.hero:not(.versus) .hero-in{padding-right:8px!important}
+  .stabs button{min-height:44px}
+  .sec{padding:12px 16px}.sheet-cols .sg > .sec:first-child{padding-top:12px}
+  .hero.versus{min-height:112px!important}
+  .btabs{gap:6px;margin-bottom:10px}.btabs button{min-height:0!important;padding:8px 4px!important;gap:4px!important}
+  .btabs button .ico{width:28px!important;height:28px!important;background-size:calc(16 * 28px) auto}
+  /* setup for a game fits on one screen */
+  .game .gs-sub{margin:12px auto 6px}.game .gs-sub > span:first-child{font-size:1rem}.vsbar{margin:8px auto -8px}.vsbar span{font-size:.95rem}
+  .scan-cta{min-height:54px;padding:8px 16px;background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#A07C40)!important;border-color:#F6ECD4!important;color:#1A1205!important}.scan-cta strong,.scan-cta svg{color:#1A1205!important}#game-h{display:none}
+  .game:has(.gs-show:not(:disabled)) .scan-cta{background:var(--surface)!important;border-color:var(--line-gold)!important;color:var(--ink)!important;min-height:46px}.game:has(.gs-show:not(:disabled)) :is(.scan-cta strong,.scan-cta svg){color:inherit!important}
+  .gs-show{position:static!important;transform:none!important;flex:1;justify-content:center;text-align:center}.gs-acts{display:flex;gap:8px;margin-top:12px;justify-content:stretch!important}
+  .dr .drt{min-width:0;overflow:hidden}.dr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sc-tips{font-size:.86rem;gap:5px}.sc-drop{padding:20px 16px}
+}
