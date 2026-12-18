@@ -17,8 +17,11 @@ const bestCache = new Map();
 /* a brand-new champion without a profile yet gets a plain one for its class, so the maths still works on patch day */
 const KIT_DEF = { marksman: ["M",.8,[170,120,0],"p",8,0,[220,90,0],20,[0,0,0],0,0,0], mage: ["G",.1,[440,0,200],"m",7,0,[350,0,90],0,[0,0,0],0,0,0], assassin: ["S",.45,[400,250,0],"p",6,0,[280,150,0],10,[0,0,0],1,0,0], fighter: ["F",.65,[300,250,0],"p",8,0,[250,90,0],15,[0,0,0],1,0,.5], apfighter: ["B",.3,[400,0,170],"m",7,0,[300,0,80],0,[0,0,0],0,0,.5], tank: ["T",.4,[320,0,130],"m",9,2,[300,0,70],0,[0,0,0],0,0,0], enchanter: ["E",.15,[300,0,140],"m",8,0,[0,0,0],0,[0,0,0],0,0,0] };
 function needKit(l){ for (const c of l) if (KIT && !KIT[c.n]) { const x = KIT_DEF[kindOf(c)] || KIT_DEF.fighter; KIT[c.n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
-const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me) });
-const bestKey = (me, foes) => me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join();
+/* the enemy in your lane, only when Rift knows it (their lane is set, or it's their usual lane); a jungler has none */
+function realOpp(me, foes){ const P = myPos(me); if (P === "Jungle") return null; if (game.lane && byId[game.lane] && foes.some(f => f.id === game.lane)) return foes.find(f => f.id === game.lane);
+  return foes.find(f => game.pos[f.id] === P) || foes.find(f => !game.pos[f.id] && f.r === P && !foes.some(g => g !== f && game.pos[g.id] === P)) || null; }
+const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes) });
+const bestKey = (me, foes) => { const o = realOpp(me, foes); return me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join() + "|" + (o ? o.id : ""); };
 /* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
 const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
 function inSeat(c){
@@ -29,7 +32,7 @@ function seatView(c, v){
   if (!c.home) return v; const r = c.r, kd = kindOf(c), n = itemRoom(r, v.b) - v.core.length, all = [...v.lt, ...(v.or || [])], ap = c.dt === "AP", ml = !(c.f || []).includes("ranged");
   const lane = kd === "tank" ? "Doran's Shield" : ap ? "Doran's Ring" : "Doran's Blade";
   const st = r === "Support" ? ["World Atlas", "Health Potion"] : r === "Jungle" ? [kd === "tank" ? "Mosstomper Seedling" : ap || kd === "assassin" ? "Scorchclaw Pup" : "Gustwalker Hatchling", "Health Potion"] : c.home === "Support" || c.home === "Jungle" ? [lane, "Health Potion"] : v.st;
-  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
+  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other || ((r === "Top" || r === "Mid") && other === "Heal") ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
   const lt = all.slice(0, n); return { ...v, r, home: c.home, q: c.q, st, ss, lt, or: all.slice(n), ...(v.fixed ? { fixed: [...v.core.slice(1), ...lt] } : {}) };
 }
 function typeOfSet(me, set){
@@ -46,13 +49,20 @@ function bestFor(me, foes){
     /* the search can miss a set the champion's own paths already have, so those get a say too */
     if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
-    if (R && CALC.kitOf(me).k !== "E") { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
-      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
-        for (const f of firsts) { const Ra = R.set.includes(f) ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
-        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; }
-      /* a few champions are built around one item whatever the game: it stays */
-      const sig = ({ Ezreal: ["Manamune"], Kassadin: ["Rod of Ages"] })[me.n] || [], miss = sig.filter(n => A.itemMeta[n] && !R.set.includes(n));
-      if (miss.length) { const f0 = R.order[0], Rs = CALC.solve(X, { keep: [...new Set([f0, ...sig])] }); if (Rs) R = { ...Rs, order: [f0, ...CALC.order(X, Rs.set, Rs.boots).filter(n => n !== f0)] }; } }
+    const E = CALC.kitOf(me).k === "E";
+    if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
+      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
+        for (const f of firsts) { const Ra = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
+        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
+    if (R && !E) {
+      /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
+      const rab = CALC.kitOf(me).k === "G" && buildsOf(me).some(b => b.n && b.core.slice(0, 3).includes("Rabadon's Deathcap")) ? ["Rabadon's Deathcap"] : [];
+      const sig = [...(({ Ezreal: ["Manamune"], Kassadin: ["Rod of Ages"] })[me.n] || []), ...rab], miss = sig.filter(n => A.itemMeta[n] && !R.set.includes(n));
+      if (miss.length) { const f0 = R.order[0], Rs = CALC.solve(X, { keep: [...new Set([f0, ...sig])] }); if (Rs) R = { ...Rs, order: [f0, ...CALC.order(X, Rs.set, Rs.boots).filter(n => n !== f0)] }; }
+      /* Sunfire Aegis and Hollow Radiance are the same burn: armor against a physical team, magic resist against a magic one */
+      const inc = CALC.incoming ? CALC.incoming(X.st[1].foes) : null, sw = { "Sunfire Aegis": "Hollow Radiance", "Hollow Radiance": "Sunfire Aegis" };
+      if (inc) for (const [a, b] of Object.entries(sw)) { const i = R.order.indexOf(a); if (i < 0 || R.set.includes(b) || !A.itemMeta[b]) continue; if (a === "Sunfire Aegis" ? inc.M >= .6 : inc.P >= .65) { R = { ...R, set: R.set.map(n => n === a ? b : n), order: R.order.map(n => n === a ? b : n) }; break; } } }
+    if (R) R = { ...R, order: CALC.tidyOrder(X, R.order) };
     if (R) {
       const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
       const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
@@ -116,6 +126,7 @@ function bestLine(me, foes){
   if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
   const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
   if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
-  if (!p.length) return "About as strong as Most winning, so either one is right here.";
-  return `Compared with Most winning: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+  const wb = winB(byId[me.id]), wr = wb && wb.n ? ` (${wb.n[0].toFixed(1)}% wins in ranked)` : "";
+  if (!p.length) return `About as strong as Most winning${wr}, so either one is right here.`;
+  return `Rift's math for this game, against Most winning${wr}: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>An estimate from item stats; Most winning is what wins in real games.</small>`;
 }

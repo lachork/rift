@@ -72,12 +72,15 @@ const buyKey = () => [game.me, ...game.foes, "|", ...(game.team || []), "|", gam
 /* the enemies most dangerous to you, with what to do about it: one short line each */
 const shortWhy = t => { const s = String(t || "").split(/(?<=[.;])\s/)[0].replace(/[;.]$/, ""); return s.length > 90 ? s.slice(0, 87).replace(/\s+\S*$/, "") + "…" : s; };
 const watchOf = steps => (steps.danger || []).slice(0, 2).map(d => { const an = (steps.answers || []).find(x => x.f === d.f); return { id: d.f.id, n: d.f.n, why: shortWhy((an && an.note) || d.f.vs || "") }; });
+/* this game's first back, when the plan has one for this enemy team (the cheap anti-heal part, Seeker's Armguard against a lane assassin) */
+const firstBackOf = steps => { const s = (steps || []).find(x => x.stage === "First back"), it = s && s.items.find(x => x.game); return it && A.itemMeta[it.n] ? it.n : null; };
 function buyLine(id){
   if (buyLineNow.id === id && buyLineNow.key === buyKey()) return buyLineNow;
   const v = gameView(); if (!v || v.id !== id) return { id, names: [], watch: [] };
   const foes = game.foes.map(i => byId[i]).filter(Boolean); let names, watch = [];
-  if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
-  return (buyLineNow = { id, key: buyKey(), names, watch });
+  let fb = null;
+  if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); fb = firstBackOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
+  return (buyLineNow = { id, key: buyKey(), names, watch, fb });
 }
 const liveR = () => window.RIFT_SHELL && RIFT_SHELL.ref && RIFT_SHELL.ref.live;
 function liveShop(id){
@@ -90,26 +93,34 @@ function liveShop(id){
   if (!todo.length) return { done: true, money };
   const comps = owned.filter(n => !finished(n)), paidOf = n => bkParts(n, comps).reduce((t, p) => t + p.paid, 0);
   /* a big part you already carry (B. F. Sword) means finishing that item comes first */
-  let item = todo[0]; const most = todo.map(n => [n, paidOf(n)]).sort((x, y) => y[1] - x[1])[0]; if (most[0] !== item && most[1] > paidOf(item) && (most[1] >= 1000 || most[1] >= .4 * gold(most[0]))) item = most[0];
+  let item = todo[0]; const fb = buyLine(id).fb;
+  /* before your first item is done, this game's first back comes first if you don't have it yet (or what it builds into) */
+  const early = !fin.some(n => !BOOTSN.test(n)), hasFb = fb && (owned.includes(fb) || owned.some(n => compsOf(n).includes(fb)));
+  if (early && fb && !hasFb && paidOf(item) < 1000) return liveShopFor(fb, { k: line.indexOf(item), n: line.length, owned, comps, money, first: true, fbWhy: true }); const most = todo.map(n => [n, paidOf(n)]).sort((x, y) => y[1] - x[1])[0]; if (most[0] !== item && most[1] > paidOf(item) && (most[1] >= 1000 || most[1] >= .4 * gold(most[0]))) item = most[0];
   const needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
+  return liveShopFor(item, { k: line.indexOf(item), n: line.length, owned, comps, money, needBoots, first: item !== todo[0] });
+}
+/* what to buy toward one item, with what you carry and the gold you have */
+function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first = false, fbWhy = false }){
   const res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward")), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
   const main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0), can = money >= res.finish;
   /* six slots full: a new part has nowhere to go unless it finishes the item */
-  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(n => /^Doran's /.test(n)) || null : null;
-  return { item, k: line.indexOf(item), n: line.length, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first: item !== todo[0], full, sell };
+  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(x => /^Doran's /.test(x)) || null : null;
+  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first, fb: fbWhy, full, sell };
 }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
+  if (x.fb) return { label: "First back", head: x.can ? x.item : x.main.length ? x.main.join(" + ") : x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left)} to go, for this enemy team` };
   if (x.can) return { label: "Buy now", head: `Finish ${x.item}`, sub: gG(x.left) };
   if (x.main.length) return { label: "Buy now", head: x.main.join(" + "), sub: `→ ${x.item} · ${gG(x.after)} after` };
   return { label: "Save up", head: x.item, sub: `${gG(x.left)} to go` };
 }
 function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
-  const lead = x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
+  const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
   if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
   if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
   if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after`;

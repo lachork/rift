@@ -1565,7 +1565,7 @@ function planBuild(me, foes, a){
     for (const t in x) for (const sr of (need[t] ? need[t].src : [])) if (left[t] > 0) who.push({ ...sr, tag: t, k: sr.w * x[t] });
     const fit = w => {
       let note = w.note;
-      if (w.specific && w.tag === "stasis" && !["Zhonya's Hourglass","Guardian Angel"].includes(best)) note = `${w.f.n} can burst you in one combo; this shield or lifeline keeps you alive through it.`;
+      if (w.specific && w.tag === "stasis" && best !== "Zhonya's Hourglass") note = `${w.f.n} can burst you in one combo; this shield or lifeline keeps you alive through it.`;
       if (w.specific && w.tag === "antiCC" && ITEMX[best] && !ITEMX[best].qss && best !== "Mikael's Blessing") note = `${w.f.n}'s crowd control starts their kills; this blocks or blunts it.`;
       if (w.tag === "vsTank" && !/Liandry/.test(best)) note = (ITEMX[best] || {}).apen ? GEN_NOTE.apen(w.f.n) : (ITEMX[best] || {}).mpen ? GEN_NOTE.mpen(w.f.n) : `${w.f.n} is very tanky; this helps you get through them.`;
       if (best !== "Banshee's Veil") note = note.replace(/Banshee's Veil/g, "a spell shield");
@@ -1573,7 +1573,7 @@ function planBuild(me, foes, a){
     };
     for (let i = 0; i < who.length; i++) who[i] = fit(who[i]);
     who.sort((p, q2) => (q2.k - p.k) || (q2.specific - p.specific));
-    if (me.fixed) for (let i = who.length - 1; i >= 0; i--) if (!who[i].specific && who[i].tag !== "antiheal" || who[i].tag === "armor" || who[i].tag === "mr") who.splice(i, 1);
+    if (me.fixed) { const big = Object.entries(x).sort((p, q2) => q2[1] - p[1])[0]; for (let i = who.length - 1; i >= 0; i--) { const t = who[i].tag, xv = x[t] || 0; if (xv < .8 || (t === "armor" || t === "mr") && !(big && big[0] === t) || !who[i].specific && t !== "antiheal" && t !== "armor" && t !== "mr") who.splice(i, 1); } }
     const seen = new Set(), top = who.filter(w => !seen.has(w.f.id) && seen.add(w.f.id)).slice(0, 3);
     const forGame = bt >= .4 && top.length > 0;
     let why;
@@ -1619,7 +1619,11 @@ function upgradePath(me, foes, a){
   steps.push({ stage:"Start", items: me.st.map(n => shieldStart && n === "Doran's Blade" ? { n: "Doran's Shield", game: true } : { n }), why: shieldStart ? `Doran's Shield instead of Doran's Blade: ${opp.n} will poke you from range all lane and the shield heals it back.` : "Buy these before leaving base." });
   let fb = null, fbWhy = "";
   const ah = pl.picks.find(p => (ITEMX[p.n] || {}).antiheal);
-  if (ah && opp && me.r !== "Jungle" && (opp.f || []).includes("heal")) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb") || null; if (fb) fbWhy = `${opp.n} heals in lane, so early anti-heal hurts them most.`; }
+  const healers = foes.filter(f => (f.f || []).includes("heal")), laneHeal = opp && me.r !== "Jungle" && (opp.f || []).includes("heal");
+  if (ah && (laneHeal || healers.length >= 2)) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb" || c === "Bramble Vest") || null; if (fb) fbWhy = laneHeal ? `${opp.n} heals in lane, so early anti-heal hurts them most.` : `${healers.slice(0, 3).map(f => f.n).join(", ")} all heal: this cuts their healing from your first back.`; }
+  /* a mage laning against a physical assassin: Seeker's Armguard early, and it turns into Zhonya's later */
+  const seek = !fb && opp && me.r !== "Jungle" && a.kd === "mage" && opp.dt === "AD" && (opp.f || []).includes("burst") && gold("Seeker's Armguard") && [me.core[0], ...pl.picks.map(p => p.n)].slice(0, 3).includes("Zhonya's Hourglass");
+  if (seek) { fb = "Seeker's Armguard"; fbWhy = `${opp.n} can kill you in one combo: Seeker's Armguard gives armor now and becomes Zhonya's later.`; }
   if (!fb) { fb = bigComp(me.core[0]); fbWhy = fb ? `The biggest piece of ${me.core[0]}, your first item.` : `Put your gold toward ${me.core[0]}.`; }
   steps.push({ stage:"First back", note:"about 1,300g", items: [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean).map(n => ({ n, game: n === fb && fbWhy.indexOf("biggest") < 0 })), why: fbWhy + (me.b ? " Add Boots if you have 300g left, and always a Control Ward." : " Always grab a Control Ward.") });
   if (me.q) steps.push({ stage:"Support quest", items:[{ n: me.q, cls:"quest" }], why:"Your World Atlas turns into this once you finish the support quest. It costs nothing and keeps one of your six slots for the whole game." });
@@ -2176,13 +2180,15 @@ const CALC = (() => {
       need = { pro: al.some(c => KIT[c.n] && (KIT[c.n].k === "M")) || (gap > 0 && me.r !== "Bot" && !al.some(c => c.r === "Bot")), apA: al.filter(c => KIT[c.n] && ["G","B","S","A"].includes(KIT[c.n].k) && c.dt === "AP").length + (gap > 1 ? 1 : 0), carry: al.find(c => KIT[c.n] && KIT[c.n].k === "M") };
     const front = al.some(c => (c.f || []).includes("tank")), peel = al.filter(c => KIT[c.n] && KIT[c.n].k === "E").length, apT = al.filter(c => c.dt === "AP").length;
     /* a teammate who usually buys anti-heal covers some of it for you */
-    const teamAH = al.some(c => { const b = typeof BLD !== "undefined" && BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b[0]; return b && [...b.core, ...(b.lt || [])].some(n => ANTIHEAL.includes(n)); });
-    if (teamAH && tags.antiheal) tags.antiheal *= .5;
-    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, peel, apT, teamAH, team: al, need, opt, st: STAGE.map(([l, n, e]) => ({ l, n, foes: foes.map(f => foeAt(f, l, e)) })) };
+    const teamAH = al.some(c => { const b = c.r !== "Support" && typeof BLD !== "undefined" && BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b[0]; return b && [...b.core, ...(b.lt || [])].slice(0, 3).some(n => ANTIHEAL.includes(n)); });
+    if (teamAH && tags.antiheal) tags.antiheal *= .75;
+    /* your lane opponent is the one you fight most before the first big fights: they count double early and half again more mid-game */
+    const opp = opt.opp && foes.includes(opt.opp) ? opt.opp : null, OW = [2, 1.5, 1];
+    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, peel, apT, teamAH, team: al, need, opt, opp, st: STAGE.map(([l, n, e], i) => ({ l, n, foes: foes.map(f => ({ ...foeAt(f, l, e), ow: f === opp ? OW[i] : 1 })) })) };
   }
   /* what their team throws at you, the same for every build: worked out once per stage */
   function incoming(foes){
-    let P = 0, M = 0, aaP = 0, cr = 0, pen = 0, mp = 0, tot = 0; for (const e of foes) { const x = e.dps; tot += x; M += x * e.mg; P += x * (1 - e.mg); aaP += x * e.aaS; cr += x * (e.crit / 100) * e.aaS * .45; pen += x * e.pen; mp += x * e.mpen; }
+    let P = 0, M = 0, aaP = 0, cr = 0, pen = 0, mp = 0, tot = 0; for (const e of foes) { const x = e.dps * (e.ow || 1); tot += x; M += x * e.mg; P += x * (1 - e.mg); aaP += x * e.aaS; cr += x * (e.crit / 100) * e.aaS * .45; pen += x * e.pen; mp += x * e.mpen; }
     tot = tot || 1; return { P: P / tot, M: M / tot, aaP: aaP / tot, cr: cr / tot, pen: pen / tot, mp: mp / tot };
   }
   function score(X, names, stage, detail){
@@ -2192,8 +2198,8 @@ const CALC = (() => {
     /* your team: nobody up front means a fighter or tank has to last longer; someone protecting you means you can lean into damage */
     if (X.team && X.team.length) { if ((k.k === "F" || k.k === "T") && !X.front) w -= .06; if (["M","G","S","A","B"].includes(k.k) && X.peel) w += .05; }
     const burst = k.k === "S" || k.k === "G", rgd = S.rgd != null ? S.rgd : (S.rgd = S.foes.filter(e => e.rng >= 400).length), up = s.melee ? 1 - .055 * rgd + Math.min(.12, s.ms * .011) + (s.stick ? .05 : 0) : 1; let sum = 0, log = 0, dTot = 0, aaS = 0;
-    const h = hitter(me, s, S.l, up); for (const e of S.foes) { const d = damage(h, e), f = d.all / e.HP, tanky = e.k === "T"; dTot += d.all; aaS += d.aa; const wt = burst ? (tanky ? .3 : 1) : 1; sum += wt * Math.min(f, burst ? 1.6 : 9); log += Math.log(f + .02); }
-    const multi = 1 + s.aoe * Math.min(1, n / 4), kill = (burst ? sum / n : Math.exp(log / n)) * multi, T = WIN[k.k];
+    const h = hitter(me, s, S.l, up); let W = 0; for (const e of S.foes) { const d = damage(h, e), f = d.all / e.HP, tanky = e.k === "T", ow = e.ow || 1; W += ow; dTot += d.all; aaS += d.aa; const wt = burst ? (tanky ? .3 : 1) : 1; sum += ow * wt * Math.min(f, burst ? 1.6 : 9); log += ow * Math.log(f + .02); }
+    W = W || 1; const multi = 1 + s.aoe * Math.min(1, n / 4), kill = (burst ? sum / W : Math.exp(log / W)) * multi, T = WIN[k.k];
     /* staying alive against what this team deals */
     const { P, M, aaP, cr, pen, mp } = S.in || (S.in = incoming(S.foes));
     const red = (1 - s.aaRed * aaP) * (1 - s.critRed * cr);
@@ -2217,28 +2223,34 @@ const CALC = (() => {
     return detail ? { v, kill, live, s, dps: dTot / n / T, aps: s.AS } : v;
   }
   /* what support players buy to make other people stronger: scored on their own scale */
-  const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive, "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
+  const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => Math.min(.3, .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive), "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
   /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
   const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
-  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Edge of Night","Death's Dance","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
+  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Edge of Night","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
   const ANTIHEAL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder"];
   const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
   const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
   const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
+  const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar","Edge of Night"];
   const SITU = ["Winter's Approach","Actualizer","Serpent's Fang","Umbral Glaive","Protoplasm Harness","Youmuu's Ghostblade"];
-  function pool(me, style, wide){
+  function pool(me, style, wide, X){
     if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
     const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
     /* on-hit and attack-speed items only for champions who live on their basic attacks, unless ranked players build them on this champion anyway */
     const lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
     return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
-      if (!sup && SUP.includes(n)) return false; if (SITU.includes(n) && !me.core.includes(n)) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
+      const magesup = me.r === "Support" && !sup && n === "Imperial Mandate" && me.dt === "AP"; /* a mage support can still help the team with its marks */
+      if (!sup && SUP.includes(n) && !magesup) return false; if (SITU.includes(n) && !me.core.includes(n) && !(n === "Serpent's Fang" && X && (X.tags.antiShield || 0) >= 2.5 && me.core.some(x => item(x).leth))) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
       if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
       const mix = me.dt === "Mix" || k.t === "x" || (me.n === "Katarina"), apUser = me.dt === "AP", critUser = k.k === "M" || k.c >= .35;
       if (!mix && apUser && !o.ap && (o.ad || o.crit || o.leth || o.ls)) return false; if (!mix && !apUser && o.ap && !(o.ad && o.as)) return false;
       if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false;
       if (k.k === "G" && (o.ad || o.as) && !me.core.some(x => item(x).ad || item(x).as)) return false;
-      if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false; if (k.k === "F" && n === "Edge of Night" && !me.core.some(x => item(x).leth)) return false;
+      if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false;
+      /* each class keeps to its own kind of item, unless ranked players build it on this champion anyway */
+      if (k.k === "M" && !(o.crit || o.as && !o.hp || ONHIT.includes(n) || M_SAFE.includes(n) || ranked.has(n) || (o.ap && (mix || apUser)))) return false; /* marksmen: crit, attack speed and their own lifelines */
+      if ((k.k === "G" || k.k === "B") && !o.ap && !ranked.has(n)) return false; /* casters: ability power, not tank items */
+      if (k.k === "F" && ["Edge of Night","Banshee's Veil"].includes(n) && !ranked.has(n)) return false; /* fighters: no assassin or caster defence */
       if (k.k === "T" && (o.ad || (o.ap && !o.hp)) && !me.core.some(x => item(x).ad && o.ad) && !(o.ap && me.core.some(x => item(x).ap))) return false;
       if (k.k === "E" && ["Zeke's Convergence","Bandlepipes","Unending Despair","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Frozen Heart","Thornmail","Randuin's Omen","Iceborn Gauntlet"].includes(n) && !me.core.includes(n)) return false;
       const apC = o.ap || 0, adC = (o.ad || 0) + (o.crit || 0) + (o.leth || 0) + (o.as || 0), kAP = k.r[2] + k.ul[2] * .5 + k.oh[1], kAD = k.r[1] + k.u * 160 + k.ul[1] * .3;
@@ -2247,9 +2259,10 @@ const CALC = (() => {
   }
   /* search: grow the best partial sets one item at a time, then put the winner in buying order */
   function solve(X, opt = {}){
-    const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
+    const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide, X), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
     const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
-    const val = (set, b) => { const nm = b ? [...set, b] : set; let v = score(X, nm, stage); if (sup) { v *= .25; for (const n of set) if (AURA[n]) v += AURA[n](X); const s = totals(me, 14, set); v += Math.min(s.hsp, 60) * .004 + Math.min(s.ah, 90) * .0022; } return v; };
+    const poor = me.r === "Support" && !sup && !opt.wide;
+    const val = (set, b) => { const nm = b ? [...set, b] : set; let v = score(X, nm, stage); if (poor) for (const n of set) v -= Math.max(0, gold(n) - 2500) / 6000; if (sup) { v *= .25; for (const n of set) if (AURA[n]) v += AURA[n](X); const s = totals(me, 14, set); v += Math.min(s.hsp, 60) * .004 + Math.min(s.ah, 90) * .0022; } return v; };
     const defOK = set => { if (opt.wide) return true; let d = 0; for (const n of set) { const o = item(n); if (o.notDmg || o.panic) d++; } return k.k === "T" || k.k === "E" ? true : k.k === "F" || k.k === "B" ? d <= 3 : d <= 1; };
     const lethOK = set => { const q = set.filter(n => item(n).leth >= 10).length; return q !== 1 || set.some(n => ["Profane Hydra","Serylda's Grudge","Voltaic Cyclosword"].includes(n)) || k.k === "F"; };
     const penOK = set => { const pen = set.filter(n => ["Lord Dominik's Regards","Mortal Reminder"].includes(n)); return !pen.length || set.filter(n => item(n).crit && !pen.includes(n)).length >= 2; };
@@ -2286,9 +2299,14 @@ const CALC = (() => {
     return { X, set: ok.set, boots: ok.boots, order: o };
   }
   function bootsFor(X){
-    const { me } = X, k = kitOf(me), o = new Set(me.b ? [me.b] : []);
-    if (k.k === "M" || k.k === "A") o.add("Berserker's Greaves"); if (k.k === "G" || k.k === "B" || (k.k === "S" && k.t === "m")) o.add("Sorcerer's Shoes"); if (!["M","G"].includes(k.k) && !(k.k === "S" && k.t === "m") || (X.tags.antiCC || 0) >= (k.k === "M" ? 4 : 3.2) && (k.k !== "M" || incoming(X.st[1].foes).M >= .55)) { o.add("Mercury's Treads"); if (k.k !== "M" && k.k !== "G") o.add("Plated Steelcaps"); } if (["E","T","G","S"].includes(k.k)) o.add("Ionian Boots of Lucidity");
-    if (k.k === "E") { o.delete("Plated Steelcaps"); if ((X.tags.antiCC || 0) < 3) o.delete("Mercury's Treads"); }
+    const { me } = X, k = kitOf(me), o = new Set(me.b ? [me.b] : []), def = new Set();
+    if (!["M","G"].includes(k.k) && !(k.k === "S" && k.t === "m") || (X.tags.antiCC || 0) >= (k.k === "M" ? 4 : 3.2) && (k.k !== "M" || incoming(X.st[1].foes).M >= .55)) { def.add("Mercury's Treads"); if (k.k !== "M" && k.k !== "G") def.add("Plated Steelcaps"); }
+    if (k.k === "E") { def.delete("Plated Steelcaps"); if ((X.tags.antiCC || 0) < 3) def.delete("Mercury's Treads"); }
+    /* when ranked players agree on this champion's boots (Ezreal's Ionian, Teemo's Swiftness), those stay, and only the defensive pair this game calls for can replace them */
+    const rb = typeof buildsOf === "function" && byId[me.id] ? buildsOf(byId[me.id]).filter(b => b.n && b.b).map(b => b.b) : [], top = rb.length ? [...new Set(rb)].map(b => [b, rb.filter(x => x === b).length]).sort((p, q) => q[1] - p[1])[0] : null;
+    if (top && top[1] / rb.length >= .6 && A.itemMeta[top[0]]) return [top[0], ...[...def].filter(n => n !== top[0])].filter(n => A.itemMeta[n]);
+    if (rb.length) return [...new Set([...rb, ...def])].filter(n => A.itemMeta[n]); /* ranked players split between two pairs: those two, plus the defensive pair */
+    if (k.k === "M" || k.k === "A") o.add("Berserker's Greaves"); if (k.k === "G" || k.k === "B" || (k.k === "S" && k.t === "m")) o.add("Sorcerer's Shoes"); for (const n of def) o.add(n); if (["E","T","G","S"].includes(k.k)) o.add("Ionian Boots of Lucidity");
     return [...o].filter(n => A.itemMeta[n]);
   }
   /* buying order: the item that helps most right now comes first. Defence waits unless you are the front line */
@@ -2297,12 +2315,20 @@ const CALC = (() => {
     while (left.length) {
       const i = out.length, stage = i < 1 ? 0 : i < 3 ? 1 : 2; let best = null, bs = -1e9;
       for (const n of left) { const o = item(n); let v = sup && AURA[n] ? AURA[n](X) * (n === "Moonstone Renewer" || n === "Echoes of Helia" ? 1.4 : 1) : score(X, i ? [...out, n, boots].filter(Boolean) : [n], stage) * (3000 / gold(n)) ** .0; v -= (gold(n) - 2900) / 9000;
-        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus") v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
+        /* against a team built on healing, anti-heal is finished as your second or third item, not your fifth */
+        const ahNow = (X.tags.antiheal || 0) >= 2 && ANTIHEAL.includes(n) && (i === 1 || i === 2); if (ahNow) v += .15;
+        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus" && !ahNow) v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
         /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
-        if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 ? .12 : 0; }
+        if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 && !ahNow ? .12 : 0; }
         if (v > bs) { bs = v; best = n; } }
       out.push(best); left.splice(left.indexOf(best), 1);
     }
+    return tidyOrder(X, out);
+  }
+  /* a marksman finishes Infinity Edge by item 3 (item 4 when anti-heal had to come first): crit is what makes every later item work */
+  function tidyOrder(X, list){
+    const out = [...list], ie = out.indexOf("Infinity Edge");
+    if (kitOf(X.me).k === "M" && ie > 2) { const want = out.slice(0, 3).some(n => ANTIHEAL.includes(n)) ? 3 : 2; if (ie > want) { out.splice(ie, 1); out.splice(want, 0, "Infinity Edge"); } }
     return out;
   }
   /* what one item adds to the finished build, in plain numbers */
@@ -2312,7 +2338,7 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, item, totals, damage, foeAt, pool, base, FXI, clear: () => cache.clear() };
+  return { kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
 /* ===== Best for this game =====
@@ -2334,8 +2360,11 @@ const bestCache = new Map();
 /* a brand-new champion without a profile yet gets a plain one for its class, so the maths still works on patch day */
 const KIT_DEF = { marksman: ["M",.8,[170,120,0],"p",8,0,[220,90,0],20,[0,0,0],0,0,0], mage: ["G",.1,[440,0,200],"m",7,0,[350,0,90],0,[0,0,0],0,0,0], assassin: ["S",.45,[400,250,0],"p",6,0,[280,150,0],10,[0,0,0],1,0,0], fighter: ["F",.65,[300,250,0],"p",8,0,[250,90,0],15,[0,0,0],1,0,.5], apfighter: ["B",.3,[400,0,170],"m",7,0,[300,0,80],0,[0,0,0],0,0,.5], tank: ["T",.4,[320,0,130],"m",9,2,[300,0,70],0,[0,0,0],0,0,0], enchanter: ["E",.15,[300,0,140],"m",8,0,[0,0,0],0,[0,0,0],0,0,0] };
 function needKit(l){ for (const c of l) if (KIT && !KIT[c.n]) { const x = KIT_DEF[kindOf(c)] || KIT_DEF.fighter; KIT[c.n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
-const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me) });
-const bestKey = (me, foes) => me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join();
+/* the enemy in your lane, only when Rift knows it (their lane is set, or it's their usual lane); a jungler has none */
+function realOpp(me, foes){ const P = myPos(me); if (P === "Jungle") return null; if (game.lane && byId[game.lane] && foes.some(f => f.id === game.lane)) return foes.find(f => f.id === game.lane);
+  return foes.find(f => game.pos[f.id] === P) || foes.find(f => !game.pos[f.id] && f.r === P && !foes.some(g => g !== f && game.pos[g.id] === P)) || null; }
+const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes) });
+const bestKey = (me, foes) => { const o = realOpp(me, foes); return me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join() + "|" + (o ? o.id : ""); };
 /* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
 const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
 function inSeat(c){
@@ -2346,7 +2375,7 @@ function seatView(c, v){
   if (!c.home) return v; const r = c.r, kd = kindOf(c), n = itemRoom(r, v.b) - v.core.length, all = [...v.lt, ...(v.or || [])], ap = c.dt === "AP", ml = !(c.f || []).includes("ranged");
   const lane = kd === "tank" ? "Doran's Shield" : ap ? "Doran's Ring" : "Doran's Blade";
   const st = r === "Support" ? ["World Atlas", "Health Potion"] : r === "Jungle" ? [kd === "tank" ? "Mosstomper Seedling" : ap || kd === "assassin" ? "Scorchclaw Pup" : "Gustwalker Hatchling", "Health Potion"] : c.home === "Support" || c.home === "Jungle" ? [lane, "Health Potion"] : v.st;
-  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
+  const other = (v.ss || []).find(s => s !== "Flash" && s !== "Smite" && !(r === "Support" && s === "Teleport")), ss = r === "Jungle" ? ["Flash", "Smite"] : (v.ss || []).includes("Smite") || !other || ((r === "Top" || r === "Mid") && other === "Heal") ? ["Flash", r === "Support" ? (ml ? "Ignite" : "Exhaust") : r === "Bot" ? "Heal" : kd === "assassin" ? "Ignite" : "Teleport"] : v.ss;
   const lt = all.slice(0, n); return { ...v, r, home: c.home, q: c.q, st, ss, lt, or: all.slice(n), ...(v.fixed ? { fixed: [...v.core.slice(1), ...lt] } : {}) };
 }
 function typeOfSet(me, set){
@@ -2363,13 +2392,20 @@ function bestFor(me, foes){
     /* the search can miss a set the champion's own paths already have, so those get a say too */
     if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
-    if (R && CALC.kitOf(me).k !== "E") { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
-      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
-        for (const f of firsts) { const Ra = R.set.includes(f) ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
-        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; }
-      /* a few champions are built around one item whatever the game: it stays */
-      const sig = ({ Ezreal: ["Manamune"], Kassadin: ["Rod of Ages"] })[me.n] || [], miss = sig.filter(n => A.itemMeta[n] && !R.set.includes(n));
-      if (miss.length) { const f0 = R.order[0], Rs = CALC.solve(X, { keep: [...new Set([f0, ...sig])] }); if (Rs) R = { ...Rs, order: [f0, ...CALC.order(X, Rs.set, Rs.boots).filter(n => n !== f0)] }; } }
+    const E = CALC.kitOf(me).k === "E";
+    if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
+      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
+        for (const f of firsts) { const Ra = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
+        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
+    if (R && !E) {
+      /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
+      const rab = CALC.kitOf(me).k === "G" && buildsOf(me).some(b => b.n && b.core.slice(0, 3).includes("Rabadon's Deathcap")) ? ["Rabadon's Deathcap"] : [];
+      const sig = [...(({ Ezreal: ["Manamune"], Kassadin: ["Rod of Ages"] })[me.n] || []), ...rab], miss = sig.filter(n => A.itemMeta[n] && !R.set.includes(n));
+      if (miss.length) { const f0 = R.order[0], Rs = CALC.solve(X, { keep: [...new Set([f0, ...sig])] }); if (Rs) R = { ...Rs, order: [f0, ...CALC.order(X, Rs.set, Rs.boots).filter(n => n !== f0)] }; }
+      /* Sunfire Aegis and Hollow Radiance are the same burn: armor against a physical team, magic resist against a magic one */
+      const inc = CALC.incoming ? CALC.incoming(X.st[1].foes) : null, sw = { "Sunfire Aegis": "Hollow Radiance", "Hollow Radiance": "Sunfire Aegis" };
+      if (inc) for (const [a, b] of Object.entries(sw)) { const i = R.order.indexOf(a); if (i < 0 || R.set.includes(b) || !A.itemMeta[b]) continue; if (a === "Sunfire Aegis" ? inc.M >= .6 : inc.P >= .65) { R = { ...R, set: R.set.map(n => n === a ? b : n), order: R.order.map(n => n === a ? b : n) }; break; } } }
+    if (R) R = { ...R, order: CALC.tidyOrder(X, R.order) };
     if (R) {
       const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
       const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
@@ -2433,8 +2469,9 @@ function bestLine(me, foes){
   if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
   const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
   if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
-  if (!p.length) return "About as strong as Most winning, so either one is right here.";
-  return `Compared with Most winning: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+  const wb = winB(byId[me.id]), wr = wb && wb.n ? ` (${wb.n[0].toFixed(1)}% wins in ranked)` : "";
+  if (!p.length) return `About as strong as Most winning${wr}, so either one is right here.`;
+  return `Rift's math for this game, against Most winning${wr}: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>An estimate from item stats; Most winning is what wins in real games.</small>`;
 }
 /* ===== Your swaps: "I bought something else" =====
    On the In game tab you can tell Rift you bought a different item than the one it showed. Rift remembers it for that champion (rcs.swaps,
@@ -2510,12 +2547,15 @@ const buyKey = () => [game.me, ...game.foes, "|", ...(game.team || []), "|", gam
 /* the enemies most dangerous to you, with what to do about it: one short line each */
 const shortWhy = t => { const s = String(t || "").split(/(?<=[.;])\s/)[0].replace(/[;.]$/, ""); return s.length > 90 ? s.slice(0, 87).replace(/\s+\S*$/, "") + "…" : s; };
 const watchOf = steps => (steps.danger || []).slice(0, 2).map(d => { const an = (steps.answers || []).find(x => x.f === d.f); return { id: d.f.id, n: d.f.n, why: shortWhy((an && an.note) || d.f.vs || "") }; });
+/* this game's first back, when the plan has one for this enemy team (the cheap anti-heal part, Seeker's Armguard against a lane assassin) */
+const firstBackOf = steps => { const s = (steps || []).find(x => x.stage === "First back"), it = s && s.items.find(x => x.game); return it && A.itemMeta[it.n] ? it.n : null; };
 function buyLine(id){
   if (buyLineNow.id === id && buyLineNow.key === buyKey()) return buyLineNow;
   const v = gameView(); if (!v || v.id !== id) return { id, names: [], watch: [] };
   const foes = game.foes.map(i => byId[i]).filter(Boolean); let names, watch = [];
-  if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
-  return (buyLineNow = { id, key: buyKey(), names, watch });
+  let fb = null;
+  if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); fb = firstBackOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
+  return (buyLineNow = { id, key: buyKey(), names, watch, fb });
 }
 const liveR = () => window.RIFT_SHELL && RIFT_SHELL.ref && RIFT_SHELL.ref.live;
 function liveShop(id){
@@ -2528,26 +2568,34 @@ function liveShop(id){
   if (!todo.length) return { done: true, money };
   const comps = owned.filter(n => !finished(n)), paidOf = n => bkParts(n, comps).reduce((t, p) => t + p.paid, 0);
   /* a big part you already carry (B. F. Sword) means finishing that item comes first */
-  let item = todo[0]; const most = todo.map(n => [n, paidOf(n)]).sort((x, y) => y[1] - x[1])[0]; if (most[0] !== item && most[1] > paidOf(item) && (most[1] >= 1000 || most[1] >= .4 * gold(most[0]))) item = most[0];
+  let item = todo[0]; const fb = buyLine(id).fb;
+  /* before your first item is done, this game's first back comes first if you don't have it yet (or what it builds into) */
+  const early = !fin.some(n => !BOOTSN.test(n)), hasFb = fb && (owned.includes(fb) || owned.some(n => compsOf(n).includes(fb)));
+  if (early && fb && !hasFb && paidOf(item) < 1000) return liveShopFor(fb, { k: line.indexOf(item), n: line.length, owned, comps, money, first: true, fbWhy: true }); const most = todo.map(n => [n, paidOf(n)]).sort((x, y) => y[1] - x[1])[0]; if (most[0] !== item && most[1] > paidOf(item) && (most[1] >= 1000 || most[1] >= .4 * gold(most[0]))) item = most[0];
   const needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
+  return liveShopFor(item, { k: line.indexOf(item), n: line.length, owned, comps, money, needBoots, first: item !== todo[0] });
+}
+/* what to buy toward one item, with what you carry and the gold you have */
+function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first = false, fbWhy = false }){
   const res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward")), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
   const main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0), can = money >= res.finish;
   /* six slots full: a new part has nowhere to go unless it finishes the item */
-  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(n => /^Doran's /.test(n)) || null : null;
-  return { item, k: line.indexOf(item), n: line.length, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first: item !== todo[0], full, sell };
+  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(x => /^Doran's /.test(x)) || null : null;
+  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first, fb: fbWhy, full, sell };
 }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
+  if (x.fb) return { label: "First back", head: x.can ? x.item : x.main.length ? x.main.join(" + ") : x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left)} to go, for this enemy team` };
   if (x.can) return { label: "Buy now", head: `Finish ${x.item}`, sub: gG(x.left) };
   if (x.main.length) return { label: "Buy now", head: x.main.join(" + "), sub: `→ ${x.item} · ${gG(x.after)} after` };
   return { label: "Save up", head: x.item, sub: `${gG(x.left)} to go` };
 }
 function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
-  const lead = x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
+  const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
   if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
   if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
   if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after`;

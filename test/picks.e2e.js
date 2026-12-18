@@ -145,6 +145,26 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await q.evaluate(() => { const b = document.createElement("button"); b.dataset.logok = "0"; document.body.append(b); b.click(); const u = document.createElement("button"); u.dataset.logundo = ""; document.body.append(u); u.click(); });
     ok("answering about a game that's gone never changes or deletes another game", await q.evaluate(() => glog.length === 1 && glog[0].ok === null)); await q.close(); }
   /* phone */
+  /* 1.4: Best for this game builds each champion like a coach would */
+  { const R = await p.evaluate(() => { const B = (me, foes, team = [], pos = {}) => { resetGame(); game.me = me; game.mePos = null; game.team = team; game.foes = [...foes]; Object.assign(game.pos, pos); bestCache.clear(); const F = foes.map(i => byId[i]), c = byId[me], b = bestFor(c, F), v = gameViewOf(c, F, b.b);
+        const st = upgradePath(v, F, analyze(v, F)); return { items: st.filter(x => x.stage.startsWith("Item")).map(x => x.items[0].n), boots: b.b.view.b, fb: (st.find(x => x.stage === "First back") || { items: [] }).items.map(x => x.n), why: st.filter(x => x.stage.startsWith("Item")).map(x => [x.items[0].n, x.why]) }; };
+      const heal = ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"], o = {};
+      o.cait = [["Ornn","Sejuani","Galio","Jhin","Leona"], ["Camille","Khazix","Akali","Tristana","Pyke"], ["Darius","LeeSin","Zed","Caitlyn","Pyke"], ["Malphite","Amumu","Lissandra","Ashe","Leona"]].map(f => B("Caitlyn", f).items);
+      o.jinxAD = B("Jinx", ["Darius","LeeSin","Zed","Caitlyn","Pyke"]).items; o.caitHeal = B("Caitlyn", heal).items; o.wwHeal = B("Warwick", heal); o.annieZed = B("Annie", ["Darius","LeeSin","Zed","Caitlyn","Pyke"], ["Garen","Vi","Jinx","Thresh"], { Zed: "Mid" });
+      o.ez = B("Ezreal", ["Ziggs","Xerath","Lux","Jayce","Varus"]).boots; o.malph = B("Malphite", ["Mordekaiser","Elise","Syndra","Ziggs","Lux"], ["Vi","Orianna","Jinx","Thresh"]).items; o.vlad = B("Vladimir", ["Darius","Khazix","Zed","Caitlyn","Pyke"]).items;
+      o.soraka = B("Soraka", ["Camille","Khazix","Zed","Caitlyn","Pyke"]).items; o.fon = B("Malphite", ["Mordekaiser","Diana","Syndra","Ziggs","Lux"]).why.filter(([n]) => n === "Force of Nature").map(x => x[1]).join(" ");
+      return o; });
+    ok("Caitlyn stays a marksman: no Trinity Force, Black Cleaver, Death's Dance, Endless Hunger or Hubris", R.cait.every(l => !l.some(n => ["Trinity Force","Black Cleaver","Death's Dance","Endless Hunger","Hubris"].includes(n))), JSON.stringify(R.cait));
+    ok("and finishes Infinity Edge by item 4", R.cait.every(l => !l.includes("Infinity Edge") || l.indexOf("Infinity Edge") <= 3), JSON.stringify(R.cait));
+    ok("Bot laners don't get Death's Dance against a physical team", !R.jinxAD.includes("Death's Dance"), R.jinxAD.join(", "));
+    ok("against five healers, anti-heal is finished by item 3", R.caitHeal.slice(0, 3).includes("Mortal Reminder"), R.caitHeal.join(", "));
+    ok("a jungler gets anti-heal by item 3 and its cheap part on the first back", R.wwHeal.items.slice(0, 3).some(n => ["Chempunk Chainsword","Mortal Reminder","Thornmail"].includes(n)) && R.wwHeal.fb.includes("Executioner's Calling"), JSON.stringify(R.wwHeal.items) + JSON.stringify(R.wwHeal.fb));
+    ok("Annie facing Zed in her lane: Seeker's Armguard on the first back and Zhonya's by item 3", R.annieZed.fb.includes("Seeker's Armguard") && R.annieZed.items.slice(0, 3).includes("Zhonya's Hourglass"), JSON.stringify(R.annieZed.fb) + JSON.stringify(R.annieZed.items));
+    ok("Ezreal keeps his Ionian Boots", R.ez === "Ionian Boots of Lucidity", R.ez);
+    ok("Malphite against a full magic team builds magic resist, not Sunfire Aegis's armor", !R.malph.includes("Sunfire Aegis") && R.malph.slice(0, 2).some(n => ["Hollow Radiance","Kaenic Rookern","Force of Nature","Abyssal Mask"].includes(n)), R.malph.join(", "));
+    ok("Vladimir keeps Rabadon's and gets no tank items", R.vlad.includes("Rabadon's Deathcap") && !R.vlad.some(n => ["Unending Despair","Warmog's Armor","Thornmail","Sunfire Aegis"].includes(n)), R.vlad.join(", "));
+    ok("Soraka doesn't rush Locket", R.soraka[0] !== "Locket of the Iron Solari", R.soraka.join(", "));
+    ok("each item's reason matches what it does (Force of Nature talks about magic damage)", !/escape|gap closer/i.test(R.fon), R.fon); }
   const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
   ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
   await q.close();
@@ -171,6 +191,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     x = await shop([await id("Control Ward")], 2000); ok("no second Control Ward when you carry one", !x.x.buys.some(b => b.ward));
     const six = await Promise.all(["Doran's Blade", "Long Sword", "Long Sword", "Dagger", "Cloak of Agility", "Vampiric Scepter"].map(id)); x = await shop(six, 400);
     ok("a full bag says to sell Doran's first", x.x.full && /bag is full: sell Doran's Blade/.test(x.say), x.say);
+    { const fbx = await r.evaluate(async () => { const keep = JSON.stringify(game); resetGame(); game.me = "Jinx"; game.foes = ["Aatrox", "Vladimir", "Ahri", "Caitlyn", "Soraka"]; game.team = ["Malphite", "Vi", "Orianna", "Lulu"]; saveGame(); renderAll(); await new Promise(z => setTimeout(z, 300)); setLiveInv("Jinx", [A.itemMeta["Doran's Blade"].id]); RIFT_SHELL.ref.live.state = "game"; RIFT_SHELL.ref.live.gold = 900; const fb = buyLine("Jinx").fb, x = liveShop("Jinx"), say = liveShopSay(x); Object.assign(game, JSON.parse(keep)); saveGame(); return { fb, item: x && x.item, say }; });
+      ok("against healers, the first back's anti-heal part comes before item one", !fbx.fb || (fbx.item === fbx.fb && /^First back: /.test(fbx.say)), JSON.stringify(fbx)); }
     ok("a Muramana counts as the Manamune it grew from", await r.evaluate(() => { setLiveInv("Ezreal", [3042]); return liveInv.names.includes("Manamune"); }));
     x = await shop(await Promise.all(L.map(id)), 500); ok("with everything bought it says so", x.x.done && /Every item/.test(x.say));
     ok("the shopping section reads from the game", await r.evaluate(async () => { setLiveInv("Jinx", []); RIFT_SHELL.ref.live.gold = 900; return shopHTML(gameView(), upgradePath(gameView(), game.foes.map(i => byId[i]), analyze(gameView(), game.foes.map(i => byId[i])))).includes("Read from your game"); }));
