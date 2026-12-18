@@ -9,14 +9,14 @@ const mySwapsOf = id => Object.prototype.hasOwnProperty.call(mySwaps, id) ? mySw
 /* a view with your mySwaps laid over it. sw: the items you swapped in, and what each replaced */
 function withSwaps(v){
   if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), v.b].filter(Boolean); /* what the pick shows; its hidden "also good" list doesn't count */
-  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t]) continue; M[f] = t; sw[t] = f; } /* a path that already has your item is left as it is */
+  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t] || all.some(h => h !== f && EXCL.some(g => g.includes(t) && g.includes(h)))) continue; M[f] = t; sw[t] = f; } /* a path that already has your item, or one it can't be owned with, is left as it is */
   if (!Object.keys(M).length) return v; const m = n => M[n] || n, L = l => Array.isArray(l) ? l.map(m) : l;
   return { ...v, core: L(v.core), lt: L(v.lt), or: (v.or || []).filter(n => !Object.values(M).includes(n)), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
 }
 /* the items you might have bought instead: likely ones first (this champion's other paths and situational items), then everything */
 function swapChoices(me, from){
   const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
-  const fits = n => A.itemMeta[n] && !have.has(n) && n !== from && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
+  const clash = n => [...have].some(h => h !== from && EXCL.some(g => g.includes(n) && g.includes(h))), fits = n => A.itemMeta[n] && !have.has(n) && n !== from && !clash(n) && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
   /* what kind of item it is: crit, attack speed, lethality, ability power, attack damage or defence */
   const kind = n => { const o = CALC.item(n); return o.crit ? "crit" : o.as && !o.ap ? "as" : o.leth ? "leth" : o.ap ? "ap" : o.ad ? "ad" : "def"; }, k0 = kind(from);
   const sup = (myPos(c || me) || me.r) === "Support", ap = me.dt === "AP", ad = me.dt === "AD";
@@ -59,7 +59,7 @@ function setLiveInv(c, ids){
 }
 function swapHint(me, names){
   if (!liveInv || liveInv.c !== me.id) return ""; const own = new Set(liveInv.names), used = new Set(), out = [];
-  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n)); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
+  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n) && !names.some(h => h !== x && EXCL.some(g => g.includes(n) && g.includes(h)))); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
   return out.map(([f, t]) => `<p class="swph2">${itemIco(t, 24)}<span>You bought <b>${esc(t)}</b>, which isn't in this build. Was it instead of <b>${esc(f)}</b>?</span><button type="button" class="linkbtn" data-swapset="${esc(f)}" data-swapto="${esc(t)}">Yes, remember it</button></p>`).join("");
 }
 /* choosing in the list doesn't save (arrow keys change it on Windows); Save does */

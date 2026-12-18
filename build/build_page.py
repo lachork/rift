@@ -51,7 +51,7 @@ rep('if (e.target.closest("[data-copypath]")) { const me = byId[game.me], foes',
 a=h.index('  if (e.target.closest("[data-gclear]")) {'); b=h.index('\n',a); body=re.search(r'\{ (.*) renderAll\(\); return; \}$',h[a:b]).group(1)
 h=h[:a]+'  if (e.target.closest("[data-gclear]")) { resetGame(); renderRoles(); renderAll(); return; }'+h[b:]
 body=body.replace('renderRoles(); ','')
-rep('function addFoe(id){','function resetGame(){ '+body+' game.bld = null; logStep = null; saveGame(); }\nfunction addFoe(id){')
+rep('function addFoe(id){','function resetGame(){ '+body+' game.bld = null; logStep = null; delete game.lk; delete game.dk; saveGame(); }\nfunction addFoe(id){')
 rep('''game.mePos = pos && SLOTS.includes(pos) ? pos : null; justPlaced = id;''','''game.mePos = pos && SLOTS.includes(pos) ? pos : null; game.bld = null; justPlaced = id;''')
 rep('game.me = gm.dataset.gme; game.mePos = null;','game.me = gm.dataset.gme; game.mePos = null; game.bld = null;')
 rep('game.me = pl.dataset.play; game.mePos = null;','game.me = pl.dataset.play; game.mePos = null; { const b = shownB(byId[game.me]); game.bld = b === defB(byId[game.me]) ? null : { c: game.me, b: b.id }; }')

@@ -1240,7 +1240,7 @@ function bestPicks(role, foes){
     return { c, opp: x ? opp : null, show: x ? x.wr : (c.wr ? c.wr[0] : 50), score };
   }).sort((a, b) => b.score - a.score);
 }
-function resetGame(){ game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; saveGame(); }
+function resetGame(){ game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; delete game.lk; delete game.dk; saveGame(); }
 function addFoe(id){
   const c = byId[id]; if (!c || game.foes.includes(id) || game.foes.length >= 5) return;
   placeFoe(id);
@@ -1885,7 +1885,7 @@ let gItem = null; /* which of the six items is explained; null = the first one p
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
 /* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
 const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team) }));
+let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team), ...("ord" in g ? { ord: ids(g.ord) } : {}), ...("it" in g ? { it: ids(g.it) } : {}), ...("at" in g ? { at: Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite) : [] } : {}), ...("sw" in g ? { sw: Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")) : [] } : {}) }));
 let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
@@ -2427,14 +2427,14 @@ const mySwapsOf = id => Object.prototype.hasOwnProperty.call(mySwaps, id) ? mySw
 /* a view with your mySwaps laid over it. sw: the items you swapped in, and what each replaced */
 function withSwaps(v){
   if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), v.b].filter(Boolean); /* what the pick shows; its hidden "also good" list doesn't count */
-  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t]) continue; M[f] = t; sw[t] = f; } /* a path that already has your item is left as it is */
+  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t] || all.some(h => h !== f && EXCL.some(g => g.includes(t) && g.includes(h)))) continue; M[f] = t; sw[t] = f; } /* a path that already has your item, or one it can't be owned with, is left as it is */
   if (!Object.keys(M).length) return v; const m = n => M[n] || n, L = l => Array.isArray(l) ? l.map(m) : l;
   return { ...v, core: L(v.core), lt: L(v.lt), or: (v.or || []).filter(n => !Object.values(M).includes(n)), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
 }
 /* the items you might have bought instead: likely ones first (this champion's other paths and situational items), then everything */
 function swapChoices(me, from){
   const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
-  const fits = n => A.itemMeta[n] && !have.has(n) && n !== from && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
+  const clash = n => [...have].some(h => h !== from && EXCL.some(g => g.includes(n) && g.includes(h))), fits = n => A.itemMeta[n] && !have.has(n) && n !== from && !clash(n) && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
   /* what kind of item it is: crit, attack speed, lethality, ability power, attack damage or defence */
   const kind = n => { const o = CALC.item(n); return o.crit ? "crit" : o.as && !o.ap ? "as" : o.leth ? "leth" : o.ap ? "ap" : o.ad ? "ad" : "def"; }, k0 = kind(from);
   const sup = (myPos(c || me) || me.r) === "Support", ap = me.dt === "AP", ad = me.dt === "AD";
@@ -2477,7 +2477,7 @@ function setLiveInv(c, ids){
 }
 function swapHint(me, names){
   if (!liveInv || liveInv.c !== me.id) return ""; const own = new Set(liveInv.names), used = new Set(), out = [];
-  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n)); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
+  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n) && !names.some(h => h !== x && EXCL.some(g => g.includes(n) && g.includes(h)))); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
   return out.map(([f, t]) => `<p class="swph2">${itemIco(t, 24)}<span>You bought <b>${esc(t)}</b>, which isn't in this build. Was it instead of <b>${esc(f)}</b>?</span><button type="button" class="linkbtn" data-swapset="${esc(f)}" data-swapto="${esc(t)}">Yes, remember it</button></p>`).join("");
 }
 /* choosing in the list doesn't save (arrow keys change it on Windows); Save does */
@@ -2575,7 +2575,7 @@ function statLine(c){
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; e.preventDefault();
   const i = glog.findIndex(x => String(x.t) === b.dataset.statdel); if (i < 0) return; const g = glog[i]; glog = glog.filter(x => x !== g); store.set("rcs.log", glog);
-  statUndo = { g, i }; keepScroll(); renderFavs(); const u = document.querySelector("[data-statundo]"); if (u) u.focus();
+  statUndo = { g, i }; if (logStep && logStep.key === g.k) logStep = null; keepScroll(); renderFavs(); const u = document.querySelector("[data-statundo]"); if (u) u.focus();
 });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statundo]"); if (!b || !statUndo) return; e.preventDefault();
@@ -2987,8 +2987,8 @@ function buildClick(e){
   if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; if (x.getAttribute("aria-disabled") === "true") { if (x.dataset.gbuild === "best") { toast("Add the enemy team first: tap a square under Enemy team."); const f = document.querySelector("#gamesec .foe:not(.filled), #gamesec .foe"); if (f) { f.scrollIntoView({ block: "center", behavior: FX.level ? "smooth" : "auto" }); f.focus(); } } else toast(window.riftHost ? `Your build appears after your first recorded ${me.n} game.` : "Your build is learned by the desktop app from the games it records."); return true; } const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
-  if ((x = t("[data-logok]"))) { if (logStep && glog[0]) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
-  if (t("[data-logundo]")) { if (logStep) { glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
+  if ((x = t("[data-logok]"))) { if (logStep && glog[0] && glog[0].k === logStep.key) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
+  if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
   if ((x = t("[data-logdel]"))) { glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
   if ((x = t("[data-svdel]"))) { savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
   if ((x = t("[data-svcopy]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svcopy); if (s) copyText(`${byId[s.c].n} ${s.l}${s.f && s.f.length ? ` vs ${s.f.map(id => (byId[id] || {}).n).filter(Boolean).join(", ")}` : ""} (patch ${s.p})\n${s.i.join(" > ")}`, "Build copied"); return true; }

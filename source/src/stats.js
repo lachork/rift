@@ -80,7 +80,7 @@ function statLine(c){
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; e.preventDefault();
   const i = glog.findIndex(x => String(x.t) === b.dataset.statdel); if (i < 0) return; const g = glog[i]; glog = glog.filter(x => x !== g); store.set("rcs.log", glog);
-  statUndo = { g, i }; keepScroll(); renderFavs(); const u = document.querySelector("[data-statundo]"); if (u) u.focus();
+  statUndo = { g, i }; if (logStep && logStep.key === g.k) logStep = null; keepScroll(); renderFavs(); const u = document.querySelector("[data-statundo]"); if (u) u.focus();
 });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statundo]"); if (!b || !statUndo) return; e.preventDefault();

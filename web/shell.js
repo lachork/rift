@@ -61,7 +61,8 @@
   let seen = null, done = store.get("rcs.lived", []); if (!Array.isArray(done)) done = [];
   function fill(g) {
     const all = g.players.map(p => ({ ...p, c: champOf(p), r: LANE[p.lane] || null })), me = all.find(p => p.me); if (!me || !me.c) return false;
-    resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = [];
+    const keep = game.dk && game.bld && game.bld.c === me.c.id ? game.bld : null; /* the pick you chose in champion select stays */
+    resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = []; if (keep) game.bld = keep;
     for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (!mine && p.c.id === game.me)) continue; L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
     if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); game.lk = g.key; saveGame(); return true;
   }
@@ -87,7 +88,7 @@
     const LN = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" }, ids = (t, x) => g.players.filter(p => !p.me && (p.team === me.team) === t).map(champOf).filter(Boolean).map(x => x.id);
     e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane]; { const o = g.players.find(p => p.team !== me.team && p.lane && p.lane === me.lane), oc = o && champOf(o); if (oc) e.opp = oc.id; } /* your lane opponent */
     e.it = items; e.auto = 1; e.pick = pick; e.p = String(META.patch).slice(0, 10); e.lk = String(g.key).slice(0, 200); if (g.bots) e.bot = 1;
-    if (buys.k === g.key && buys.o.length) { const keep = buys.o.map((n, i) => (buys.ls[i] || 0) - buys.at[i] >= 15 || items.includes(n)); e.ord = buys.o.filter((n, i) => keep[i]).slice(0, 12); e.at = buys.at.filter((n, i) => keep[i]).slice(0, 12); } if (buys.k === g.key && buys.t10) e.t10 = cleanSt(buys.t10); /* bought and sold within 15 seconds: an undo, not a purchase */
+    if (sameMatch(buys.k, g.key) && buys.o.length) { const keep = buys.o.map((n, i) => (buys.ls[i] || 0) - buys.at[i] >= 15 || items.includes(n)); e.ord = buys.o.filter((n, i) => keep[i]).slice(0, 12); e.at = buys.at.filter((n, i) => keep[i]).slice(0, 12); } if (sameMatch(buys.k, g.key) && buys.t10) e.t10 = cleanSt(buys.t10); /* bought and sold within 15 seconds: an undo, not a purchase */
     if (items.filter(n => !BOOTSN.test(n)).length >= 2) e.bt = typeOfSet(c, items.filter(n => !BOOTSN.test(n)));
     e.sw = (e.sw || []).filter(([, t]) => items.includes(t)); if (!e.sw.length) delete e.sw; /* a swap counts only if you really bought that item */
     if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
@@ -104,17 +105,17 @@
   /* the order you finished your items in, from what you own at each look (kept through a reload of the page) */
   let buys = store.get("rcs.buys", null); if (!buys || typeof buys !== "object" || typeof buys.k !== "string" || !Array.isArray(buys.o) || !Array.isArray(buys.at)) buys = { k: "", o: [], at: [], ls: [] }; if (!Array.isArray(buys.ls)) buys.ls = buys.at.slice();
   function noteBuys(key, ids, time) {
-    if (!A || !A.itemMeta) return; if (buys.k !== key) buys = { k: String(key).slice(0, 200), o: [], at: [], ls: [] }; let ch = false;
-    const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n])));
-    for (const i of ids) { const n = byNum[String(i)]; if (!n || !finished(n)) continue; const k = buys.o.indexOf(n); if (k < 0) { buys.o.push(n); buys.at.push(Math.round(time)); buys.ls.push(Math.round(time)); ch = true; } else if (time - buys.ls[k] >= 5) { buys.ls[k] = Math.round(time); ch = true; } }
+    if (!A || !A.itemMeta) return; const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))); let ch = false; if (!sameMatch(buys.k, key)) { buys = { k: String(key).slice(0, 200), o: [], at: [], ls: [], pre: [] }; ch = true; if (time > 90) { buys.pre = ids.map(i => (noteBuys.m || {})[String(i)]).filter(Boolean); } } /* opened partway through a match: what you already own has no buy time */
+    if (!Array.isArray(buys.pre)) buys.pre = [];
+    for (const i of ids) { const n = byNum[String(i)]; if (!n || !finished(n)) continue; if (buys.pre.includes(n)) continue; const k = buys.o.indexOf(n); if (k < 0) { buys.o.push(n); buys.at.push(Math.round(time)); buys.ls.push(Math.round(time)); ch = true; } else if (time - buys.ls[k] >= 5) { buys.ls[k] = Math.round(time); ch = true; } }
     if (ch) store.set("rcs.buys", buys);
   }
   function onGame(g) {
     if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state;
     if (Number.isFinite(g.gold)) ref.live.gold = g.gold; if (!g.rift) { ref.live.state = "other"; ref.live.mode = g.mode; if (infoOpen && was !== "other") renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     /* a new match fills in the teams. The same match coming back (a reconnect, a reload) leaves your choices alone */
-    if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && game.lk !== g.key && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
-    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && buys.k === g.key && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
+    if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && !(game.lk && sameMatch(game.lk, g.key)) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
+    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
   /* champion select (from the League client, before the match loads): both teams fill in as they're picked */

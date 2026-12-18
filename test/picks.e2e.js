@@ -120,6 +120,30 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("your best items, with record and damage", await q.$$eval(".sti tbody tr", r => r.length) >= 2 && /Statikk Shiv/.test(tx));
     ok("lane opponents, hardest first", /Your lane opponents/.test(tx) && /Caitlyn/.test(tx) && /Ezreal/.test(tx));
     await q.screenshot({ path: path.join(require("os").tmpdir(), "rift-stats.png"), fullPage: false }); await q.close(); }
+  /* ----- the final review's findings, kept fixed ----- */
+  { const q = await page(); const R = await q.evaluate(async () => {
+      const K = A.key, out = {}, P = (id, team, lane, me, items = []) => ({ id, name: byId[id].n, team, lane, me, items, st: me ? { k: 1, d: 0, a: 1, cs: 10, w: 1, lv: 3, tk: 2 } : undefined });
+      const g = (time, extra = {}) => ({ players: [P("MissFortune", 1, "BOTTOM", true, extra.items || []), P("Garen", 1, "TOP"), P("LeeSin", 1, "JUNGLE"), P("Ahri", 1, "MIDDLE"), P("Soraka", 1, "UTILITY"), P("Aatrox", 2, "TOP"), P("Sejuani", 2, "JUNGLE"), P("Orianna", 2, "MIDDLE"), P("Jinx", 2, "BOTTOM"), P("Thresh", 2, "UTILITY")], time, rift: true, mode: "CLASSIC", key: extra.key || "k|CLASSIC@100" });
+      const d = n => ({ me: K.MissFortune, lane: "bottom", mine: [K.Garen, K.LeeSin].slice(0, n), theirs: [K.Aatrox, K.Jinx, K.Thresh].slice(0, n) });
+      resetGame(); game.lk = "old|CLASSIC@1"; saveGame(); RIFT_SHELL.onDraft(d(1)); game.bld = { c: "MissFortune", b: winB(byId.MissFortune).id }; RIFT_SHELL.onDraft(d(2)); RIFT_SHELL.onDraft(d(3));
+      out.draftKeeps = !!game.bld && game.foes.length === 3;
+      RIFT_SHELL.onGame(g(60)); out.pickSurvivesLoad = !!game.bld && game.bld.c === "MissFortune";
+      const ids = ["Kraken Slayer", "Berserker's Greaves"].map(n => +A.itemMeta[n].id); localStorage.removeItem("rcs.buys"); RIFT_SHELL.onGame(g(900, { key: "late|CLASSIC@200", items: ids }));
+      const b = JSON.parse(localStorage.getItem("rcs.buys") || "{}"); out.lateOpen = Array.isArray(b.o) && b.o.length === 0 && (b.pre || []).length === 2 && !b.t10;
+      game.me = "Akshan"; game.foes = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"]; game.team = []; const v = gameView(), have = [v.core, v.lt].flat(); out.akshan = have.join();
+      out.noClash = have.filter(n => n !== "Lord Dominik's Regards").every(from => { const c = swapChoices(v, from); return ![...c.likely, ...c.rest].some(n => have.some(h => h !== from && EXCL.some(gr => gr.includes(n) && gr.includes(h)))); });
+      return out; });
+    ok("champion select updates don't wipe the pick you chose, after an earlier match", R.draftKeeps);
+    ok("the pick you chose in champion select stays when the match loads", R.pickSurvivesLoad);
+    ok("opening Rift partway through a match doesn't invent buy times or CS at 10", R.lateOpen);
+    ok("the swap list never offers an item you can't own alongside the rest", R.noClash, R.akshan); await q.close(); }
+  { const q = await b.newPage({ serviceWorkers: "block" }); q.on("pageerror", e => errs.push(String(e)));
+    await q.addInitScript(() => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.log", JSON.stringify([{ me: "Jinx", t: 5, win: true, ord: "Infinity Edge", it: {}, sw: [null, ["a"]], at: "x" }, { me: "Jinx", t: 4, win: false, auto: 1, ord: [5, "Statikk Shiv"], it: [null] }])); });
+    const n0 = errs.length; await q.goto(U + "#Jinx"); await up(q); await q.click('[data-stab="stats"]'); await wait(300); await q.evaluate(async () => { resetGame(); game.me = "Jinx"; game.foes = ["Garen"]; saveGame(); mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 600)); });
+    ok("odd shapes in saved games don't break Stats or the In game tab", errs.length === n0, errs.slice(n0).join(" | ")); await q.close(); }
+  { const q = await page(); const r = await q.evaluate(() => { glog = [{ me: "Ahri", t: 1, win: true, k: "old", ok: null }]; store.set("rcs.log", glog); logStep = { key: "gone", win: true, ok: null }; return true; });
+    await q.evaluate(() => { const b = document.createElement("button"); b.dataset.logok = "0"; document.body.append(b); b.click(); const u = document.createElement("button"); u.dataset.logundo = ""; document.body.append(u); u.click(); });
+    ok("answering about a game that's gone never changes or deletes another game", await q.evaluate(() => glog.length === 1 && glog[0].ok === null)); await q.close(); }
   /* phone */
   const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
   ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
