@@ -6,6 +6,7 @@
 .live-cta{margin-bottom:10px}.live-cta i{flex:none;width:12px;height:12px;margin:0 8px;border-radius:50%;background:var(--line);box-shadow:0 0 0 4px rgb(120 140 160 / .12)}.live-cta[aria-pressed="true"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .18)}
 .live-cta{position:relative}.live-cta i{transition:background .2s}
 .live-cta[data-state="waiting"] i{background:var(--gold);box-shadow:0 0 0 4px rgb(217 185 114 / .2)}
+.minibtn{display:flex;width:100%;justify-content:center;margin:-2px 0 10px}
 .live-cta[data-state="game"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .2)}
 .live-cta[data-state="error"] i{background:var(--bad);box-shadow:0 0 0 4px rgb(255 77 106 / .2)}
 .live-cta[data-state="other"] i,.live-cta[data-state="spectating"] i{background:#7C8A9E;box-shadow:0 0 0 4px rgb(124 138 158 / .2)}

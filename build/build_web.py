@@ -27,6 +27,7 @@ body = re.sub(r'<style data-rift-css>.*?</style>\n?', '', body, flags=re.S); bod
 inline = re.findall(r'<script>(.*?)</script>', body, re.S); body = re.sub(r'<script>.*?</script>', '<script src="intro.js"></script>', body, flags=re.S); assert len(inline) == 1; open(W + 'intro.js', 'w', encoding='utf8').write(inline[0])
 open(W + 'boot.js', 'w', encoding='utf8').write('window.RIFT_CONFIG=' + json.dumps(cfg) + ';\n' + rd(S + 'boot.js'))
 shutil.copy(S + 'shell.js', W + 'shell.js')
+shutil.copy(S + 'mini.html', W + 'mini.html'); shutil.copy(S + 'mini.js', W + 'mini.js')  # the desktop app's small in-game window
 assert body.count('<script') == 1 and ' onclick=' not in body
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
 pre = ''.join(f'<link rel="preload" href="{f}" as="fetch" crossorigin>' for f in ('champions.json', 'assets/meta.json', 'builds.json', 'stats.json', 'kits.json', 'changes.json'))
@@ -59,6 +60,6 @@ open(W + '.nojekyll', 'w').close(); open(W + 'version.json', 'w').write(json.dum
 # every script must at least parse: one clashing name in the combined app.js stops the whole page, so the build stops instead
 import shutil
 if shutil.which('node'):
-    for js in ('app.js', 'shell.js', 'boot.js', 'intro.js', 'sw.js'):
+    for js in ('app.js', 'shell.js', 'boot.js', 'intro.js', 'sw.js', 'mini.js'):
         if os.path.exists(W + js): subprocess.run(['node', '--check', W + js], check=True)
 print(f"Rift {cfg['version']}, patch {patch}, data {n}, {len(L)} data files, {sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(W) for f in fs) / 1e6:.1f} MB")

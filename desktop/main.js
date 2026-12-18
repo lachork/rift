@@ -26,7 +26,7 @@ function place() { let p = {}; try { p = JSON.parse(fs.readFileSync(prefsFile(),
 function refit(w) { if (!w || w.isDestroyed() || w.isFullScreen()) return; const ds = screen.getAllDisplays(), b = w.isMaximized() ? null : w.getBounds(); if (b && shown(b, ds)) return; const f = fit(b || w.getNormalBounds(), ds, screen.getPrimaryDisplay()); w.setMinimumSize(f.minWidth, f.minHeight); if (b) w.setBounds({ x: f.x, y: f.y, width: f.width, height: f.height }); }
 function open() {
   const at = place(), { max, ...box } = at; win = new BrowserWindow({ ...box, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
-  const w = win; w.once("ready-to-show", () => { if (max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); } });
+  const w = win; w.once("ready-to-show", () => { if (max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); if (mini && !mini.isDestroyed()) mini.close(); } });
   const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
   c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
   c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(async () => { if (pageReady) return; await check().catch(() => {}); const h = await up.current().catch(() => ({})); if (!pageReady && h.over) trouble("Rift's downloaded patch data didn't load."); }, 25000); });
@@ -34,6 +34,25 @@ function open() {
 }
 let pageReady = false, heal = null; /* the page says it's ready once its data has loaded; if it never does, the check above runs anyway */
 let asking = false;
+/* ----- the small in-game window: always on top, shows only what the main window sends it ----- */
+let mini = null, miniLast = null;
+const miniPrefs = () => path.join(app.getPath("userData"), "mini.json");
+function openMini() {
+  if (mini && !mini.isDestroyed()) { mini.showInactive(); return; }
+  let p = null; try { p = JSON.parse(fs.readFileSync(miniPrefs(), "utf8")); } catch {}
+  const ds = screen.getAllDisplays(), home = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay(), wa = home.workArea, want = { width: 300, height: 330 };
+  const at = fit(p && Number.isFinite(p.x) ? p : { x: wa.x + wa.width - want.width - 24, y: wa.y + 96, ...want }, ds, screen.getPrimaryDisplay(), want, { width: 220, height: 150 }), { max, ...box } = at;
+  const m = mini = new BrowserWindow({ ...box, frame: false, alwaysOnTop: true, resizable: true, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: false, show: false, title: "Rift (small window)", backgroundColor: "#07101D", webPreferences: { preload: path.join(__dirname, "preload-mini.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
+  m.setAlwaysOnTop(true, "screen-saver"); if (process.platform === "darwin") m.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  m.once("ready-to-show", () => m.showInactive()); /* never takes the keyboard away from your game */
+  m.on("close", () => { try { fs.writeFileSync(miniPrefs(), JSON.stringify(m.getBounds())); } catch {} }); m.on("closed", () => { if (mini === m) mini = null; send("mini", { open: false }); });
+  const c = m.webContents; c.setWindowOpenHandler(() => ({ action: "deny" })); c.on("will-navigate", e => e.preventDefault()); c.on("will-attach-webview", e => e.preventDefault());
+  m.loadURL("rift://app/mini.html"); send("mini", { open: true });
+}
+const fromMini = e => mini && !mini.isDestroyed() && e.sender === mini.webContents && e.senderFrame === mini.webContents.mainFrame && e.senderFrame.url.startsWith("rift://app/mini.html");
+ipcMain.on("mini-ready", e => { if (fromMini(e) && miniLast) mini.webContents.send("state", miniLast); });
+ipcMain.on("mini-close", e => { if (fromMini(e)) mini.close(); });
+ipcMain.on("mini-main", e => { if (!fromMini(e)) return; if (!win) open(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 async function trouble(msg) { lastErr = msg; if (asking || T("RIFT_TEST")) return; asking = true; const r = await dialog.showMessageBox({ type: "error", message: msg, detail: "Your mains, builds and game history are safe. If opening it again doesn't help, remove the downloaded patch data and Rift will use the copy inside the app.", buttons: ["Open it again", "Remove patch data and reopen", "Copy details", "Quit"], defaultId: 0, cancelId: 3 }); asking = false; if (r.response === 2) clipboard.writeText(details()); if (r.response === 3) return app.quit(); if (r.response === 1) fs.rmSync(DATA(), { recursive: true, force: true }); if (win) win.loadURL("rift://app/index.html"); else open(); }
 const details = () => `Rift ${cfg.version}\n${process.platform} ${process.getSystemVersion()} ${process.arch}\nElectron ${process.versions.electron}\nLast problem: ${lastErr || "none"}`;
 async function check() { const r = await up.check(); if (r.errors.length) lastErr = r.errors.join("; "); return r; }
@@ -42,7 +61,7 @@ function menu() {
   const about = { label: `About ${cfg.name}`, click: () => app.showAboutPanel() }, upd = { label: "Check for Updates…", click: async () => { const r = await check(); if (r.app || r.fresh || r.needsApp) send("update", r); else dialog.showMessageBox({ message: r.ok ? "You have the newest version." : "Rift couldn't check for updates.", detail: r.ok ? `Rift ${cfg.version}` : "It works without a connection, so you can carry on and try again later.", buttons: ["OK"] }); } };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ label: cfg.name, submenu: [about, upd, { type: "separator" }, { label: "Settings…", accelerator: "Cmd+,", click: say("settings") }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] }] : [{ label: "File", submenu: [{ label: "Settings…", accelerator: "Ctrl+,", click: say("settings") }, { type: "separator" }, { role: "quit" }] }]),
-    { role: "editMenu" }, { label: "View", submenu: [{ role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] }, { role: "windowMenu" },
+    { role: "editMenu" }, { label: "View", submenu: [{ role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }, { type: "separator" }, { label: "Small In-Game Window", accelerator: "CmdOrCtrl+Shift+M", click: () => { if (mini && !mini.isDestroyed()) mini.close(); else openMini(); } }] }, { role: "windowMenu" },
     { role: "help", submenu: [{ label: "Open Rift in Your Browser", click: () => link(cfg.site) }, { label: "Report a Problem…", click: say("issue") }, { label: "Copy Details for a Report", click: () => clipboard.writeText(details()) }, ...(mac ? [] : [{ type: "separator" }, upd, about])] }
   ]));
 }
@@ -98,6 +117,9 @@ app.whenReady().then(() => {
     if (op === "saveAs") { if (!okStats(text)) return null; const name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`; const r = T("RIFT_TEST_SYNC") ? { canceled: false, filePath: path.join(T("RIFT_TEST_SYNC"), "saved-" + name) } : await dialog.showSaveDialog(win, { title: "Save your Rift stats", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: "Rift stats", extensions: ["json"] }] }); if (r.canceled || !r.filePath) return null; try { fs.writeFileSync(r.filePath, text); return { ok: true, name: path.basename(r.filePath) }; } catch { return null; } }
     return null;
   });
+  /* the small window: opened, closed and fed by the main page; what it shows is plain data, checked here */
+  ipcMain.handle("mini", (e, op, data) => { if (!mine(e)) return null; if (op === "open") { openMini(); return true; } if (op === "close") { if (mini && !mini.isDestroyed()) mini.close(); return true; } if (op === "info") return { open: !!(mini && !mini.isDestroyed()) };
+    if (op === "state") { if (typeof data !== "string" || data.length > 4e4) return false; let o; try { o = JSON.parse(data); } catch { return false; } if (!o || typeof o !== "object") return false; miniLast = o; if (mini && !mini.isDestroyed()) mini.webContents.send("state", o); return true; } return null; });
   /* past matches from the client's match history; one read at a time. skip: game numbers the page already has */
   let reading = null; ipcMain.handle("history", (e, skip) => { if (!mine(e)) return null; if (!reading) reading = history({ ...(files ? { files } : {}), skip: Array.isArray(skip) ? skip.slice(0, 1000).map(Number).filter(Number.isFinite) : [] }).finally(() => { reading = null; }); return reading; });
   ipcMain.handle("restart", e => { if (!mine(e) || !auto) return false; setImmediate(() => auto.quitAndInstall(true, true)); return true; });
