@@ -50,6 +50,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.goBack(); await wait(1200); r = await settled(p, "Ahri"); ok("browser back goes to the previous champion", r.good && r.shows, show(r)); ok("browser back doesn't replay the entrance", await cine(p) === n);
   await p.goForward(); await wait(1200); r = await settled(p, before); ok("browser forward goes to the next one", r.good && r.shows, show(r));
   /* search: typing a name and pressing Enter is a pick too */
+  await p.evaluate(() => { history.replaceState(null, "", location.pathname); route(); }); await wait(500); /* from the list: the search box is behind a full-screen champion */
   n = await cine(p); await p.fill("#q", "Jinx"); await p.press("#q", "Enter"); await wait(2200); r = await settled(p, "Jinx"); ok("search + Enter plays the entrance", await cine(p) === n + 1 && r.good, show(r)); await p.fill("#q", "").catch(() => {});
   /* refreshing an address */
   await p.goto(U + "#Jinx"); await up(p); await p.evaluate(() => { window.__cine = []; }); await wait(1500); r = await settled(p, "Jinx"); ok("refreshing a champion address opens that champion", r.good && r.shows, show(r));

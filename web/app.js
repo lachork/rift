@@ -2399,7 +2399,7 @@ function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; const row = ke
 { const k = document.createElement("button"); k.type = "button"; k.className = "skiplink"; k.textContent = "Skip to the champions";
   k.addEventListener("click", () => { const open = document.getElementById("panelWrap").dataset.open === "true", h = open && document.querySelector("#panel .hero h2, #panel h2, #panel h3");
     if (h && (document.body.dataset.view === "sheet" || innerWidth < 900)) { h.tabIndex = -1; h.focus(); return; } /* a page is open on top: go to it */
-    const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick],.wrap > .col:not(.panel-wrap) button")].find(e => e.offsetParent); if (c) c.focus(); });
+    const c = ["#favs [data-pick]", "#grid [data-pick]", ".wrap > .col:not(.panel-wrap) button"].map(q => [...document.querySelectorAll(q)].find(e => e.offsetParent)).find(Boolean); if (c) c.focus(); }); /* champions first, then the mode's own controls */
   document.body.prepend(k); }
 
 /* a full-screen page (a champion, or any panel on a phone) hides what's behind it from the keyboard and screen readers too */
@@ -2412,7 +2412,7 @@ function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; const row = ke
   const t0 = toast; toast = (m, ...a) => { say(m); return t0(m, ...a); }; const t = document.getElementById("toast"); if (t) t.removeAttribute("role");
   const n = document.getElementById("count"); if (n) n.setAttribute("aria-live", "polite"); const k = document.querySelector(".search kbd"); if (k) k.setAttribute("aria-hidden", "true"); }
 /* explanation hotspots (items, runes, spells, power spikes) open with Enter or Space too, not only a tap */
-{ const fix = () => { for (const e of document.querySelectorAll("[data-gx]:not(button):not(a):not([tabindex])")) { e.tabIndex = 0; e.setAttribute("role", "button"); if (!e.textContent.trim() && !e.getAttribute("aria-label")) { const i = e.querySelector("[aria-label],img[alt],[title]"); const n = i && (i.getAttribute("aria-label") || i.getAttribute("alt") || i.getAttribute("title")); if (n) e.setAttribute("aria-label", n); } } };
+{ const fix = () => { for (const e of document.querySelectorAll("[data-gx]:not(button):not(a):not([tabindex])")) { e.tabIndex = 0; if (e.tagName !== "LI") e.setAttribute("role", "button"); /* a list item stays a list item */ if (!e.textContent.trim() && !e.getAttribute("aria-label")) { const i = e.querySelector("[aria-label],img[alt],[title]"); const n = i && (i.getAttribute("aria-label") || i.getAttribute("alt") || i.getAttribute("title")); if (n) e.setAttribute("aria-label", n); } } };
   let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; fix(); }); }).observe(document.body, { childList: true, subtree: true }); fix();
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-gx]:not(button):not(a)")) { e.preventDefault(); e.target.click(); } }); }
 /* ===== Practice plan: five small goals for a champion you want to learn =====

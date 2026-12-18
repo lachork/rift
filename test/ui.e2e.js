@@ -41,7 +41,7 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
   /* ----- recently viewed ----- */
   { const p = await page([1366, 768], { "rcs.welcomed": true, "rcs.favs": ["Ahri"] }); const row = () => p.evaluate(() => document.getElementById("recentsec").hidden ? null : [...document.querySelectorAll("#recent [data-pick]")].map(e => e.dataset.pick));
     ok("nothing recent on a fresh start", await row() === null);
-    for (const id of ["Zed", "Ahri", "Lux", "Garen", "Jinx", "Thresh", "Yasuo", "Darius"]) { await p.evaluate(i => go(i), id); await p.waitForTimeout(80); } await p.evaluate(() => closePanel()); await p.waitForTimeout(300);
+    for (const id of ["Zed", "Ahri", "Lux", "Garen", "Jinx", "Thresh", "Yasuo", "Darius"]) { await p.evaluate(i => go(i), id); await p.waitForTimeout(120); await p.evaluate(() => closePanel()); await p.waitForTimeout(200); } /* list, champion, Back, as people do */
     const r = await row(); ok("recently viewed lists the last six, newest first, without your mains", JSON.stringify(r) === JSON.stringify(["Darius", "Yasuo", "Thresh", "Jinx", "Garen", "Lux"]), JSON.stringify(r));
     await p.click('#recent [data-pick="Lux"]'); await p.waitForTimeout(300); ok("tapping one opens it", await p.evaluate(() => current) === "Lux"); await p.evaluate(() => closePanel()); await p.waitForTimeout(300);
     await p.evaluate(() => go("counter")); await p.waitForTimeout(200); ok("it stays off the counter finder", await row() === null); await p.evaluate(() => go("")); await p.waitForTimeout(200);

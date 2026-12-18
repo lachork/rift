@@ -28,11 +28,11 @@ Without an Apple certificate the Mac app gets a free ad-hoc signature, which let
 | Check everything | `npm run check` (rebuild, data check, unit tests, browser tests) |
 | Desktop app test | `npm run e2e:app` (on Linux: `xvfb-run -a npm run e2e:app`) |
 
-The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.js` (opening champions, back/forward, the entrance animation), `test/ui.e2e.js` (accessibility rules on every screen, phone and desktop layouts, keyboard, recently viewed, saved-build notes). They serve `web/` themselves, so build first.
+The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.js` (opening champions, back/forward, the entrance animation), `test/ui.e2e.js` (accessibility rules on every screen, phone and desktop layouts, keyboard, recently viewed, saved-build notes), `test/round2.e2e.js` (damaged saved data, odd addresses, Back, dialogs and focus, memory over many champions, sticky tabs). They serve `web/` themselves, so build first.
 
 - `source/` is the real code. `web/` is built from it, so never edit `web/` by hand.
 - `config.json` holds the version. Change it there and in `package.json`; a test fails if they differ.
-- New patch: replace the files in `source/data`, rebuild, push. Installed apps pick up the new data by themselves.
+- New patch: replace the files in `source/data`, rebuild, push. Always commit the rebuilt `web/`: CI refuses a push whose `web/` doesn't match `source/`, so the data number installed apps rely on always moves forward. Raise `minApp` in config.json only when the data format changes in a way older apps can't read. Installed apps pick up the new data by themselves.
 - `build/build_page.py` patches `source/base.html` with exact-text replacements and stops with `EDIT FAILED` if one no longer matches, so a build never silently skips a change.
 
 ## What the desktop app may do
