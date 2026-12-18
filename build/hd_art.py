@@ -13,8 +13,15 @@ def get(u):
         errs.append(u); return None
 done = bad = 0; errs = []
 for cid, num in sorted(keys.items()):
-    b = get(f'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/uncentered/{num}/{num}000.jpg') \
-        or get(f'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/{num}/{num}000.jpg')
+    CD = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/'
+    j = get(CD + f'v1/champions/{num}.json'); b = None
+    try:
+        sk = json.loads(j)['skins'][0] if j else {}
+        for k in ('uncenteredSplashPath', 'splashPath'):
+            pth = sk.get(k) or ''
+            if pth.startswith('/lol-game-data/assets/'): b = b or get(CD + pth[len('/lol-game-data/assets/'):].lower())
+    except Exception as e: print('bad champion file', cid, repr(e)[:120])
+    b = b or get(f'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{cid}_0.jpg')
     if not b: print('missing', cid); bad += 1; continue
     im = Image.open(io.BytesIO(b)).convert('RGB'); w, h = im.size
     if w < 1200: print('too small', cid, im.size); bad += 1; continue
