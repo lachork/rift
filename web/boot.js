@@ -1,3 +1,3 @@
-window.RIFT_CONFIG={"name": "Rift", "version": "1.0.2", "appId": "io.github.lachork.rift", "repo": "lachork/rift", "site": "https://lachork.github.io/rift/", "minApp": "1.0.0"};
+window.RIFT_CONFIG={"name": "Rift", "version": "1.1.0", "appId": "io.github.lachork.rift", "repo": "lachork/rift", "site": "https://lachork.github.io/rift/", "minApp": "1.0.0"};
 /* Runs before the main script. Outside Claude there is no window.claude, so saving a file goes through the browser instead. */
 window.claude = window.claude || { use: async n => n !== "downloads" ? null : { save: async ({ filename, data }) => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])), a = document.createElement("a"); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } } };

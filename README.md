@@ -37,8 +37,10 @@ The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.j
 
 ## What the desktop app may do
 - Show the files inside it. Every outside address is blocked for the page.
-- Ask GitHub for new patch data and whether a newer version exists. Data files are checked against a fingerprint. Code is never downloaded and run.
-- If you turn it on, read League's own feed at `127.0.0.1:2999` during a match. It keeps the champions, lanes, your items and the result. Other players' names are dropped straight away.
+- Ask GitHub for new patch data and whether a newer version exists. Data files are checked against a fingerprint. When a newer version exists, Rift offers **Update now**: only when you tap it does it download that release's installer for your computer, check it against the fingerprint GitHub publishes for it, and open it (Windows closes Rift so the installer can replace it; on a Mac you drag the new Rift into Applications). Code is never downloaded and run by itself.
+- If you turn on **Auto-record games**, read League's own feed at `127.0.0.1:2999` during a match. It keeps the champions, lanes, your items (and the order you finished them), your scoreboard (K/D/A, CS, vision, level) and the result. Other players' names are dropped straight away.
+- With Auto-record on, also read two things from the League client on this computer, using the port and password in its own lock file: both teams' champions during champion select (`/lol-champ-select/v1/session`), and your end-of-game numbers (damage, gold, vision) right after a match (`/lol-end-of-game/v1/eog-stats-block`). Only reading, only `127.0.0.1`, and the password never reaches the page.
+- Save each match as a line of numbers in your stats on this computer. No video, no screenshots, nothing uploaded.
 - Nothing else. Camera, microphone and location requests are refused, and the page can't reach your files.
 
 Never put a Riot key in this repo. It's public.

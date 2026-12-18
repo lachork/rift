@@ -1,6 +1,7 @@
 /* Updates. Two kinds, kept apart on purpose:
    1. Patch data (champions, builds, pictures): downloaded from the Rift site, each file checked against its fingerprint, used from the next reload.
-   2. New versions of the app: Rift only says one exists and opens its download page. Code is never downloaded and run by itself. */
+   2. New versions of the app: Rift says one exists. Only when you tap Update now does it download that version's installer from the
+      GitHub release, check it against the fingerprint GitHub publishes for it, and open it. Code is never downloaded and run by itself. */
 const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
 const OKNAME = /^(?:[a-z]+\.json|assets\/[a-z]+\.(?:json|webp)|assets\/(?:splash|cine)\/[A-Za-z0-9]{2,30}\.webp)$/, MAX = 6e6, TOTAL = 4e7;
 const sha = b => crypto.createHash("sha256").update(b).digest("hex");
@@ -10,8 +11,8 @@ function checkManifest(m) {
   for (const [k, f] of Object.entries(m.files)) { if (!OKNAME.test(k) || !f || !/^[0-9a-f]{64}$/.test(f.sha256 || "") || !(f.size > 0 && f.size < MAX)) throw new Error("bad entry " + k); t += f.size; } if (t > TOTAL) throw new Error("too much"); return m;
 }
 const readJSON = async f => { try { return JSON.parse(await fsp.readFile(f, "utf8")); } catch { return null; } };
-function updater({ cfg, webDir, dataDir, fetch }) {
-  const get = async (u, ms = 20000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms), redirect: "follow", headers: { "User-Agent": "Rift/" + cfg.version } }); if (!r.ok) throw Object.assign(new Error("status " + r.status), { status: r.status }); return Buffer.from(await r.arrayBuffer()); };
+function updater({ cfg, webDir, dataDir, fetch, plat = process.platform }) {
+  const get = async (u, ms = 20000, extra = {}) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms), redirect: "follow", headers: { "User-Agent": "Rift/" + cfg.version, ...extra } }); if (!r.ok) throw Object.assign(new Error("status " + r.status), { status: r.status }); return Buffer.from(await r.arrayBuffer()); };
   const current = async () => { const a = await readJSON(path.join(webDir, "data-manifest.json")), b = await readJSON(path.join(dataDir, "data-manifest.json")); return b && a && b.n > a.n ? { m: b, over: true } : { m: a, over: false }; };
   async function data() {
     const m = checkManifest(JSON.parse(await get(new URL("data-manifest.json", cfg.site).href))), { m: have } = await current();
@@ -26,15 +27,23 @@ function updater({ cfg, webDir, dataDir, fetch }) {
     await fsp.writeFile(path.join(tmp, "data-manifest.json"), JSON.stringify(m)); } catch (e) { await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}); throw e; } /* a failed download leaves nothing behind */
     await fsp.rm(dataDir, { recursive: true, force: true }); await fsp.rename(tmp, dataDir); return { fresh: m.patch };
   }
-  async function app() { const r = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`)); const v = String(r.tag_name || "").replace(/^v/, ""); return /^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version) ? v : null; }
+  /* the newest published release, and this computer's installer in it (with the fingerprint GitHub lists for it) */
+  const PLAT = plat === "win32" ? /^Rift-\d+\.\d+\.\d+-win\.exe$/ : plat === "darwin" ? /^Rift-\d+\.\d+\.\d+-mac\.dmg$/ : null; let rel = null;
+  async function app() { const r = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`)); const v = String(r.tag_name || "").replace(/^v/, ""); if (!(/^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version))) { rel = null; return null; }
+    const a = (Array.isArray(r.assets) ? r.assets : []).find(x => x && PLAT && PLAT.test(String(x.name))); rel = a && Number.isInteger(a.id) && /^sha256:[0-9a-f]{64}$/.test(a.digest || "") && a.size > 1e6 && a.size < 6e8 ? { v, id: a.id, name: a.name, sha: a.digest.slice(7), size: a.size } : { v }; return v; }
+  /* Update now: download the installer, check its size and fingerprint, save it to dir. Returns the file */
+  async function install(dir) {
+    if (!rel || !rel.id) throw new Error("no installer for this computer in the release"); const b = await get(`https://api.github.com/repos/${cfg.repo}/releases/assets/${rel.id}`, 600000, { accept: "application/octet-stream" });
+    if (b.length !== rel.size || sha(b) !== rel.sha) throw new Error("the download doesn't match the release"); const f = path.join(dir, rel.name.replace(/[^\w.\-]/g, "")); await fsp.writeFile(f, b); return f;
+  }
   /* one check at a time: a second request while one is running gets the same answer instead of racing it for the same folder */
   let running = null; const check = () => running || (running = run().finally(() => { running = null; }));
   async function run() {
     const out = { ok: false, errors: [] };
     try { const d = await data(); out.ok = true; if (d && d.fresh) out.fresh = d.fresh; if (d && d.needsApp) out.needsApp = d.needsApp; } catch (e) { out.errors.push("data: " + e.message); }
-    try { const v = await app(); out.ok = true; if (v) out.app = v; } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
+    try { const v = await app(); out.ok = true; if (v) { out.app = v; out.installable = !!(rel && rel.id); } } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
     const c = await current(); out.data = c.m && c.m.n; return out;
   }
-  return { check, current };
+  return { check, current, install };
 }
 module.exports = { updater, checkManifest, newer, OKNAME };
