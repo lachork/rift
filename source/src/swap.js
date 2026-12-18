@@ -8,10 +8,10 @@ const BOOTSN = /Boots|Greaves|Treads|Shoes|Steelcaps/;
 const mySwapsOf = id => Object.prototype.hasOwnProperty.call(mySwaps, id) ? mySwaps[id] : {};
 /* a view with your mySwaps laid over it. sw: the items you swapped in, and what each replaced */
 function withSwaps(v){
-  if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), ...(v.or || []), v.b].filter(Boolean);
+  if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), v.b].filter(Boolean); /* what the pick shows; its hidden "also good" list doesn't count */
   const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t]) continue; M[f] = t; sw[t] = f; } /* a path that already has your item is left as it is */
   if (!Object.keys(M).length) return v; const m = n => M[n] || n, L = l => Array.isArray(l) ? l.map(m) : l;
-  return { ...v, core: L(v.core), lt: L(v.lt), or: L(v.or), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
+  return { ...v, core: L(v.core), lt: L(v.lt), or: (v.or || []).filter(n => !Object.values(M).includes(n)), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
 }
 /* the items you might have bought instead: likely ones first (this champion's other paths and situational items), then everything */
 function swapChoices(me, from){
@@ -27,7 +27,7 @@ function swapUI(me, n, stage){
   const from = me.sw && me.sw[n];
   if (from) return `<p class="swpn">${itemIco(from, 20)}<span>You bought this instead of <b>${esc(from)}</b>. Rift remembers it for ${esc(me.n)}.</span><button type="button" class="linkbtn" data-unswap="${esc(from)}">Undo</button></p>`;
   const { likely, rest } = swapChoices(me, n), o = l => l.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
-  return `<label class="swpq"><span>Bought something else?</span><select data-swapfrom="${esc(n)}" aria-label="Instead of ${esc(n)}, I bought"><option value="">Pick the item you bought</option>${likely.length ? `<optgroup label="Likely">${o(likely)}</optgroup>` : ""}<optgroup label="${likely.length ? "All other items" : "All items"}">${o(rest)}</optgroup></select></label>`;
+  return `<label class="swpq"><span>Bought something else?</span><select data-swapfrom="${esc(n)}" aria-label="Instead of ${esc(n)}, I bought"><option value="">Pick the item you bought</option>${likely.length ? `<optgroup label="Likely">${o(likely)}</optgroup>` : ""}<optgroup label="${likely.length ? "All other items" : "All items"}">${o(rest)}</optgroup></select><button type="button" class="linkbtn" data-swapsave>Save</button></label>`;
 }
 /* every swap you've told Rift about for this champion, with a way to remove each */
 function swapList(me){
@@ -37,7 +37,8 @@ function swapList(me){
 function setSwap(id, from, to){
   const m = { ...mySwapsOf(id) };
   for (const k of Object.keys(m)) if (m[k] === to) delete m[k]; /* one item replaces one item */
-  const back = Object.keys(m).find(k => m[k] === from); if (back) m[back] = to; else m[from] = to; /* you swapped your swap: Rift's item is still the one replaced */
+  const shown = gameView(), back = shown && shown.sw && shown.sw[from]; if (back) m[back] = to; else m[from] = to; /* you swapped your swap (it's shown as yours here): Rift's item is still the one replaced */
+  bestCache.clear();
   mySwaps[id] = m; store.set("rcs.swaps", mySwaps);
   toast(`Got it: ${to} instead of ${from}. Rift will show that for ${byId[id].n} from now on.`); keepScroll();
   const b = document.querySelector(".swpn [data-unswap]"); if (b) b.focus();
@@ -54,15 +55,16 @@ function swapHint(me, names){
   for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n)); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
   return out.map(([f, t]) => `<p class="swph2">${itemIco(t, 24)}<span>You bought <b>${esc(t)}</b>, which isn't in this build. Was it instead of <b>${esc(f)}</b>?</span><button type="button" class="linkbtn" data-swapset="${esc(f)}" data-swapto="${esc(t)}">Yes, remember it</button></p>`).join("");
 }
-document.addEventListener("change", e => {
-  const s = e.target.closest && e.target.closest("[data-swapfrom]"); if (!s || !s.value || !game.me || !A.itemMeta[s.value]) return;
-  setSwap(game.me, s.dataset.swapfrom, s.value);
+/* choosing in the list doesn't save (arrow keys change it on Windows); Save does */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-swapsave]"); if (!b) return; e.preventDefault(); const s = b.parentElement.querySelector("[data-swapfrom]");
+  if (!s || !s.value || !game.me || !A.itemMeta[s.value]) { if (s) s.focus(); toast("Pick the item you bought first."); return; } setSwap(game.me, s.dataset.swapfrom, s.value);
 });
 document.addEventListener("click", e => {
   const x = e.target.closest && e.target.closest("[data-swapset]"); if (!x || !game.me || !A.itemMeta[x.dataset.swapto]) return; e.preventDefault(); setSwap(game.me, x.dataset.swapset, x.dataset.swapto);
 });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-unswap]"); if (!b || !game.me) return; e.preventDefault();
-  const id = game.me, f = b.dataset.unswap, m = { ...mySwapsOf(id) }, t = m[f]; delete m[f]; if (Object.keys(m).length) mySwaps[id] = m; else delete mySwaps[id]; store.set("rcs.swaps", mySwaps);
+  const id = game.me, f = b.dataset.unswap, m = { ...mySwapsOf(id) }, t = m[f]; delete m[f]; if (Object.keys(m).length) mySwaps[id] = m; else delete mySwaps[id]; store.set("rcs.swaps", mySwaps); bestCache.clear();
   toast(`${f} is back in the build${t ? ` instead of ${t}` : ""}.`); keepScroll(); const q = document.querySelector(".lineup li.on button"); if (q) q.focus();
 });

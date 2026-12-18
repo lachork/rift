@@ -75,7 +75,7 @@ async function saveBackup(){
 /* returns how many things were loaded, or 0 when the file isn't a Rift one. Nothing is changed unless all of it checks out */
 function loadBackup(txt){
   let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
-  const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 4e5) return false; try { JSON.parse(v); return true; } catch { return false; } });
+  const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 3e6) return false; try { JSON.parse(v); return true; } catch { return false; } });
   const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was */
   try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k, v] of before) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } return -1; } return ok.length;
 }

@@ -25,7 +25,7 @@
       <p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`;
     box.append(d);
   };
-  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", other: "On. This match isn't on Summoner's Rift (or it's the Practice Tool), so there's nothing to fill in. Normal, ranked and Swiftplay games fill in by themselves.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
+  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
@@ -62,22 +62,40 @@
     const all = g.players.map(p => ({ ...p, c: champOf(p), r: LANE[p.lane] || null })), me = all.find(p => p.me); if (!me || !me.c) return false;
     resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = [];
     for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (!mine && p.c.id === game.me)) continue; L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
-    if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); saveGame(); return true;
+    if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); game.lk = g.key; saveGame(); return true;
   }
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
-  function pathBuilt(c, names) {
+  function pathBuilt(c, names, pick) {
     const foes = game.foes.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
-    for (const b of [...buildsOf(c), ...(mineB(c) ? [mineB(c)] : []), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
+    const L = [...(best ? [best.b] : []), ...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])], first = L.find(b => b.id === pick); /* a tie goes to the pick you had chosen, then to Best for this game */
+    for (const b of first ? [first, ...L.filter(x => x !== first)] : L) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
+  /* the same match: same champions, ended within a few minutes of each other */
+  const sameMatch = (a, b) => { const [wa, ma] = String(a).split("@"), [wb, mb] = String(b).split("@"); return wa === wb && Math.abs(+ma - +mb) <= 5; };
   function finish(g) {
-    if (done.includes(g.key) || g.time < 600 || !g.rift) return; const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
-    if (game.me !== c.id && !fill(g)) return; const items = me.items.map(id => Object.keys(A.itemMeta).find(n => A.itemMeta[n].id === String(id))).filter(Boolean), b = pathBuilt(c, items);
-    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; e.lk = String(g.key).slice(0, 200); if (buys.k === e.lk && buys.o.length) { e.ord = buys.o.slice(0, 12); e.at = buys.at.slice(0, 12); } if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) }; if (pendEog && pendEog.key === g.key) addEog(pendEog); if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
+    if (done.some(k => sameMatch(k, g.key)) || g.time < 300 || !g.rift) return; /* under 5 minutes is a remake */
+    const who = String(g.key).split("@")[0]; if (glog.some(e => e.auto && String(e.lk || "").split("@")[0] === who && Date.now() - e.t < 12e5)) return; /* the same ten champions can't finish two matches in 20 minutes: Rift was restarted on the victory screen */
+    const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
+    if (game.me !== c.id && !fill(g)) return;
+    const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))), items = me.items.map(id => byNum[String(id)]).filter(n => n && finished(n));
+    const pick = game.bld && game.bld.c === c.id ? game.bld.b : bestFor(c, game.foes.map(i => byId[i]).filter(Boolean)) ? "best" : winB(c).id, b = pathBuilt(c, items, pick);
+    /* a game you already logged by hand in the last 15 minutes becomes this one, so it isn't counted twice */
+    if (glog[0] && !glog[0].auto && glog[0].me === c.id && Date.now() - glog[0].t < 9e5) glog.shift();
+    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0];
+    /* the teams as League saw them, not as the In game tab shows them */
+    const LN = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" }, ids = (t, x) => g.players.filter(p => !p.me && (p.team === me.team) === t).map(champOf).filter(Boolean).map(x => x.id);
+    e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane];
+    e.it = items; e.auto = 1; e.pick = pick; e.lk = String(g.key).slice(0, 200); if (g.bots) e.bot = 1;
+    if (buys.k === g.key && buys.o.length) { e.ord = buys.o.slice(0, 12); e.at = buys.at.slice(0, 12); }
+    if (items.filter(n => !BOOTSN.test(n)).length >= 2) e.bt = typeOfSet(c, items.filter(n => !BOOTSN.test(n)));
+    e.sw = (e.sw || []).filter(([, t]) => items.includes(t)); if (!e.sw.length) delete e.sw; /* a swap counts only if you really bought that item */
+    if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
+    if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog); if (pendEog && pendEog.key === g.key) addEog(pendEog);
     done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
-    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
+    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Your stats.`);
   }
   /* numbers from the desktop app, kept only if they look like numbers */
-  const ST_OK = { k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 18, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
+  const ST_OK = { k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
   const cleanSt = o => { const r = {}; for (const [k, mx] of Object.entries(ST_OK)) { const v = Number(o && o[k]); if (Number.isFinite(v) && v >= 0 && v <= mx) r[k] = Math.round(v * 10) / 10; } return r; };
   /* the end-of-game screen's damage: added to the match it belongs to. It can arrive before or after Rift saves the match */
   let pendEog = null;
@@ -91,16 +109,18 @@
     if (ch) store.set("rcs.buys", buys);
   }
   function onGame(g) {
-    if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "other"; if (infoOpen) renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
-    if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
+    if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state;
+    if (!g.rift) { ref.live.state = "other"; ref.live.mode = g.mode; if (infoOpen && was !== "other") renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
+    /* a new match fills in the teams. The same match coming back (a reconnect, a reload) leaves your choices alone */
+    if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && game.lk !== g.key && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
-  const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ({ game: "Following your match", other: "This mode isn't filled in", error: "Can't read League's game feed" })[ref.live.state] || "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? ({ other: "Normal, ranked and Swiftplay games fill in. Tap to turn off", error: "Rift keeps trying. Tap to turn off" })[ref.live.state] || "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
+  const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ({ game: "Following your match", other: "This mode isn't tracked", spectating: "Watching someone else's game", error: "Can't read League's game feed" })[ref.live.state] || "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? ({ other: "Normal, ranked and Swiftplay games are. Tap to turn off", spectating: "Only your own games are tracked. Tap to turn off", error: "Rift keeps trying. Tap to turn off" })[ref.live.state] || "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
   window.RIFT_SHELL = { onGame, finish, pathBuilt, took, diag, ref }; /* for the tests */
   if (HOST) {
-    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; if (m.state === "waiting") seen = null; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); }); HOST.onUpdate(took);
+    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); }); HOST.onUpdate(took);
     const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }

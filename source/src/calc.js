@@ -107,8 +107,11 @@ const CALC = (() => {
     const dive = foes.filter(f => (f.f || []).includes("dive") || ((f.f || []).includes("burst") && (f.f || []).includes("stealth"))).length;
     const al = opt.team || [], gap = 4 - al.length, /* teammates you haven't added yet: assume the usual carry and one caster */
       need = { pro: al.some(c => KIT[c.n] && (KIT[c.n].k === "M")) || (gap > 0 && me.r !== "Bot" && !al.some(c => c.r === "Bot")), apA: al.filter(c => KIT[c.n] && ["G","B","S","A"].includes(KIT[c.n].k) && c.dt === "AP").length + (gap > 1 ? 1 : 0), carry: al.find(c => KIT[c.n] && KIT[c.n].k === "M") };
-    const front = al.some(c => (c.f || []).includes("tank"));
-    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, need, opt, st: STAGE.map(([l, n, e]) => ({ l, n, foes: foes.map(f => foeAt(f, l, e)) })) };
+    const front = al.some(c => (c.f || []).includes("tank")), peel = al.filter(c => KIT[c.n] && KIT[c.n].k === "E").length, apT = al.filter(c => c.dt === "AP").length;
+    /* a teammate who usually buys anti-heal covers some of it for you */
+    const teamAH = al.some(c => { const b = typeof BLD !== "undefined" && BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b[0]; return b && [...b.core, ...(b.lt || [])].some(n => ANTIHEAL.includes(n)); });
+    if (teamAH && tags.antiheal) tags.antiheal *= .5;
+    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, peel, apT, teamAH, team: al, need, opt, st: STAGE.map(([l, n, e]) => ({ l, n, foes: foes.map(f => foeAt(f, l, e)) })) };
   }
   /* what their team throws at you, the same for every build: worked out once per stage */
   function incoming(foes){
@@ -119,6 +122,8 @@ const CALC = (() => {
     const { me } = X, k = kitOf(me), S = X.st[stage], s = totals(me, S.l, names), n = S.foes.length || 1;
     if (X.pure && !detail) { let g = 0; const h = hitter(me, s, S.l, 1); for (const e of S.foes) g += Math.log(damage(h, e).all / e.HP + .02); return g / n + Math.log(1 + s.aoe * Math.min(1, n / 4)) + (names.filter(x => item(x).crit).length === 1 ? -.06 : 0); } /* damage paths look at damage and nothing else */
     let w = KW[k.k] - (["M","G","S","A"].includes(k.k) ? Math.min(.14, .045 * Math.max(0, X.dive - 1)) - (X.front ? .03 : 0) : 0) + (k.k === "T" && me.r !== "Support" ? .08 : 0);
+    /* your team: nobody up front means a fighter or tank has to last longer; someone protecting you means you can lean into damage */
+    if (X.team && X.team.length) { if ((k.k === "F" || k.k === "T") && !X.front) w -= .06; if (["M","G","S","A","B"].includes(k.k) && X.peel) w += .05; }
     const burst = k.k === "S" || k.k === "G", rgd = S.rgd != null ? S.rgd : (S.rgd = S.foes.filter(e => e.rng >= 400).length), up = s.melee ? 1 - .055 * rgd + Math.min(.12, s.ms * .011) + (s.stick ? .05 : 0) : 1; let sum = 0, log = 0, dTot = 0, aaS = 0;
     const h = hitter(me, s, S.l, up); for (const e of S.foes) { const d = damage(h, e), f = d.all / e.HP, tanky = e.k === "T"; dTot += d.all; aaS += d.aa; const wt = burst ? (tanky ? .3 : 1) : 1; sum += wt * Math.min(f, burst ? 1.6 : 9); log += Math.log(f + .02); }
     const multi = 1 + s.aoe * Math.min(1, n / 4), kill = (burst ? sum / n : Math.exp(log / n)) * multi, T = WIN[k.k];
@@ -134,6 +139,9 @@ const CALC = (() => {
     u += Math.min(s.ah, 110) * (k.k === "T" || k.k === "E" ? .0018 : .0006) + Math.min(s.ms, 18) * (k.k === "M" ? .0015 : .0026) + (s.ten ? Math.min(1, s.ten / 30) * Math.min(X.tags.antiCC || 0, 3) * .012 : 0);
     if (s.rngx && k.k === "M") u += .02;
     if (s.sa && X.adA) u += .018 * Math.min(3, X.adA); /* armor shred helps every teammate who deals physical damage */
+    if (X.peel && (k.k === "M" || k.k === "F")) u += .012 * Math.min(3, names.filter(x => item(x).as).length); /* an enchanter on your team makes attack speed worth more */
+    if (X.apT >= 2) for (const o of s.fx) if (o.mamp) u += .03; /* magic shred helps the casters on your team */
+    { const tanks = S.foes.filter(e => e.k === "T").length; if (tanks >= 2 && (k.k === "G" || k.k === "B" || k.k === "S")) { for (const x of names) { if (x === "Stormsurge" || x === "Shadowflame") u -= .035 * tanks; if (x === "Liandry's Torment" || x === "Bloodletter's Curse") u += .035 * tanks; } } } /* burst items fall off against tanks; burn and shred don't */
     for (const o of s.fx) u += o.nudge; /* a small nudge from real results: items that win more, or less, than their stats explain */
     if (A.base[me.id][10] && (k.k === "G" || k.k === "B") && S.n > 1 && !s.m3) u -= .16;
     if (k.k === "G" && s.m5 > 1) u -= .05; /* one mana item is enough */
@@ -142,9 +150,10 @@ const CALC = (() => {
     return detail ? { v, kill, live, s, dps: dTot / n / T, aps: s.AS } : v;
   }
   /* what support players buy to make other people stronger: scored on their own scale */
-  const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .27, "Echoes of Helia": X => .24, "Redemption": X => .22, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive, "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .16 + .03 * Math.min(3, X.tags.antiKite || 0), "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
+  const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive, "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
   /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
   const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
+  const ANTIHEAL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder"];
   const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
   const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
   const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
@@ -157,7 +166,7 @@ const CALC = (() => {
       if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
       const mix = me.dt === "Mix" || k.t === "x" || (me.n === "Katarina"), apUser = me.dt === "AP", critUser = k.k === "M" || k.c >= .35;
       if (!mix && apUser && !o.ap && (o.ad || o.crit || o.leth || o.ls)) return false; if (!mix && !apUser && o.ap && !(o.ad && o.as)) return false;
-      if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false;
+      if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false; if (o.crit && me.n === "Senna") return false; /* Senna's crit becomes life steal */
       if (k.k === "G" && (o.ad || o.as) && !me.core.some(x => item(x).ad || item(x).as)) return false;
       if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false; if (k.k === "F" && n === "Edge of Night" && !me.core.some(x => item(x).leth)) return false;
       if (k.k === "T" && (o.ad || (o.ap && !o.hp)) && !me.core.some(x => item(x).ad && o.ad) && !(o.ap && me.core.some(x => item(x).ap))) return false;
@@ -175,13 +184,15 @@ const CALC = (() => {
     const lethOK = set => { const q = set.filter(n => item(n).leth >= 10).length; return q !== 1 || set.some(n => ["Profane Hydra","Serylda's Grudge","Voltaic Cyclosword"].includes(n)) || k.k === "F"; };
     const penOK = set => { const pen = set.filter(n => ["Lord Dominik's Regards","Mortal Reminder"].includes(n)); return !pen.length || set.filter(n => item(n).crit && !pen.includes(n)).length >= 2; };
     const critOK = set => { const c = set.filter(n => item(n).crit).length; return !set.includes("Infinity Edge") || c >= 2 || set.length < 3; };
+    /* a team built on healing needs anti-heal from someone: if no teammate brings it, a finished set without it loses out */
+    const ahNeed = !opt.wide && (X.tags.antiheal || 0) >= 2.5 && !X.teamAH, ahOK = set => !ahNeed || set.some(n => ANTIHEAL.includes(n));
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
     for (const b of tr.slice(0, 1)) {
       const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
       for (let i = keep.length; i < slots; i++) {
         const next = new Map();
-        for (const x of beam) for (const n of P) { if (!legal(x.set, n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) }); }
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
       }
       for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); }
@@ -202,7 +213,7 @@ const CALC = (() => {
   }
   function bootsFor(X){
     const { me } = X, k = kitOf(me), o = new Set(me.b ? [me.b] : []);
-    if (k.k === "M" || k.k === "A") o.add("Berserker's Greaves"); if (k.k === "G" || k.k === "B" || (k.k === "S" && k.t === "m")) o.add("Sorcerer's Shoes"); if (!["M","G"].includes(k.k) && !(k.k === "S" && k.t === "m") || (X.tags.antiCC || 0) >= 3.2) { o.add("Mercury's Treads"); if (k.k !== "M" && k.k !== "G") o.add("Plated Steelcaps"); } if (["E","T","G","S"].includes(k.k)) o.add("Ionian Boots of Lucidity");
+    if (k.k === "M" || k.k === "A") o.add("Berserker's Greaves"); if (k.k === "G" || k.k === "B" || (k.k === "S" && k.t === "m")) o.add("Sorcerer's Shoes"); if (!["M","G"].includes(k.k) && !(k.k === "S" && k.t === "m") || (X.tags.antiCC || 0) >= (k.k === "M" ? 4 : 3.2) && (k.k !== "M" || incoming(X.st[1].foes).M >= .55)) { o.add("Mercury's Treads"); if (k.k !== "M" && k.k !== "G") o.add("Plated Steelcaps"); } if (["E","T","G","S"].includes(k.k)) o.add("Ionian Boots of Lucidity");
     if (k.k === "E") { o.delete("Plated Steelcaps"); if ((X.tags.antiCC || 0) < 3) o.delete("Mercury's Treads"); }
     return [...o].filter(n => A.itemMeta[n]);
   }
@@ -212,7 +223,9 @@ const CALC = (() => {
     while (left.length) {
       const i = out.length, stage = i < 1 ? 0 : i < 3 ? 1 : 2; let best = null, bs = -1e9;
       for (const n of left) { const o = item(n); let v = sup && AURA[n] ? AURA[n](X) * (n === "Moonstone Renewer" || n === "Echoes of Helia" ? 1.4 : 1) : score(X, i ? [...out, n, boots].filter(Boolean) : [n], stage) * (3000 / gold(n)) ** .0; v -= (gold(n) - 2900) / 9000;
-        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus") v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .04 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
+        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus") v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
+        /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
+        if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 ? .12 : 0; }
         if (v > bs) { bs = v; best = n; } }
       out.push(best); left.splice(left.indexOf(best), 1);
     }

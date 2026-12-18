@@ -70,7 +70,10 @@ function rankBuilds(me, foes){
 /* ===== The three picks on the In game tab =====
    1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
    3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
-const winB = c => { const l = buildsOf(c); return l.filter(b => b.n).sort((a, b) => b.n[1] < 300 === a.n[1] < 300 ? b.n[0] - a.n[0] : a.n[1] < 300 ? 1 : -1)[0] || l[0]; }; /* a rate from very few games doesn't beat a solid one */
+/* Most winning: the best win rate among paths with plenty of games (at least 1,000, and a tenth of this champion's games), pulled toward the
+   champion's average so a small sample can't win on luck */
+const winB = c => { const l = buildsOf(c), r = l.filter(b => b.n), tot = r.reduce((t, b) => t + b.n[1], 0), avg = tot ? r.reduce((t, b) => t + b.n[0] * b.n[1], 0) / tot : 50, sm = b => (b.n[0] * b.n[1] + avg * 1500) / (b.n[1] + 1500), solid = r.filter(b => b.n[1] >= Math.max(1000, tot * .1));
+  return (solid.length ? solid : r).sort((a, b) => sm(b) - sm(a))[0] || l[0]; };
 const SPEEDX = new Map();
 function speedB(c){
   const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
@@ -194,7 +197,7 @@ let gItem = null; /* which of the six items is explained; null = the first one p
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
 /* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
 const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(g.t)).map(g => ({ ...g, foes: ids(g.foes) }));
+let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team) }));
 let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
@@ -208,7 +211,7 @@ function logCard(me, foes){
 }
 function addLog(win){
   const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey(), ...(me.sw ? { sw: Object.entries(me.sw).map(([t, f]) => [f, t]) } : {}) };
-  glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
+  glog.unshift(e); glog = trimLog(glog); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
 }
 function logFor(c){
   const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
