@@ -80,6 +80,24 @@ app.whenReady().then(() => {
       setTimeout(look, 10000); setInterval(look, 4 * 3600e3);
     } catch (x) { auto = null; lastErr = "auto-update: " + x.message; }
   }
+  /* your stats in a folder you sync (OneDrive, Dropbox, iCloud Drive…): only one file, rift-stats.json, in the one folder you chose.
+     The page can read it, write it, and be told when another computer changed it; nothing else on the computer */
+  const syncPrefs = () => path.join(app.getPath("userData"), "sync.json"), SYNC = "rift-stats.json"; let syncDir = null, syncSeen = 0, syncWatch = null;
+  try { const d = JSON.parse(fs.readFileSync(syncPrefs(), "utf8")).dir; if (typeof d === "string" && path.isAbsolute(d)) syncDir = d; } catch {}
+  const syncPath = () => path.join(syncDir, SYNC), syncSay = () => syncDir ? { on: true, name: path.basename(syncDir) || syncDir } : { on: false };
+  const watchSync = () => { if (syncWatch) { fs.unwatchFile(syncWatch); syncWatch = null; } if (!syncDir) return; syncWatch = syncPath(); fs.watchFile(syncWatch, { interval: T("RIFT_TEST") ? 500 : 15000 }, cur => { if (cur.mtimeMs && Math.abs(cur.mtimeMs - syncSeen) > 1) send("sync", { changed: true }); }); };
+  const okStats = t => { if (typeof t !== "string" || t.length > 5e6) return false; try { const o = JSON.parse(t); return !!o && o.rift === "stats" && o.v === 1; } catch { return false; } };
+  watchSync();
+  ipcMain.handle("sync", async (e, op, text) => {
+    if (!mine(e)) return null;
+    if (op === "info") return syncSay();
+    if (op === "pick") { const r = T("RIFT_TEST_SYNC") ? { canceled: false, filePaths: [T("RIFT_TEST_SYNC")] } : await dialog.showOpenDialog(win, { title: "Choose a folder you sync", buttonLabel: "Use this folder", properties: ["openDirectory", "createDirectory"] }); if (r.canceled || !r.filePaths[0]) return syncSay(); syncDir = r.filePaths[0]; try { fs.writeFileSync(syncPrefs(), JSON.stringify({ dir: syncDir })); } catch {} watchSync(); return syncSay(); }
+    if (op === "off") { syncDir = null; try { fs.rmSync(syncPrefs(), { force: true }); } catch {} watchSync(); return syncSay(); }
+    if (op === "read") { if (!syncDir) return null; try { const st = fs.statSync(syncPath()); if (st.size > 5e6) return null; syncSeen = st.mtimeMs; return fs.readFileSync(syncPath(), "utf8"); } catch { return null; } }
+    if (op === "write") { if (!syncDir || !okStats(text)) return false; try { const tmp = syncPath() + ".tmp"; fs.writeFileSync(tmp, text); fs.renameSync(tmp, syncPath()); syncSeen = fs.statSync(syncPath()).mtimeMs; return true; } catch { return false; } }
+    if (op === "saveAs") { if (!okStats(text)) return null; const name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`; const r = T("RIFT_TEST_SYNC") ? { canceled: false, filePath: path.join(T("RIFT_TEST_SYNC"), "saved-" + name) } : await dialog.showSaveDialog(win, { title: "Save your Rift stats", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: "Rift stats", extensions: ["json"] }] }); if (r.canceled || !r.filePath) return null; try { fs.writeFileSync(r.filePath, text); return { ok: true, name: path.basename(r.filePath) }; } catch { return null; } }
+    return null;
+  });
   /* past matches from the client's match history; one read at a time. skip: game numbers the page already has */
   let reading = null; ipcMain.handle("history", (e, skip) => { if (!mine(e)) return null; if (!reading) reading = history({ ...(files ? { files } : {}), skip: Array.isArray(skip) ? skip.slice(0, 1000).map(Number).filter(Number.isFinite) : [] }).finally(() => { reading = null; }); return reading; });
   ipcMain.handle("restart", e => { if (!mine(e) || !auto) return false; setImmediate(() => auto.quitAndInstall(true, true)); return true; });

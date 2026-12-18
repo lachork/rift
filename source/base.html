@@ -3216,8 +3216,9 @@ document.getElementById("gshow").addEventListener("click", () => { gameSheet = t
   const sync = () => { btn.setAttribute("aria-pressed", isFs()); btn.title = isFs() ? "Leave full screen" : "Full screen"; btn.setAttribute("aria-label", btn.title); };
   document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
   btn.addEventListener("click", e => { e.stopPropagation(); if (isFs()) { store.set("rcs.fs", false); exit.call(document); } else { store.set("rcs.fs", true); enter(); } });
-  if (store.get("rcs.fs", true) !== false) {
-    const first = e => { if (e.target.closest && e.target.closest("#fsb")) return; if (e.type === "keydown" && e.key === "Escape") return; removeEventListener("pointerup", first, true); removeEventListener("keydown", first, true); if (!isFs()) enter(); };
+  /* only on phones and tablets: a computer's window (and the desktop app) stays the size you made it */
+  if (store.get("rcs.fs", true) !== false && !window.riftHost && matchMedia("(pointer:coarse)").matches) {
+    const first = e => { if (e.target.closest && e.target.closest("#fsb,label,input,select,textarea")) return; /* a file box needs the tap for itself */ if (e.type === "keydown" && e.key === "Escape") return; removeEventListener("pointerup", first, true); removeEventListener("keydown", first, true); if (!isFs()) enter(); };
     addEventListener("pointerup", first, true); addEventListener("keydown", first, true);
   }
 })();
