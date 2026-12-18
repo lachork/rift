@@ -25,7 +25,7 @@ rep('  else if (h === "game") { mode = "game"; }', '  else if (h === "game") { m
 rep('    if (want === "counter") {', '    if (want === "games") { if (mode !== "games") go("games"); return; }\n    if (want === "counter") {')
 rep('    <div class="grid" id="grid"></div>\n', '    <div class="grid" id="grid"></div>\n    <section class="games" id="gamessec" hidden aria-label="Your games"></section>\n')
 rep('function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }', 'function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); renderGames(); }')
-h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + '\n/* Hash routes: #Ahri opens', 1)
+h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + rd('sync.js') + rd('mini.js') + '\n/* Hash routes: #Ahri opens', 1)
 # mains in lane order (Top, Jungle, Mid, Bot, Support), not alphabetical
 rep('const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));', 'const list = [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
 rep('.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);', '.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : mainsView() && !q ? laneSort(a, b) : 0);')

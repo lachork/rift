@@ -3803,6 +3803,130 @@ document.addEventListener("click", e => {
   if (t("[data-gmmore]")) { gamesShown += 25; renderGames(); return; }
   if ((x = t("[data-mainsview]"))) { e.preventDefault(); view = view === "mains" ? "all" : "mains"; store.set("rcs.view", view); if (mode !== "champ" || current) { current = null; history.replaceState(null, "", location.pathname + location.search); } scrollTo(0, 0); route(); return; }
 });
+/* ===== Your stats on every device, with no account and no Rift server =====
+   One small file, rift-stats.json: your games (rcs.log), mains (rcs.favs), swaps (rcs.swaps) and the games you deleted.
+   Merging never overwrites: a game is the same game when it has the same match ID, or the same champion finishing within two minutes;
+   mains and swaps are combined; a game deleted on any device stays deleted. A damaged or oversized file changes nothing.
+   Desktop: choose a folder you already sync (OneDrive, Dropbox, iCloud Drive) and Rift writes the file there after every game and merges
+   what your other computers wrote, on start and whenever the file changes. Any device: Save my stats to a file / Add stats from a file. */
+const SYNC_MAX = 5e6;
+let logDel = store.get("rcs.logdel", []); if (!Array.isArray(logDel)) logDel = []; logDel = logDel.filter(k => typeof k === "string" && k.length < 80).slice(-2000);
+const gKey = g => g && g.st && Number(g.st.gid) > 0 ? "g" + Number(g.st.gid) : `${g.me}@${Math.round(Number(g.t) / 6e4)}`;
+const sameGame = (a, b) => (a.st && b.st && a.st.gid && b.st.gid) ? Number(a.st.gid) === Number(b.st.gid) : a.me === b.me && Math.abs(Number(a.t) - Number(b.t)) < 12e4;
+const gone = g => logDel.includes(gKey(g)) || logDel.includes(`${g.me}@${Math.round(Number(g.t) / 6e4)}`);
+function statsFile(){ return { rift: 2, kind: "stats", saved: new Date().toISOString(), log: glog, favs: [...favs], swaps: mySwaps, deleted: logDel }; }
+/* a game from a file, checked the same way saved games are checked when Rift starts */
+function cleanGame(g){
+  if (!g || typeof g !== "object" || typeof g.me !== "string" || !byId[g.me] || !Number.isFinite(Number(g.t))) return null;
+  const o = { ...g, t: Number(g.t), win: !!g.win, foes: Array.isArray(g.foes) ? g.foes.filter(x => typeof x === "string" && byId[x]).slice(0, 5) : [], team: Array.isArray(g.team) ? g.team.filter(x => typeof x === "string" && byId[x]).slice(0, 4) : [] };
+  for (const k of ["it", "ord"]) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].filter(n => typeof n === "string" && A && A.itemMeta[n]).slice(0, 12) : [];
+  if ("st" in o) { const s = stOf(o); if (s) { delete s.partial; o.st = s; } else delete o.st; }
+  for (const k of Object.keys(o)) if (!["t", "me", "win", "foes", "team", "it", "ord", "at", "st", "pos", "opp", "bld", "bl", "bt", "auto", "imp", "pick", "p", "lk", "k", "ok", "sw", "t10", "bot"].includes(k)) delete o[k];
+  return o;
+}
+/* merges a stats file into this device. Returns how many games were added, or null when the file isn't one Rift can use */
+function mergeStats(txt){
+  if (typeof txt !== "string" || txt.length > SYNC_MAX) return null; let j; try { j = JSON.parse(txt); } catch { return null; }
+  if (!j || typeof j !== "object" || j.kind !== "stats" || !Array.isArray(j.log) || j.log.length > 5000) return null;
+  const del = Array.isArray(j.deleted) ? j.deleted.filter(k => typeof k === "string" && k.length < 80).slice(-2000) : [];
+  const before = { log: glog.length, del: logDel.length };
+  logDel = [...new Set([...logDel, ...del])].slice(-2000);
+  let added = 0; const next = glog.filter(g => !gone(g));
+  for (const raw of j.log) { const g = cleanGame(raw); if (!g || gone(g)) continue; const have = next.find(x => sameGame(x, g)); if (have) { if (g.st && (!have.st || Object.keys(g.st).length > Object.keys(have.st).length)) have.st = { ...have.st, ...g.st }; continue; } next.push(g); added++; }
+  next.sort((a, b) => b.t - a.t); const removed = glog.length - glog.filter(g => !gone(g)).length;
+  const f2 = Array.isArray(j.favs) ? j.favs.filter(x => typeof x === "string" && byId[x]) : [], s2 = j.swaps && typeof j.swaps === "object" && !Array.isArray(j.swaps) ? j.swaps : {};
+  const favAdd = f2.filter(x => !favs.has(x)).length; for (const x of f2) favs.add(x);
+  for (const [id, m] of Object.entries(s2)) if (byId[id] && m && typeof m === "object" && !Array.isArray(m)) mySwaps[id] = { ...m, ...(mySwaps[id] || {}) };
+  const keep = { log: store.get("rcs.log", []), favs: store.get("rcs.favs", []), swaps: store.get("rcs.swaps", {}), del: store.get("rcs.logdel", []) };
+  glog = trimLog(next);
+  if (!(store.set("rcs.log", glog) === true && store.set("rcs.favs", [...favs]) === true && store.set("rcs.swaps", mySwaps) === true && store.set("rcs.logdel", logDel) === true)) { /* a full device: put everything back */
+    store.set("rcs.log", keep.log); store.set("rcs.favs", keep.favs); store.set("rcs.swaps", keep.swaps); store.set("rcs.logdel", keep.del); return null; }
+  return { added, removed, favs: favAdd, changed: added || removed || favAdd || logDel.length !== before.del };
+}
+/* tell the sync folder (desktop) after anything that changes your games; a short pause so a burst of changes is one write */
+let syncT = 0; const syncSoon = () => { if (!window.riftHost || !window.riftHost.syncWrite) return; clearTimeout(syncT); syncT = setTimeout(() => { try { window.riftHost.syncWrite(JSON.stringify(statsFile())); } catch {} }, 1500); };
+{ const set0 = store.set.bind(store); store.set = (k, v) => { const r = set0(k, v); if (k === "rcs.log" || k === "rcs.favs" || k === "rcs.swaps" || k === "rcs.logdel") syncSoon(); return r; }; }
+/* a game deleted from Stats is remembered as deleted, so another device's copy doesn't bring it back */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; const g = glog.find(x => String(x.t) === b.dataset.statdel); if (g) { logDel = [...logDel, gKey(g)].slice(-2000); store.set("rcs.logdel", logDel); } }, true);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-statundo]"); if (!b || !statUndo) return; const k = gKey(statUndo.g); logDel = logDel.filter(x => x !== k); store.set("rcs.logdel", logDel); }, true);
+function saveStatsFile(){
+  const txt = JSON.stringify(statsFile()), name = `rift-stats.json`;
+  if (typeof DL !== "undefined" && DL) { DL.save({ filename: name, data: new Blob([txt], { type: "application/json" }) }).then(() => toast("Saved. Open it on your other device with Add stats from a file."), () => {}); return; }
+  try { const u = URL.createObjectURL(new Blob([txt], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("Saved rift-stats.json. Open it on your other device with Add stats from a file."); }
+  catch { copyText(txt, "Your stats are copied. Paste them into a note to keep them."); }
+}
+/* Add stats from a file: a real file input with a label as its button, so every browser (iPhone Safari included) opens the picker */
+const statIn = (() => { let i = document.getElementById("statfile"); if (!i) { i = document.createElement("input"); i.type = "file"; i.id = "statfile"; i.accept = ".json,application/json"; i.hidden = true; i.setAttribute("aria-hidden", "true"); document.body.append(i); } return i; })();
+statIn.addEventListener("change", async () => { const f = statIn.files && statIn.files[0]; statIn.value = ""; if (!f) return; const r = f.size <= SYNC_MAX ? mergeStats(await f.text()) : null;
+  if (!r) { toast(f.size > SYNC_MAX ? "That file is too big to be a Rift stats file" : "That isn't a Rift stats file. Nothing was changed."); return; }
+  renderAll(); if (infoOpen) renderInfo(); toast(r.added ? `Added ${r.added} game${r.added === 1 ? "" : "s"} from the file${r.favs ? ` and ${r.favs} main${r.favs === 1 ? "" : "s"}` : ""}.` : "Everything in that file was already here."); });
+function addStatsFile(){ statIn.click(); }
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("label[for=statfile]")) { e.preventDefault(); addStatsFile(); } });
+/* caught first (capture), while the tap still counts as yours: browsers only open a file picker from a fresh tap */
+document.addEventListener("click", e => { const t = s => e.target.closest && e.target.closest(s);
+  if (t("[data-statsave]")) { e.preventDefault(); saveStatsFile(); } }, true);
+/* ===== Smarter next buy, and the mini in-game window =====
+   Next buy: what's left to pay for your next item once the parts you already own count, and what you can buy right now
+   ("Infinity Edge: 1,725g to go (you have B. F. Sword)", "You can finish Infinity Edge now", "Buy Pickaxe now, 875g").
+   Mini window (desktop): a small always-on-top window for a second monitor with your next buy, your six items, the enemy to watch and the
+   clock. It's this same page opened with ?mini=1: it only shows things, never saves or changes anything (the main window does that). */
+const MINI = new URLSearchParams(location.search).get("mini") === "1";
+/* the gold still needed for an item, given what you own (each owned part counts once, parts of parts too) */
+function buyPlan(target, owned, money){
+  if (!A || !A.itemMeta[target]) return null; const bag = [...(owned || [])];
+  const take = n => { const i = bag.indexOf(n); if (i < 0) return false; bag.splice(i, 1); return true; };
+  const have = [], open = []; /* parts you own, and parts still to buy (with what they'd cost on their own) */
+  const walk = (n, top) => { if (!top && take(n)) { have.push(n); return 0; } const m = A.itemMeta[n] || {}, parts = Array.isArray(m.c) ? m.c.filter(x => A.itemMeta[x]) : [], combine = Math.max(0, gold(n) - parts.reduce((t, x) => t + gold(x), 0));
+    let cost = combine; for (const x of parts) cost += walk(x, false); if (!top) open.push({ n, cost, g: gold(n), leaf: !parts.length }); return cost; };
+  const toGo = walk(target, true), cash = Number.isFinite(Number(money)) ? Math.floor(Number(money)) : null;
+  const can = cash != null && cash >= toGo, part = cash == null || can ? null : open.filter(x => x.cost <= cash && x.cost > 0).sort((a, b) => b.g - a.g)[0] || null;
+  return { n: target, toGo, have, can, part, cash };
+}
+/* the next item in your build you don't own yet, and what to do about it */
+function nextBuyInfo(money){
+  const v = typeof gameView === "function" ? gameView() : null; if (!v || !liveInv || liveInv.c !== game.me) return null;
+  const own = new Set(liveInv.names), line = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), n = line.find(x => !own.has(x));
+  if (!n) return { done: true, line, own }; const p = buyPlan(n, liveInv.names.filter(x => !finished(x) || x === n), money); return p && { ...p, line, own };
+}
+function nextBuyText(i){
+  if (!i) return ""; if (i.done) return "Every item is done";
+  const g = x => Math.round(x).toLocaleString() + "g";
+  if (i.can) return `You can finish ${i.n} now`;
+  if (i.part) return `${i.n}: ${g(i.toGo)} to go. Buy ${i.part.n} now, ${g(i.part.cost)}`;
+  return `${i.n}: ${g(i.toGo)} to go${i.have.length ? ` (you have ${nameList(i.have)})` : ""}`;
+}
+/* the item lineup on the In game tab marks your next buy */
+{ let q = 0; const mark = () => { q = 0; if (mode !== "game" || MINI) return; const i = nextBuyInfo(ref0().gold); for (const li of document.querySelectorAll("#panel .lineup li")) { const nm = li.querySelector(".lnm"), on = !!(i && !i.done && nm && nm.textContent.trim() === i.n); li.classList.toggle("nextb", on); if (on) li.dataset.nb = i.can ? "Finish now" : `${Math.round(i.toGo).toLocaleString()}g to go`; else delete li.dataset.nb; } };
+  const pan = document.getElementById("panel"); if (pan) new MutationObserver(() => { if (!q) q = requestAnimationFrame(mark); }).observe(pan, { childList: true }); window.riftMarkNext = () => { if (!q) q = requestAnimationFrame(mark); }; }
+/* the live gold, kept by the desktop shell (ref.live.gold); the page itself has none */
+const ref0 = () => (window.RIFT_SHELL && window.RIFT_SHELL.ref && window.RIFT_SHELL.ref.live) || {};
+/* ----- the mini window ----- */
+let miniT = { at: 0, time: 0 }, miniState = "waiting";
+function miniHTML(){
+  const me = byId[game.me], v = me ? gameView() : null, foes = (game.foes || []).map(id => byId[id]).filter(Boolean);
+  if (!me || !v) return `<div class="mn-wait"><svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="var(--gold)" stroke-width="2"/></svg><strong>${miniState === "game" ? "Reading your match…" : "Waiting for your match"}</strong><span>Turn on Auto-record games in Rift and this fills in by itself.</span></div>`;
+  const i = nextBuyInfo(ref0().gold), own = new Set(liveInv && liveInv.c === game.me ? liveInv.names : []);
+  let watch = null; try { if (foes.length && KIT && A && A.base) { const a = analyze(v, foes), st = upgradePath(v, foes, a), top = st.danger && st.danger[0]; if (top) { const an = (st.answers || []).find(x => x.f === top.f) || {}; watch = { c: top.f, why: String(an.note || top.f.vs || "").split(/(?<=[.!?])\s/)[0] }; } } } catch {}
+  const six = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean).slice(0, 6), mm = Math.floor(miniT.time / 60), ss = Math.floor(miniT.time % 60);
+  return `<header class="mn-h">${champPic(me, 34)}<strong>${esc(me.n)}</strong><span class="mn-clock" aria-label="Game time">${miniState === "game" ? `${mm}:${String(ss).padStart(2, "0")}` : "–:––"}</span></header>
+    <section class="mn-next${i && i.can ? " can" : ""}"><small>Next buy</small>${i && !i.done ? `<div class="mn-ni">${itemIco(i.n, 40)}<span><b>${esc(i.n)}</b><em>${esc(nextBuyText(i))}</em></span></div>` : `<p>${i ? "Every item is done" : "Shows once your match starts"}</p>`}${Number.isFinite(Number(ref0().gold)) && miniState === "game" ? `<span class="mn-gold">${Math.floor(Number(ref0().gold)).toLocaleString()}g</span>` : ""}</section>
+    <ol class="mn-items">${six.map(n => `<li class="${own.has(n) ? "got" : ""}${i && i.n === n ? " nx" : ""}" title="${esc(n)}${own.has(n) ? ": done" : ""}">${itemIco(n, 36)}${own.has(n) ? `<i aria-label="done">${ICON.check}</i>` : ""}</li>`).join("")}</ol>
+    ${watch ? `<section class="mn-watch"><small>Watch</small><div>${champPic(watch.c, 30)}<span><b>${esc(watch.c.n)}</b>${watch.why ? `<em>${esc(watch.why)}</em>` : ""}</span></div></section>` : ""}`;
+}
+function renderMini(){ if (!MINI) return; let b = document.getElementById("minibox"); if (!b) { b = document.createElement("main"); b.id = "minibox"; b.setAttribute("aria-label", "Rift mini window"); document.body.append(b); } b.innerHTML = miniHTML(); }
+if (MINI) {
+  document.documentElement.dataset.mini = "1"; document.title = "Rift mini";
+  /* the main window keeps the game; this window just follows it */
+  addEventListener("storage", e => { if (e.key === "rcs.game" || e.key === "rcs.bld" || e.key === "rcs.pinned") { try { const g = JSON.parse(e.newValue); if (e.key === "rcs.game" && g && Array.isArray(g.foes)) game = g; } catch {} renderMini(); } });
+  setInterval(() => { if (miniState === "game" && miniT.at) { miniT.time += (performance.now() - miniT.at) / 1000; miniT.at = performance.now(); const c = document.querySelector(".mn-clock"); if (c) c.textContent = `${Math.floor(miniT.time / 60)}:${String(Math.floor(miniT.time % 60)).padStart(2, "0")}`; } }, 1000);
+  const w = setInterval(() => { if (CHAMPS.length && A && BLD && KIT) { clearInterval(w); renderMini(); } }, 150);
+}
+/* a match update from the desktop app, in the mini window */
+function miniLive(m){
+  if (!MINI || !m) return; if (m.state) miniState = m.state;
+  const g = m.game; if (g && g.rift) { miniState = "game"; miniT = { at: performance.now(), time: Number(g.time) || 0 }; const p = g.players.find(x => x.me), c = p && (CHAMPS.find(x => x.id.toLowerCase() === String(p.id || "").toLowerCase()) || byName[p.name]); if (c) setLiveInv(c.id, p.items); if (Number.isFinite(g.gold)) { const r = ref0(); r.gold = g.gold; } }
+  if (g && g.result) miniState = "waiting"; renderMini();
+}
 
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
