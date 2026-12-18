@@ -21,7 +21,7 @@ cut('function setupHTML(me){'); cut('function setupBlock(me, open){'); cut('func
 rep('/* Loading-screen checklist: the setup you lock in before the game starts */\n','')
 rep('const copyBuild = id => copyText(buildText(byId[id]), "Build copied");','const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);')
 cut('function renderBuild(me, foes){',rd('engine.js'))
-rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+'\n/* Hash routes: #Ahri opens')
+rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
 # ---- game
 rep('''function renderGame(){
   const me = byId[game.me];
@@ -310,6 +310,10 @@ i0=h.index('</style>',h.index('<style data-rift-css>')); h=h[:i0]+rd('phone.css'
 h=h.replace('\n/* Hash routes: #Ahri opens','\n'+rd('phone.js')+'\n/* Hash routes: #Ahri opens',1)
 # ---- a new champion, enemy or duo partner opens its panel at the top on every screen size, not only phones
 rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);','  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);')
+# ---- saved data: a stored value of the wrong kind (from a backup file, another page on this address, or damage) is ignored and the default used,
+# so no setting can stop Rift opening. The default says the kind: list, object, true/false, text; null means anything goes
+rep('  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },','  get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },')
+rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));')
 # ---- recently viewed: a compact row under your mains
 rep('''      <div id="favs"></div>
     </section>''','''      <div id="favs"></div>

@@ -3,5 +3,6 @@
   "version": "1.0.0",
   "appId": "io.github.lachork.rift",
   "repo": "lachork/rift",
-  "site": "https://lachork.github.io/rift/"
+  "site": "https://lachork.github.io/rift/",
+  "minApp": "1.0.0"
 }

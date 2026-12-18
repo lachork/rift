@@ -16,19 +16,22 @@ function updater({ cfg, webDir, dataDir, fetch }) {
   async function data() {
     const m = checkManifest(JSON.parse(await get(new URL("data-manifest.json", cfg.site).href))), { m: have } = await current();
     if (!have || m.n <= have.n) return null; if (newer(m.minApp, cfg.version)) return { needsApp: m.minApp };
-    const tmp = dataDir + ".new"; await fsp.rm(tmp, { recursive: true, force: true }); await fsp.mkdir(tmp, { recursive: true });
+    const tmp = dataDir + ".new"; await fsp.rm(tmp, { recursive: true, force: true }); await fsp.mkdir(tmp, { recursive: true }); try {
     const todo = Object.entries(m.files), bundled = (await readJSON(path.join(webDir, "data-manifest.json"))).files;
     for (const [k, f] of todo) {
       if (bundled[k] && bundled[k].sha256 === f.sha256) continue; /* already inside the app */
       const to = path.join(tmp, k); await fsp.mkdir(path.dirname(to), { recursive: true }); let b = null; try { b = await fsp.readFile(path.join(dataDir, k)); if (sha(b) !== f.sha256) b = null; } catch {}
       if (!b) b = await get(new URL(k, cfg.site).href); if (b.length !== f.size || sha(b) !== f.sha256) throw new Error("fingerprint doesn't match: " + k); if (k.endsWith(".json")) JSON.parse(b); await fsp.writeFile(to, b);
     }
-    await fsp.writeFile(path.join(tmp, "data-manifest.json"), JSON.stringify(m)); await fsp.rm(dataDir, { recursive: true, force: true }); await fsp.rename(tmp, dataDir); return { fresh: m.patch };
+    await fsp.writeFile(path.join(tmp, "data-manifest.json"), JSON.stringify(m)); } catch (e) { await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}); throw e; } /* a failed download leaves nothing behind */
+    await fsp.rm(dataDir, { recursive: true, force: true }); await fsp.rename(tmp, dataDir); return { fresh: m.patch };
   }
   async function app() { const r = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`)); const v = String(r.tag_name || "").replace(/^v/, ""); return /^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version) ? v : null; }
-  async function check() {
+  /* one check at a time: a second request while one is running gets the same answer instead of racing it for the same folder */
+  let running = null; const check = () => running || (running = run().finally(() => { running = null; }));
+  async function run() {
     const out = { ok: false, errors: [] };
-    try { const d = await data(); out.ok = true; if (d && d.fresh) out.fresh = d.fresh; } catch (e) { out.errors.push("data: " + e.message); }
+    try { const d = await data(); out.ok = true; if (d && d.fresh) out.fresh = d.fresh; if (d && d.needsApp) out.needsApp = d.needsApp; } catch (e) { out.errors.push("data: " + e.message); }
     try { const v = await app(); out.ok = true; if (v) out.app = v; } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
     const c = await current(); out.data = c.m && c.m.n; return out;
   }

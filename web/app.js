@@ -105,10 +105,10 @@ const TREE_OF = {}; for (const [t, ks] of Object.entries(META.keystones)) ks.for
 const R_AT_ONE = new Set(["Jayce","Elise","Nidalee","Karma"]);
 
 const store = {
-  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-let favs = new Set(store.get("rcs.favs", []));
+let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));
 let sortWR = store.get("rcs.sort", false) === true;
 /* Win rate pulled toward 50% when few games were played, so tiny samples do not top the list */
 const wrAdj = c => c.wr ? 50 + (c.wr[0] - 50) * c.wr[4] / (c.wr[4] + 2000) : 0;
@@ -1856,8 +1856,10 @@ let gItem = null; /* which of the six items is explained; null = the first one p
 
 /* ===== After the game: your own results (rcs.log), saved builds (rcs.saved) and how you like to play =====
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
-let glog = store.get("rcs.log", []); if (!Array.isArray(glog)) glog = [];
-let savedB = store.get("rcs.saved", []); if (!Array.isArray(savedB)) savedB = [];
+/* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
+const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
+let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(g.t)).map(g => ({ ...g, foes: ids(g.foes) }));
+let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
@@ -1885,8 +1887,8 @@ function profileHTML(){
   const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
     : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
       <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${STY[t] || t}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
-      <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${g.t}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
-  const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${s.t}">Open</button><button type="button" data-svcopy="${s.t}">Copy</button><button type="button" data-svdel="${s.t}">Delete</button></div></article>`; }).join("")}</div>` : "";
+      <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${esc(String(g.t))}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
+  const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${esc(String(s.t))}">Open</button><button type="button" data-svcopy="${esc(String(s.t))}">Copy</button><button type="button" data-svdel="${esc(String(s.t))}">Delete</button></div></article>`; }).join("")}</div>` : "";
   const od = CHAMPS.filter(oddOf).sort((x, y) => favs.has(y.id) - favs.has(x.id) || (oddOf(y).vs || [0, 0, 0])[2] - (oddOf(x).vs || [0, 0, 0])[2]);
   const odd = od.length ? `<div class="oddl">${fold("oddl", "Off the beaten path", `${od.length} unusual builds to try`, `<p class="note">Builds almost nobody plays that Rift's math rates at least as high as the usual one. Nobody has a win rate for them, so try them in a normal game first.</p><div class="oddg">${od.map(c => { const o = oddOf(c); return `<button type="button" data-oddopen="${c.id}">${champPic(c, 40)}<span><strong>${esc(c.n)}</strong><small>${esc(o.label)}</small></span><span class="oddi">${o.core.map(n => itemIco(n, 24)).join("")}</span></button>`; }).join("")}</div>`)}</div>` : "";
   return `${plansHTML()}<p class="label">Your games</p>${games}${sv}${odd}`;
@@ -3370,6 +3372,15 @@ function renderRecent(){
   } catch { sec.hidden = true; }
 }
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });
+/* ===== The champion tabs stay at the top while you read a long page. Once they're stuck there they make room for the Back button beside them ===== */
+{ let raf = 0;
+  const look = () => { raf = 0; const t = document.querySelector("#panel .stabs"); if (!t || !t.offsetParent) return; const top = parseFloat(getComputedStyle(t).top) || 0, w = document.getElementById("panelWrap");
+    t.classList.toggle("stuck", t.getBoundingClientRect().top <= top + 1 && ((w && w.scrollTop > 0) || scrollY > 0)); };
+  const on = () => { if (!raf) raf = requestAnimationFrame(look); };
+  addEventListener("scroll", on, { passive: true, capture: true }); addEventListener("resize", on);
+  new MutationObserver(on).observe(document.getElementById("panel"), { childList: true }); }
+/* a picture that can't load (offline before it was saved) disappears instead of showing the browser's broken-image icon */
+addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG") t.style.visibility = "hidden"; }, true);
 
 /* ===== Phones: how much room is really there =====
    1. some phones don't tell a page inside an app about the swipe-up bar, so keep a little space for it anyway;

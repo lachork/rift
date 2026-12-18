@@ -47,7 +47,7 @@ M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); pat
 finger = hashlib.sha256(json.dumps(L, sort_keys=True).encode()).hexdigest()[:12]
 old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/build/last.json') else {}
 n = old.get('n', 0) + (old.get('finger') != finger); json.dump({'n': n, 'finger': finger}, open(ROOT + '/build/last.json', 'w'))
-json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg['version'], 'files': L}, open(W + 'data-manifest.json', 'w'), separators=(',', ':'))
+json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg.get('minApp', cfg['version']), 'files': L}, open(W + 'data-manifest.json', 'w'), separators=(',', ':'))
 # offline copy of everything, renamed whenever anything changes
 core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith('assets/splash') and not x.startswith('assets/cine')) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
 art = sorted(x for x in L if x.startswith('assets/splash') or x.startswith('assets/cine'))

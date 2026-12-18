@@ -63,3 +63,18 @@
   .dr .drt{min-width:0;overflow:hidden}.dr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sc-tips{font-size:.86rem;gap:5px}.sc-drop{padding:20px 16px}
 }
+/* short screens (a phone on its side, a small window at high zoom): the same short champion banner */
+@media (min-width:600.02px) and (max-width:899.98px) and (max-height:500px){
+  /* champion page: a short banner, then straight to the build */
+  .hero:not(.versus){min-height:0!important;padding-top:var(--sat)}
+  .hero:not(.versus) .hero-in{padding:54px 14px 10px!important;gap:12px!important;align-items:center!important}
+  .hero:not(.versus) .pic{width:60px!important;height:60px!important;flex:none}
+  .hero:not(.versus) h2{font-size:1.45rem!important;line-height:1.05!important}.hero:not(.versus) .title{display:none}
+  .hero:not(.versus) .meta,.hero:not(.versus) .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-top:5px!important}
+  .hero:not(.versus) .hero-in > div > div > *{white-space:nowrap;flex:none}.hero:not(.versus) .hero-in > div{min-width:0}
+  .back{top:calc(var(--sat) + 8px)!important;left:max(10px,env(safe-area-inset-left,0px))!important;padding:6px 14px 6px 11px!important;min-height:38px;box-shadow:0 2px 10px rgb(0 0 0 / .5)!important}
+  .hero-actions{top:calc(var(--sat) + 7px)!important;right:10px!important;gap:6px}
+  .hero:not(.versus) .hero-in :is(.meta,.chips) > *,.hero:not(.versus) .hero-in > div > div > *{font-size:12px!important;padding-inline:7px!important}.hero:not(.versus) .hero-in{padding-right:8px!important}
+}
+/* wide but short (a big phone on its side): the header scrolls away instead of taking half the screen */
+@media (min-width:900px) and (max-height:520px){.bar{position:static!important}}

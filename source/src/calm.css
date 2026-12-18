@@ -183,8 +183,8 @@ span.plk::before{border-style:dashed}.plan li.done .plk::before{background:var(-
 @media (max-width:899.98px){#grid .card{contain-intrinsic-size:auto 103px}}
 html{overflow-x:clip}
 /* the Back button sits in the top-left corner of a champion page: keep the portrait and name clear of it at every desktop width */
-@media (min-width:900px){body[data-view="sheet"] .hero .hero-in{padding-left:max(28px,calc(150px - max(0px,(100vw - 1180px) / 2)))!important}}
-.skiplink{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:#0A1428;color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(-200%);transition:transform .15s}
+@media (min-width:900px){body[data-view="sheet"] .hero .hero-in{padding-left:max(28px,calc(150px - max(0px,(100vw - 1180px) / 2)),calc(env(safe-area-inset-left,0px) + 140px))!important}}
+.skiplink{position:fixed;left:12px;top:calc(var(--sat,0px) + 10px);z-index:1000;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:#0A1428;color:var(--gold-hi);font:600 15px/1.2 inherit;transform:translateY(calc(-100% - var(--sat,0px) - 24px));transition:transform .15s}
 .skiplink:focus{transform:none}
 /* recently viewed */
 .recent{margin:-8px 0 22px}
@@ -199,3 +199,19 @@ html{overflow-x:clip}
 /* a note on your saved build when this patch changed one of its items */
 .bnews{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line-gold);border-left:3px solid var(--gold);border-radius:10px;background:rgb(200 170 110 / .07);font-size:.86rem;line-height:1.45}
 .bnews strong{display:block;color:var(--gold-hi);margin-bottom:2px}.bnews p{margin:4px 0 0;color:var(--ink)}.bnews b{font-weight:700}
+
+/* a search with no results spans the whole grid instead of one champion's column */
+.grid > .none{grid-column:1/-1}
+/* phones with a notch: sheets start below the status bar; landscape keeps text clear of the side notches */
+@media (max-width:899.98px){.modal .sc-box{max-height:calc(100% - var(--sat,0px) - 10px)!important}.hero.versus .hero-in{padding-top:calc(var(--sat,0px) + 54px)!important}}
+@media (max-width:899.98px) and (orientation:landscape){.panel .sec{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.modal .sc-box{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+/* champion and in-game tabs really stay at the top while you scroll (the panel used to clip them into its own box) */
+.panel{overflow:clip}
+.stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 132px)}
+@media (max-width:899.98px){.stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 112px)}}
+/* the update bar sits low when the bottom tabs are hidden (a champion page fills the screen) */
+@media (max-width:899.98px){body.sheet-open .sh-bar{bottom:calc(16px + var(--sab,0px))}}
+/* the list's top row wraps instead of squeezing the Random button at narrow widths or with Larger text */
+.list-top{flex-wrap:wrap}#random{flex:none}
+/* breathing room above each Settings heading */
+.sc-box :is(p,div,ul,ol) + h2.inf-s{margin-top:20px}

@@ -41,7 +41,7 @@
   let bar = null; const say = (t, btn, act) => { if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
   addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => say(), 6000); });
   setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
-  const took = r => { if (!r) return; if (r.data) ref.data = r.data; if (r.app) ref.up = { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
+  const took = r => { if (!r) return; if (r.data) ref.data = r.data; if (r.app) ref.up = { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else if (r.needsApp) ref.up = { text: `New patch data needs Rift ${r.needsApp} or newer.`, btn: "Get it", act: "getapp" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
 
   /* ----- the website keeps itself on the device and says when a newer one is ready ----- */
   if (!HOST && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -77,7 +77,7 @@
     toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
   }
   function onGame(g) {
-    if (!g || !CHAMPS.length || !BLD || !KIT) return; ref.live.state = "game";
+    if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "waiting"; return; } /* ARAM, Arena, URF, practice: nothing to fill or save */ ref.live.state = "game";
     if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
     if (g.result) finish(g);
   }
