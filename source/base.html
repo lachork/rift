@@ -2588,7 +2588,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen);
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4); /* both teams are in: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
@@ -2638,7 +2638,7 @@ function renderGame(){
   const head = vo && A && A.splashSet.has(me.id) && A.splashSet.has(vo.id) ? `<header class="hero versus">
       <div class="vs-half vs-me">${splashImg(me.id)}</div><div class="vs-half vs-op">${splashImg(vo.id)}</div>
       <svg class="vs-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="56" y1="0" x2="44" y2="100" vector-effect="non-scaling-stroke"/></svg>
-      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "your win rate" : "no data yet"}</small></div>
+      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "ranked win rate in this matchup" : "no data yet"}</small></div>
       <div class="hero-in vs-in"><div class="vs-side">${champPic(me, 56)}<div><div class="title">You · ${esc(myPos(me))}</div><h2>${esc(me.n)}</h2></div></div>
         <div class="vs-side r"><div><div class="title">Enemy ${esc(game.pos[vo.id] || vo.r)} · ${foes.length}/5 picked</div><h2>${esc(vo.n)}</h2></div>${champPic(vo, 56)}</div></div></header>` : plainHead;
   const active = Object.values(timers).filter(t => t.end > Date.now()).length;

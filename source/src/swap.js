@@ -17,8 +17,15 @@ function withSwaps(v){
 function swapChoices(me, from){
   const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
   const fits = n => A.itemMeta[n] && !have.has(n) && n !== from && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
-  const likely = [...new Set([...(me.sit || []).map(x => x[1]), ...(c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [])])].filter(fits).slice(0, 8);
-  const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n)).sort((a, b) => a.localeCompare(b));
+  /* what kind of item it is: crit, attack speed, lethality, ability power, attack damage or defence */
+  const kind = n => { const o = CALC.item(n); return o.crit ? "crit" : o.as && !o.ap ? "as" : o.leth ? "leth" : o.ap ? "ap" : o.ad ? "ad" : "def"; }, k0 = kind(from);
+  const sup = (myPos(c || me) || me.r) === "Support", ap = me.dt === "AP", ad = me.dt === "AD";
+  /* items that make sense for this champion at all: no support items off support, no ability power on an attack-damage champion and the reverse */
+  const sane = n => { const o = CALC.item(n); if (!sup && ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"].includes(n)) return false; if (ad && o.ap && !o.ad && !o.as) return false; if (ap && (o.crit || o.leth || (o.ad && !o.ap && !o.hp))) return false; return true; };
+  const before = c ? [...new Set(glog.filter(g => g.me === c.id).flatMap(g => g.ord || g.it || []))] : []; /* what you've bought on this champion before */
+  const pool = c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
+  const likely = [...new Set([...before, ...pool.filter(n => kind(n) === k0), ...(me.sit || []).map(x => x[1]), ...pool])].filter(n => fits(n) && (boots || sane(n))).slice(0, 10);
+  const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n) && (boots || sane(n))).sort((a, b) => (kind(a) === k0 ? 0 : 1) - (kind(b) === k0 ? 0 : 1) || a.localeCompare(b));
   return { likely, rest };
 }
 /* under the item you tapped: say it's your swap (with Undo), or offer to tell Rift what you bought */

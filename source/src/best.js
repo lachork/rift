@@ -109,10 +109,10 @@ function calcWhy(me, foes, n, names){
 }
 /* one line under the tabs: what the best build gains over the usual one */
 function bestLine(me, foes){
-  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S[1], K = CALC.kitOf(me).k;
+  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S.find(x => x.b === winB(byId[me.id])) || S[1], K = CALC.kitOf(me).k;
   if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
   const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
   if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
-  if (!p.length) return "About as strong as your usual build, so either one is right here.";
-  return `Compared with your usual build: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+  if (!p.length) return "About as strong as Most winning, so either one is right here.";
+  return `Compared with Most winning: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
 }

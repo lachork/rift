@@ -13,7 +13,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     p.on("pageerror", e => errs.push(String(e))); p.on("console", m => m.type() === "error" && errs.push(m.text()));
     await p.addInitScript(() => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); }); await p.goto(U); await up(p); await wait(300); return p; }
   const setGame = (p, me, foes, team) => p.evaluate(async ([me, foes, team]) => { resetGame(); game.me = me; game.foes = foes; game.team = team; saveGame(); mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); }, [me, foes, team]);
-  const cards = p => p.$$eval(".gpicks button", l => l.map(x => ({ t: x.querySelector("strong").textContent, s: x.querySelector("small").textContent, on: x.getAttribute("aria-pressed") === "true", off: x.disabled })));
+  const cards = p => p.$$eval(".gpicks button", l => l.map(x => ({ t: x.querySelector("strong").textContent, s: x.querySelector("small").textContent, on: x.getAttribute("aria-pressed") === "true", off: x.disabled || x.getAttribute("aria-disabled") === "true" })));
   const line = p => p.$$eval(".lineup li", l => l.map(x => (x.classList.contains("swp") ? "+" : "") + x.querySelector(".lnm").textContent));
   const FOES = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"], TEAM = ["Malphite", "Vi", "Orianna", "Lulu"];
 

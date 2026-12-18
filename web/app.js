@@ -1370,7 +1370,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const advOpen = advIsOpen(), me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen);
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4); /* both teams are in: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
@@ -1420,7 +1420,7 @@ function renderGame(){
   const head = vo && A && A.splashSet.has(me.id) && A.splashSet.has(vo.id) ? `<header class="hero versus">
       <div class="vs-half vs-me">${splashImg(me.id)}</div><div class="vs-half vs-op">${splashImg(vo.id)}</div>
       <svg class="vs-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="56" y1="0" x2="44" y2="100" vector-effect="non-scaling-stroke"/></svg>
-      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "your win rate" : "no data yet"}</small></div>
+      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "ranked win rate in this matchup" : "no data yet"}</small></div>
       <div class="hero-in vs-in"><div class="vs-side">${champPic(me, 56)}<div><div class="title">You · ${esc(myPos(me))}</div><h2>${esc(me.n)}</h2></div></div>
         <div class="vs-side r"><div><div class="title">Enemy ${esc(game.pos[vo.id] || vo.r)}</div><h2>${esc(vo.n)}</h2></div>${champPic(vo, 56)}</div></div></header>` : plainHead;
   const active = Object.values(timers).filter(t => t.end > Date.now()).length;
@@ -1780,13 +1780,13 @@ const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => by
 function pathNote(me, foes, R){
   const S = pathScores(me, foes), top = R[0];
   return b => { const rec = myRec(me.id, b.id); if (rec.n >= 3) return [`You're ${rec.w}–${rec.n - rec.w} on it`, rec.w * 2 > rec.n ? "g" : rec.w * 2 < rec.n ? "b" : ""]; if (b.fun) return ["For fun", ""]; const y = S && S.find(x => x.b === b);
-    if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Just as good", "g"] : d < .16 ? ["Close", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
+    if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Within 7% of Best", "g"] : d < .16 ? ["Close to Best", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
     const x = R.find(z => z.b === b), d = top.s - (x ? x.s : -9); return d <= 0 ? ["Best of these", "g"] : d < .6 ? ["Close", ""] : d < 1.6 ? ["Okay here", ""] : ["Poor fit", "b"]; };
 }
 /* the three picks side by side. A path chosen on the champion's page that isn't one of them shows as a fourth, so you can see what's in use */
 function gameTabs(me, foes, R, best, cur){
   const w = winB(me), sp = mineB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me), seen = glog.filter(g => g.me === me.id && g.auto).length;
-  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? " disabled" : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
+  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? ' aria-disabled="true"' : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
   const [wn, wk] = note ? note(w) : ["", ""];
   const cards = [
     card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
@@ -1864,8 +1864,8 @@ function renderBuild(me, foes){
   const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
   const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
   return `${verdictHTML(c, foes)}
-    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
-      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
+    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
       ${swapList(me)}
       ${pathStats(names, me.btype)}
       ${quest ? `<p class="note slotn sqst">${itemIco(quest.items[0].n, 22)}<span>Your support item turns into <b>${esc(quest.items[0].n)}</b> by itself when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
@@ -2399,12 +2399,12 @@ function calcWhy(me, foes, n, names){
 }
 /* one line under the tabs: what the best build gains over the usual one */
 function bestLine(me, foes){
-  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S[1], K = CALC.kitOf(me).k;
+  const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S.find(x => x.b === winB(byId[me.id])) || S[1], K = CALC.kitOf(me).k;
   if (K === "E") return `Picked for who you're protecting and who they have. Runes from your ${esc(a.b.from)} path.`;
   const d = pctMore(a.r.kill, u.r.kill), l = pctMore(a.r.live, u.r.live), p = [], less = [];
   if (d >= 3) p.push(`<b>${d}% more damage</b>`); if (l >= 3) p.push(l >= 90 ? `you <b>live ${(1 + l / 100).toFixed(1)} times as long</b>` : `you <b>live ${l}% longer</b>`); if (d <= -3) less.push(`deal ${-d}% less damage`); if (l <= -3) less.push(`die ${-l}% sooner`);
-  if (!p.length) return "About as strong as your usual build, so either one is right here.";
-  return `Compared with your usual build: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
+  if (!p.length) return "About as strong as Most winning, so either one is right here.";
+  return `Compared with Most winning: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
 }
 /* ===== Your swaps: "I bought something else" =====
    On the In game tab you can tell Rift you bought a different item than the one it showed. Rift remembers it for that champion (rcs.swaps,
@@ -2425,8 +2425,15 @@ function withSwaps(v){
 function swapChoices(me, from){
   const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
   const fits = n => A.itemMeta[n] && !have.has(n) && n !== from && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
-  const likely = [...new Set([...(me.sit || []).map(x => x[1]), ...(c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [])])].filter(fits).slice(0, 8);
-  const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n)).sort((a, b) => a.localeCompare(b));
+  /* what kind of item it is: crit, attack speed, lethality, ability power, attack damage or defence */
+  const kind = n => { const o = CALC.item(n); return o.crit ? "crit" : o.as && !o.ap ? "as" : o.leth ? "leth" : o.ap ? "ap" : o.ad ? "ad" : "def"; }, k0 = kind(from);
+  const sup = (myPos(c || me) || me.r) === "Support", ap = me.dt === "AP", ad = me.dt === "AD";
+  /* items that make sense for this champion at all: no support items off support, no ability power on an attack-damage champion and the reverse */
+  const sane = n => { const o = CALC.item(n); if (!sup && ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"].includes(n)) return false; if (ad && o.ap && !o.ad && !o.as) return false; if (ap && (o.crit || o.leth || (o.ad && !o.ap && !o.hp))) return false; return true; };
+  const before = c ? [...new Set(glog.filter(g => g.me === c.id).flatMap(g => g.ord || g.it || []))] : []; /* what you've bought on this champion before */
+  const pool = c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
+  const likely = [...new Set([...before, ...pool.filter(n => kind(n) === k0), ...(me.sit || []).map(x => x[1]), ...pool])].filter(n => fits(n) && (boots || sane(n))).slice(0, 10);
+  const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n) && (boots || sane(n))).sort((a, b) => (kind(a) === k0 ? 0 : 1) - (kind(b) === k0 ? 0 : 1) || a.localeCompare(b));
   return { likely, rest };
 }
 /* under the item you tapped: say it's your swap (with Undo), or offer to tell Rift what you bought */
@@ -2965,7 +2972,7 @@ function buildClick(e){
   if (t("[data-fs]")) { document.getElementById("fsb").click(); infoOpen = false; renderInfo(); return true; }
   if (t("#info [data-welcome]")) { infoOpen = false; renderInfo(); }
   if ((x = t("[data-gitem]"))) { gItem = +x.dataset.gitem; keepScroll(); return true; }
-  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
+  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; if (x.getAttribute("aria-disabled") === "true") { if (x.dataset.gbuild === "best") { toast("Add the enemy team first: tap a square under Enemy team."); const f = document.querySelector("#gamesec .foe:not(.filled), #gamesec .foe"); if (f) { f.scrollIntoView({ block: "center", behavior: FX.level ? "smooth" : "auto" }); f.focus(); } } else toast(window.riftHost ? `Your build appears after your first recorded ${me.n} game.` : "Your build is learned by the desktop app from the games it records."); return true; } const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0]) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
@@ -3701,8 +3708,8 @@ function renderRecent(){
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); if (e.detail === 0) { const c = document.querySelector("#favs [data-pick],#grid [data-pick]"); if (c) c.focus(); } }); /* Clear disappears with the row: the keyboard moves on to the first champion */
 /* ===== The champion tabs stay at the top while you read a long page. Once they're stuck there they make room for the Back button beside them ===== */
 { let raf = 0;
-  const look = () => { raf = 0; const t = document.querySelector("#panel .stabs"); if (!t || !t.offsetParent) return; const top = parseFloat(getComputedStyle(t).top) || 0, w = document.getElementById("panelWrap");
-    t.classList.toggle("stuck", t.getBoundingClientRect().top <= top + 1 && ((w && w.scrollTop > 0) || scrollY > 0)); };
+  const look = () => { raf = 0; const w = document.getElementById("panelWrap");
+    for (const t of document.querySelectorAll("#panel .stabs, #panel .gtabs")) { if (!t.offsetParent) continue; const top = parseFloat(getComputedStyle(t).top) || 0; t.classList.toggle("stuck", t.getBoundingClientRect().top <= top + 1 && ((w && w.scrollTop > 0) || scrollY > 0)); } };
   const on = () => { if (!raf) raf = requestAnimationFrame(look); };
   addEventListener("scroll", on, { passive: true, capture: true }); addEventListener("resize", on);
   new MutationObserver(on).observe(document.getElementById("panel"), { childList: true }); }

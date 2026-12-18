@@ -1891,6 +1891,14 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .stdel{width:44px;height:44px}.sti td{white-space:normal}.sti .ico{vertical-align:middle}
 @media (max-width:600px){.sttab .stb,.sttab .stl{display:none}.sttab td,.sttab th{padding:6px 5px}}
 .recr > span:first-child{display:inline-flex;align-items:center;gap:8px;min-width:0}.recr > span:first-child .pic{flex:none}
+/* phone: the In game tabs clear the Back button once they stick; the bottom bar's In game button is gold only when it's the open tab */
+@media (max-width:899.98px){.gtabs.stuck{margin-left:calc(env(safe-area-inset-left,0px) + 112px)!important}.nav .ng:not([aria-pressed="true"]) i{background:transparent!important;color:inherit;box-shadow:none!important}}
+/* tap targets: 44px everywhere */
+.gtabs button,#gadv-x,.swpx,.linkbtn{min-height:44px}.swpx{width:44px;height:44px}.help{min-width:44px;min-height:44px}
+.gpicks{align-items:stretch}.gpicks button{height:100%}.gpicks button[aria-disabled="true"]{opacity:.6}
+.toast{bottom:calc(96px + var(--sab))}@media (min-width:900px){.toast{bottom:28px}}
+.swpn{align-items:flex-start}.swpn .ico{flex:none;margin-top:2px}.swpn span{flex:1 1 200px}
+#gadv.done{display:none!important}
 /* ===== One look everywhere: the same headings, numbers, tags and lane colours on every screen ===== */
 :root{--f-mono:var(--f-body)}
 body{font-variant-numeric:tabular-nums lining-nums}
@@ -2037,3 +2045,10 @@ html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
 :root[data-rift="light"] .sh-bar button{color:var(--ink)}
 @media (max-width:899px){.sh-bar{bottom:calc(86px + var(--sab,0px))}}
 .live-cta{margin-bottom:10px}.live-cta i{flex:none;width:12px;height:12px;margin:0 8px;border-radius:50%;background:var(--line);box-shadow:0 0 0 4px rgb(120 140 160 / .12)}.live-cta[aria-pressed="true"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .18)}
+.live-cta{position:relative}.live-cta i{transition:background .2s}
+.live-cta[data-state="waiting"] i{background:var(--gold);box-shadow:0 0 0 4px rgb(217 185 114 / .2)}
+.live-cta[data-state="game"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .2)}
+.live-cta[data-state="error"] i{background:var(--bad);box-shadow:0 0 0 4px rgb(255 77 106 / .2)}
+.live-cta[data-state="other"] i,.live-cta[data-state="spectating"] i{background:#7C8A9E;box-shadow:0 0 0 4px rgb(124 138 158 / .2)}
+.live-cta .sw{flex:none;position:relative;width:40px;height:22px;margin-left:auto;border-radius:999px;background:#22324A;border:1px solid var(--line)}.live-cta .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#AEB9C9;transition:transform .2s}
+.live-cta[aria-checked="true"] .sw{background:var(--gold-soft);border-color:var(--gold)}.live-cta[aria-checked="true"] .sw::after{transform:translateX(18px);background:var(--gold-hi)}

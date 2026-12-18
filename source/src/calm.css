@@ -250,3 +250,11 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .stdel{width:44px;height:44px}.sti td{white-space:normal}.sti .ico{vertical-align:middle}
 @media (max-width:600px){.sttab .stb,.sttab .stl{display:none}.sttab td,.sttab th{padding:6px 5px}}
 .recr > span:first-child{display:inline-flex;align-items:center;gap:8px;min-width:0}.recr > span:first-child .pic{flex:none}
+/* phone: the In game tabs clear the Back button once they stick; the bottom bar's In game button is gold only when it's the open tab */
+@media (max-width:899.98px){.gtabs.stuck{margin-left:calc(env(safe-area-inset-left,0px) + 112px)!important}.nav .ng:not([aria-pressed="true"]) i{background:transparent!important;color:inherit;box-shadow:none!important}}
+/* tap targets: 44px everywhere */
+.gtabs button,#gadv-x,.swpx,.linkbtn{min-height:44px}.swpx{width:44px;height:44px}.help{min-width:44px;min-height:44px}
+.gpicks{align-items:stretch}.gpicks button{height:100%}.gpicks button[aria-disabled="true"]{opacity:.6}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}@media (min-width:900px){.toast{bottom:28px}}
+.swpn{align-items:flex-start}.swpn .ico{flex:none;margin-top:2px}.swpn span{flex:1 1 200px}
+#gadv.done{display:none!important}
