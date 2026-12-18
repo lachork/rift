@@ -1,21 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
-<title>Rift (small window)</title>
+<title>Rift: your live game</title>
 <style>
 :root{color-scheme:dark;--bg:#07101D;--line:rgb(200 170 110 / .35);--ink:#F0E6D2;--muted:#AEB9C9;--gold:#D9B972;--blue:#12DCCB;--bad:#FF4D6A}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;user-select:none}
-body{display:flex;flex-direction:column;border:1px solid var(--line)}
-header{-webkit-app-region:drag;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;background:#0B1A33;border-bottom:1px solid var(--line)}
-header b{font-family:"Cinzel",Georgia,serif;letter-spacing:.14em;color:var(--gold);font-size:12px}#clk{font-variant-numeric:tabular-nums;color:var(--muted);margin-left:auto;font-weight:700}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;background:#0B1A33;border-bottom:1px solid var(--line)}
+header b{font-family:"Cinzel",Georgia,serif;letter-spacing:.14em;color:var(--gold);font-size:12px}#gold{color:var(--gold);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}#clk{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}
 header button{-webkit-app-region:no-drag;border:0;background:transparent;color:var(--muted);width:28px;height:28px;border-radius:6px;font-size:16px;line-height:1;cursor:pointer}header button:hover{background:rgb(255 255 255 / .08);color:var(--ink)}
 main{flex:1;overflow:auto;padding:10px;display:grid;gap:10px;align-content:start;scrollbar-width:thin}
 .wait{margin:6px 2px;color:var(--muted)}
 section{display:flex;gap:10px;align-items:center}section div{display:grid;gap:1px;min-width:0}section small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-section strong{font-size:14px}.say{color:var(--ink);opacity:.9;font-size:12px}
+section strong{font-size:15px}.say{color:var(--muted);font-size:12px}.nx .say{color:var(--ink)}
 .nx small{color:var(--blue)}.wt small{color:var(--bad)}
 .ic{display:block;flex:none;border-radius:6px;background-color:#0B1A33}.big{transform:scale(1.25);transform-origin:left center;margin-right:8px}.face{border-radius:50%}
 .row{display:flex;gap:5px;flex-wrap:wrap}.it{border-radius:7px;padding:2px;opacity:.4}.it.own{opacity:1}.it.next{opacity:1;box-shadow:0 0 0 2px var(--blue)}
-.gold{margin:0;color:var(--gold);font-weight:700}
+@media (max-height:230px){.row,.wt{display:none}}
+main::-webkit-scrollbar{width:6px}main::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 </style></head>
-<body><header><b>RIFT</b><span id="clk"></span><button type="button" id="open" title="Open the main Rift window" aria-label="Open the main Rift window">⤢</button><button type="button" id="x" title="Close the small window" aria-label="Close the small window">×</button></header>
+<body><header><b>RIFT</b><span id="gold"></span><span id="clk"></span></header>
 <main id="b" aria-live="polite"></main><script src="mini.js"></script></body></html>

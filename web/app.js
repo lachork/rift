@@ -351,7 +351,7 @@ function bkParts(item, own){
     return { n: c, have: false, paid: subs.reduce((t, s) => t + gold(s), 0), subs };
   });
 }
-function bkShop(money, item, own, needBoots){
+function bkShop(money, item, own, needBoots, hasWard){
   const parts = bkParts(item, own), paid = parts.reduce((t, p) => t + p.paid, 0), finish = gold(item) - paid, buys = [];
   let g = money;
   if (g >= finish) { buys.push({ n: item, cost: finish, done: true }); g -= finish; }
@@ -365,7 +365,7 @@ function bkShop(money, item, own, needBoots){
     }
   }
   if (needBoots && g >= 300) { buys.push({ n: "Boots", cost: 300, boots: true }); g -= 300; }
-  if (g >= 75) { buys.push({ n: "Control Ward", cost: 75, ward: true }); g -= 75; }
+  if (g >= 75 && !hasWard) { buys.push({ n: "Control Ward", cost: 75, ward: true }); g -= 75; }
   return { buys, left: g, finish };
 }
 /* the next objective coming up, from the Timers tab: a running timer, or a first spawn from the game clock */
@@ -619,6 +619,7 @@ const QM = () => swift()
   : { max: 35, ph: [14, 25], start: 0, lv: { Top:[1.8,2.9,6.5,15,25], Mid:[1.8,2.9,6.5,15,25], Jungle:[2.1,3.1,7,16,27], Bot:[2,3.3,8,17,28], Support:[2.1,3.5,8.5,18,30] }, inc: { Top:[250,12], Mid:[250,12], Jungle:[235,11], Bot:[245,12], Support:[150,6] } };
 const QNAME = () => swift() ? "Swift Play" : "Ranked";
 function queueSwitch(){
+  if (typeof liveR === "function" && liveR() && liveR().state === "game") return ""; /* in a match the desktop app knows the mode */
   return `<div class="qsw" role="group" aria-label="Game mode for gold and timings">${[["ranked", "Ranked"], ["swift", "Swift Play"]].map(([k, l]) => `<button type="button" data-queue="${k}" aria-pressed="${queue === k}">${l}</button>`).join("")}</div>${q("queue")}`;
 }
 let TL_MAX = 35;
@@ -1859,9 +1860,10 @@ function renderBuild(me, foes){
   const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
   const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
   const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
-  buyLineNow = { id: me.id, names, watch: (steps.danger || []).slice(0, 2).map(d => { const an = (steps.answers || []).find(x => x.f === d.f); return { id: d.f.id, n: d.f.n, why: String((an && an.note) || d.f.vs || "").slice(0, 160) }; }) };
+  if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps) };
+  const nxt = me.id === game.me ? liveShop(me.id) : null;
   return `${verdictHTML(c, foes)}
-    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
+    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
       <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
       ${swapList(me)}
       ${pathStats(names, me.btype)}
@@ -1882,7 +1884,7 @@ let gItem = null; /* which of the six items is explained; null = the first one p
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
 /* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
 const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-const cleanLog = l => (Array.isArray(l) ? l : []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team), ...("ord" in g ? { ord: ids(g.ord) } : {}), ...("it" in g ? { it: ids(g.it) } : {}), ...("at" in g ? { at: Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite) : [] } : {}), ...("sw" in g ? { sw: Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")) : [] } : {}) }));
+const cleanLog = l => (Array.isArray(l) ? l : []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team), ...("ord" in g ? { ord: ids(g.ord) } : {}), ...("it" in g ? { it: ids(g.it) } : {}), ...("at" in g ? { at: Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite) : [] } : {}), ...("sw" in g ? { sw: Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")) : [] } : {}) })).map(g => { if (g.pos !== undefined && !SLOTS.includes(g.pos)) delete g.pos; if (g.bt !== undefined && !(typeof g.bt === "string" && /^[a-z]{1,12}$/.test(g.bt))) delete g.bt; for (const k of ["opp", "bld", "bl", "pick", "p", "lk", "k"]) if (g[k] !== undefined && typeof g[k] !== "string") delete g[k]; return g; });
 let glog = cleanLog(store.get("rcs.log", []));
 const cleanSaved = l => (Array.isArray(l) ? l : []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let savedB = cleanSaved(store.get("rcs.saved", []));
@@ -1908,13 +1910,13 @@ function logFor(c){
 const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;
 /* My mains: your record, the builds you lean toward, recent games and saved builds */
 function profileHTML(){
-  const n = glog.length, w = glog.filter(g => g.win).length, per = {}, ty = {};
+  const n = glog.length, w = glog.filter(g => g.win).length, per = Object.create(null), ty = Object.create(null);
   for (const g of glog) { const c = byId[g.me]; if (!c) continue; (per[g.me] = per[g.me] || { n: 0, w: 0 }).n++; if (g.win) per[g.me].w++; const b = buildsOf(c).find(x => x.id === g.bld) || (g.bt && { type: g.bt }); if (b) { const t = ty[b.type] = ty[b.type] || { n: 0, w: 0 }; t.n++; if (g.win) t.w++; } }
   const champs = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 6), styles = Object.entries(ty).sort((a, b) => b[1].n - a[1].n).slice(0, 4), rated = glog.filter(g => g.ok != null);
   const STY = { crit: "Crit", lethality: "Armor pen", onhit: "On-hit", bruiser: "Bruiser", ap: "AP", tank: "Tank", enchanter: "Enchanter", std: "Standard" };
   const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
     : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
-      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${STY[t] || t}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
+      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${esc(STY[t] || t)}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
       <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${esc(String(g.t))}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
   const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${esc(String(s.t))}">Open</button><button type="button" data-svcopy="${esc(String(s.t))}">Copy</button><button type="button" data-svdel="${esc(String(s.t))}">Delete</button></div></article>`; }).join("")}</div>` : "";
   const od = CHAMPS.filter(oddOf).sort((x, y) => favs.has(y.id) - favs.has(x.id) || (oddOf(y).vs || [0, 0, 0])[2] - (oddOf(x).vs || [0, 0, 0])[2]);
@@ -2005,12 +2007,13 @@ function renderTimers(me, foes){
     ? `<div class="clock"><span class="ctime" data-clock aria-live="off">${fmt(t)}</span><div class="cbtns"><button class="icon-btn" type="button" data-clk="-60">−1m</button><button class="icon-btn" type="button" data-clk="-10">−10s</button><button class="icon-btn" type="button" data-clk="10">+10s</button><button class="icon-btn" type="button" data-clk="60">+1m</button><button class="icon-btn" type="button" data-clk="stop">Stop</button></div></div><p class="note" data-csgoal>${esc(csGoal(me, t))}</p>`
     : `<div class="clock"><button class="icon-btn start" type="button" data-clk="start">Start clock</button><span class="note">Tap when the game timer hits 0:00.</span></div>`;
   const ss = c => (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
-  return `<section class="sec">${clockHTML}${backAlertHTML()}</section>
+  const live = foes.length && liveShop(me.id); /* in a match the desktop app is following: what to buy comes first, open */
+  return `${live ? fold("t-shoplive", "What to buy now", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes))), true) : ""}<section class="sec">${clockHTML}${backAlertHTML()}</section>
     <section class="sec" aria-live="off"><h3><span class="h3t">Enemy spells</span>${run ? `<button type="button" class="pinb" data-copytimers>${ICON.copy}Copy for chat</button>` : `<span class="aside">tap when used</span>`}</h3>
       ${foes.length ? `<div class="sgrid">${foes.map(c => `<div class="sgr">${champPic(c, 38)}${ss(c).map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("") || `<span class="note">Only Smite</span>`}</div>`).join("")}</div>` : `<p class="note" style="margin:0">Add the enemy team to track their Flashes.</p>`}</section>
     <section class="sec" aria-live="off"><h3><span class="h3t">Objectives</span><span class="aside">tap when it dies</span></h3><div class="tgrid three">${OBJECTIVES.slice(0, 3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div></section>
     ${fold("t-buff", "Buffs and spawn times", "", `<section class="sec"><div class="tgrid">${OBJECTIVES.slice(3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div>${queueSwitch()}<p class="note">${swift() ? "Swift Play: no Grubs or Rift Herald · at most two dragons, both needed for Dragon Soul · Baron 12:00 · Elder Dragon 15:00, then every 6 minutes · Sudden Death 25:00." : "First spawns this season: buffs 0:55 · Scuttle 2:55 · Dragon 5:00 · Rift Herald 15:00 (once) · Baron 20:00."}</p></section>`)}
-    ${foes.length ? fold("t-shop", "What can I buy right now?", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes)))) : ""}
+    ${foes.length && !live ? fold("t-shop", "What can I buy right now?", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes)))) : ""}
     ${fold("t-plan", "Game plan", "early, mid, late", renderPlan(me, t))}
     ${logCard(me, foes)}`;
 }
@@ -2470,42 +2473,73 @@ function setSwap(id, from, to){
 /* in the desktop app, League's feed says what you own. A finished item that isn't in your build is probably a swap: Rift asks once */
 let liveInv = null;
 const finished = n => A.itemMeta[n] && (BOOTSN.test(n) ? gold(n) >= 900 && gold(n) <= 1600 : gold(n) >= 2100);
+/* items League turns into another once their quest is done: counted as the item they came from (one Manamune, not two) */
+const GROWN = { 3042: "3004", 3040: "3003", 3121: "3119" }, TRINKETS = new Set([3340, 3363, 3364, 3330, 3513]);
 function setLiveInv(c, ids){
   if (!A || !A.itemMeta) return false; const byNum = {}; for (const n of Object.keys(A.itemMeta)) byNum[A.itemMeta[n].id] = n;
-  const names = ids.map(i => byNum[String(i)]).filter(Boolean), k = c + ":" + names.join(); if (liveInv && liveInv.k === k) return false; liveInv = { c, names, k }; return true;
+  const list = (Array.isArray(ids) ? ids : []).map(Number).filter(i => Number.isInteger(i) && i > 0), names = list.map(i => byNum[GROWN[i] || String(i)]).filter(Boolean), slots = list.filter(i => !TRINKETS.has(i)).length;
+  const k = c + ":" + names.join() + ":" + slots; if (liveInv && liveInv.k === k) return false; liveInv = { c, names, slots, k }; return true;
 }
 /* ===== Next buy, from your real game (desktop app) =====
    The desktop app sees what you own and how much gold you have. The next item is the first one in your build you haven't finished; the parts
    you already carry count toward it (a B. F. Sword toward Infinity Edge), so what's left is the real price. Then: finish it now, or which part to
    buy with the gold you have. Boots count as done once you own any finished boots. */
-let buyLineNow = { id: null, names: [] }; /* the build's buy order as the In game tab last showed it */
+/* the build's buy order for the game you're in, worked out again whenever the teams, your pick or your swaps change */
+let buyLineNow = { id: null, key: "", names: [], watch: [] };
+const buyKey = () => [game.me, ...game.foes, "|", ...(game.team || []), "|", game.bld ? game.bld.c + game.bld.b : "", JSON.stringify(mySwapsOf(game.me))].join();
+/* the enemies most dangerous to you, with what to do about it: one short line each */
+const shortWhy = t => { const s = String(t || "").split(/(?<=[.;])\s/)[0].replace(/[;.]$/, ""); return s.length > 90 ? s.slice(0, 87).replace(/\s+\S*$/, "") + "…" : s; };
+const watchOf = steps => (steps.danger || []).slice(0, 2).map(d => { const an = (steps.answers || []).find(x => x.f === d.f); return { id: d.f.id, n: d.f.n, why: shortWhy((an && an.note) || d.f.vs || "") }; });
+function buyLine(id){
+  if (buyLineNow.id === id && buyLineNow.key === buyKey()) return buyLineNow;
+  const v = gameView(); if (!v || v.id !== id) return { id, names: [], watch: [] };
+  const foes = game.foes.map(i => byId[i]).filter(Boolean); let names, watch = [];
+  if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
+  return (buyLineNow = { id, key: buyKey(), names, watch });
+}
 const liveR = () => window.RIFT_SHELL && RIFT_SHELL.ref && RIFT_SHELL.ref.live;
 function liveShop(id){
   const R = liveR(); if (!R || R.state !== "game" || !liveInv || liveInv.c !== id || !A || !A.itemMeta) return null;
-  let line = buyLineNow.id === id ? buyLineNow.names : []; if (!line.length) { const v = gameView(); if (!v || v.id !== id) return null; line = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean); }
-  const owned = liveInv.names, fin = new Set(owned.filter(finished)), bootsDone = owned.some(n => BOOTSN.test(n) && finished(n));
-  const item = line.find(n => n && A.itemMeta[n] && !(BOOTSN.test(n) ? bootsDone : fin.has(n))), money = Math.max(0, Math.floor(Number(R.gold) || 0));
-  if (!item) return { done: true, money };
-  const comps = owned.filter(n => !finished(n)), needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
-  const res = bkShop(money, item, comps, needBoots), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
-  return { item, k: line.indexOf(item), n: line.length, money, left: res.finish, paid, parts, buys: res.buys, can: money >= res.finish };
+  const line = buyLine(id).names; if (!line.length) return null;
+  const owned = liveInv.names, fin = owned.filter(finished), bootsDone = owned.some(n => BOOTSN.test(n) && finished(n)), money = Math.max(0, Math.floor(Number(R.gold) || 0));
+  /* a finished item that isn't in the build still takes a slot: it stands in for the earliest item you haven't built */
+  let extra = fin.filter(n => !BOOTSN.test(n) && !line.includes(n)).length;
+  const todo = line.filter(n => n && A.itemMeta[n] && !(BOOTSN.test(n) ? bootsDone : fin.includes(n))).filter(n => BOOTSN.test(n) || extra-- <= 0);
+  if (!todo.length) return { done: true, money };
+  const comps = owned.filter(n => !finished(n)), paidOf = n => bkParts(n, comps).reduce((t, p) => t + p.paid, 0);
+  /* a big part you already carry (B. F. Sword) means finishing that item comes first */
+  let item = todo[0]; const most = todo.map(n => [n, paidOf(n)]).sort((x, y) => y[1] - x[1])[0]; if (most[0] !== item && most[1] > paidOf(item) && (most[1] >= 1000 || most[1] >= .4 * gold(most[0]))) item = most[0];
+  const needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
+  const res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward")), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
+  const main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0), can = money >= res.finish;
+  /* six slots full: a new part has nowhere to go unless it finishes the item */
+  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(n => /^Doran's /.test(n)) || null : null;
+  return { item, k: line.indexOf(item), n: line.length, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first: item !== todo[0], full, sell };
 }
-/* in words: one line for the auto-record switch and the small window, more for the shopping section */
+/* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
+const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
+function liveShopParts(x){
+  if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
+  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
+  if (x.can) return { label: "Buy now", head: `Finish ${x.item}`, sub: gG(x.left) };
+  if (x.main.length) return { label: "Buy now", head: x.main.join(" + "), sub: `→ ${x.item} · ${gG(x.after)} after` };
+  return { label: "Save up", head: x.item, sub: `${gG(x.left)} to go` };
+}
 function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
-  const g = n => n.toLocaleString() + "g", main = x.buys.filter(b => !b.ward && !b.boots);
-  if (x.can) return `Finish ${x.item} now (${g(x.left)}${x.paid ? ", your parts paid the rest" : ""})`;
-  const part = main.find(b => b.part || b.sub);
-  if (part) return `Buy ${part.n} now (${g(part.cost)}). ${x.item}: ${g(x.left)} to go${short ? "" : `, you have ${g(x.money)}`}`;
-  return `${x.item}: ${g(x.left)} to go, you have ${g(x.money)}`;
+  const lead = x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
+  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
+  if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
+  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after`;
+  return `${lead}${x.item}: ${gG(x.left)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
 }
 function liveShopHTML(id){
   const x = liveShop(id); if (!x) return "";
   if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
-  const buys = x.buys.filter(b => b.done || b.part || b.sub || b.boots || b.ward);
-  return `<div class="bk-live-l"><div class="bk-it">${itemIco(x.item, 40)}<div><small>Next item, from your game</small><strong>${esc(x.item)}</strong><span>${x.paid ? `${gp(x.left)} left (your parts paid ${gp(x.paid)})` : gp(x.left)}</span></div></div>
+  const buys = x.full ? [] : x.buys.filter(b => b.done || b.part || b.sub || b.boots || b.ward);
+  return `<div class="bk-live-l"><div class="bk-it">${itemIco(x.item, 40)}<div><small>Building now, from your game</small><strong>${esc(x.item)}</strong><span>${x.paid ? `${gp(x.left)} left (your parts paid ${gp(x.paid)})` : gp(x.left)}</span></div></div>
     <p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>${x.parts.length ? `<div class="bk-parts">${x.parts.map(p => `<span class="bk-part${p.have ? " on" : ""}">${itemIco(p.n, 22)}${esc(p.n)}<small>${p.have ? "you have it" : p.paid ? `${gp(gold(p.n) - p.paid)} left` : gp(gold(p.n))}</small></span>`).join("")}</div>` : ""}
-    ${buys.length ? `<div class="bk-buys">${buys.map(b => `<span class="mi${b.done ? " game" : ""}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>` : `<p class="note">Not enough for any part yet. Farm a little longer before you back.</p>`}</div>`;
+    ${buys.length ? `<div class="bk-buys">${buys.map(b => `<span class="mi${b.done ? " game" : ""}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>` : x.full ? "" : `<p class="note">Not enough for any part yet. Farm a little longer before you back.</p>`}</div>`;
 }
 /* gold changes every second: only the small live parts are redrawn, not the whole page */
 function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } }
@@ -2532,13 +2566,16 @@ document.addEventListener("click", e => {
    first blood, best multikill, dragons, towers, length) and, when the League client's end-of-game screen could be read, damage, gold and healing.
    The desktop app fills these in by itself; a game you log by hand keeps just the win or loss. Nothing leaves this computer. */
 /* the game history: up to 1,000 games, but a champion's newest 150 are never pushed out by other champions' games */
-/* games you deleted: remembered (by match number, or by when they were saved) so importing your match history or adding stats
-   from another device doesn't bring them back. Undo takes a game off the list again. */
-let goneLog = store.get("rcs.gone", []); if (!Array.isArray(goneLog)) goneLog = []; goneLog = goneLog.filter(x => typeof x === "string" && x.length < 30).slice(0, 2000);
+/* games (and saved builds) you deleted: remembered by match number or by when they were saved, with when you deleted them, so importing
+   your match history or adding stats from another device doesn't bring them back. Undo writes when you brought it back; on every device
+   the newer of the two wins. { id: time } with a positive time for deleted, negative for brought back. */
+const GONE_ID = /^[gts]\d{1,14}$/;
+const cleanGone = o => { const r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r; for (const [k, v] of Object.entries(o)) { const n = Number(v); if (GONE_ID.test(k) && Number.isFinite(n) && n !== 0 && Math.abs(n) < 4e12) r[k] = n; } const keys = Object.keys(r); if (keys.length > 3000) keys.sort((a, b) => Math.abs(r[a]) - Math.abs(r[b])).slice(0, keys.length - 3000).forEach(k => delete r[k]); return r; };
+let goneLog = cleanGone(store.get("rcs.gone", {}));
 const gameIds = g => [g && g.st && g.st.gid ? "g" + g.st.gid : null, g && Number.isFinite(Number(g.t)) ? "t" + Number(g.t) : null].filter(Boolean);
-const isGone = g => gameIds(g).some(x => goneLog.includes(x));
-function forgetGame(g){ goneLog = [...gameIds(g), ...goneLog.filter(x => !gameIds(g).includes(x))].slice(0, 2000); store.set("rcs.gone", goneLog); }
-function unforgetGame(g){ const k = gameIds(g); goneLog = goneLog.filter(x => !k.includes(x)); store.set("rcs.gone", goneLog); }
+const isGone = g => gameIds(g).some(x => goneLog[x] > 0);
+function forgetGame(g){ const now = Date.now(); for (const k of gameIds(g)) goneLog[k] = now; goneLog = cleanGone(goneLog); store.set("rcs.gone", goneLog); }
+function unforgetGame(g){ const now = Date.now(); for (const k of gameIds(g)) goneLog[k] = -now; store.set("rcs.gone", goneLog); }
 function trimLog(l){ if (l.length <= 1000) return l; const per = {}; return l.filter((g, i) => { per[g.me] = (per[g.me] || 0) + 1; return i < 1000 || per[g.me] <= 150; }).slice(0, 1600); }
 /* numbers read back from storage get the same limits they were saved with, so a damaged or imported game can't show NaN */
 const ST_MAX = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
@@ -2591,11 +2628,11 @@ function statsHTML(c){
   const recs = [avgOf("len") != null ? `Average game: <b>${stLen(avgOf("len"))}</b>` : "", best.k ? `Most kills: <b>${best.k}</b>` : "", best.mk >= 2 ? `Best: <b>${STMK[Math.min(5, best.mk)]}</b>` : "", best.dmg ? `Most damage: <b>${best.dmg.toLocaleString()}</b>` : "", best.fb ? `First blood <b>${best.fb}</b> time${best.fb > 1 ? "s" : ""}` : ""].filter(Boolean);
   /* the side column: builds, items, lane opponents, lanes, swaps */
   const by = [...new Set(l.map(g => g.bld).filter(x => typeof x === "string" && x))].map(id => ({ id, lab: String((l.find(g => g.bld === id) || {}).bl || id), r: myRec(c.id, id) })).filter(x => x.r.n).sort((p, q) => q.r.n - p.r.n);
-  const it = {}; l.forEach((g, i) => { for (const n of new Set((g.ord || g.it || []).filter(x => typeof x === "string" && A.itemMeta[x] && finished(x) && !BOOTSN.test(x)))) { const x = it[n] || (it[n] = { n: 0, w: 0, d: [] }); x.n++; if (g.win) x.w++; if (N[i].dmg != null) x.d.push(N[i].dmg); } });
+  const it = Object.create(null); l.forEach((g, i) => { for (const n of new Set((g.ord || g.it || []).filter(x => typeof x === "string" && A.itemMeta[x] && finished(x) && !BOOTSN.test(x)))) { const x = it[n] || (it[n] = { n: 0, w: 0, d: [] }); x.n++; if (g.win) x.w++; if (N[i].dmg != null) x.d.push(N[i].dmg); } });
   const items = Object.entries(it).filter(([, x]) => x.n >= 2).sort((p, q) => q[1].w / q[1].n - p[1].w / p[1].n || q[1].n - p[1].n).slice(0, 8);
-  const opp = {}; for (const g of l) if (g.opp && byId[g.opp]) { const x = opp[g.opp] || (opp[g.opp] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const opp = Object.create(null); for (const g of l) if (g.opp && byId[g.opp]) { const x = opp[g.opp] || (opp[g.opp] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
   const opps = Object.entries(opp).sort((p, q) => p[1].w / p[1].n - q[1].w / q[1].n || q[1].n - p[1].n).slice(0, 6);
-  const lanes = {}; for (const g of l) if (g.pos) { const x = lanes[g.pos] || (lanes[g.pos] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const lanes = Object.create(null); for (const g of l) if (SLOTS.includes(g.pos)) { const x = lanes[g.pos] || (lanes[g.pos] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
   const sw = {}; for (const g of l) for (const [f, t] of Array.isArray(g.sw) ? g.sw : []) { const key = f + " → " + t; sw[key] = (sw[key] || 0) + 1; }
   STATS_SIDE = `${items.length ? `<section class="sec"><h3><span class="h3t">Your items</span><span class="aside">best first, 2+ games</span></h3><table class="sttab sti"><thead><tr><th>Item</th><th>Games</th><th>Record</th><th>Dmg/min</th></tr></thead><tbody>${items.map(([n, x]) => `<tr><td>${itemIco(n, 20)} ${esc(n)}</td><td>${x.n}</td><td>${x.w}–${x.n - x.w}</td><td>${x.d.length ? stF1(x.d.reduce((t, v) => t + v, 0) / x.d.length) : "–"}</td></tr>`).join("")}</tbody></table></section>` : ""}
     ${opps.length ? `<section class="sec"><h3><span class="h3t">Your lane opponents</span><span class="aside">hardest first</span></h3>${opps.map(([id, x]) => `<div class="recr"><span>${champPic(byId[id], 22)} ${esc(byId[id].n)}</span>${recBar(x)}</div>`).join("")}</section>` : ""}
@@ -2632,21 +2669,25 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
    Mains and swaps go with whichever device changed them last. Anything in a file that isn't the right shape is dropped. */
 const SYNC_KEYS = new Set(["rcs.log", "rcs.gone", "rcs.saved", "rcs.favs", "rcs.swaps"]), SYNC_MAX = 5e6;
 let favsAt = Number(store.get("rcs.favsAt", 0)) || 0, swapsAt = Number(store.get("rcs.swapsAt", 0)) || 0, syncQuiet = false;
-const SG_STR = ["me", "pos", "bld", "bl", "bt", "k", "pick", "p", "lk", "opp"], SG_NUM = { auto: 1, imp: 1, bot: 1 }, SG_ST = 1e13;
-/* one game from a file, cut to the fields Rift uses; null if it isn't a game */
-function cleanGame(g){
-  const b = cleanLog([g])[0]; if (!b || !byId[b.me] || !(b.t > 0 && b.t < 4e12)) return null;
+const SG_STR = ["me", "pos", "bld", "bl", "bt", "k", "pick", "p", "lk", "opp"], SG_NUM = { auto: 1, imp: 1, bot: 1 }, SG_ST = 1e13, CHAMP_ID = /^[A-Za-z]{1,30}$/;
+/* one game from a file, cut to the fields Rift uses; null if it isn't a game. loose: a champion this device doesn't know yet (newer patch
+   data elsewhere) is kept as it is, so this device can pass it along without losing it */
+function cleanGame(g, loose){
+  const b = cleanLog([g])[0], known = x => byId[x] || (loose && CHAMP_ID.test(x)); if (!b || !known(b.me) || !(b.t > 0 && b.t < 4e12)) return null;
   const out = { t: Math.round(b.t), me: b.me, win: !!b.win, ok: b.ok === true || b.ok === false ? b.ok : null };
   for (const k of SG_STR) if (typeof b[k] === "string" && b[k]) out[k] = b[k].slice(0, 200);
   for (const k of Object.keys(SG_NUM)) if (b[k]) out[k] = 1;
-  const champs = l => l.filter(x => byId[x]).slice(0, 5), items = l => l.filter(x => typeof x === "string" && x.length < 60).slice(0, 12);
-  out.foes = champs(b.foes); out.team = champs(b.team).slice(0, 4);
+  const champs = l => l.filter(known).slice(0, 5), items = l => l.filter(x => typeof x === "string" && x.length < 60).slice(0, 12);
+  out.foes = champs(b.foes); out.team = champs(b.team).slice(0, 4); if (out.opp && !known(out.opp)) delete out.opp;
   if (b.it) out.it = items(b.it); if (b.ord) out.ord = items(b.ord); if (b.at) out.at = b.at.filter(n => n >= 0 && n < 7200).slice(0, 12).map(Math.round);
   if (b.sw && b.sw.length) out.sw = b.sw.filter(([f, t]) => f.length < 60 && t.length < 60).slice(0, 12);
   for (const k of ["st", "t10"]) if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) { const o = {}; for (const [x, v] of Object.entries(b[k]).slice(0, 40)) { const n = Number(v); if (/^[a-zA-Z]{1,8}$/.test(x) && typeof v !== "boolean" && Number.isFinite(n) && n >= 0 && n <= SG_ST) o[x] = n; } out[k] = o; }
   return out;
 }
-const sameGame = (a, b) => (a.st && b.st && a.st.gid && a.st.gid === b.st.gid) || a.t === b.t;
+/* the same match: the same match number, or saved at the same moment, or (when one copy has no match number) the same champion and
+   result within 20 minutes with the same kills, deaths and assists */
+const kdaOf = g => g.st && ["k", "d", "a"].every(k => Number.isFinite(g.st[k])) ? [g.st.k, g.st.d, g.st.a].join() : null;
+function sameGame(a, b){ const ga = a.st && a.st.gid, gb = b.st && b.st.gid; if (ga && gb) return ga === gb; if (a.t === b.t) return true; if (a.me !== b.me || a.win !== b.win || Math.abs(a.t - b.t) >= 12e5) return false; const ka = kdaOf(a), kb = kdaOf(b); return !ka || !kb || ka === kb; }
 /* the same match from two devices: the copy with more in it leads and the other fills its gaps. Either device joining the
    other's copy gets the same result, so two devices (or two computers sharing a folder) always end up agreeing */
 const gameWeight = g => Object.keys(g.st || {}).length * 2 + (g.ord ? 3 : 0) + (g.it ? 2 : 0) + (g.ok != null ? 1 : 0) + (g.sw ? 1 : 0);
@@ -2659,57 +2700,86 @@ function joinGame(a, b){
 /* the same thing written the same way, so two devices can tell whether they already agree */
 const canon = v => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v === undefined ? null : v);
 const byNewest = (a, b) => b.t - a.t || ((a.st && a.st.gid) || 0) - ((b.st && b.st.gid) || 0);
-function statsBody(){ return { log: [...glog].sort(byNewest), gone: [...goneLog].sort(), saved: [...savedB].sort((a, b) => b.t - a.t), favs: [...favs].sort(), favsAt, swaps: mySwaps, swapsAt }; }
+const SAVED_KEYS = ["t", "c", "l", "b", "i", "f", "p"];
+const cleanSavedSync = l => cleanSaved(l).filter(s => byId[s.c] && s.t > 0 && s.t < 4e12).map(s => { const o = {}; for (const k of SAVED_KEYS) if (s[k] !== undefined) o[k] = s[k]; o.i = o.i.filter(n => n.length < 60).slice(0, 8); o.f = (o.f || []).filter(x => byId[x]).slice(0, 5); for (const k of ["l", "b", "p"]) if (o[k] !== undefined) o[k] = String(o[k]).slice(0, 80); return o; });
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function cleanSwaps(o){ const m = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return m; for (const [c, s] of Object.entries(o).slice(0, 200)) { if (!has(byId, c) || !byId[c] || !s || typeof s !== "object" || Array.isArray(s)) continue; const k = {}; for (const [f, t] of Object.entries(s).slice(0, 12)) if (typeof t === "string" && t !== f && has(A.itemMeta, f) && has(A.itemMeta, t)) k[f] = t; if (Object.keys(k).length) m[c] = k; } return m; }
+/* what this device keeps: everything that syncs, written the same way every time */
+const stateNow = () => ({ log: glog, gone: goneLog, saved: savedB, favs: [...favs], favsAt, swaps: mySwaps, swapsAt });
+const bodyOf = S => ({ log: [...S.log].sort(byNewest), gone: S.gone, saved: [...S.saved].sort((a, b) => b.t - a.t), favs: [...S.favs].sort(), favsAt: S.favsAt, swaps: S.swaps, swapsAt: S.swapsAt });
+let syncForeign = []; /* games for champions this device doesn't know yet, read from the sync folder and passed back unchanged */
+function statsBody(){ const b = bodyOf(stateNow()); if (syncForeign.length) b.log = [...b.log, ...syncForeign].sort(byNewest); return b; }
 function statsPack(){ return { rift: "stats", v: 1, app: (window.RIFT_CONFIG || {}).version || "", at: Date.now(), ...statsBody() }; }
-const statsSame = o => !!o && canon(statsBody()) === canon({ log: o.log, gone: o.gone, saved: o.saved, favs: o.favs, favsAt: o.favsAt, swaps: o.swaps, swapsAt: o.swapsAt });
+/* joins file o into state S (a copy is returned). take: adopt the file's mains and swaps whatever their time (used to read a file on its own) */
+function mergeInto(S0, o, take){
+  const S = { log: [...S0.log], gone: { ...S0.gone }, saved: [...S0.saved], favs: [...S0.favs], favsAt: S0.favsAt, swaps: S0.swaps, swapsAt: S0.swapsAt }, out = { added: 0, updated: 0, removed: 0, foreign: [] };
+  /* deletions and undos: for each game, the newer one wins */
+  for (const [k, v] of Object.entries(cleanGone(o.gone))) if (!(k in S.gone) || Math.abs(v) > Math.abs(S.gone[k])) S.gone[k] = v; S.gone = cleanGone(S.gone);
+  const gone = g => gameIds(g).some(x => S.gone[x] > 0);
+  for (const raw of (Array.isArray(o.log) ? o.log : []).slice(0, 4000)) {
+    const x = cleanGame(raw); if (!x) { const f = cleanGame(raw, true); if (f && !gone(f)) out.foreign.push(f); continue; } if (gone(x)) continue;
+    const i = S.log.findIndex(g => sameGame(g, x)); if (i < 0) { S.log.push(x); out.added++; continue; }
+    const j = joinGame(S.log[i], x); if (canon(j) !== canon(S.log[i])) { S.log[i] = j; out.updated++; }
+  }
+  const before = S.log.length; S.log = trimLog(S.log.filter(g => !gone(g)).sort(byNewest)); out.removed = Math.max(0, before - S.log.length);
+  for (const s of cleanSavedSync(o.saved).slice(0, 200)) if (!(S.gone["s" + s.t] > 0) && !S.saved.some(x => x.t === s.t && x.c === s.c)) S.saved.push(s);
+  S.saved = S.saved.filter(s => !(S.gone["s" + s.t] > 0)).sort((a, b) => b.t - a.t).slice(0, 60);
+  /* mains and swaps: the device that changed them last; on a tie, the same choice on every device */
+  if (Array.isArray(o.favs)) { const f = [...new Set(o.favs.filter(x => typeof x === "string" && has(byId, x) && byId[x]))].sort().slice(0, 173), at = Number(o.favsAt) || 0; if (take || at > S.favsAt || at === S.favsAt && canon(f) > canon([...S.favs].sort())) { S.favs = f; S.favsAt = at; } }
+  if (o.swaps && typeof o.swaps === "object") { const m = cleanSwaps(o.swaps), at = Number(o.swapsAt) || 0; if (take || at > S.swapsAt || at === S.swapsAt && canon(m) > canon(S.swaps)) { S.swaps = m; S.swapsAt = at; } }
+  return { S, ...out };
+}
+const isStats = o => !!o && typeof o === "object" && o.rift === "stats" && o.v === 1;
 /* joins a stats file into this device. Returns what changed, or null if it isn't a Rift stats file */
 function statsMerge(o){
-  if (!o || typeof o !== "object" || o.rift !== "stats" || o.v !== 1) return null;
-  const was = canon(statsBody()), n0 = glog.length;
-  const gone = (Array.isArray(o.gone) ? o.gone : []).filter(x => typeof x === "string" && /^[gt]\d{1,14}$/.test(x)).slice(0, 2000);
-  goneLog = [...new Set([...goneLog, ...gone])].slice(0, 2000);
-  let added = 0, updated = 0;
-  for (const raw of (Array.isArray(o.log) ? o.log : []).slice(0, 4000)) {
-    const x = cleanGame(raw); if (!x || isGone(x)) continue;
-    const i = glog.findIndex(g => sameGame(g, x)); if (i < 0) { glog.push(x); added++; continue; }
-    const j = joinGame(glog[i], x); if (canon(j) !== canon(glog[i])) { glog[i] = j; updated++; }
-  }
-  const before = glog.length; glog = glog.filter(g => !isGone(g)); const removed = before - glog.length;
-  glog.sort(byNewest); glog = trimLog(glog);
-  for (const s of cleanSaved(o.saved).slice(0, 200)) if (byId[s.c] && !savedB.some(x => x.t === s.t && x.c === s.c)) savedB.push(s);
-  if (Number(o.favsAt) > favsAt && Array.isArray(o.favs)) { favs = new Set(o.favs.filter(x => typeof x === "string" && byId[x]).slice(0, 173)); favsAt = Number(o.favsAt); }
-  if (Number(o.swapsAt) > swapsAt && o.swaps && typeof o.swaps === "object" && !Array.isArray(o.swaps)) {
-    const m = {}; for (const [c, s] of Object.entries(o.swaps).slice(0, 173)) { if (!byId[c] || !s || typeof s !== "object" || Array.isArray(s)) continue; const k = {}; for (const [f, t] of Object.entries(s).slice(0, 12)) if (typeof t === "string" && t !== f && A.itemMeta[f] && A.itemMeta[t]) k[f] = t; if (Object.keys(k).length) m[c] = k; }
-    mySwaps = m; swapsAt = Number(o.swapsAt);
-  }
+  if (!isStats(o)) return null;
+  const was = canon(statsBody()), n0 = glog.length, r = mergeInto(stateNow(), o), S = r.S;
+  glog = S.log; goneLog = S.gone; savedB = S.saved; favs = new Set(S.favs); favsAt = S.favsAt; mySwaps = S.swaps; swapsAt = S.swapsAt;
   const changed = canon(statsBody()) !== was;
   if (changed) { syncQuiet = true; try { store.set("rcs.log", glog); store.set("rcs.gone", goneLog); store.set("rcs.saved", savedB); store.set("rcs.favs", [...favs]); store.set("rcs.favsAt", favsAt); store.set("rcs.swaps", mySwaps); store.set("rcs.swapsAt", swapsAt); } finally { syncQuiet = false; } bestCache.clear(); }
-  return { added, updated, removed, changed, games: glog.length - n0 };
+  return { added: r.added, updated: r.updated, removed: r.removed, changed, games: glog.length - n0, foreign: r.foreign };
 }
+/* does this device have anything the file doesn't? (the file as this device reads it, so data it can't read doesn't count) */
+const fileBehind = o => { const F = mergeInto({ log: [], gone: {}, saved: [], favs: [], favsAt: 0, swaps: {}, swapsAt: 0 }, o, true).S; return canon(bodyOf(stateNow())) !== canon(bodyOf(F)); };
+const statsSame = o => isStats(o) && !fileBehind(o);
 /* what changed, in words */
 const mergeSay = r => !r ? "That isn't a Rift stats file." : !r.changed ? "Nothing new: this device already has all of it." : [r.added ? `${r.added} game${r.added === 1 ? "" : "s"} added` : "", r.updated ? `${r.updated} filled in` : "", r.removed ? `${r.removed} deleted on your other device` : "", !r.added && !r.updated && !r.removed ? "Mains and swaps updated" : ""].filter(Boolean).join(", ") + ".";
 /* save to a file: the share sheet on phones (Save to Files, AirDrop), a save dialog in the desktop app, a download otherwise */
 async function statsSave(){
-  const text = JSON.stringify(statsPack()), name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`, H = window.riftHost;
+  const text = JSON.stringify({ ...statsPack(), all: backupData().data }), name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`, H = window.riftHost;
   if (H && H.sync) { const r = await H.sync("saveAs", text).catch(() => null); if (r && r.ok) toast(`Saved ${r.name}. Open it in Rift on your other device.`); return; }
   try { const f = new File([text], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia("(pointer:coarse)").matches) { await navigator.share({ files: [f], title: "Rift stats" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   const u = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   toast("Saved. Open the file in Rift on your other device.");
 }
 /* Add stats from a file: a real file box inside the button, so phones open their file picker too */
-function statsOpen(f){
-  if (!f) return; if (f.size > SYNC_MAX) { toast("That file is too big to be a Rift stats file."); return; }
-  f.text().then(t => { let o = null; try { o = JSON.parse(t); } catch {} const r = statsMerge(o); toast(mergeSay(r)); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }).catch(() => toast("Rift couldn't read that file."));
+/* a file from Save to a file (or an older Rift's "Save my data" file) as stats this device can join */
+function asStats(o){
+  if (isStats(o)) return o;
+  if (o && o.rift === 1 && o.data && typeof o.data === "object") { const j = k => { try { return JSON.parse(o.data[k]); } catch { return undefined; } }; return { rift: "stats", v: 1, log: j("rcs.log") || [], gone: j("rcs.gone") || {}, saved: j("rcs.saved") || [], favs: j("rcs.favs") || [], favsAt: 0, swaps: j("rcs.swaps") || {}, swapsAt: 0 }; }
+  return null;
 }
-document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; statsOpen(f); });
+function readFile(f, then){ if (!f) return; if (f.size > SYNC_MAX) { toast("That file is too big to be a Rift file."); return; } f.text().then(t => { let o = null; try { o = JSON.parse(t); } catch {} then(o); }).catch(() => toast("Rift couldn't read that file.")); }
+/* Add games from a file: joins it with what's here */
+function statsOpen(f){ readFile(f, o => { const r = statsMerge(asStats(o)); toast(r ? mergeSay(r) : "That isn't a Rift file."); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }); }
+/* Restore everything from a file: replaces this device's mains, builds, games and settings with the file's (asked twice) */
+function statsRestore(f){ readFile(f, o => { const all = o && o.rift === "stats" && o.all && typeof o.all === "object" ? { rift: 1, data: o.all } : o && o.rift === 1 ? o : null; const n = all ? loadBackup(JSON.stringify(all)) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That file can't restore everything. Use Add games from a file instead."); return; } toast("Restored. Opening Rift with that file's data."); setTimeout(() => location.reload(), 900); }); }
+document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; if (i.dataset.syncfile === "all") statsRestore(f); else statsOpen(f); });
+/* Restore asks first: the first tap turns the button into the question */
+let restoreArm = 0;
+document.addEventListener("click", e => { const l = e.target.closest && e.target.closest("label.sync-all"); if (!l) return; if (Date.now() - restoreArm < 6000) return; e.preventDefault(); restoreArm = Date.now(); const sp = l.querySelector("span"); if (sp) sp.textContent = "Tap again: this replaces everything on this device"; l.classList.add("armed"); setTimeout(() => { if (sp && document.contains(sp)) { sp.textContent = "Restore everything from a file"; l.classList.remove("armed"); } }, 6000); }, true);
 /* desktop: a folder you sync. Rift reads it when it starts, when another computer changes it, and writes it when your stats change */
 let syncInfo = { on: false }, syncT = null, syncBusy = false, syncAgain = false, syncLast = 0;
 async function syncNow(byHand){
   const H = window.riftHost; if (!H || !H.sync || !syncInfo.on || !CHAMPS.length || !A) return; if (syncBusy) { syncAgain = true; return; } syncBusy = true;
   try {
-    const t = await H.sync("read").catch(() => null); let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
-    const r = o ? statsMerge(o) : null; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
-    if (!o || !statsSame(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
+    const t = await H.sync("read").catch(() => ({ error: true }));
+    /* locked, still downloading, or unreadable: leave the file alone and try again later */
+    if (!t || t.error) { if (byHand) toast("Rift couldn't read your sync folder just now. It tries again by itself."); return; }
+    let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
+    if (o && o.rift === "stats" && o.v !== 1) { if (byHand || !syncNow.newer) toast("Your sync folder was written by a newer Rift. Update Rift on this computer to keep syncing."); syncNow.newer = true; return; }
+    const r = isStats(o) ? statsMerge(o) : null; syncForeign = r ? r.foreign.slice(0, 2000) : []; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
+    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
     syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(); } }
 }
@@ -2722,11 +2792,11 @@ async function syncOff(){ const H = window.riftHost; if (!H || !H.sync) return; 
 /* the settings section: every device can save and open a file; the desktop app can also keep a sync folder */
 function syncHTML(){
   const H = window.riftHost, ago = syncLast ? Math.round((Date.now() - syncLast) / 6e4) : null;
-  return `<h2 class="inf-s">Your stats on every device</h2><p class="note" style="margin:0 0 10px">Your games, mains and swaps are kept on this ${H ? "computer" : "device"} only. To have them on your phone or another computer too:</p>
+  return `<h2 class="inf-s">Your games on other devices</h2><p class="note" style="margin:0 0 10px">Your games, mains, saved builds and swaps are kept on this ${H ? "computer" : "device"} only. To have them on your phone or another computer too:</p>
     ${H && H.sync ? (syncInfo.on ? `<p class="inf-d sync-on">Syncing with the folder <b>${esc(syncInfo.name || "")}</b>${ago != null ? `, last synced ${ago < 1 ? "just now" : ago === 1 ? "a minute ago" : `${ago} minutes ago`}` : ""}.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="now">Sync now</button><button type="button" class="icon-btn" data-sync="pick">Use another folder</button><button type="button" class="icon-btn" data-sync="off">Stop syncing</button></div>`
-      : `<div class="setrow"><button type="button" class="icon-btn gold" data-sync="pick">Keep my stats in a sync folder</button></div><p class="note" style="margin:0 0 10px">Choose a folder that OneDrive, Dropbox, iCloud Drive or Google Drive already syncs. Every computer with Rift pointed at that folder shares the same stats, and new games join in by themselves.</p>`) : ""}
-    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save my stats to a file</button><label class="icon-btn sync-file">Add stats from a file<input type="file" accept="application/json,.json" data-syncfile></label></div>
-    <p class="note" style="margin:0 0 18px">Open the saved file in Rift on your other device (Settings, then Add stats from a file). Nothing is replaced: the same game from two devices becomes one, and a game you deleted stays deleted.</p>`;
+      : `<div class="setrow"><button type="button" class="icon-btn gold" data-sync="pick">Keep my games in a sync folder</button></div><p class="note" style="margin:0 0 10px">Choose a folder that OneDrive, Dropbox, iCloud Drive or Google Drive already syncs. Every computer with Rift pointed at that folder shares the same games, and new ones join in by themselves.</p>`) : ""}
+    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save to a file</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label><label class="icon-btn sync-file sync-all"><span>Restore everything from a file</span><input type="file" accept="application/json,.json" data-syncfile="all"></label></div>
+    <p class="note" style="margin:0 0 18px">Open the saved file in Rift on your other device. <b>Add games from a file</b> keeps what's there: games from both devices are kept and the same match counts once, a game you delete on one device is deleted on all of them, and mains and item swaps follow the device you changed them on last. <b>Restore everything</b> replaces that device's mains, builds, games and settings with the file's.</p>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sync]"); if (!b) return; e.preventDefault(); const a = b.dataset.sync;
   if (a === "save") statsSave(); else if (a === "pick") syncPick(); else if (a === "off") syncOff(); else if (a === "now") syncNow(true); });
@@ -2756,7 +2826,7 @@ const PLAY_W = { Support: [.3, -.2, .2, 0, .35], other: [.3, -.2, .2, .2, .1] };
 function playVec(g){ const s = stOf(g); if (!s || s.partial || !s.len) return null; const m = s.len / 60; return [stKda(s), s.d / m * 10, s.tk ? (s.k + s.a) / Math.max(1, s.tk) : null, s.cs / m, (s.vis || s.w || 0) / m]; }
 /* one game, 0 (went badly) to 1 (went very well) */
 function gameScore(g, own){
-  const v = playVec(g), role = /Support/.test(g.pos || "") ? "Support" : g.pos in ROLE_BASE ? g.pos : "Mid", B = own || ROLE_BASE[role], W = PLAY_W[role === "Support" ? "Support" : "other"];
+  const v = playVec(g), role = /Support/.test(g.pos || "") ? "Support" : Object.prototype.hasOwnProperty.call(ROLE_BASE, g.pos) ? g.pos : "Mid", B = own || ROLE_BASE[role], W = PLAY_W[role === "Support" ? "Support" : "other"];
   if (!v) return g.win ? .75 : .25;
   let z = 0, wt = 0; v.forEach((x, i) => { if (x == null || !Number.isFinite(x) || !W[i]) return; z += W[i] * Math.max(-2.5, Math.min(2.5, (x - B[i][0]) / B[i][1])); wt += Math.abs(W[i]); });
   return .5 * (g.win ? 1 : 0) + .5 / (1 + Math.exp(-(wt ? z / wt * 1.6 : 0)));
@@ -3143,7 +3213,7 @@ function buildClick(e){
   if ((x = t("[data-logok]"))) { if (logStep && glog[0] && glog[0].k === logStep.key) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
   if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { forgetGame(glog[0]); glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
   if ((x = t("[data-logdel]"))) { glog.filter(g => String(g.t) === x.dataset.logdel).forEach(forgetGame); glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
-  if ((x = t("[data-svdel]"))) { savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
+  if ((x = t("[data-svdel]"))) { if (/^\d{1,14}$/.test(x.dataset.svdel)) { goneLog["s" + x.dataset.svdel] = Date.now(); store.set("rcs.gone", goneLog); } savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
   if ((x = t("[data-svcopy]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svcopy); if (s) copyText(`${byId[s.c].n} ${s.l}${s.f && s.f.length ? ` vs ${s.f.map(id => (byId[id] || {}).n).filter(Boolean).join(", ")}` : ""} (patch ${s.p})\n${s.i.join(" > ")}`, "Build copied"); return true; }
   if ((x = t("[data-plan]"))) { const [c, k] = x.dataset.plan.split(":"), p = planDone[c] = planDone[c] || {}; if (p[k]) delete p[k]; else p[k] = 1; store.set("rcs.plan", planDone); keepScroll(); const b = document.querySelector(`[data-plan="${c}:${k}"]`); if (b) b.focus({ preventScroll: true }); const [d, n] = planCount(byId[c]); if (p[k] && d === n) toast(`${byId[c].n}'s plan is done. Nice work.`); return true; }
   if ((x = t("[data-planopen]"))) { sheetTab = "learn"; go(x.dataset.planopen); return true; }

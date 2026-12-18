@@ -19,7 +19,7 @@ const PLAY_W = { Support: [.3, -.2, .2, 0, .35], other: [.3, -.2, .2, .2, .1] };
 function playVec(g){ const s = stOf(g); if (!s || s.partial || !s.len) return null; const m = s.len / 60; return [stKda(s), s.d / m * 10, s.tk ? (s.k + s.a) / Math.max(1, s.tk) : null, s.cs / m, (s.vis || s.w || 0) / m]; }
 /* one game, 0 (went badly) to 1 (went very well) */
 function gameScore(g, own){
-  const v = playVec(g), role = /Support/.test(g.pos || "") ? "Support" : g.pos in ROLE_BASE ? g.pos : "Mid", B = own || ROLE_BASE[role], W = PLAY_W[role === "Support" ? "Support" : "other"];
+  const v = playVec(g), role = /Support/.test(g.pos || "") ? "Support" : Object.prototype.hasOwnProperty.call(ROLE_BASE, g.pos) ? g.pos : "Mid", B = own || ROLE_BASE[role], W = PLAY_W[role === "Support" ? "Support" : "other"];
   if (!v) return g.win ? .75 : .25;
   let z = 0, wt = 0; v.forEach((x, i) => { if (x == null || !Number.isFinite(x) || !W[i]) return; z += W[i] * Math.max(-2.5, Math.min(2.5, (x - B[i][0]) / B[i][1])); wt += Math.abs(W[i]); });
   return .5 * (g.win ? 1 : 0) + .5 / (1 + Math.exp(-(wt ? z / wt * 1.6 : 0)));

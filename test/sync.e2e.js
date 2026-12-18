@@ -30,21 +30,56 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), tmp = fs.mkdtempSync(pat
   const r3 = await A1.evaluate(t => statsMerge(JSON.parse(t)), await pack(B1)); ok("adding the same file again changes nothing", r3 && !r3.changed);
   ok("starring a champion makes this device's mains the newest", await A1.evaluate(async () => { const was = favsAt; await new Promise(r => setTimeout(r, 5)); toggleFav("Garen"); return favsAt > was; }));
   /* a damaged or hostile file */
-  const bad = { rift: "stats", v: 1, log: [{ t: now, me: "NotAChampion", win: true }, { t: "x", me: "Jinx" }, G(now - 10 * day, 999, { bl: "<img src=x onerror=alert(1)>".repeat(80), foes: ["Garen", "<b>", 5, "Ahri"], st: { gid: 999, dmg: 1e99, k: "5", evil: { a: 1 }, __proto__x: 1 }, extra: "dropped" }), null, 5, "x"], gone: ["g1", "<script>", 7], favs: ["Jinx", "nope"], favsAt: now + day, swaps: { Jinx: { "Infinity Edge": "Not an item" }, __proto__: { "Infinity Edge": "Bloodthirster" } }, swapsAt: now + day };
+  const bad = { rift: "stats", v: 1, log: [{ t: now, me: "NotAChampion", win: true }, { t: "x", me: "Jinx" }, G(now - 10 * day, 999, { bl: "<img src=x onerror=alert(1)>".repeat(80), foes: ["Garen", "<b>", 5, "Ahri"], st: { gid: 999, dmg: 1e99, k: "5", evil: { a: 1 }, __proto__x: 1 }, extra: "dropped" }), null, 5, "x"], gone: { g1: 5, "<script>": 7, t9: "x", __proto__: { g2: 1 } }, favs: ["Jinx", "nope"], favsAt: now + day, swaps: { Jinx: { "Infinity Edge": "Not an item" }, __proto__: { "Infinity Edge": "Bloodthirster" } }, swapsAt: now + day };
   const r4 = await A1.evaluate(o => statsMerge(o), bad), g999 = await A1.evaluate(() => glog.find(g => g.st && g.st.gid === 999));
   ok("from a damaged file only real games come in, cut to the fields Rift uses", r4.added === 1 && g999 && !("extra" in g999) && g999.bl.length === 200 && g999.foes.join() === "Garen,Ahri" && !("dmg" in g999.st) && g999.st.k === 5 && !("evil" in g999.st));
   ok("unknown mains and items are dropped", (await A1.evaluate(() => [...favs].join())) === "Jinx" && await A1.evaluate(() => Object.keys(mySwaps).length === 0 && !Object.prototype.hasOwnProperty.call(Object.prototype, "Infinity Edge")));
   ok("something that isn't a Rift stats file is refused", await A1.evaluate(() => statsMerge({ rift: "other" }) === null && statsMerge(null) === null && mergeSay(null) === "That isn't a Rift stats file."));
   /* the buttons in Settings: save downloads a file, and Add stats from a file reads one */
   await A1.evaluate(() => { infoOpen = true; renderInfo(); }); await wait(300);
-  ok("Settings has Your stats on every device", await A1.evaluate(() => /Your stats on every device/.test(document.getElementById("info").textContent) && !!document.querySelector('[data-sync="save"]') && !!document.querySelector('input[data-syncfile]') && !document.querySelector('[data-sync="pick"]')));
+  ok("Settings has Your stats on every device", await A1.evaluate(() => /Your games on other devices/.test(document.getElementById("info").textContent) && !!document.querySelector('[data-sync="save"]') && !!document.querySelector('input[data-syncfile]') && !document.querySelector('[data-sync="pick"]')));
   const [dl] = await Promise.all([A1.waitForEvent("download"), A1.click('[data-sync="save"]')]); const saved = path.join(tmp, dl.suggestedFilename()); await dl.saveAs(saved);
   ok("Save my stats to a file gives rift-stats-<date>.json", /^rift-stats-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && JSON.parse(fs.readFileSync(saved, "utf8")).rift === "stats");
   const C1 = await device({}); await C1.evaluate(() => { infoOpen = true; renderInfo(); }); await wait(300);
-  const [fc] = await Promise.all([C1.waitForEvent("filechooser"), C1.click('label.sync-file')]); await fc.setFiles(saved); await wait(800);
+  const [fc] = await Promise.all([C1.waitForEvent("filechooser"), C1.click('label.sync-file:not(.sync-all)')]); await fc.setFiles(saved); await wait(800);
   ok("Add stats from a file on a new device brings everything in", await C1.evaluate(() => glog.length) === await A1.evaluate(() => glog.length) && /games? added/.test(await C1.evaluate(() => (document.querySelector(".toast") || {}).textContent || "")));
-  fs.writeFileSync(path.join(tmp, "junk.json"), "not json"); const [fc2] = await Promise.all([C1.waitForEvent("filechooser"), C1.click('label.sync-file')]); await fc2.setFiles(path.join(tmp, "junk.json")); await wait(600);
-  ok("a file that isn't Rift's says so and changes nothing", /isn't a Rift stats file/.test(await C1.evaluate(() => (document.querySelector(".toast") || {}).textContent || "")));
+  fs.writeFileSync(path.join(tmp, "junk.json"), "not json"); const [fc2] = await Promise.all([C1.waitForEvent("filechooser"), C1.click('label.sync-file:not(.sync-all)')]); await fc2.setFiles(path.join(tmp, "junk.json")); await wait(600);
+  ok("a file that isn't Rift's says so and changes nothing", /isn't a Rift (stats )?file/.test(await C1.evaluate(() => (document.querySelector(".toast") || {}).textContent || "")));
+  /* undo on one device wins over the deletion it undid, everywhere */
+  { const P = await device({ "rcs.log": [G(now - day, 701)] }), Q = await device({});
+    await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P));
+    await P.evaluate(() => { const g = glog[0]; forgetGame(g); glog = glog.filter(x => x !== g); store.set("rcs.log", glog); });
+    await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P)); ok("deleted on one device, deleted on the other", !(await Q.evaluate(() => glog.some(g => g.st.gid === 701))));
+    await P.evaluate(() => { const g = { t: Date.now() - 864e5, st: { gid: 701 } }; }); await new Promise(r => setTimeout(r, 5));
+    await P.evaluate(day => { const g = { t: Date.now() - day, me: "Jinx", pos: "Bot", foes: [], team: [], win: true, ok: null, k: "Jinx", auto: 1, st: { gid: 701, k: 1, d: 1, a: 1 } }; unforgetGame(g); glog.unshift(g); store.set("rcs.log", glog); }, day);
+    await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P)); ok("Undo on the first device brings it back on the other too", await Q.evaluate(() => glog.some(g => g.st.gid === 701)));
+    const back = await P.evaluate(t => statsMerge(JSON.parse(t)), await pack(Q)); ok("and the first device doesn't delete it again", back && await P.evaluate(() => glog.some(g => g.st.gid === 701)));
+    /* the same match saved live on one device (no match number) and imported from history on the other: one game */
+    await P.evaluate(now => { glog.unshift({ t: now - 3 * 3600e3, me: "Ahri", pos: "Mid", foes: [], team: [], win: false, ok: null, k: "Ahri", auto: 1, st: { k: 2, d: 6, a: 4, cs: 140 } }); store.set("rcs.log", glog); }, now);
+    await Q.evaluate(now => { glog.unshift({ t: now - 3 * 3600e3 + 400e3, me: "Ahri", pos: "Mid", foes: [], team: [], win: false, ok: null, k: "Ahri", auto: 1, imp: 1, st: { gid: 8801, k: 2, d: 6, a: 4, cs: 141, dmg: 12000 } }); store.set("rcs.log", glog); }, now);
+    await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P)); ok("the same match saved live here and imported there counts once", await Q.evaluate(() => glog.filter(g => g.me === "Ahri").length === 1 && glog.find(g => g.me === "Ahri").st.gid === 8801));
+    /* two devices with different mains and no record of when they changed them: they settle on the same mains */
+    await P.evaluate(() => { favs = new Set(["Jinx"]); favsAt = 0; syncQuiet = true; store.set("rcs.favs", ["Jinx"]); syncQuiet = false; }); await Q.evaluate(() => { favs = new Set(["Zed"]); favsAt = 0; syncQuiet = true; store.set("rcs.favs", ["Zed"]); syncQuiet = false; });
+    await P.evaluate(t => statsMerge(JSON.parse(t)), await pack(Q)); await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P));
+    ok("mains with the same time settle the same way on both", (await P.evaluate(() => [...favs].join())) === (await Q.evaluate(() => [...favs].join())) && await P.evaluate(t => statsSame(JSON.parse(t)), await pack(Q)));
+    /* a game for a champion this device doesn't know yet (newer patch data elsewhere) is passed along, not lost or fought over */
+    const withNew = JSON.parse(await pack(P)); withNew.log.push({ t: now - 7 * day, me: "Brandnewchamp", pos: "Top", foes: ["Garen"], team: [], win: true, ok: null, k: "Brandnewchamp,Garen", auto: 1, st: { gid: 9901, k: 1, d: 1, a: 1 } });
+    const rr = await P.evaluate(o => { const r = statsMerge(o); syncForeign = r.foreign; return { f: r.foreign.length, behind: fileBehind(o), packed: statsPack().log.some(g => g.me === "Brandnewchamp") }; }, withNew);
+    ok("an unknown champion's game is kept aside and written back, and doesn't make the file look out of date", rr.f === 1 && !rr.behind && rr.packed, JSON.stringify(rr));
+    /* hostile lanes and build types can't reach Object.prototype or the page */
+    await P.evaluate(now => statsMerge({ rift: "stats", v: 1, log: [{ t: now - 9 * 864e5, me: "Jinx", pos: "__proto__", bt: "<img id=pwn src=x>", bld: "nope", win: true, foes: [], team: [] }], gone: {}, saved: [], favs: [], swaps: { Jinx: { constructor: "toString" } } }), now);
+    await P.evaluate(() => { view = "mains"; mode = "champ"; renderAll(); }); await new Promise(r => setTimeout(r, 300));
+    ok("a damaged file can't add markup or touch Object.prototype", await P.evaluate(() => !document.getElementById("pwn") && !("n" in {}) && !("w" in {}) && !Object.keys(mySwapsOf("Jinx")).includes("constructor")));
+    /* a deleted saved build stays deleted */
+    await P.evaluate(() => { savedB = [{ t: 1700000000000, c: "Jinx", l: "Crit", b: "crit", i: ["Infinity Edge"], f: [], p: "26.1" }]; store.set("rcs.saved", savedB); });
+    const sv = await pack(P); await Q.evaluate(t => statsMerge(JSON.parse(t)), sv);
+    await P.evaluate(() => { goneLog["s1700000000000"] = Date.now(); store.set("rcs.gone", goneLog); savedB = []; store.set("rcs.saved", savedB); });
+    await P.evaluate(t => statsMerge(JSON.parse(t)), await pack(Q)); ok("a deleted saved build doesn't come back from the other device", await P.evaluate(() => savedB.length === 0));
+    await Q.evaluate(t => statsMerge(JSON.parse(t)), await pack(P)); ok("and it's deleted there too", await Q.evaluate(() => savedB.length === 0));
+    /* an older Rift's "Save my data" file can be added, and Restore everything replaces */
+    const old = await P.evaluate(() => JSON.stringify({ rift: 1, saved: "x", data: { "rcs.log": JSON.stringify([{ t: 1600000000000, me: "Garen", pos: "Top", foes: [], team: [], win: true, ok: null, k: "Garen" }]), "rcs.favs": "[\"Garen\"]" } }));
+    const ro = await Q.evaluate(o => { const r = statsMerge(asStats(JSON.parse(o))); return r && r.added; }, old); ok("an older Rift's data file adds its games", ro === 1);
+    await P.close(); await Q.close(); }
   await b.close(); s.close();
   for (const e of [...new Set(errs)]) { console.log("FAIL page error", e); fails++; }
   console.log("fails", fails); process.exit(fails ? 1 : 0);

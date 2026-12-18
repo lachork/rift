@@ -3,13 +3,16 @@
    first blood, best multikill, dragons, towers, length) and, when the League client's end-of-game screen could be read, damage, gold and healing.
    The desktop app fills these in by itself; a game you log by hand keeps just the win or loss. Nothing leaves this computer. */
 /* the game history: up to 1,000 games, but a champion's newest 150 are never pushed out by other champions' games */
-/* games you deleted: remembered (by match number, or by when they were saved) so importing your match history or adding stats
-   from another device doesn't bring them back. Undo takes a game off the list again. */
-let goneLog = store.get("rcs.gone", []); if (!Array.isArray(goneLog)) goneLog = []; goneLog = goneLog.filter(x => typeof x === "string" && x.length < 30).slice(0, 2000);
+/* games (and saved builds) you deleted: remembered by match number or by when they were saved, with when you deleted them, so importing
+   your match history or adding stats from another device doesn't bring them back. Undo writes when you brought it back; on every device
+   the newer of the two wins. { id: time } with a positive time for deleted, negative for brought back. */
+const GONE_ID = /^[gts]\d{1,14}$/;
+const cleanGone = o => { const r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r; for (const [k, v] of Object.entries(o)) { const n = Number(v); if (GONE_ID.test(k) && Number.isFinite(n) && n !== 0 && Math.abs(n) < 4e12) r[k] = n; } const keys = Object.keys(r); if (keys.length > 3000) keys.sort((a, b) => Math.abs(r[a]) - Math.abs(r[b])).slice(0, keys.length - 3000).forEach(k => delete r[k]); return r; };
+let goneLog = cleanGone(store.get("rcs.gone", {}));
 const gameIds = g => [g && g.st && g.st.gid ? "g" + g.st.gid : null, g && Number.isFinite(Number(g.t)) ? "t" + Number(g.t) : null].filter(Boolean);
-const isGone = g => gameIds(g).some(x => goneLog.includes(x));
-function forgetGame(g){ goneLog = [...gameIds(g), ...goneLog.filter(x => !gameIds(g).includes(x))].slice(0, 2000); store.set("rcs.gone", goneLog); }
-function unforgetGame(g){ const k = gameIds(g); goneLog = goneLog.filter(x => !k.includes(x)); store.set("rcs.gone", goneLog); }
+const isGone = g => gameIds(g).some(x => goneLog[x] > 0);
+function forgetGame(g){ const now = Date.now(); for (const k of gameIds(g)) goneLog[k] = now; goneLog = cleanGone(goneLog); store.set("rcs.gone", goneLog); }
+function unforgetGame(g){ const now = Date.now(); for (const k of gameIds(g)) goneLog[k] = -now; store.set("rcs.gone", goneLog); }
 function trimLog(l){ if (l.length <= 1000) return l; const per = {}; return l.filter((g, i) => { per[g.me] = (per[g.me] || 0) + 1; return i < 1000 || per[g.me] <= 150; }).slice(0, 1600); }
 /* numbers read back from storage get the same limits they were saved with, so a damaged or imported game can't show NaN */
 const ST_MAX = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
@@ -62,11 +65,11 @@ function statsHTML(c){
   const recs = [avgOf("len") != null ? `Average game: <b>${stLen(avgOf("len"))}</b>` : "", best.k ? `Most kills: <b>${best.k}</b>` : "", best.mk >= 2 ? `Best: <b>${STMK[Math.min(5, best.mk)]}</b>` : "", best.dmg ? `Most damage: <b>${best.dmg.toLocaleString()}</b>` : "", best.fb ? `First blood <b>${best.fb}</b> time${best.fb > 1 ? "s" : ""}` : ""].filter(Boolean);
   /* the side column: builds, items, lane opponents, lanes, swaps */
   const by = [...new Set(l.map(g => g.bld).filter(x => typeof x === "string" && x))].map(id => ({ id, lab: String((l.find(g => g.bld === id) || {}).bl || id), r: myRec(c.id, id) })).filter(x => x.r.n).sort((p, q) => q.r.n - p.r.n);
-  const it = {}; l.forEach((g, i) => { for (const n of new Set((g.ord || g.it || []).filter(x => typeof x === "string" && A.itemMeta[x] && finished(x) && !BOOTSN.test(x)))) { const x = it[n] || (it[n] = { n: 0, w: 0, d: [] }); x.n++; if (g.win) x.w++; if (N[i].dmg != null) x.d.push(N[i].dmg); } });
+  const it = Object.create(null); l.forEach((g, i) => { for (const n of new Set((g.ord || g.it || []).filter(x => typeof x === "string" && A.itemMeta[x] && finished(x) && !BOOTSN.test(x)))) { const x = it[n] || (it[n] = { n: 0, w: 0, d: [] }); x.n++; if (g.win) x.w++; if (N[i].dmg != null) x.d.push(N[i].dmg); } });
   const items = Object.entries(it).filter(([, x]) => x.n >= 2).sort((p, q) => q[1].w / q[1].n - p[1].w / p[1].n || q[1].n - p[1].n).slice(0, 8);
-  const opp = {}; for (const g of l) if (g.opp && byId[g.opp]) { const x = opp[g.opp] || (opp[g.opp] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const opp = Object.create(null); for (const g of l) if (g.opp && byId[g.opp]) { const x = opp[g.opp] || (opp[g.opp] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
   const opps = Object.entries(opp).sort((p, q) => p[1].w / p[1].n - q[1].w / q[1].n || q[1].n - p[1].n).slice(0, 6);
-  const lanes = {}; for (const g of l) if (g.pos) { const x = lanes[g.pos] || (lanes[g.pos] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const lanes = Object.create(null); for (const g of l) if (SLOTS.includes(g.pos)) { const x = lanes[g.pos] || (lanes[g.pos] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
   const sw = {}; for (const g of l) for (const [f, t] of Array.isArray(g.sw) ? g.sw : []) { const key = f + " → " + t; sw[key] = (sw[key] || 0) + 1; }
   STATS_SIDE = `${items.length ? `<section class="sec"><h3><span class="h3t">Your items</span><span class="aside">best first, 2+ games</span></h3><table class="sttab sti"><thead><tr><th>Item</th><th>Games</th><th>Record</th><th>Dmg/min</th></tr></thead><tbody>${items.map(([n, x]) => `<tr><td>${itemIco(n, 20)} ${esc(n)}</td><td>${x.n}</td><td>${x.w}–${x.n - x.w}</td><td>${x.d.length ? stF1(x.d.reduce((t, v) => t + v, 0) / x.d.length) : "–"}</td></tr>`).join("")}</tbody></table></section>` : ""}
     ${opps.length ? `<section class="sec"><h3><span class="h3t">Your lane opponents</span><span class="aside">hardest first</span></h3>${opps.map(([id, x]) => `<div class="recr"><span>${champPic(byId[id], 22)} ${esc(byId[id].n)}</span>${recBar(x)}</div>`).join("")}</section>` : ""}

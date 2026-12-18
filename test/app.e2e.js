@@ -44,7 +44,7 @@ const { _electron } = require("playwright"), fs = require("fs"), os = require("o
     await p.evaluate(t => { glog.unshift({ t, me: "Jinx", pos: "Bot", foes: ["Garen"], team: [], win: true, ok: null, k: "Jinx,Garen", auto: 1, it: ["Infinity Edge"], st: { k: 4, d: 4, a: 4, cs: 100 } }); store.set("rcs.log", glog); }, now - 5 * 864e5 + 1800e3 + 60e3);
     global.HIST = [...G, HI.game({ id: 9105, when: now - 5 * 864e5, k: 4, d: 4, a: 4 })]; const n0 = await p.evaluate(() => glog.length); const r4 = await p.evaluate(() => RIFT_SHELL.importHist(true));
     ok("a game already saved live is filled in, not added twice", r4 && r4.fixed === 1 && r4.add === 0 && await p.evaluate(() => glog.length) === n0 && await p.evaluate(() => { const g = glog.find(x => x.st && x.st.gid === 9105); return !!g && g.st.dmg === 30000 && g.st.cs === 100; }));
-    global.HIST = []; await p.evaluate(() => { glog = glog.filter(g => !g.imp && !(g.st && g.st.gid)); store.set("rcs.log", glog); goneLog = []; store.set("rcs.gone", []); go("home"); }); }
+    global.HIST = []; await p.evaluate(() => { glog = glog.filter(g => !g.imp && !(g.st && g.st.gid)); store.set("rcs.log", glog); goneLog = {}; store.set("rcs.gone", {}); go("home"); }); }
   /* ----- your stats in a folder you sync ----- */
   { const SF = D + "/sync/rift-stats.json", rd = () => { try { return JSON.parse(fs.readFileSync(SF, "utf8")); } catch { return null; } }, until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await new Promise(r => setTimeout(r, 200)); } return false; };
     await p.evaluate(() => { glog.unshift({ t: Date.now() - 3600e3, me: "Jinx", pos: "Bot", foes: ["Garen"], team: [], win: true, ok: null, k: "Jinx,Garen", auto: 1, st: { gid: 5551, k: 3, d: 1, a: 2 } }); store.set("rcs.log", glog); infoOpen = true; renderInfo(); });
@@ -56,28 +56,25 @@ const { _electron } = require("playwright"), fs = require("fs"), os = require("o
     await new Promise(r => setTimeout(r, 4500)); const m1 = fs.statSync(SF).mtimeMs; await new Promise(r => setTimeout(r, 3500));
     ok("once both agree, nobody rewrites the file (no back and forth)", fs.statSync(SF).mtimeMs === m1);
     await p.evaluate(() => { glog = glog.filter(g => !(g.st && g.st.gid === 5551)); forgetGame({ t: 0, st: { gid: 5551 } }); store.set("rcs.log", glog); });
-    ok("a game deleted here is deleted in the folder too", await until(() => { const x = rd(); return x && !x.log.some(g => g.st && g.st.gid === 5551) && x.gone.includes("g5551"); }));
+    ok("a game deleted here is deleted in the folder too", await until(() => { const x = rd(); return x && !x.log.some(g => g.st && g.st.gid === 5551) && x.gone.g5551 > 0; }));
     fs.writeFileSync(SF, "{ broken"); await new Promise(r => setTimeout(r, 1500)); ok("a broken file in the folder doesn't break Rift or lose your games", await p.evaluate(() => glog.some(g => g.st && g.st.gid === 5552)));
     await p.click('[data-sync="off"]'); ok("Stop syncing", await until(() => p.evaluate(() => !!document.querySelector('[data-sync="pick"]'))) && !fs.existsSync(D + "/user/sync.json"));
-    await p.evaluate(() => { glog = glog.filter(g => !(g.st && (g.st.gid === 5552))); goneLog = []; store.set("rcs.gone", []); store.set("rcs.log", glog); }); }
+    await p.evaluate(() => { glog = glog.filter(g => !(g.st && (g.st.gid === 5552))); goneLog = {}; store.set("rcs.gone", {}); store.set("rcs.log", glog); }); }
   fs.writeFileSync(F, JSON.stringify(feed({ time: 30 }))); await p.waitForTimeout(900); ok("nothing is read while it's off", await p.evaluate(() => !game.me));
   await p.click("[data-abt=liveon]"); await p.waitForFunction(() => game.me === "MissFortune" && game.foes.length === 5, null, { timeout: 8000 }); await p.evaluate(() => { infoOpen = false; renderInfo(); });
   ok("teams and lanes filled in", await p.evaluate(() => myPos(byId.MissFortune) === "Bot" && game.pos.Jinx === "Bot" && game.pos.Thresh === "Support" && game.team.length === 4 && game.apos.Soraka === "Support" && mode === "game")); await p.waitForTimeout(2500); await p.screenshot({ path: D + "/live.png" });
-  /* ----- the small window over your game ----- */
+  /* ----- the live game in its own window (for a second monitor) ----- */
   { const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await new Promise(r => setTimeout(r, 200)); } return false; }, mw = () => a.windows().find(w => w.url().endsWith("mini.html"));
-    fs.writeFileSync(F, JSON.stringify(feed({ time: 95, gold: 1350 })));
-    ok("when a match starts the small window opens by itself", await until(() => !!mw()));
-    const m = mw(), t0 = Date.now(); await until(() => m.evaluate(() => /1,350 gold/.test(document.body.textContent)), 15000);
-    const txt = await m.evaluate(() => document.body.textContent);
-    ok("it shows the clock, your next buy with your gold, your build and who to watch", /1:3\d/.test(txt) && /Next buy/.test(txt) && /to go|Finish|Buy /.test(txt) && /1,350 gold/.test(txt) && await m.evaluate(() => document.querySelectorAll(".row .it").length >= 5) && /Watch out for/.test(txt));
-    ok("the small window can't reach the computer or the main window's powers", await m.evaluate(() => typeof require === "undefined" && typeof process === "undefined" && !window.riftHost && Object.keys(window.riftMini).length === 4));
-    const geo = await a.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL().endsWith("mini.html")), b = w.getBounds(), wa = screen.getDisplayMatching(b).workArea; return { top: w.isAlwaysOnTop(), inside: b.x >= wa.x && b.y >= wa.y && b.x + b.width <= wa.x + wa.width && b.y + b.height <= wa.y + wa.height, frame: b }; });
-    ok("it stays on top and sits wholly on the screen", geo.top && geo.inside, JSON.stringify(geo));
-    ok("the In game tab has a button for it", await p.evaluate(() => /Close the small window/.test((document.getElementById("minibtn") || {}).textContent || "")));
-    await m.click("#x"); ok("× closes it", await until(() => !mw()) && await until(() => p.evaluate(() => /Small window over your game/.test(document.getElementById("minibtn").textContent))));
-    await p.click("#minibtn"); ok("and the button opens it again", await until(() => !!mw()));
-    await p.evaluate(() => RIFT_SHELL.ref.live.on && document.getElementById("minibtn").click()); await until(() => !mw());
-    await p.evaluate(() => { infoOpen = true; renderInfo(); }); await p.click("[data-abt=minioff]"); ok("Settings: Only when I ask", await p.evaluate(() => localStorage.getItem("rcs.miniAuto") === "false" && document.querySelector("[data-abt=minioff]").getAttribute("aria-pressed") === "true")); await p.evaluate(() => { infoOpen = false; renderInfo(); }); }
+    fs.writeFileSync(F, JSON.stringify(feed({ time: 95, gold: 1350 }))); await p.waitForFunction(() => RIFT_SHELL.ref.live.gold === 1350, null, { timeout: 8000 }).catch(() => {});
+    ok("a match starting doesn't open anything over the game", !mw());
+    ok("the In game tab offers it in its own window", await p.evaluate(() => /Open in its own window/.test((document.getElementById("minibtn") || {}).textContent || "")));
+    await p.click("#minibtn"); ok("the button opens it", await until(() => !!mw()));
+    const m = mw(); await until(() => m.evaluate(() => /1,350g/.test(document.body.textContent)), 15000); const txt = await m.evaluate(() => document.body.textContent);
+    ok("it shows your gold, the clock, what to buy, your build and who to watch", /1:3\d/.test(txt) && /Buy now|Save up/.test(txt) && /1,350g/.test(txt) && await m.evaluate(() => document.querySelectorAll(".row .it").length >= 5) && /Watch out for/.test(txt));
+    ok("it can't reach the computer or the main window's powers", await m.evaluate(() => typeof require === "undefined" && typeof process === "undefined" && !window.riftHost && Object.keys(window.riftMini).length === 4));
+    const geo = await a.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL().endsWith("mini.html")), b = w.getBounds(), wa = screen.getDisplayMatching(b).workArea; return { top: w.isAlwaysOnTop(), inside: b.x >= wa.x && b.y >= wa.y && b.x + b.width <= wa.x + wa.width && b.y + b.height <= wa.y + wa.height }; });
+    ok("it's an ordinary window, never on top of the game, wholly on the screen", !geo.top && geo.inside);
+    await p.click("#minibtn"); ok("Close the live game window", await until(() => !mw()) && await until(() => p.evaluate(() => /Open in its own window/.test(document.getElementById("minibtn").textContent)))); }
   const ids = await p.evaluate(() => { const b = buildsOf(byId.MissFortune)[0]; return [...b.core, b.lt[0], b.b].map(n => +A.itemMeta[n].id); }); const want = await p.evaluate(() => buildsOf(byId.MissFortune)[0].id);
   fs.writeFileSync(F, JSON.stringify(feed({ time: 1500, items: ids }))); await p.waitForTimeout(900); fs.writeFileSync(F, JSON.stringify(feed({ time: 1830, result: "Win", items: ids }))); await p.waitForFunction(() => glog.length === 1, null, { timeout: 8000 }).catch(() => {});
   const g = await p.evaluate(() => glog[0]); ok("the win is saved with the path you built", g && g.win === true && g.me === "MissFortune" && g.bld === want && g.it.length === 5 && g.auto === 1); await p.waitForTimeout(1200); ok("saved once", await p.evaluate(() => glog.length) === 1);
@@ -88,7 +85,7 @@ const { _electron } = require("playwright"), fs = require("fs"), os = require("o
   fs.rmSync(F); await p.waitForTimeout(800); ok("goes back to waiting", await p.evaluate(() => RIFT_SHELL.ref.live.state) === "waiting"); fs.writeFileSync(F, JSON.stringify(feed({ time: 200, result: "Lose" }))); await p.waitForTimeout(1200); ok("a remake isn't counted", await p.evaluate(() => glog.length) === 1);
   fs.writeFileSync(F, JSON.stringify(feed({ time: 300, map: 12, mode: "ARAM" }))); await p.waitForTimeout(1200); ok("an ARAM game says it isn't filled in", await p.evaluate(() => RIFT_SHELL.ref.live.state === "other" && /isn't tracked/.test(document.getElementById("livecta").textContent)));
   fs.rmSync(F); await p.waitForTimeout(800); fs.writeFileSync(F, JSON.stringify(feed({ time: 60, mode: "SWIFTPLAY", me: 0 }))); await p.waitForFunction(() => game.me === "Garen", null, { timeout: 8000 }).catch(() => {}); ok("a Swiftplay game fills in", await p.evaluate(() => game.me === "Garen" && game.foes.length === 5 && RIFT_SHELL.ref.live.state === "game"));
-  ok("with Only when I ask, a new match doesn't open the small window", !a.windows().some(w => w.url().endsWith("mini.html")));
+  ok("a new match doesn't open the live game window", !a.windows().some(w => w.url().endsWith("mini.html")));
   { const it = await p.evaluate(() => { const v = gameView(), have = [...v.core, ...v.lt, v.b]; return [+A.itemMeta["Plated Steelcaps"].id, +A.itemMeta[Object.keys(A.itemMeta).find(n => gold(n) >= 2600 && !have.includes(n) && CALC.item(n).ad && CALC.item(n).hp)].id]; });
     fs.writeFileSync(F, JSON.stringify(feed({ time: 900, mode: "SWIFTPLAY", me: 0, items: it }))); await p.waitForFunction(() => document.querySelector(".swph2"), null, { timeout: 8000 }).catch(() => {});
     ok("an item League says you bought, that isn't in the build, is offered as a swap", await p.evaluate(() => !!document.querySelector(".swph2 [data-swapset]"))); }

@@ -6,21 +6,25 @@
    Mains and swaps go with whichever device changed them last. Anything in a file that isn't the right shape is dropped. */
 const SYNC_KEYS = new Set(["rcs.log", "rcs.gone", "rcs.saved", "rcs.favs", "rcs.swaps"]), SYNC_MAX = 5e6;
 let favsAt = Number(store.get("rcs.favsAt", 0)) || 0, swapsAt = Number(store.get("rcs.swapsAt", 0)) || 0, syncQuiet = false;
-const SG_STR = ["me", "pos", "bld", "bl", "bt", "k", "pick", "p", "lk", "opp"], SG_NUM = { auto: 1, imp: 1, bot: 1 }, SG_ST = 1e13;
-/* one game from a file, cut to the fields Rift uses; null if it isn't a game */
-function cleanGame(g){
-  const b = cleanLog([g])[0]; if (!b || !byId[b.me] || !(b.t > 0 && b.t < 4e12)) return null;
+const SG_STR = ["me", "pos", "bld", "bl", "bt", "k", "pick", "p", "lk", "opp"], SG_NUM = { auto: 1, imp: 1, bot: 1 }, SG_ST = 1e13, CHAMP_ID = /^[A-Za-z]{1,30}$/;
+/* one game from a file, cut to the fields Rift uses; null if it isn't a game. loose: a champion this device doesn't know yet (newer patch
+   data elsewhere) is kept as it is, so this device can pass it along without losing it */
+function cleanGame(g, loose){
+  const b = cleanLog([g])[0], known = x => byId[x] || (loose && CHAMP_ID.test(x)); if (!b || !known(b.me) || !(b.t > 0 && b.t < 4e12)) return null;
   const out = { t: Math.round(b.t), me: b.me, win: !!b.win, ok: b.ok === true || b.ok === false ? b.ok : null };
   for (const k of SG_STR) if (typeof b[k] === "string" && b[k]) out[k] = b[k].slice(0, 200);
   for (const k of Object.keys(SG_NUM)) if (b[k]) out[k] = 1;
-  const champs = l => l.filter(x => byId[x]).slice(0, 5), items = l => l.filter(x => typeof x === "string" && x.length < 60).slice(0, 12);
-  out.foes = champs(b.foes); out.team = champs(b.team).slice(0, 4);
+  const champs = l => l.filter(known).slice(0, 5), items = l => l.filter(x => typeof x === "string" && x.length < 60).slice(0, 12);
+  out.foes = champs(b.foes); out.team = champs(b.team).slice(0, 4); if (out.opp && !known(out.opp)) delete out.opp;
   if (b.it) out.it = items(b.it); if (b.ord) out.ord = items(b.ord); if (b.at) out.at = b.at.filter(n => n >= 0 && n < 7200).slice(0, 12).map(Math.round);
   if (b.sw && b.sw.length) out.sw = b.sw.filter(([f, t]) => f.length < 60 && t.length < 60).slice(0, 12);
   for (const k of ["st", "t10"]) if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) { const o = {}; for (const [x, v] of Object.entries(b[k]).slice(0, 40)) { const n = Number(v); if (/^[a-zA-Z]{1,8}$/.test(x) && typeof v !== "boolean" && Number.isFinite(n) && n >= 0 && n <= SG_ST) o[x] = n; } out[k] = o; }
   return out;
 }
-const sameGame = (a, b) => (a.st && b.st && a.st.gid && a.st.gid === b.st.gid) || a.t === b.t;
+/* the same match: the same match number, or saved at the same moment, or (when one copy has no match number) the same champion and
+   result within 20 minutes with the same kills, deaths and assists */
+const kdaOf = g => g.st && ["k", "d", "a"].every(k => Number.isFinite(g.st[k])) ? [g.st.k, g.st.d, g.st.a].join() : null;
+function sameGame(a, b){ const ga = a.st && a.st.gid, gb = b.st && b.st.gid; if (ga && gb) return ga === gb; if (a.t === b.t) return true; if (a.me !== b.me || a.win !== b.win || Math.abs(a.t - b.t) >= 12e5) return false; const ka = kdaOf(a), kb = kdaOf(b); return !ka || !kb || ka === kb; }
 /* the same match from two devices: the copy with more in it leads and the other fills its gaps. Either device joining the
    other's copy gets the same result, so two devices (or two computers sharing a folder) always end up agreeing */
 const gameWeight = g => Object.keys(g.st || {}).length * 2 + (g.ord ? 3 : 0) + (g.it ? 2 : 0) + (g.ok != null ? 1 : 0) + (g.sw ? 1 : 0);
@@ -33,57 +37,86 @@ function joinGame(a, b){
 /* the same thing written the same way, so two devices can tell whether they already agree */
 const canon = v => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v === undefined ? null : v);
 const byNewest = (a, b) => b.t - a.t || ((a.st && a.st.gid) || 0) - ((b.st && b.st.gid) || 0);
-function statsBody(){ return { log: [...glog].sort(byNewest), gone: [...goneLog].sort(), saved: [...savedB].sort((a, b) => b.t - a.t), favs: [...favs].sort(), favsAt, swaps: mySwaps, swapsAt }; }
+const SAVED_KEYS = ["t", "c", "l", "b", "i", "f", "p"];
+const cleanSavedSync = l => cleanSaved(l).filter(s => byId[s.c] && s.t > 0 && s.t < 4e12).map(s => { const o = {}; for (const k of SAVED_KEYS) if (s[k] !== undefined) o[k] = s[k]; o.i = o.i.filter(n => n.length < 60).slice(0, 8); o.f = (o.f || []).filter(x => byId[x]).slice(0, 5); for (const k of ["l", "b", "p"]) if (o[k] !== undefined) o[k] = String(o[k]).slice(0, 80); return o; });
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function cleanSwaps(o){ const m = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return m; for (const [c, s] of Object.entries(o).slice(0, 200)) { if (!has(byId, c) || !byId[c] || !s || typeof s !== "object" || Array.isArray(s)) continue; const k = {}; for (const [f, t] of Object.entries(s).slice(0, 12)) if (typeof t === "string" && t !== f && has(A.itemMeta, f) && has(A.itemMeta, t)) k[f] = t; if (Object.keys(k).length) m[c] = k; } return m; }
+/* what this device keeps: everything that syncs, written the same way every time */
+const stateNow = () => ({ log: glog, gone: goneLog, saved: savedB, favs: [...favs], favsAt, swaps: mySwaps, swapsAt });
+const bodyOf = S => ({ log: [...S.log].sort(byNewest), gone: S.gone, saved: [...S.saved].sort((a, b) => b.t - a.t), favs: [...S.favs].sort(), favsAt: S.favsAt, swaps: S.swaps, swapsAt: S.swapsAt });
+let syncForeign = []; /* games for champions this device doesn't know yet, read from the sync folder and passed back unchanged */
+function statsBody(){ const b = bodyOf(stateNow()); if (syncForeign.length) b.log = [...b.log, ...syncForeign].sort(byNewest); return b; }
 function statsPack(){ return { rift: "stats", v: 1, app: (window.RIFT_CONFIG || {}).version || "", at: Date.now(), ...statsBody() }; }
-const statsSame = o => !!o && canon(statsBody()) === canon({ log: o.log, gone: o.gone, saved: o.saved, favs: o.favs, favsAt: o.favsAt, swaps: o.swaps, swapsAt: o.swapsAt });
+/* joins file o into state S (a copy is returned). take: adopt the file's mains and swaps whatever their time (used to read a file on its own) */
+function mergeInto(S0, o, take){
+  const S = { log: [...S0.log], gone: { ...S0.gone }, saved: [...S0.saved], favs: [...S0.favs], favsAt: S0.favsAt, swaps: S0.swaps, swapsAt: S0.swapsAt }, out = { added: 0, updated: 0, removed: 0, foreign: [] };
+  /* deletions and undos: for each game, the newer one wins */
+  for (const [k, v] of Object.entries(cleanGone(o.gone))) if (!(k in S.gone) || Math.abs(v) > Math.abs(S.gone[k])) S.gone[k] = v; S.gone = cleanGone(S.gone);
+  const gone = g => gameIds(g).some(x => S.gone[x] > 0);
+  for (const raw of (Array.isArray(o.log) ? o.log : []).slice(0, 4000)) {
+    const x = cleanGame(raw); if (!x) { const f = cleanGame(raw, true); if (f && !gone(f)) out.foreign.push(f); continue; } if (gone(x)) continue;
+    const i = S.log.findIndex(g => sameGame(g, x)); if (i < 0) { S.log.push(x); out.added++; continue; }
+    const j = joinGame(S.log[i], x); if (canon(j) !== canon(S.log[i])) { S.log[i] = j; out.updated++; }
+  }
+  const before = S.log.length; S.log = trimLog(S.log.filter(g => !gone(g)).sort(byNewest)); out.removed = Math.max(0, before - S.log.length);
+  for (const s of cleanSavedSync(o.saved).slice(0, 200)) if (!(S.gone["s" + s.t] > 0) && !S.saved.some(x => x.t === s.t && x.c === s.c)) S.saved.push(s);
+  S.saved = S.saved.filter(s => !(S.gone["s" + s.t] > 0)).sort((a, b) => b.t - a.t).slice(0, 60);
+  /* mains and swaps: the device that changed them last; on a tie, the same choice on every device */
+  if (Array.isArray(o.favs)) { const f = [...new Set(o.favs.filter(x => typeof x === "string" && has(byId, x) && byId[x]))].sort().slice(0, 173), at = Number(o.favsAt) || 0; if (take || at > S.favsAt || at === S.favsAt && canon(f) > canon([...S.favs].sort())) { S.favs = f; S.favsAt = at; } }
+  if (o.swaps && typeof o.swaps === "object") { const m = cleanSwaps(o.swaps), at = Number(o.swapsAt) || 0; if (take || at > S.swapsAt || at === S.swapsAt && canon(m) > canon(S.swaps)) { S.swaps = m; S.swapsAt = at; } }
+  return { S, ...out };
+}
+const isStats = o => !!o && typeof o === "object" && o.rift === "stats" && o.v === 1;
 /* joins a stats file into this device. Returns what changed, or null if it isn't a Rift stats file */
 function statsMerge(o){
-  if (!o || typeof o !== "object" || o.rift !== "stats" || o.v !== 1) return null;
-  const was = canon(statsBody()), n0 = glog.length;
-  const gone = (Array.isArray(o.gone) ? o.gone : []).filter(x => typeof x === "string" && /^[gt]\d{1,14}$/.test(x)).slice(0, 2000);
-  goneLog = [...new Set([...goneLog, ...gone])].slice(0, 2000);
-  let added = 0, updated = 0;
-  for (const raw of (Array.isArray(o.log) ? o.log : []).slice(0, 4000)) {
-    const x = cleanGame(raw); if (!x || isGone(x)) continue;
-    const i = glog.findIndex(g => sameGame(g, x)); if (i < 0) { glog.push(x); added++; continue; }
-    const j = joinGame(glog[i], x); if (canon(j) !== canon(glog[i])) { glog[i] = j; updated++; }
-  }
-  const before = glog.length; glog = glog.filter(g => !isGone(g)); const removed = before - glog.length;
-  glog.sort(byNewest); glog = trimLog(glog);
-  for (const s of cleanSaved(o.saved).slice(0, 200)) if (byId[s.c] && !savedB.some(x => x.t === s.t && x.c === s.c)) savedB.push(s);
-  if (Number(o.favsAt) > favsAt && Array.isArray(o.favs)) { favs = new Set(o.favs.filter(x => typeof x === "string" && byId[x]).slice(0, 173)); favsAt = Number(o.favsAt); }
-  if (Number(o.swapsAt) > swapsAt && o.swaps && typeof o.swaps === "object" && !Array.isArray(o.swaps)) {
-    const m = {}; for (const [c, s] of Object.entries(o.swaps).slice(0, 173)) { if (!byId[c] || !s || typeof s !== "object" || Array.isArray(s)) continue; const k = {}; for (const [f, t] of Object.entries(s).slice(0, 12)) if (typeof t === "string" && t !== f && A.itemMeta[f] && A.itemMeta[t]) k[f] = t; if (Object.keys(k).length) m[c] = k; }
-    mySwaps = m; swapsAt = Number(o.swapsAt);
-  }
+  if (!isStats(o)) return null;
+  const was = canon(statsBody()), n0 = glog.length, r = mergeInto(stateNow(), o), S = r.S;
+  glog = S.log; goneLog = S.gone; savedB = S.saved; favs = new Set(S.favs); favsAt = S.favsAt; mySwaps = S.swaps; swapsAt = S.swapsAt;
   const changed = canon(statsBody()) !== was;
   if (changed) { syncQuiet = true; try { store.set("rcs.log", glog); store.set("rcs.gone", goneLog); store.set("rcs.saved", savedB); store.set("rcs.favs", [...favs]); store.set("rcs.favsAt", favsAt); store.set("rcs.swaps", mySwaps); store.set("rcs.swapsAt", swapsAt); } finally { syncQuiet = false; } bestCache.clear(); }
-  return { added, updated, removed, changed, games: glog.length - n0 };
+  return { added: r.added, updated: r.updated, removed: r.removed, changed, games: glog.length - n0, foreign: r.foreign };
 }
+/* does this device have anything the file doesn't? (the file as this device reads it, so data it can't read doesn't count) */
+const fileBehind = o => { const F = mergeInto({ log: [], gone: {}, saved: [], favs: [], favsAt: 0, swaps: {}, swapsAt: 0 }, o, true).S; return canon(bodyOf(stateNow())) !== canon(bodyOf(F)); };
+const statsSame = o => isStats(o) && !fileBehind(o);
 /* what changed, in words */
 const mergeSay = r => !r ? "That isn't a Rift stats file." : !r.changed ? "Nothing new: this device already has all of it." : [r.added ? `${r.added} game${r.added === 1 ? "" : "s"} added` : "", r.updated ? `${r.updated} filled in` : "", r.removed ? `${r.removed} deleted on your other device` : "", !r.added && !r.updated && !r.removed ? "Mains and swaps updated" : ""].filter(Boolean).join(", ") + ".";
 /* save to a file: the share sheet on phones (Save to Files, AirDrop), a save dialog in the desktop app, a download otherwise */
 async function statsSave(){
-  const text = JSON.stringify(statsPack()), name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`, H = window.riftHost;
+  const text = JSON.stringify({ ...statsPack(), all: backupData().data }), name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`, H = window.riftHost;
   if (H && H.sync) { const r = await H.sync("saveAs", text).catch(() => null); if (r && r.ok) toast(`Saved ${r.name}. Open it in Rift on your other device.`); return; }
   try { const f = new File([text], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia("(pointer:coarse)").matches) { await navigator.share({ files: [f], title: "Rift stats" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   const u = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   toast("Saved. Open the file in Rift on your other device.");
 }
 /* Add stats from a file: a real file box inside the button, so phones open their file picker too */
-function statsOpen(f){
-  if (!f) return; if (f.size > SYNC_MAX) { toast("That file is too big to be a Rift stats file."); return; }
-  f.text().then(t => { let o = null; try { o = JSON.parse(t); } catch {} const r = statsMerge(o); toast(mergeSay(r)); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }).catch(() => toast("Rift couldn't read that file."));
+/* a file from Save to a file (or an older Rift's "Save my data" file) as stats this device can join */
+function asStats(o){
+  if (isStats(o)) return o;
+  if (o && o.rift === 1 && o.data && typeof o.data === "object") { const j = k => { try { return JSON.parse(o.data[k]); } catch { return undefined; } }; return { rift: "stats", v: 1, log: j("rcs.log") || [], gone: j("rcs.gone") || {}, saved: j("rcs.saved") || [], favs: j("rcs.favs") || [], favsAt: 0, swaps: j("rcs.swaps") || {}, swapsAt: 0 }; }
+  return null;
 }
-document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; statsOpen(f); });
+function readFile(f, then){ if (!f) return; if (f.size > SYNC_MAX) { toast("That file is too big to be a Rift file."); return; } f.text().then(t => { let o = null; try { o = JSON.parse(t); } catch {} then(o); }).catch(() => toast("Rift couldn't read that file.")); }
+/* Add games from a file: joins it with what's here */
+function statsOpen(f){ readFile(f, o => { const r = statsMerge(asStats(o)); toast(r ? mergeSay(r) : "That isn't a Rift file."); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }); }
+/* Restore everything from a file: replaces this device's mains, builds, games and settings with the file's (asked twice) */
+function statsRestore(f){ readFile(f, o => { const all = o && o.rift === "stats" && o.all && typeof o.all === "object" ? { rift: 1, data: o.all } : o && o.rift === 1 ? o : null; const n = all ? loadBackup(JSON.stringify(all)) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That file can't restore everything. Use Add games from a file instead."); return; } toast("Restored. Opening Rift with that file's data."); setTimeout(() => location.reload(), 900); }); }
+document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; if (i.dataset.syncfile === "all") statsRestore(f); else statsOpen(f); });
+/* Restore asks first: the first tap turns the button into the question */
+let restoreArm = 0;
+document.addEventListener("click", e => { const l = e.target.closest && e.target.closest("label.sync-all"); if (!l) return; if (Date.now() - restoreArm < 6000) return; e.preventDefault(); restoreArm = Date.now(); const sp = l.querySelector("span"); if (sp) sp.textContent = "Tap again: this replaces everything on this device"; l.classList.add("armed"); setTimeout(() => { if (sp && document.contains(sp)) { sp.textContent = "Restore everything from a file"; l.classList.remove("armed"); } }, 6000); }, true);
 /* desktop: a folder you sync. Rift reads it when it starts, when another computer changes it, and writes it when your stats change */
 let syncInfo = { on: false }, syncT = null, syncBusy = false, syncAgain = false, syncLast = 0;
 async function syncNow(byHand){
   const H = window.riftHost; if (!H || !H.sync || !syncInfo.on || !CHAMPS.length || !A) return; if (syncBusy) { syncAgain = true; return; } syncBusy = true;
   try {
-    const t = await H.sync("read").catch(() => null); let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
-    const r = o ? statsMerge(o) : null; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
-    if (!o || !statsSame(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
+    const t = await H.sync("read").catch(() => ({ error: true }));
+    /* locked, still downloading, or unreadable: leave the file alone and try again later */
+    if (!t || t.error) { if (byHand) toast("Rift couldn't read your sync folder just now. It tries again by itself."); return; }
+    let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
+    if (o && o.rift === "stats" && o.v !== 1) { if (byHand || !syncNow.newer) toast("Your sync folder was written by a newer Rift. Update Rift on this computer to keep syncing."); syncNow.newer = true; return; }
+    const r = isStats(o) ? statsMerge(o) : null; syncForeign = r ? r.foreign.slice(0, 2000) : []; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
+    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
     syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(); } }
 }
@@ -96,11 +129,11 @@ async function syncOff(){ const H = window.riftHost; if (!H || !H.sync) return; 
 /* the settings section: every device can save and open a file; the desktop app can also keep a sync folder */
 function syncHTML(){
   const H = window.riftHost, ago = syncLast ? Math.round((Date.now() - syncLast) / 6e4) : null;
-  return `<h2 class="inf-s">Your stats on every device</h2><p class="note" style="margin:0 0 10px">Your games, mains and swaps are kept on this ${H ? "computer" : "device"} only. To have them on your phone or another computer too:</p>
+  return `<h2 class="inf-s">Your games on other devices</h2><p class="note" style="margin:0 0 10px">Your games, mains, saved builds and swaps are kept on this ${H ? "computer" : "device"} only. To have them on your phone or another computer too:</p>
     ${H && H.sync ? (syncInfo.on ? `<p class="inf-d sync-on">Syncing with the folder <b>${esc(syncInfo.name || "")}</b>${ago != null ? `, last synced ${ago < 1 ? "just now" : ago === 1 ? "a minute ago" : `${ago} minutes ago`}` : ""}.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="now">Sync now</button><button type="button" class="icon-btn" data-sync="pick">Use another folder</button><button type="button" class="icon-btn" data-sync="off">Stop syncing</button></div>`
-      : `<div class="setrow"><button type="button" class="icon-btn gold" data-sync="pick">Keep my stats in a sync folder</button></div><p class="note" style="margin:0 0 10px">Choose a folder that OneDrive, Dropbox, iCloud Drive or Google Drive already syncs. Every computer with Rift pointed at that folder shares the same stats, and new games join in by themselves.</p>`) : ""}
-    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save my stats to a file</button><label class="icon-btn sync-file">Add stats from a file<input type="file" accept="application/json,.json" data-syncfile></label></div>
-    <p class="note" style="margin:0 0 18px">Open the saved file in Rift on your other device (Settings, then Add stats from a file). Nothing is replaced: the same game from two devices becomes one, and a game you deleted stays deleted.</p>`;
+      : `<div class="setrow"><button type="button" class="icon-btn gold" data-sync="pick">Keep my games in a sync folder</button></div><p class="note" style="margin:0 0 10px">Choose a folder that OneDrive, Dropbox, iCloud Drive or Google Drive already syncs. Every computer with Rift pointed at that folder shares the same games, and new ones join in by themselves.</p>`) : ""}
+    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save to a file</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label><label class="icon-btn sync-file sync-all"><span>Restore everything from a file</span><input type="file" accept="application/json,.json" data-syncfile="all"></label></div>
+    <p class="note" style="margin:0 0 18px">Open the saved file in Rift on your other device. <b>Add games from a file</b> keeps what's there: games from both devices are kept and the same match counts once, a game you delete on one device is deleted on all of them, and mains and item swaps follow the device you changed them on last. <b>Restore everything</b> replaces that device's mains, builds, games and settings with the file's.</p>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sync]"); if (!b) return; e.preventDefault(); const a = b.dataset.sync;
   if (a === "save") statsSave(); else if (a === "pick") syncPick(); else if (a === "off") syncOff(); else if (a === "now") syncNow(true); });
