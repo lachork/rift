@@ -1,13 +1,13 @@
 /* Rift for Mac and Windows. One window showing the files inside the app; no browser, no Claude, no sign-in. */
 const { app, BrowserWindow, Menu, protocol, shell, ipcMain, session, nativeTheme, nativeImage, dialog, clipboard, screen } = require("electron");
-const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog, draft } = require("./eog"), { updater } = require("./update"), cfg = require("../config.json");
+const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog, draft } = require("./eog"), { updater, newer } = require("./update"), { apply, canAuto, unpackMac } = require("./apply"), cfg = require("../config.json");
 const WEB = path.join(__dirname, "..", "web"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "no-pings"]) app.commandLine.appendSwitch(s); /* Chromium's own background requests: none of them */
 app.setName(cfg.name); const T = k => app.isPackaged ? "" : process.env[k] || ""; /* test switches work only in a development copy, never in a released app */ if (T("RIFT_DATA")) app.setPath("userData", T("RIFT_DATA")); /* otherwise the system's own folder for whoever is signed in */
-const DATA = () => path.join(app.getPath("userData"), "patch-data"), prefsFile = () => path.join(app.getPath("userData"), "window.json");
+const DATA = () => path.join(app.getPath("userData"), "patch-data"), PEND = () => path.join(app.getPath("userData"), "next-version"), TRIES = () => path.join(app.getPath("userData"), "update-attempts.json"), prefsFile = () => path.join(app.getPath("userData"), "window.json");
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
-if (!app.requestSingleInstanceLock()) app.quit();
+const LOCK = app.requestSingleInstanceLock(); if (!LOCK) app.quit(); /* a second copy only hands over to the first one: it never installs, checks or opens anything */
 let win = null, up = null, live = null, lastErr = "";
 let auto = null; /* Windows auto-update, when it runs */
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
@@ -34,10 +34,20 @@ let pageReady = false, heal = null; /* the page says it's ready once its data ha
 let asking = false;
 async function trouble(msg) { lastErr = msg; if (asking || T("RIFT_TEST")) return; asking = true; const r = await dialog.showMessageBox({ type: "error", message: msg, detail: "Your mains, builds and game history are safe. If opening it again doesn't help, remove the downloaded patch data and Rift will use the copy inside the app.", buttons: ["Open it again", "Remove patch data and reopen", "Copy details", "Quit"], defaultId: 0, cancelId: 3 }); asking = false; if (r.response === 2) clipboard.writeText(details()); if (r.response === 3) return app.quit(); if (r.response === 1) fs.rmSync(DATA(), { recursive: true, force: true }); if (win) win.loadURL("rift://app/index.html"); else open(); }
 const details = () => `Rift ${cfg.version}\n${process.platform} ${process.getSystemVersion()} ${process.arch}\nElectron ${process.versions.electron}\nLast problem: ${lastErr || "none"}`;
-async function check() { const r = await up.check(); if (r.errors.length) lastErr = r.errors.join("; "); return r; }
+async function check() { const r = await up.check(); r.self = !!(r.app && r.auto && autoOk() && tries(r.app) < 3); lastCheck = Date.now(); if (r.errors.length) lastErr = r.errors.join("; "); if (r.self) fetchNext(r.app); if (next) r.ready = next.v; return r; }
+/* a newer version: downloaded and checked in the background, then installed when Rift quits (or right away with Restart now).
+   Every install attempt is counted per version, outside the download folder; after three that didn't take, Rift stops trying by itself and offers Update now instead */
+let next = null, lastCheck = 0, fetching = null, leaving = false;
+const autoOk = () => !T("RIFT_TEST") && app.isPackaged && canAuto(process.platform, process.execPath);
+const attempts = () => { try { const o = JSON.parse(fs.readFileSync(TRIES(), "utf8")); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+const tries = v => Number(attempts()[v]) || 0, tried = v => { try { fs.writeFileSync(TRIES(), JSON.stringify({ [v]: tries(v) + 1 })); } catch {} };
+const manual = v => send("update", { app: v, installable: true }); /* the page falls back to Update now */
+function fetchNext(v) { if (!autoOk() || next || fetching) return; fetching = up.prepare(PEND()).then(async p => { if (!p) return; if (process.platform === "darwin") p.app = await unpackMac(p); next = p; send("update", { ready: p.v }); })
+  .catch(e => { lastErr = "update: " + e.message; manual(v); }).finally(() => { fetching = null; }); }
+function installNext(again) { if (!LOCK || !next || leaving) return false; leaving = true; tried(next.v); let ok = false; try { ok = apply(next, { again, onError: e => { lastErr = "update: " + e.message; } }); } catch (e) { lastErr = "update: " + e.message; } if (!ok) leaving = false; return ok; }
 function menu() {
   const mac = process.platform === "darwin", say = m => () => { if (!win) open(); else { win.show(); send("menu", m); } };
-  const about = { label: `About ${cfg.name}`, click: () => app.showAboutPanel() }, upd = { label: "Check for Updates…", click: async () => { const r = await check(); if (r.app || r.fresh || r.needsApp) send("update", r); else dialog.showMessageBox({ message: r.ok ? "You have the newest version." : "Rift couldn't check for updates.", detail: r.ok ? `Rift ${cfg.version}` : "It works without a connection, so you can carry on and try again later.", buttons: ["OK"] }); } };
+  const about = { label: `About ${cfg.name}`, click: () => app.showAboutPanel() }, upd = { label: "Check for Updates…", click: async () => { const r = await check(); if (next) send("update", { ready: next.v }); else if (r.app || r.fresh || r.needsApp) send("update", r); else dialog.showMessageBox({ message: r.ok ? "You have the newest version." : "Rift couldn't check for updates.", detail: r.ok ? `Rift ${cfg.version}` : "It works without a connection, so you can carry on and try again later.", buttons: ["OK"] }); } };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{ label: cfg.name, submenu: [about, upd, { type: "separator" }, { label: "Settings…", accelerator: "Cmd+,", click: say("settings") }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] }] : [{ label: "File", submenu: [{ label: "Settings…", accelerator: "Ctrl+,", click: say("settings") }, { type: "separator" }, { role: "quit" }] }]),
     { role: "editMenu" }, { label: "View", submenu: [{ role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] }, { role: "windowMenu" },
@@ -45,7 +55,7 @@ function menu() {
   ]));
 }
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); } });
-app.whenReady().then(() => {
+app.whenReady().then(async () => { if (!LOCK) return;
   /* updates use their own connection, kept apart from the page's: the page can reach nothing outside, and this can reach only the Rift site and GitHub */
   if (T("RIFT_TEST_SITE")) cfg.site = T("RIFT_TEST_SITE");
   const line = session.fromPartition("updates"), OKHOST = [new URL(cfg.site).host, "api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]; /* the last three serve a release's installer */ quiet(line); line.webRequest.onBeforeRequest((d, cb) => { let h = ""; try { h = new URL(d.url).host; } catch {} cb({ cancel: !OKHOST.includes(h) }); });
@@ -64,7 +74,7 @@ app.whenReady().then(() => {
   /* Update now: the installer for this computer from the newest release, checked against its fingerprint, then opened. Windows: Rift closes so the installer can replace it */
   /* Windows: Rift updates itself. A new version downloads in the background from the GitHub release (checked against the fingerprint in the
      release's latest.yml), and installs when Rift closes, or straight away with Restart to update. Rift is installed just for you, so no admin prompt.
-     Its connection can reach only GitHub. The Mac keeps Update now: macOS only lets an app replace itself when Apple has signed it */
+     Its connection can reach only GitHub. The Mac updates itself its own way (fetchNext/installNext above), because Squirrel only works for apps Apple has signed */
   if (process.platform === "win32" && app.isPackaged && !T("RIFT_TEST")) {
     const GH = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"], us = session.fromPartition("electron-updater"); quiet(us);
     us.webRequest.onBeforeRequest((d, cb) => { let h = ""; try { h = new URL(d.url).host; } catch {} cb({ cancel: !GH.includes(h) }); });
@@ -77,11 +87,20 @@ app.whenReady().then(() => {
       setTimeout(look, 10000); setInterval(look, 4 * 3600e3);
     } catch (x) { auto = null; lastErr = "auto-update: " + x.message; }
   }
-  ipcMain.handle("restart", e => { if (!mine(e) || !auto) return false; setImmediate(() => auto.quitAndInstall(true, true)); return true; });
-  ipcMain.on("ready", e => { if (mine(e) && auto) send("update", { auto: { state: "on" } }); });
-  ipcMain.handle("install", async e => { if (!mine(e)) return null; try { const f = await up.install(app.getPath("temp")); if (T("RIFT_TEST")) return { ok: true, os: process.platform, test: 1 }; const err = await shell.openPath(f); if (err) throw new Error(err); if (process.platform === "win32") setTimeout(() => app.quit(), 1500); return { ok: true, os: process.platform }; } catch (x) { lastErr = "update: " + x.message; return { ok: false }; } }); ipcMain.on("ready", e => { if (mine(e)) pageReady = true; if (mine(e)) setTimeout(async () => { const r = await check(); if (r.app || r.fresh || r.needsApp) send("update", r); }, 3000); });
+  /* Restart to update: Windows hands over to electron-updater; a Mac swaps in its downloaded copy, and Rift only closes once that has really started */
+  ipcMain.handle("restart", e => { if (!mine(e)) return false; if (auto) { setImmediate(() => auto.quitAndInstall(true, true)); return true; }
+    const v = next && next.v, c = installNext(true); if (!c) { if (v) manual(v); return false; } c.once("spawn", () => app.exit(0)); c.once("error", () => { leaving = false; if (v) manual(v); }); return true; });
+  ipcMain.handle("install", async e => { if (!mine(e)) return null; try { const f = await up.install(app.getPath("temp")); if (T("RIFT_TEST")) return { ok: true, os: process.platform, test: 1 }; const err = await shell.openPath(f); if (err) throw new Error(err); if (process.platform === "win32") setTimeout(() => app.quit(), 1500); return { ok: true, os: process.platform }; } catch (x) { lastErr = "update: " + x.message; return { ok: false }; } }); ipcMain.on("ready", e => { if (!mine(e)) return; pageReady = true; if (auto) send("update", { auto: { state: "on" } }); setTimeout(async () => { const r = await check(); if (r.ready || r.fresh || r.needsApp || (r.app && !r.self)) send("update", r); }, 1500); });
   app.setAboutPanelOptions({ applicationName: cfg.name, applicationVersion: cfg.version, version: "", copyright: "An unofficial League of Legends companion. Rift isn't endorsed by Riot Games. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.", website: cfg.site, iconPath: path.join(__dirname, "icons", "mac-dark-512.png") });
   const dock = () => { if (app.dock) app.dock.setIcon(nativeImage.createFromPath(path.join(__dirname, "icons", `mac-${nativeTheme.shouldUseDarkColors ? "dark" : "light"}-512.png`))); }; dock(); nativeTheme.on("updated", dock);
+  /* this version is installed: what was downloaded for it, and its attempt count, aren't needed any more. A newer download still waiting
+     (Rift was force-quit, or the computer restarted) is checked again and installs the next time Rift quits. The window always opens first */
+  { const p = await up.pending(PEND()).catch(() => null), a = attempts(); if (Object.keys(a).some(v => !newer(v, cfg.version))) try { fs.rmSync(TRIES(), { force: true }); } catch {}
+    if (p && !newer(p.v, cfg.version)) fs.rmSync(PEND(), { recursive: true, force: true });
+    else if (p && autoOk() && tries(p.v) < 3) (process.platform === "darwin" ? unpackMac(p).then(x => { p.app = x; }) : Promise.resolve()).then(() => { next = p; send("update", { ready: p.v }); }).catch(e => { lastErr = "update: " + e.message; }); }
   menu(); open(); app.on("activate", () => { if (!win) open(); });
+  /* Rift left open for hours checks again when you come back to it */
+  app.on("browser-window-focus", () => { if (pageReady && Date.now() - lastCheck > 6 * 3600e3) check().then(r => { if (r.ready || r.fresh || r.needsApp || (r.app && !r.self)) send("update", r); }).catch(() => {}); });
 });
+app.on("will-quit", () => { installNext(false); }); /* closing Rift installs the version it downloaded */
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

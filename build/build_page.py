@@ -356,6 +356,7 @@ rep('const head = `<tr><th></th>','const head = `<tr><th scope="col"><span class
 rep('<div class="lvl"><table aria-label="Skill points by champion level">','<div class="lvl" tabindex="0" role="region" aria-label="Skill points by champion level"><table>')
 # ---- light mode
 # light mode was removed: Rift is dark only
+exec(open(ROOT+'/build/layout.py').read())
 open(R+'index.html','w').write(h)
 k=h.index("<script>\n/* this page's own"); js=h[k+8:h.rindex('</script>')]
 print('ok',len(h))
