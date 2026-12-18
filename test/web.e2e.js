@@ -27,5 +27,17 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
   /* a picture that changed in the new version replaces the stored one; the rest are kept */
   let size = 0; for (let i = 0; i < 30 && size !== newAhri; i++) { await p.waitForTimeout(500); size = await p.evaluate(async () => { const r = await (await caches.open("rift-art")).match("assets/splash/Ahri.webp"); return r ? (await r.blob()).size : 0; }); }
   ok("a picture that changed is stored again", size === newAhri); ok("every picture is still stored", await p.evaluate(async () => (await (await caches.open("rift-art")).keys()).length) === 346);
+  /* nobody has to tap it: a version that finished downloading is used the next time Rift opens, and when you switch away from Rift */
+  const nextVer = v => copy(v, n => fs.appendFileSync(n + "/shell.js", "\n// " + v));
+  dir = nextVer("rift-000000000002"); await p.evaluate(() => go("Ahri")); await p.reload(); await up(); await p.waitForSelector(".sh-bar [data-abt=reload]", { timeout: 20000 }).catch(() => {});
+  ok("a version that arrives while you're using Rift waits", (await boxes()).includes("rift-000000000001") && await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
+  await Promise.all([p.waitForEvent("load", { timeout: 15000 }), p.reload()]).catch(() => {}); for (let i = 0; i < 30 && JSON.stringify(await boxes().catch(() => [])) !== '["rift-000000000002"]'; i++) await p.waitForTimeout(500); await up();
+  if (JSON.stringify(await boxes()) !== '["rift-000000000002"]') { console.log("   (still busy, opening once more)"); await p.reload().catch(() => {}); for (let i = 0; i < 20 && JSON.stringify(await boxes().catch(() => [])) !== '["rift-000000000002"]'; i++) await p.waitForTimeout(500); await up(); } /* a browser can hold the old version while it finishes its work */
+  ok("opening Rift again uses the waiting version by itself", JSON.stringify(await boxes()) === '["rift-000000000002"]' && !await p.$(".sh-bar [data-abt=reload]"));
+  ok("the champion you had open is still open", await p.waitForFunction(() => mode === "champ" && current === "Ahri", null, { timeout: 5000 }).then(() => true, async () => { console.log("   at", await p.evaluate(() => [location.hash, mode, current])); return false; }));
+  dir = nextVer("rift-000000000003"); await p.reload(); await up(); await p.waitForSelector(".sh-bar [data-abt=reload]", { timeout: 20000 }).catch(() => {}); await p.mouse.click(5, 400);
+  await Promise.all([p.waitForEvent("load", { timeout: 15000 }), p.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); })]).catch(() => {}); await up();
+  for (let i = 0; i < 20 && JSON.stringify(await boxes()) !== '["rift-000000000003"]'; i++) await p.waitForTimeout(300);
+  ok("switching away from Rift uses the waiting version", JSON.stringify(await boxes()) === '["rift-000000000003"]');
   console.log("errors", errs.filter(e => !/ERR_INTERNET|Failed to load/.test(e))); await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log("STOP", String(e).slice(0, 700)); process.exit(1); });

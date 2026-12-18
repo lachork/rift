@@ -1,5 +1,5 @@
 /* Keeps Rift on the device. The main files are saved at install; champion art is saved in the background afterwards. A new version gets its own box and waits:
-   pages already open keep the version they started with, and the new one takes over when you tap "Use it now" or next open Rift. If any file of the new
+   pages already open keep the version they started with, and the new one takes over when you tap "Use it now", switch away from Rift, or next open it. If any file of the new
    version fails to download, its unfinished box is thrown away and the old copy keeps working. Once the new one takes over, the old box is deleted.
    The box's name (V) is a fingerprint of every main file, the champion art list and this file itself, so a new version never shares a name with the old one. */
 const V = "rift-__V__", CORE = __CORE__, ART = __ART__ /* { "assets/splash/Ahri.webp": fingerprint } */, A = "rift-art";

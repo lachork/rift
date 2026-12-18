@@ -3,7 +3,10 @@
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
 {
   const CFG = window.RIFT_CONFIG, HOST = window.riftHost || null; /* riftHost: the small, fixed list of things the desktop app offers (see desktop/preload.js) */
-  const ref = { up: null, live: { on: false, state: "off" }, data: null }; let SWR = null, SWITCHING = false; /* the website's service worker registration; true while this tab is switching versions */
+  const ref = { up: null, live: { on: false, state: "off" }, data: null }; let SWR = null, SWITCHING = false;
+  /* has the person done anything yet? Until they have, a new version or new patch data can take over without interrupting anything */
+  let touched = false; for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { touched = true; }, { capture: true, once: true, passive: true });
+  let reloadOnHide = false; document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && reloadOnHide && !SWR) location.reload(); }); /* the website's service worker registration; true while this tab is switching versions */
   /* the links and the version in one place */
   const issue = () => `https://github.com/${CFG.repo}/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent("What happened:\n\nWhat I expected:\n\n" + diag())}`;
   const diag = () => [`Rift ${CFG.version}${HOST ? ` desktop (${HOST.info.os})` : matchMedia("(display-mode: standalone)").matches ? " installed web app" : " website"}`, `Patch ${META.patch}, updated ${META.updated}${ref.data ? `, data ${ref.data}` : ""}`, `${CHAMPS.length} champions, ${BLD && BLD.c ? Object.keys(BLD.c).length : 0} with builds`, `Online: ${navigator.onLine ? "yes" : "no"}`, `Screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, HOST ? `League feed: ${ref.live.state}` : navigator.userAgent].join("\n");
@@ -31,7 +34,7 @@
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
     if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
     else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
-    else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
+    else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "restart" && HOST && HOST.restart) { say("Installing the update…"); HOST.restart(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
     else if (a === "install" && HOST && HOST.install) { say("Downloading the update…"); HOST.install().then(r => { if (r && r.ok) { ref.up = null; say(r.os === "darwin" ? "The update is open: drag Rift into Applications, replace the old one, then open Rift again." : "Installing the update. Rift closes now and the installer finishes it."); } else say("The update didn't download. You can get it from GitHub instead.", "Get it", "getapp"); }); }
   }, true);
 
@@ -42,17 +45,30 @@
   let bar = null; const say = (t, btn, act) => { if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
   addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => ref.up ? say(ref.up.text, ref.up.btn, ref.up.act) : say(), 6000); }); /* the update offer comes back after the notice */
   setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
-  const took = r => { if (!r) return; if (r.data) ref.data = r.data; if (r.app) ref.up = r.installable ? { text: `Rift ${r.app} is ready to install. You have ${CFG.version}.`, btn: "Update now", act: "install" } : { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else if (r.needsApp) ref.up = { text: `New patch data needs Rift ${r.needsApp} or newer.`, btn: "Get it", act: "getapp" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
+  const took = r => { if (!r) return; if (r.data) ref.data = r.data;
+    /* desktop: the newer version downloaded itself and installs when Rift closes */
+    if (r.ready) { ref.up = { text: `Rift ${r.ready} is ready. It installs when you close Rift.`, btn: "Restart now", act: "restart" }; if (infoOpen) renderInfo(); return say(ref.up.text, ref.up.btn, ref.up.act); }
+    if (r.app && r.self) { ref.up = { text: `Downloading Rift ${r.app}…`, btn: "", act: "" }; if (infoOpen) renderInfo(); return say(ref.up.text); }
+    /* new patch data is used straight away when you haven't started doing anything, otherwise the next time you leave Rift */
+    if (r.fresh && !r.app && !r.needsApp) { if (!touched) return location.reload(); reloadOnHide = true; }
+    if (r.app) ref.up = r.installable ? { text: `Rift ${r.app} is ready to install. You have ${CFG.version}.`, btn: "Update now", act: "install" } : { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else if (r.needsApp) ref.up = { text: `New patch data needs Rift ${r.needsApp} or newer.`, btn: "Get it", act: "getapp" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
 
   /* ----- the website keeps itself on the device and says when a newer one is ready ----- */
   if (!HOST && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     const had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && r.active.postMessage("art"), 4000)); /* champion art, once the page has settled */
+    navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && !r.waiting && !SWITCHING && r.active.postMessage("art"), 4000)); /* champion art, once the page has settled (not while a newer version is taking over) */
     /* a newer version waits until you say so, so this page never mixes its own code with the new version's files */
     const offer = () => { ref.up = { text: "A newer Rift is ready.", btn: "Use it now", act: "reload" }; say(ref.up.text, ref.up.btn, ref.up.act); };
     /* another tab (or an old version) switched to the new one: this tab still runs the old code, so it offers a reload too */
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !SWITCHING) offer(); });
-    navigator.serviceWorker.register("sw.js").then(r => { SWR = r; const look = w => w && w.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(); }); if (r.waiting && had) offer(); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
+    /* ...but nobody should have to tap it. The new version also takes over by itself at the two moments nothing can be lost:
+       when Rift opens and finds one already downloaded (before you've touched anything), and when you switch away from Rift.
+       Either way the page reloads to the same address, so the champion you had open is still open. */
+    const swap = () => { const w = SWR && SWR.waiting; if (!w || SWITCHING) return false; SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+      /* asked again while the old version finishes what it was doing; if it's still busy after a while, the offer shows and the next open or switch-away tries again */
+      let n = 0; const ask = () => { const x = SWR.waiting; if (!x || !SWITCHING) return; if (n++ > 6) { SWITCHING = false; if (document.visibilityState === "visible") offer(); return; } x.postMessage("switch"); setTimeout(ask, 1200); }; ask(); return true; };
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") swap(); });
+    navigator.serviceWorker.register("sw.js").then(r => { SWR = r; const look = w => w && w.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(); }); if (r.waiting && had && !(!touched && swap())) offer(); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
   }
 
   /* ----- desktop: your match, read from League's own feed on this computer ----- */
