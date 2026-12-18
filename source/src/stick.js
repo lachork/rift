@@ -4,7 +4,9 @@
     for (const t of document.querySelectorAll("#panel .stabs, #panel .gtabs")) { if (!t.offsetParent) continue; const top = parseFloat(getComputedStyle(t).top) || 0; t.classList.toggle("stuck", t.getBoundingClientRect().top <= top + 1 && ((w && w.scrollTop > 0) || scrollY > 0)); } };
   const on = () => { if (!raf) raf = requestAnimationFrame(look); };
   addEventListener("scroll", on, { passive: true, capture: true }); addEventListener("resize", on);
-  new MutationObserver(on).observe(document.getElementById("panel"), { childList: true }); }
+  /* a tab row wider than the screen scrolls so the open tab is in view (Stats sits at the end on a phone) */
+  const centre = () => { for (const t of document.querySelectorAll("#panel .stabs")) { const b = t.querySelector('[aria-pressed="true"]'); if (!b || t.scrollWidth <= t.clientWidth) continue; const pad = parseFloat(getComputedStyle(t).paddingLeft) || 0, l = b.offsetLeft - t.offsetLeft, r = l + b.offsetWidth; if (l - pad < t.scrollLeft || r > t.scrollLeft + t.clientWidth) t.scrollLeft = Math.max(0, l - pad - 12); } };
+  new MutationObserver(() => { on(); requestAnimationFrame(centre); }).observe(document.getElementById("panel"), { childList: true }); addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-stab]")) requestAnimationFrame(() => requestAnimationFrame(centre)); }, true); }
 /* a picture that can't load (offline before it was saved) disappears instead of showing the browser's broken-image icon */
 addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG") t.style.visibility = "hidden"; }, true);
 /* each step through Rift's addresses is numbered in the browser history (0 = the page you arrived on), so Back knows whether Rift made the step it would undo */

@@ -49,7 +49,10 @@ function bestFor(me, foes){
     if (R && CALC.kitOf(me).k !== "E") { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
       if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
         for (const f of firsts) { const Ra = R.set.includes(f) ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
-        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
+        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; }
+      /* a few champions are built around one item whatever the game: it stays */
+      const sig = ({ Ezreal: ["Manamune"], Kassadin: ["Rod of Ages"] })[me.n] || [], miss = sig.filter(n => A.itemMeta[n] && !R.set.includes(n));
+      if (miss.length) { const f0 = R.order[0], Rs = CALC.solve(X, { keep: [...new Set([f0, ...sig])] }); if (Rs) R = { ...Rs, order: [f0, ...CALC.order(X, Rs.set, Rs.boots).filter(n => n !== f0)] }; } }
     if (R) {
       const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
       const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };

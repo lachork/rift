@@ -153,6 +153,7 @@ const CALC = (() => {
   const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive, "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
   /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
   const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
+  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Edge of Night","Death's Dance","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
   const ANTIHEAL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder"];
   const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
   const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
@@ -161,12 +162,14 @@ const CALC = (() => {
   function pool(me, style, wide){
     if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
     const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
-    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
+    /* on-hit and attack-speed items only for champions who live on their basic attacks, unless ranked players build them on this champion anyway */
+    const lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
+    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
       if (!sup && SUP.includes(n)) return false; if (SITU.includes(n) && !me.core.includes(n)) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
       if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
       const mix = me.dt === "Mix" || k.t === "x" || (me.n === "Katarina"), apUser = me.dt === "AP", critUser = k.k === "M" || k.c >= .35;
       if (!mix && apUser && !o.ap && (o.ad || o.crit || o.leth || o.ls)) return false; if (!mix && !apUser && o.ap && !(o.ad && o.as)) return false;
-      if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false; if (o.crit && me.n === "Senna") return false; /* Senna's crit becomes life steal */
+      if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false;
       if (k.k === "G" && (o.ad || o.as) && !me.core.some(x => item(x).ad || item(x).as)) return false;
       if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false; if (k.k === "F" && n === "Edge of Night" && !me.core.some(x => item(x).leth)) return false;
       if (k.k === "T" && (o.ad || (o.ap && !o.hp)) && !me.core.some(x => item(x).ad && o.ad) && !(o.ap && me.core.some(x => item(x).ap))) return false;
@@ -186,13 +189,17 @@ const CALC = (() => {
     const critOK = set => { const c = set.filter(n => item(n).crit).length; return !set.includes("Infinity Edge") || c >= 2 || set.length < 3; };
     /* a team built on healing needs anti-heal from someone: if no teammate brings it, a finished set without it loses out */
     const ahNeed = !opt.wide && (X.tags.antiheal || 0) >= 2.5 && !X.teamAH, ahOK = set => !ahNeed || set.some(n => ANTIHEAL.includes(n));
+    /* three or more divers or assassins: a carry keeps one item that keeps them alive */
+    const life = !opt.wide && X.dive >= 3 && LIFE[k.k], lifeOK = set => !life || set.some(n => life.includes(n));
+    /* no magic resist against a team with almost no magic damage, and no armor against one with almost no physical */
+    const inc = incoming(X.st[2].foes), waste = n => { const o = item(n); if (o.ad || o.ap || o.as || o.crit || o.leth) return false; return o.mr && !o.ar && inc.M < .2 || o.ar && !o.mr && inc.P < .2; };
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
     for (const b of tr.slice(0, 1)) {
       const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
       for (let i = keep.length; i < slots; i++) {
         const next = new Map();
-        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) }); }
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0) }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
       }
       for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); }

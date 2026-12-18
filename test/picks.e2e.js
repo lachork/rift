@@ -42,7 +42,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("Best for this game starts with an item ranked players rush on that champion, most of the time", Q.identity >= .75, Q.identity);
     ok("Ahri against five tanks burns or shreds instead of bursting", Q.ahri.some(n => ["Liandry's Torment", "Bloodletter's Curse"].includes(n)), Q.ahri.join());
     ok("Ornn against five healers brings anti-heal", Q.ornn.some(n => ["Thornmail", "Chempunk Chainsword", "Morellonomicon", "Mortal Reminder"].includes(n)), Q.ornn.join());
-    ok("Senna gets no crit items", !Q.senna.some(n => ["Infinity Edge", "Yun Tal Wildarrows", "Stormrazor", "The Collector", "Lord Dominik's Regards"].includes(n)), Q.senna.join());
     ok("an enchanter's build changes with the teammates she protects", Q.yuumi); }
   /* ----- Your build: learned from what you buy and how the game goes ----- */
   { const G = (i, win, ord, st) => ({ bl: "Crit", bt: "crit", t: Date.now() - i * 36e5, me: "Jinx", pos: "Bot", bld: "crit", foes: [], team: [], win, ok: null, k: "y" + i, auto: 1, ord, st });

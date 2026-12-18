@@ -102,7 +102,7 @@ function gameTabs(me, foes, R, best, cur){
   const [wn, wk] = note ? note(w) : ["", ""];
   const cards = [
     card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
-    card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? ` · ${wn}` : ""}`, /You're/.test(wn) ? wk : ""),
+    card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? `<br>You ${wn.replace(/^You're | on it$/g, "")}` : ""}`, /You're/.test(wn) ? wk : ""),
     sp ? card("mine", cur === sp, itemIco(sp.core[0], 34), "Your build", sp.learning ? `Learning: ${sp.games} of ${MINE_TRUST} games` : `From your ${sp.games} games`, "", false, "gmine")
       : card("mine", false, `<span class="ico gnone" aria-hidden="true">${ICON.star}</span>`, "Your build", window.riftHost ? `Learns from what you buy. Play a game with ${esc(me.n)}` : "Learned in the desktop app from what you buy", "", true, "gmine")
   ];
@@ -116,7 +116,7 @@ function verdictHTML(me, foes){
   const why = cur.why || [], pos = why.find(w => w.v > 0 && !/ranked games/.test(w.t)), neg = why.find(w => w.v < -.15 && !/ranked games/.test(w.t));
   const li = (k, t) => `<li class="${k}">${k === "g" ? ICON.check : ICON.warn}<span>${esc(t)}</span></li>`;
   return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}
-    <ul class="vd-why">${b.pure || !pos ? li("g", b.pro || b.when || "") : li("g", pos.t + ".")}${neg && !b.pure ? li("b", neg.t + ".") : b.con ? li("b", b.con) : ""}</ul></section>`;
+    <ul class="vd-why">${b.pure || !pos ? li("g", b.pro || b.when || "") : li("g", pos.t + ".")}${neg && !b.pure ? li("b", neg.t + ".") : b.con && b.id !== "mine" ? li("b", b.con) : ""}</ul></section>`;
 }
 /* ----- two teams side by side ----- */
 const COMP = [
@@ -187,7 +187,7 @@ function renderBuild(me, foes){
     ${fold("g-win", "How to win", ((keys.find(k => /how you win/i.test(k.h)) || {}).t || "").split(/(?<=[.!?])\s/)[0], `<section class="sec"><ol class="kl">${keys.map(k => `<li class="${k.cls}"><strong>${esc(k.h)}</strong><span>${esc(k.t)}</span></li>`).join("")}</ol>
       <div class="dmgbar" role="img" aria-label="Their damage: ${100 - ap}% physical, ${ap}% magic"><span class="ad" style="width:${100 - ap}%"></span><span class="ap" style="width:${ap}%"></span></div>
       <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
-    ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} swap${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
+    ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} option${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
     ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
     ${logCard(me, foes)}`;
 }

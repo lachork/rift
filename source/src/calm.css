@@ -258,3 +258,4 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}@media (min-width:900px){.toast{bottom:28px}}
 .swpn{align-items:flex-start}.swpn .ico{flex:none;margin-top:2px}.swpn span{flex:1 1 200px}
 #gadv.done{display:none!important}
+.spv{font-size:.82rem;color:var(--ink);font-variant-numeric:tabular-nums}.spn{font-size:.75rem;color:var(--muted);align-self:center}.stall{margin-top:8px}.sttab .stb .ico{margin-right:2px;vertical-align:middle}
