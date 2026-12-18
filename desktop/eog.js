@@ -54,4 +54,4 @@ function draftOf(j){
   return { me: num(me.championId) || num(me.championPickIntent), lane, mine: j.myTeam.filter(p => p && p !== me).map(p => num(p.championId)).filter(Boolean).slice(0, 4), theirs: (Array.isArray(j.theirTeam) ? j.theirTeam : []).map(p => num(p && p.championId)).filter(Boolean).slice(0, 5) };
 }
 async function draft(files = places()){ const l = lock(files); if (!l) return null; try { return draftOf(JSON.parse(await get(l, "/lol-champ-select/v1/session"))); } catch { return null; } }
-module.exports = { eog, pick, lock, places, draft, draftOf };
+module.exports = { eog, pick, lock, places, draft, draftOf, get };

@@ -2165,6 +2165,60 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
   .icon-btn,.round{min-width:44px}
   .rp-i,.ebi{position:relative}.rp-i::before,.ebi::before{content:"";position:absolute;inset:-9px;border-radius:inherit}
 }
+
+/* ----- 1.3 tabs: My mains chip, the Games page, phone tabs in game order ----- */
+.list-tools .mainschip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 9px;border-radius:999px;border:1px solid var(--line-gold);background:linear-gradient(180deg,#14223A,#0A1628);color:var(--gold-hi);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+.list-tools .mainschip svg{width:15px;height:15px;color:var(--gold)}
+.list-tools .mainschip:hover{border-color:var(--gold)}
+.list-tools .mainschip[aria-pressed="true"]{background:color-mix(in srgb,var(--gold) 24%,#071322);border-color:var(--gold);color:#fff;box-shadow:0 0 12px rgb(200 170 110 / .3)}
+.list-tools .mainschip[aria-pressed="true"] svg{fill:currentColor;color:#F1DCA4}
+.list-tools .mainschip .mcount{margin-left:2px}
+.list-tools .mainschip + .roles{padding-left:8px!important;margin-left:2px!important;border-left:1px solid var(--line)!important}
+@media (pointer:coarse){.list-tools .mainschip{min-height:44px}}
+/* Games: its own page, nothing else from the list */
+body[data-tab="games"] .col > :not(#gamessec){display:none!important}
+body[data-tab="games"] .panel-wrap{display:none!important}
+body[data-tab="games"] .wrap{grid-template-columns:minmax(0,1fr)!important}
+.games{max-width:980px;margin:0 auto;padding:8px 0 24px;width:100%}
+.gm-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.gm-sum .stt{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgb(11 23 42 / .7);display:flex;flex-direction:column;gap:2px}
+.gm-sum .stt b{font-size:1.5rem;color:#fff}.gm-sum .stt span{font-weight:700;color:var(--ink)}.gm-sum .stt small{color:var(--muted)}
+.gm-form{margin:0 0 12px}
+.gm-most{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+.gm-ml{color:var(--muted);font-size:.85rem;margin-right:2px}
+.gm-chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:3px 12px 3px 4px;border-radius:999px;border:1px solid var(--line);background:#0B172A;color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.gm-chip small{color:var(--muted);font-variant-numeric:tabular-nums}.gm-chip:hover{border-color:var(--line-gold)}
+.gm-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.gm-h{margin:0;font-size:1.1rem}
+.gm-seg{margin:0!important}
+.gm-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gm-row{width:100%;display:grid;grid-template-columns:56px 40px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.6fr) 74px;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--good);background:linear-gradient(90deg,rgb(63 208 138 / .08),transparent 40%),#0B172A;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gm-row.l{border-left-color:var(--bad);background:linear-gradient(90deg,rgb(255 77 106 / .08),transparent 40%),#0B172A}
+.gm-row:hover{border-color:var(--line-gold)}
+.gm-row > span{display:flex;flex-direction:column;min-width:0}.gm-row b{color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gm-row small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-res{font-weight:800;color:var(--good)}.gm-row.l .gm-res{color:var(--bad)}
+.gm-it{flex-direction:row!important;gap:3px;flex-wrap:nowrap}.gm-it img,.gm-it svg{border-radius:5px}
+.gm-when{text-align:right;align-items:flex-end}
+.gm-more{display:block;margin:12px auto 0}
+.gm-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 16px;color:var(--muted);max-width:520px;margin:0 auto}
+.gm-empty svg{width:34px;height:34px;color:var(--gold)}.gm-empty strong{color:#fff;font-size:1.15rem}
+@media (max-width:899.98px){
+  .games{padding:4px 0 16px}
+  .gm-row{grid-template-columns:44px 36px minmax(0,1fr) auto;grid-template-areas:"res pic who kda" "res pic it when";row-gap:4px;column-gap:10px;padding:8px 10px}
+  .gm-res{grid-area:res;font-size:.85rem}.gm-row > .pic,.gm-row > img{grid-area:pic}.gm-who{grid-area:who}.gm-kda{grid-area:kda;align-items:flex-end}.gm-cs{display:none!important}.gm-it{grid-area:it}.gm-when{grid-area:when}
+  .gm-it img,.gm-it svg{width:20px!important;height:20px!important}
+  /* phone tabs: In game is a normal tab now that it isn't in the middle (still gold so it's easy to find) */
+  .nav .ng i{width:auto!important;height:auto!important;margin:0!important;background:none!important;box-shadow:none!important;color:inherit!important;display:block}
+  .nav .ng i svg{width:23px!important;height:23px!important}
+  .nav .ng:not([aria-pressed="true"]){color:var(--gold-hi)}
+}
+@media (max-width:899.98px){
+  .gm-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .gm-sum .stt{padding:10px}.gm-sum .stt b{font-size:1.2rem}.gm-sum .stt span{font-size:.82rem}.gm-sum .stt small{font-size:.74rem}
+  .gm-most{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}.gm-most::-webkit-scrollbar{display:none}.gm-chip{flex:none}
+  .gm-bar{flex-wrap:wrap}
+  .nav .ng i{line-height:0}
+}
 /* ===== Motion polish (Dec 18 review) =====
    One small set of timings: 120 ms for hover and press, 200 ms for things leaving and small pop-ups, 300 ms for things arriving.
    Entrances ease out (.16,1,.3,1); exits ease in (.4,0,1,1). Only transform and opacity move. The champion opening and closing are untouched. */

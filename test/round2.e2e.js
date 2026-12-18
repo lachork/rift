@@ -17,7 +17,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   /* ----- damaged saved data never stops Rift opening ----- */
   for (const [k, v] of [["rcs.favs", "{}"], ["rcs.favs", "5"], ["rcs.favs", '["__proto__","constructor","Ahri"]'], ["rcs.log", "[null]"], ["rcs.log", '[{"me":"Ahri","t":"x"}]'], ["rcs.saved", "[null]"], ["rcs.timers", '{"x":null}'], ["rcs.recent", '["toString",null]'], ["rcs.bpin", "[]"], ["rcs.theme", "{}"]]) {
-    const n0 = errs.length, p = await page([1366, 768], { [k]: v }); await p.evaluate(() => { const m = document.querySelector('[data-mode="mains"]'); if (m) m.click(); }); await wait(300);
+    const n0 = errs.length, p = await page([1366, 768], { [k]: v }); await p.evaluate(() => { const m = document.querySelector('[data-mainsview]'); if (m) m.click(); }); await wait(300);
     ok(`opens with ${k} = ${v}`, await p.evaluate(() => CHAMPS.length === 173) && errs.length === n0, errs.slice(n0).join(" | ")); await p.close(); }
   { const p = await page(); const r = await p.evaluate(() => { localStorage.setItem("rcs.theme", '"dark"'); const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "rcs.favs") throw new DOMException("full", "QuotaExceededError"); return real.call(this, k, v); }; /* the device fills up at the second key */
       const got = loadBackup(JSON.stringify({ rift: 1, data: { "rcs.theme": '"light"', "rcs.favs": '["Zed"]', "rcs.sort": "true" } })); Storage.prototype.setItem = real; return { got, theme: localStorage.getItem("rcs.theme") }; });

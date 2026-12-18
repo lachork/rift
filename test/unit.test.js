@@ -81,3 +81,15 @@ test("only a copy Rift can replace installs by itself", () => { const { macBundl
 test("an installer that can't start is reported, never a crash, and a damaged download is never run", async () => { const { apply } = require("../desktop/apply"), d = fs.mkdtempSync(path.join(os.tmpdir(), "rift-")), f = d + "/Rift-9.9.9-win.exe", b = Buffer.from("not really an installer"); fs.writeFileSync(f, b);
   const p = { v: "9.9.9", file: f, sha: sha(b) }; assert.equal(apply({ ...p, sha: "0".repeat(64) }, { plat: "win32" }), false, "fingerprint no longer matches"); assert.equal(apply({ ...p, file: d + "/gone.exe" }, { plat: "win32" }), false, "file removed");
   let err = null; const c = apply(p, { plat: "win32", onError: e => { err = e; } }); assert.ok(c === false || typeof c.once === "function"); await new Promise(r => setTimeout(r, 300)); assert.ok(err, "the failure reaches the app as a message, at once or a moment later"); });
+test("past games: only your Summoner's Rift games come in, each once, and nobody's name leaves", async () => { const { history, cut } = require("../desktop/history"), H = require("./history"), d = fs.mkdtempSync(path.join(os.tmpdir(), "rift-")); fs.writeFileSync(d + "/lockfile", "LeagueClient:1:4567:pw:https");
+  const getter = async (_l, url) => { const r = H.route(url); if (r == null) throw new Error("404"); return typeof r === "string" ? r : JSON.stringify(r); };
+  const r = await history({ files: [d + "/lockfile"], getter }); assert.equal(r.ok, true);
+  assert.deepEqual(r.games.map(g => g.gid).sort(), [1, 2, 8], "ranked, Swiftplay and a second ranked game; not bots, ARAM, Arena, a remake or a custom game");
+  const g1 = r.games.find(g => g.gid === 1); assert.equal(g1.champ, 103); assert.equal(g1.pos, "Mid"); assert.equal(g1.opp, 238); assert.equal(g1.win, true); assert.deepEqual(g1.foes, [238, 254, 122, 51, 89]); assert.equal(g1.team.length, 4);
+  assert.deepEqual(g1.items, [3100, 6655, 3020, 3157]); assert.equal(g1.st.cs, 192); assert.equal(g1.st.k, 7); assert.equal(g1.st.share, 50, "25,000 of the team's 50,000"); assert.equal(g1.st.len, 1800);
+  assert.equal(r.games.find(g => g.gid === 2).win, false); assert.equal(r.games.find(g => g.gid === 8).pos, "Bot");
+  assert.ok(!/Secret|puuid|summonerName|accountId|tagLine/.test(JSON.stringify(r)), "no names or account IDs");
+  const again = await history({ files: [d + "/lockfile"], getter, known: [1, 2, 8] }); assert.deepEqual(again.games, []); assert.equal(again.skipped, 3, "games Rift has are not read again");
+  assert.equal(cut(null, "x"), null); assert.equal(cut({ participants: "x" }, "x"), null); assert.equal(cut(H.GAMES[1], "someone-else"), null, "a game you weren't in");
+  assert.deepEqual(await history({ files: [d + "/none"], getter }), { ok: false, why: "client" }, "no client open");
+});

@@ -1,0 +1,34 @@
+/* ===== Games: every game Rift has saved, newest first, across all your champions =====
+   The same saved games as each champion's Stats tab (rcs.log, see stats.js), filled by auto-record, by hand (Won/Lost) and by importing
+   your past games from the League client. Tap a game to open that champion on its Stats tab. */
+let gamesShown = 25, gamesWho = "all"; /* how many rows, and which result: all, w, l */
+const LANE_N = { Top: 0, Jungle: 1, Mid: 2, Bot: 3, Support: 4 };
+const laneSort = (a, b) => (LANE_N[a.r] ?? 9) - (LANE_N[b.r] ?? 9) || a.n.localeCompare(b.n);
+function gamesHTML(){
+  const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${window.riftHost ? "Turn on <b>Auto-record games</b> on the In game tab and every Summoner's Rift match is saved here by itself. You can also bring in your recent games from the League client in Settings." : "The desktop app saves your games here by itself. On this device you can log a win or loss on the In game tab, or add your stats from a file in Settings."}</span><button class="icon-btn" type="button" data-mode="game">Go to In game</button></div>`;
+  const l = all.filter(g => gamesWho === "all" || (gamesWho === "w") === !!g.win), last = all.slice(0, 20), w20 = last.filter(g => g.win).length, S = last.filter(g => g.st && !g.st.partial);
+  const kda = S.length ? (S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))) : null;
+  const champs = {}; for (const g of all.slice(0, 50)) { const x = champs[g.me] || (champs[g.me] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const most = Object.entries(champs).sort((p, q) => q[1].n - p[1].n || q[1].w - p[1].w).slice(0, 5);
+  const head = `<div class="gm-sum"><div class="stt"><b>${w20}–${last.length - w20}</b><span>Last ${last.length} game${last.length > 1 ? "s" : ""}</span><small>${Math.round(w20 / last.length * 100)}% wins</small></div>${kda != null ? `<div class="stt"><b>${stF1(kda)}</b><span>KDA</span><small>last ${S.length} recorded</small></div>` : ""}<div class="stt"><b>${all.length}</b><span>Games saved</span><small>on this ${window.riftHost ? "computer" : "device"}</small></div></div>
+    <div class="stform gm-form" aria-label="Your last ${Math.min(10, all.length)} games, newest first">${all.slice(0, 10).map(g => `<span class="${g.win ? "w" : "l"}" title="${esc(byId[g.me].n)}: ${g.win ? "Win" : "Loss"}">${g.win ? "W" : "L"}</span>`).join("")}</div>
+    ${most.length > 1 ? `<div class="gm-most"><span class="gm-ml">Most played</span>${most.map(([id, x]) => `<button type="button" class="gm-chip" data-gmchamp="${esc(id)}" title="Open ${esc(byId[id].n)}'s stats">${champPic(byId[id], 24)}<span>${esc(byId[id].n)}</span><small>${x.w}–${x.n - x.w}</small></button>`).join("")}</div>` : ""}`;
+  const seg = `<div class="seg gm-seg" role="group" aria-label="Which games">${[["all", "All"], ["w", "Wins"], ["l", "Losses"]].map(([k, t]) => `<button type="button" data-gmwho="${k}" aria-pressed="${gamesWho === k}">${t}</button>`).join("")}</div>`;
+  const row = g => { const c = byId[g.me], s = g.st || {}, has = !!g.st && !s.partial, items = (Array.isArray(g.ord) && g.ord.length ? g.ord : Array.isArray(g.it) ? g.it : []).filter(n => typeof n === "string" && A && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 6), d = new Date(Number(g.t));
+    return `<li><button type="button" class="gm-row ${g.win ? "w" : "l"}" data-gmgame="${esc(c.id)}" aria-label="${esc(c.n)}, ${g.win ? "win" : "loss"}${has ? `, ${s.k} ${s.d} ${s.a}` : ""}, ${d.toLocaleDateString()}. Open ${esc(c.n)}'s stats">
+      <span class="gm-res">${g.win ? "Win" : "Loss"}</span>${champPic(c, 40)}<span class="gm-who"><b>${esc(c.n)}</b><small>${esc(g.pos || c.r)}${g.opp && byId[g.opp] ? ` · vs ${esc(byId[g.opp].n)}` : ""}${g.imp ? " · imported" : ""}</small></span>
+      <span class="gm-kda">${has ? `<b>${s.k}/${s.d}/${s.a}</b><small>${stF1(stKda(s))} KDA</small>` : `<small>Logged by hand</small>`}</span>
+      <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${stF1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
+      <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
+      <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
+  return `${head}<div class="gm-bar"><h3 class="gm-h">Recent games</h3>${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
+}
+function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; if (s.hidden) { s.innerHTML = ""; return; } s.innerHTML = gamesHTML(); }
+document.addEventListener("click", e => {
+  const t = s => e.target.closest && e.target.closest(s); let x;
+  if ((x = t("[data-gmgame],[data-gmchamp]"))) { e.preventDefault(); sheetTab = "stats"; const id = x.dataset.gmgame || x.dataset.gmchamp; if (typeof FX !== "undefined" && FX.open) FX.open(id); else go(id); return; }
+  if ((x = t("[data-gmwho]"))) { gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); return; }
+  if (t("[data-gmmore]")) { gamesShown += 25; renderGames(); return; }
+  if ((x = t("[data-mainsview]"))) { e.preventDefault(); view = view === "mains" ? "all" : "mains"; store.set("rcs.view", view); if (mode !== "champ" || current) { current = null; history.replaceState(null, "", location.pathname + location.search); } scrollTo(0, 0); route(); return; }
+});

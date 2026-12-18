@@ -1,6 +1,6 @@
 /* Rift for Mac and Windows. One window showing the files inside the app; no browser, no Claude, no sign-in. */
 const { app, BrowserWindow, Menu, protocol, shell, ipcMain, session, nativeTheme, nativeImage, dialog, clipboard, screen } = require("electron");
-const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog, draft } = require("./eog"), { updater, newer } = require("./update"), { apply, canAuto, unpackMac } = require("./apply"), cfg = require("../config.json");
+const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog, draft } = require("./eog"), { history } = require("./history"), { updater, newer } = require("./update"), { apply, canAuto, unpackMac } = require("./apply"), cfg = require("../config.json");
 const WEB = path.join(__dirname, "..", "web"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "no-pings"]) app.commandLine.appendSwitch(s); /* Chromium's own background requests: none of them */
 app.setName(cfg.name); const T = k => app.isPackaged ? "" : process.env[k] || ""; /* test switches work only in a development copy, never in a released app */ if (T("RIFT_DATA")) app.setPath("userData", T("RIFT_DATA")); /* otherwise the system's own folder for whoever is signed in */
@@ -81,6 +81,9 @@ app.whenReady().then(async () => { if (!LOCK) return;
   /* the page may only load the app's own files. Asking for the camera, microphone, location or anything else is refused */
   s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(rift:\/\/app\/|blob:rift:\/\/app\/|data:|devtools:)/.test(d.url) })); const may = p => p === "clipboard-sanitized-write" || p === "fullscreen"; s.setPermissionRequestHandler((_w, p, cb) => cb(may(p))); s.setPermissionCheckHandler((_w, p) => may(p));
   const mine = e => win && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url.startsWith("rift://app/");
+  /* your past games from the League client (desktop/history.js). The page says which game IDs it already has; one import at a time */
+  let importing = null; ipcMain.handle("history", async (e, known) => { if (!mine(e)) return null; const k = Array.isArray(known) ? known.map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 3000) : [];
+    if (!importing) importing = history({ known: k, ...(T("RIFT_TEST_LOCKFILE") ? { files: [T("RIFT_TEST_LOCKFILE")] } : {}) }).catch(() => ({ ok: false, why: "client" })).finally(() => { importing = null; }); return importing; });
   ipcMain.on("live", (e, v) => { if (mine(e)) { live.set(v === true); lastDraft = ""; draftLoop(); } }); ipcMain.on("link", (e, u) => { if (mine(e)) link(u); }); ipcMain.handle("check", e => mine(e) ? check() : null);
   /* Update now: the installer for this computer from the newest release, checked against its fingerprint, then opened. Windows: Rift closes so the installer can replace it */
   /* Windows: Rift updates itself. A new version downloads in the background from the GitHub release (checked against the fingerprint in the
