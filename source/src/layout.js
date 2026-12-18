@@ -1,3 +1,7 @@
+/* HD champion art (1920x1080) for big screens: the intro scene and the champion banner use it when this screen is wide and sharp enough.
+   Phones and small windows keep the small copies, so they never download it */
+const HDSET = new Set(); fetch("assets/hd.json").then(r => r.ok ? r.json() : []).then(l => { if (Array.isArray(l)) l.forEach(x => typeof x === "string" && HDSET.add(x)); }).catch(() => {});
+const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1) >= 1700;
 /* ===== Layout (Dec 18 review) =====
    The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
    so a tab that's off the edge is never a surprise. */

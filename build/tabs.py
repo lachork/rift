@@ -29,3 +29,6 @@ h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + rd('sync.
 # mains in lane order (Top, Jungle, Mid, Bot, Support), not alphabetical
 rep('const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));', 'const list = [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
 rep('.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);', '.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : mainsView() && !q ? laneSort(a, b) : 0);')
+# HD art on the champion banner for wide screens (a <picture>, so phones never download it). Not in the offline single-file copy
+rep('? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` : "") : "";',
+    '? (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? `<picture><source media="(min-width:900px)" srcset="assets/hd/${encodeURIComponent(id)}.webp">` : "") + `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` + (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? "</picture>" : "") : "") : "";')
