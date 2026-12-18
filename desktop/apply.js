@@ -29,7 +29,7 @@ function canAuto(plat, exe) { return plat === "darwin" && !!macBundle(exe); } /*
 /* the package must still be there and still match its fingerprint (antivirus, a crash or a full disk can change that) */
 const intact = p => { try { return require("crypto").createHash("sha256").update(fs.readFileSync(p.file)).digest("hex") === p.sha; } catch { return false; } };
 /* a program that can't start reports it later as an error event; without a listener that would put up Electron's crash box */
-const start = (f, a, onError, o) => { const c = spawn(f, a, { detached: true, stdio: "ignore", ...o }); c.on("error", e => { if (onError) onError(e); }); c.unref(); return c; };
+const start = (f, a, onError, o) => { let c; try { c = spawn(f, a, { detached: true, stdio: "ignore", ...o }); } catch (e) { if (onError) onError(e); return false; } /* Windows refuses some files at once */ c.on("error", e => { if (onError) onError(e); }); c.unref(); return c; };
 function apply(p, { plat = process.platform, exe = process.execPath, again = false, onError = null } = {}) {
   if (!p || !intact(p)) return false;
   /* --updated: the installer treats it as an update and gives Rift a moment to finish closing instead of ending it at once */

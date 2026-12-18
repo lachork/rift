@@ -44,7 +44,7 @@ function updater({ cfg, webDir, dataDir, fetch, plat = process.platform }) {
     if (had && had.v === rel.auto.v && had.sha === rel.auto.sha) { try { const b = await fsp.readFile(had.file); if (sha(b) === had.sha) return had; } catch {} } /* already downloaded on an earlier open */
     await fsp.rm(dir, { recursive: true, force: true }); const file = await fetchAsset(rel.auto, dir), p = { v: rel.auto.v, sha: rel.auto.sha, file }; await fsp.writeFile(note, JSON.stringify(p)); return p;
   }
-  const pending = async dir => { const p = await readJSON(path.join(dir, "pending.json")); return p && typeof p.v === "string" && /^\d+\.\d+\.\d+$/.test(p.v) && typeof p.file === "string" && path.dirname(p.file) === dir ? p : null; };
+  const pending = async dir => { const p = await readJSON(path.join(dir, "pending.json")); return p && typeof p.v === "string" && /^\d+\.\d+\.\d+$/.test(p.v) && typeof p.file === "string" && path.resolve(path.dirname(p.file)) === path.resolve(dir) ? p : null; };
   /* one check at a time: a second request while one is running gets the same answer instead of racing it for the same folder */
   let running = null; const check = () => running || (running = run().finally(() => { running = null; }));
   async function run() {

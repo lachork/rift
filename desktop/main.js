@@ -21,10 +21,21 @@ async function serve(req) {
 const quiet = s => { s.setSpellCheckerEnabled(false); if (process.platform !== "darwin") { s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL("rift://none/"); } };
 const safeLink = u => { try { const x = new URL(u); return x.protocol === "https:" && ["github.com", "www.youtube.com", new URL(cfg.site).host].includes(x.host); } catch { return false; } };
 const link = u => { if (safeLink(u)) shell.openExternal(u); };
-function place() { let p = {}; try { p = JSON.parse(fs.readFileSync(prefsFile(), "utf8")); } catch {} const a = screen.getPrimaryDisplay().workAreaSize, w = Math.min(p.width || 1320, a.width), h = Math.min(p.height || 880, a.height), seen = Number.isFinite(p.x) && screen.getAllDisplays().some(d => p.x >= d.bounds.x - 20 && p.x < d.bounds.x + d.bounds.width - 80 && p.y >= d.bounds.y - 20 && p.y < d.bounds.y + d.bounds.height - 80); return { width: w, height: h, ...(seen ? { x: p.x, y: p.y } : {}) }; }
+/* where the window opens: where you left it, but always whole on one screen. A screen that's gone, smaller, or set to a bigger scale
+   (Windows 125%/150%) can't leave part of Rift off the edge: the size is cut to fit that screen and the window is moved fully onto it */
+function place() { let p = {}; try { p = JSON.parse(fs.readFileSync(prefsFile(), "utf8")); } catch {}
+  const n = v => Number.isFinite(v) ? Math.round(v) : null, want = { x: n(p.x), y: n(p.y), width: n(p.width) || 1320, height: n(p.height) || 880 };
+  const d = want.x != null && want.y != null ? screen.getDisplayMatching({ x: want.x, y: want.y, width: want.width, height: want.height }) : screen.getPrimaryDisplay(), a = d.workArea;
+  const width = Math.max(Math.min(390, a.width), Math.min(want.width, a.width)), height = Math.max(Math.min(560, a.height), Math.min(want.height, a.height));
+  if (want.x == null || want.y == null) return { width, height, x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2) };
+  return { width, height, x: Math.min(Math.max(want.x, a.x), a.x + a.width - width), y: Math.min(Math.max(want.y, a.y), a.y + a.height - height), max: p.max === true }; }
+/* the same check whenever a screen is unplugged, added or rescaled while Rift is open */
+function refit() { if (!win || win.isDestroyed() || win.isMaximized() || win.isFullScreen()) return; const b = win.getBounds(), a = screen.getDisplayMatching(b).workArea;
+  const width = Math.min(b.width, a.width), height = Math.min(b.height, a.height), x = Math.min(Math.max(b.x, a.x), a.x + a.width - width), y = Math.min(Math.max(b.y, a.y), a.y + a.height - height);
+  if (x !== b.x || y !== b.y || width !== b.width || height !== b.height) win.setBounds({ x, y, width, height }); }
 function open() {
-  win = new BrowserWindow({ ...place(), minWidth: 390, minHeight: 560, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
-  const w = win; w.once("ready-to-show", () => T("RIFT_TEST") ? w.showInactive() : w.show()); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify(w.getNormalBounds())); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); } });
+  const at = place(); win = new BrowserWindow({ x: at.x, y: at.y, width: at.width, height: at.height, minWidth: 390, minHeight: 560, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
+  const w = win; w.once("ready-to-show", () => { if (at.max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); } });
   const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
   c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
   c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(async () => { if (pageReady) return; await check().catch(() => {}); const h = await up.current().catch(() => ({})); if (!pageReady && h.over) trouble("Rift's downloaded patch data didn't load."); }, 25000); });
@@ -99,6 +110,7 @@ app.whenReady().then(async () => { if (!LOCK) return;
     if (p && !newer(p.v, cfg.version)) fs.rmSync(PEND(), { recursive: true, force: true });
     else if (p && autoOk() && tries(p.v) < 3) (process.platform === "darwin" ? unpackMac(p).then(x => { p.app = x; }) : Promise.resolve()).then(() => { next = p; send("update", { ready: p.v }); }).catch(e => { lastErr = "update: " + e.message; }); }
   menu(); open(); app.on("activate", () => { if (!win) open(); });
+  for (const ev of ["display-removed", "display-added", "display-metrics-changed"]) screen.on(ev, () => setTimeout(refit, 300));
   /* Rift left open for hours checks again when you come back to it */
   app.on("browser-window-focus", () => { if (pageReady && Date.now() - lastCheck > 6 * 3600e3) check().then(r => { if (r.ready || r.fresh || r.needsApp || (r.app && !r.self)) send("update", r); }).catch(() => {}); });
 });
