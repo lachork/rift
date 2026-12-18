@@ -5,15 +5,21 @@ const https = require("https");
 const agent = new https.Agent({ keepAlive: true, maxSockets: 1 });
 /* League signs this feed with its own certificate, which no computer trusts by default. Skipping that check is safe only because the address is this computer. */
 function ask(opt) { return new Promise((ok, no) => { const q = https.get({ host: "127.0.0.1", port: 2999, path: "/liveclientdata/allgamedata", rejectUnauthorized: false, agent, timeout: 2500, ...opt }, r => { let n = 0; const l = []; r.on("data", d => { n += d.length; if (n > 4e6) { q.destroy(new Error("too big")); return; } l.push(d); }); r.on("end", () => r.statusCode === 200 ? ok(Buffer.concat(l).toString("utf8")) : no(Object.assign(new Error("status " + r.statusCode), { code: "HTTP" }))); r.on("error", no); }); q.on("timeout", () => q.destroy(Object.assign(new Error("slow"), { code: "SLOW" }))); q.on("error", no); const all = setTimeout(() => q.destroy(Object.assign(new Error("slow"), { code: "SLOW" })), 6000); q.on("close", () => clearTimeout(all)); }); } /* 2.5 s without data, or 6 s in all, and it gives up */
+const SKIP = /^(TUTORIAL|PRACTICETOOL|URF|ARURF|ONEFORALL|ULTBOOK|DOOMBOTS|NEXUSBLITZ|ARAM|CHERRY|STRAWBERRY|KIWI|BRAWL)/i;
 const str = (v, n = 40) => typeof v === "string" ? v.slice(0, n) : "";
 /* the feed, cut down to what Rift uses. Returns null when it isn't a match yet */
 function tidy(j) {
-  const P = Array.isArray(j && j.allPlayers) ? j.allPlayers.slice(0, 10) : []; if (P.length < 2 || !j.gameData) return null;
-  const a = j.activePlayer || {}, mine = [a.riotId, a.summonerName, a.riotIdGameName].filter(Boolean), isMe = p => mine.length > 0 && [p.riotId, p.summonerName, p.riotIdGameName].some(x => x && mine.includes(x));
+  const P = Array.isArray(j && j.allPlayers) ? j.allPlayers.slice(0, 10) : []; if (P.length < 1 || !j.gameData) return null; /* the Practice Tool has just you */
+  const a = j.activePlayer || {}, nm = x => typeof x === "string" ? x.normalize("NFC").split("#")[0].replace(/\s+/g, "").toLowerCase() : "", mine = [a.riotId, a.summonerName, a.riotIdGameName].map(nm).filter(Boolean), isMe = p => mine.length > 0 && [p.riotId, p.summonerName, p.riotIdGameName].some(x => nm(x) && mine.includes(nm(x)));
+  /* names are compared without their #tag, spaces or capitals, because League doesn't always spell them the same way in both places */
   const time = Number(j.gameData.gameTime) || 0, players = P.map(p => ({ id: str(p.rawChampionName).replace(/^.*_/, ""), name: str(p.championName), team: p.team === "CHAOS" ? 2 : 1, lane: str(p.position, 10).toUpperCase(), me: isMe(p), items: (Array.isArray(p.items) ? p.items : []).map(i => Number(i && i.itemID)).filter(n => n > 0).slice(0, 9) }));
-  if (players.filter(p => p.me).length !== 1) return null; /* watching someone else's game, or not loaded yet */
+  if (players.filter(p => p.me).length !== 1) { /* names didn't settle it: your abilities are named after your champion (AhriOrbofDeception, YuumiQ) */
+    const ab = Object.values(a.abilities || {}).map(x => String((x && x.id) || "").toLowerCase()).filter(Boolean), hit = players.filter(p => p.id && ab.some(x => x.startsWith(p.id.toLowerCase())));
+    if (!a.abilities || hit.length !== 1 || players.filter(p => p.id === hit[0].id).length !== 1) return null; /* watching someone else's game, or not loaded yet */
+    for (const p of players) p.me = p === hit[0];
+  }
   const end = ((j.events && j.events.Events) || []).find(e => e && e.EventName === "GameEnd"), mode = str(j.gameData.gameMode, 20);
-  return { players, time, result: end && (end.Result === "Win" || end.Result === "Lose") ? end.Result : null, rift: Number(j.gameData.mapNumber) === 11 && mode === "CLASSIC", mode }; /* only normal and ranked Summoner's Rift games: not ARAM, Arena, URF, the tutorial or the Practice Tool */
+  return { players, time, result: end && (end.Result === "Win" || end.Result === "Lose") ? end.Result : null, rift: Number(j.gameData.mapNumber) === 11 && !SKIP.test(mode), mode }; /* Summoner's Rift games: normal, ranked and Swiftplay (gameMode SWIFTPLAY), and any new 5v5 Rift queue. Not ARAM, Arena, the tutorial, the Practice Tool or the silly modes */
 }
 /* one match keeps one key: who is in it, and when it began (worked out from its clock, to the nearest few minutes) */
 function watcher(send, { every = 2500, now = Date.now, get = () => ask() } = {}) {

@@ -25,7 +25,7 @@
       <p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`;
     box.append(d);
   };
-  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
+  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", other: "On. This match isn't on Summoner's Rift (or it's the Practice Tool), so there's nothing to fill in. Normal, ranked and Swiftplay games fill in by themselves.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
@@ -77,12 +77,12 @@
     toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
   }
   function onGame(g) {
-    if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "waiting"; return; } /* ARAM, Arena, URF, practice: nothing to fill or save */ ref.live.state = "game";
+    if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "other"; if (infoOpen) renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
     if (g.result) finish(g);
   }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
-  const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ref.live.state === "game" ? "Following your match" : "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
+  const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ({ game: "Following your match", other: "This mode isn't filled in", error: "Can't read League's game feed" })[ref.live.state] || "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? ({ other: "Normal, ranked and Swiftplay games fill in. Tap to turn off", error: "Rift keeps trying. Tap to turn off" })[ref.live.state] || "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
   window.RIFT_SHELL = { onGame, finish, pathBuilt, took, diag, ref }; /* for the tests */
   if (HOST) {
     document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; if (m.state === "waiting") seen = null; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } }); HOST.onUpdate(took);
