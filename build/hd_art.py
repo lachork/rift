@@ -19,8 +19,10 @@ for cid, num in sorted(keys.items()):
         sk = json.loads(j)['skins'][0] if j else {}
         for k in ('uncenteredSplashPath', 'splashPath'):
             pth = sk.get(k) or ''
+            if done + bad == 0: print('path for', cid, k, repr(pth)[:200])
             if pth.startswith('/lol-game-data/assets/'): b = b or get(CD + pth[len('/lol-game-data/assets/'):].lower())
     except Exception as e: print('bad champion file', cid, repr(e)[:120])
+    if done + bad == 0: print('cdragon gave', None if not b else len(b))
     b = b or get(f'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{cid}_0.jpg')
     if not b: print('missing', cid); bad += 1; continue
     im = Image.open(io.BytesIO(b)).convert('RGB'); w, h = im.size
