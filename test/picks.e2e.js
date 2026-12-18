@@ -51,9 +51,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(l => { glog = l; store.set("rcs.log", glog); }, log); await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
     ok("with recorded games, Your build is ready", !c[2].off && /From your 5 games/.test(c[2].s), JSON.stringify(c[2]));
     await p.click(".gpicks button:nth-child(3)"); await wait(500); const L = await line(p);
-    ok("it keeps the items from your good games, in the order you buy them", L.slice(0, 4).join() === "Statikk Shiv,Berserker's Greaves,Kraken Slayer,Infinity Edge" && !L.includes("Yun Tal Wildarrows") && !L.includes("Plated Steelcaps"), L.join());
+    ok("with a few games it keeps the item you rush and your boots", L[0] === "Statikk Shiv" && L[1] === "Berserker's Greaves" && !L.includes("Plated Steelcaps"), L.join());
     ok("and fills the rest without going over six", L.length === 6 && new Set(L).size === 6, L.join());
-    ok("it says where it comes from", await p.$eval(".verdict", e => /Built from your 5 recorded Jinx games \(3–2\)/.test(e.textContent)));
+    ok("it says where it comes from", await p.$eval(".verdict", e => /From your 5 Jinx games \(3–2\): 3–0 when you rush Statikk Shiv/.test(e.textContent)), await p.$eval(".verdict", e => e.textContent.slice(0, 200)));
+    await p.click(".lineup li:nth-child(1) button"); await wait(300); ok("tapping an item shows your record with it", await p.$eval(".iwhy", e => /You: 3–0 with this on Jinx/.test(e.textContent)));
+    /* ten games and more: up to three of your items, and items you keep losing with stay out */
+    const many = []; for (let i = 0; i < 14; i++) many.push(i % 3 === 2 ? G(i, false, bad, { k: 1, d: 8, a: 2, cs: 140, len: 1700, tk: 10 }) : G(i, true, good, { k: 8, d: 2, a: 8, cs: 240, len: 1800, tk: 25 }));
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", FOES, TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(500); const M = await line(p);
+    ok("with ten games, three of your items come first, in your order", M.slice(0, 4).join() === "Statikk Shiv,Berserker's Greaves,Kraken Slayer,Infinity Edge" && !M.includes("Yun Tal Wildarrows") && !M.includes("Plated Steelcaps"), M.join());
+    const fade = []; for (let i = 0; i < 30; i++) fade.push(G(i, true, i < 12 ? ["Berserker's Greaves", "Statikk Shiv", "Kraken Slayer"] : ["Berserker's Greaves", "Kraken Slayer", "Statikk Shiv"], { k: 8, d: 2, a: 8, cs: 240, len: 1800, tk: 25 }));
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, fade); await setGame(p, "Jinx", FOES, TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(400);
+    ok("what you do lately counts more than what you did long ago", (await line(p))[0] === "Statikk Shiv", (await line(p)).join());
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", ["Aatrox", "Vladimir", "Sylas", "Soraka", "DrMundo"], ["Vi", "Orianna", "Lulu", "Ezreal"]); await p.click(".gpicks button:nth-child(3)"); await wait(400);
+    ok("it still answers the enemy team: anti-heal against five healers", (await line(p)).some(n => ["Mortal Reminder", "Chempunk Chainsword"].includes(n)), (await line(p)).join());
+    const one = [G(0, true, good, { k: 8, d: 2, a: 8, cs: 240, len: 1800 })]; await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, one); await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
+    ok("after one game it's learning, and says so", !c[2].off && /Learning: 1 of 3 games/.test(c[2].s), JSON.stringify(c[2]));
     await p.evaluate(() => { glog = []; store.set("rcs.log", glog); }); await p.reload(); await up(p); }
   /* ----- telling Rift about a swap ----- */
   await setGame(p, "Jinx", FOES, TEAM); const before = await line(p);

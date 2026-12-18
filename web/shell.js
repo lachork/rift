@@ -85,8 +85,8 @@
     /* the teams as League saw them, not as the In game tab shows them */
     const LN = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" }, ids = (t, x) => g.players.filter(p => !p.me && (p.team === me.team) === t).map(champOf).filter(Boolean).map(x => x.id);
     e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane];
-    e.it = items; e.auto = 1; e.pick = pick; e.lk = String(g.key).slice(0, 200); if (g.bots) e.bot = 1;
-    if (buys.k === g.key && buys.o.length) { e.ord = buys.o.slice(0, 12); e.at = buys.at.slice(0, 12); }
+    e.it = items; e.auto = 1; e.pick = pick; e.p = String(META.patch).slice(0, 10); e.lk = String(g.key).slice(0, 200); if (g.bots) e.bot = 1;
+    if (buys.k === g.key && buys.o.length) { const keep = buys.o.map((n, i) => (buys.ls[i] || 0) - buys.at[i] >= 15 || items.includes(n)); e.ord = buys.o.filter((n, i) => keep[i]).slice(0, 12); e.at = buys.at.filter((n, i) => keep[i]).slice(0, 12); } /* bought and sold within 15 seconds: an undo, not a purchase */
     if (items.filter(n => !BOOTSN.test(n)).length >= 2) e.bt = typeOfSet(c, items.filter(n => !BOOTSN.test(n)));
     e.sw = (e.sw || []).filter(([, t]) => items.includes(t)); if (!e.sw.length) delete e.sw; /* a swap counts only if you really bought that item */
     if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
@@ -101,11 +101,11 @@
   let pendEog = null;
   function addEog(x) { const e = glog.find(g => g.lk === x.key); if (!e) { pendEog = x; return; } pendEog = null; e.st = { ...(e.st || {}), ...cleanSt(x), len: (e.st && e.st.len) || cleanSt(x).len }; store.set("rcs.log", glog); if (current === e.me && sheetTab === "stats") keepScroll(); toast(`Damage added to your last ${byId[e.me] ? byId[e.me].n : ""} game: ${Math.round(e.st.dmg || 0).toLocaleString()}.`); }
   /* the order you finished your items in, from what you own at each look (kept through a reload of the page) */
-  let buys = store.get("rcs.buys", null); if (!buys || typeof buys !== "object" || typeof buys.k !== "string" || !Array.isArray(buys.o)) buys = { k: "", o: [], at: [] };
+  let buys = store.get("rcs.buys", null); if (!buys || typeof buys !== "object" || typeof buys.k !== "string" || !Array.isArray(buys.o) || !Array.isArray(buys.at)) buys = { k: "", o: [], at: [], ls: [] }; if (!Array.isArray(buys.ls)) buys.ls = buys.at.slice();
   function noteBuys(key, ids, time) {
-    if (!A || !A.itemMeta) return; if (buys.k !== key) buys = { k: String(key).slice(0, 200), o: [], at: [] }; let ch = false;
+    if (!A || !A.itemMeta) return; if (buys.k !== key) buys = { k: String(key).slice(0, 200), o: [], at: [], ls: [] }; let ch = false;
     const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n])));
-    for (const i of ids) { const n = byNum[String(i)]; if (n && finished(n) && !buys.o.includes(n)) { buys.o.push(n); buys.at.push(Math.round(time)); ch = true; } }
+    for (const i of ids) { const n = byNum[String(i)]; if (!n || !finished(n)) continue; const k = buys.o.indexOf(n); if (k < 0) { buys.o.push(n); buys.at.push(Math.round(time)); buys.ls.push(Math.round(time)); ch = true; } else if (time - buys.ls[k] >= 5) { buys.ls[k] = Math.round(time); ch = true; } }
     if (ch) store.set("rcs.buys", buys);
   }
   function onGame(g) {
