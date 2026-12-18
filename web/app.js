@@ -216,7 +216,7 @@ function changesHTML(c){
   if (!list.length) return olderHTML ? `<div class="pbox quiet">${olderHTML}</div>` : "";
   const [label, k] = CHG_T[chgKind(list)];
   const w0 = list.map(x => x.wr0).find(Boolean);
-  const wrLine = c.wr ? (w0 ? `<p class="pwr">Win rate ${w0[0].toFixed(1)}% <span aria-hidden="true">→</span> <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+</small></p>` : `<p class="pwr">Win rate this patch: <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>${fmtG(c.wr[4])} ranked games, Emerald+. The before-and-after appears once next patch's numbers are in.</small></p>`) : "";
+  const wrLine = c.wr ? (w0 ? `<p class="pwr">Win rate ${w0[0].toFixed(1)}% <span aria-hidden="true">→</span> <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>patch ${esc(pfix(w0[1]))} → ${esc(pfix(c.wr[5]))}, Emerald+</small></p>` : `<p class="pwr">Win rate, patch ${esc(pfix(c.wr[5]))}: <strong class="${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%</strong> <small>${fmtG(c.wr[4])} ranked games, Emerald+. The before-and-after appears once next patch's numbers are in.</small></p>`) : "";
   const many = list.length > 1;
   return `<section class="pbox ${k}" aria-labelledby="pbox-h">
     <div class="pbox-h"><span class="pbadge ${k}">${label}</span><strong id="pbox-h">What changed${many ? " since you last looked" : ""}</strong>${q("patch")}<span class="aside">${many ? `patches ${esc(list[list.length - 1].p)}–${esc(list[0].p)}` : `patch ${esc(list[0].p)}`}</span></div>
@@ -707,6 +707,8 @@ function tlNowUpdate(){
   const s = `Right now (${fmt(t)}) you're probably about level ${M.lvAt(m)}${next ? `, working toward ${next.n}` : ", with three items or more"}. The white line marks it; a typical game, not your actual stats.`;
   txt.forEach(el => { el.hidden = false; el.textContent = s; });
 }
+/* the sites count patches their own way (16.23); Rift shows the official number (26.23) everywhere */
+const pfix = p => String(p == null ? "" : p).replace(/^16\./, "26.");
 /* ===== Build library (builds.json) and ranked numbers (stats.json) =====
    builds.json: ranked builds first (b[0] is the default), then Rift's own paths (own:1), designed from the champion's kit and never given a number. stats.json: only numbers read from ranked data.
    Both load on their own, so either can be updated without touching this page. rcs.bpin keeps the build you saved as yours, per champion. */
@@ -870,7 +872,7 @@ function renderChampion(c){
     <header class="hero">${splashImg(c.id)}
       <div class="hero-actions"><button class="round" type="button" data-share="${c.id}" title="Copy a link to this champion" aria-label="Copy a link to ${esc(c.n)}">${ICON.link}</button><button class="round" type="button" data-play="${c.id}" title="Play ${esc(c.n)} in the In game tab" aria-label="Play ${esc(c.n)} in the In game tab">${ICON.swords}</button>${starBtn(c, "round")}</div>
       <div class="hero-in">${champPic(c, 76)}<div><h2>${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
-        <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(c.wr[5])}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? " · few games" : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
+        <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? " · few games" : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
     </header>
     <div class="stabs" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
     <div class="sheet-cols" data-on="${sheetTab}">

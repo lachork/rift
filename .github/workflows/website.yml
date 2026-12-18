@@ -15,8 +15,8 @@ jobs:
       - run: npm ci
       - name: Build web/ from source/
         run: python3 build/build_web.py && find web -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum > web.sum
-      - name: Say so if the committed web/ was out of date
-        run: git diff --quiet -- web build/last.json || echo "::warning::web/ in the repo didn't match source/. This deploy uses the fresh build; run python3 build/build_web.py and commit to keep them in step."
+      - name: The committed web/ matches source/ (so the data number always moves forward)
+        run: git diff --quiet -- web build/last.json || { echo "::error::web/ in the repo doesn't match source/. Run python3 build/build_web.py and commit the result."; git diff --stat -- web build/last.json | tail -8; exit 1; }
       - name: Check the data
         run: python3 source/tools/builds_check.txt source/data
       - name: Unit tests
