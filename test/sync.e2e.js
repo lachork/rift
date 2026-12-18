@@ -32,7 +32,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), tmp = fs.mkdtempSync(pat
   /* a damaged or hostile file */
   const bad = { rift: "stats", v: 1, log: [{ t: now, me: "NotAChampion", win: true }, { t: "x", me: "Jinx" }, G(now - 10 * day, 999, { bl: "<img src=x onerror=alert(1)>".repeat(80), foes: ["Garen", "<b>", 5, "Ahri"], st: { gid: 999, dmg: 1e99, k: "5", evil: { a: 1 }, __proto__x: 1 }, extra: "dropped" }), null, 5, "x"], gone: { g1: 5, "<script>": 7, t9: "x", __proto__: { g2: 1 } }, favs: ["Jinx", "nope"], favsAt: now + day, swaps: { Jinx: { "Infinity Edge": "Not an item" }, __proto__: { "Infinity Edge": "Bloodthirster" } }, swapsAt: now + day };
   const r4 = await A1.evaluate(o => statsMerge(o), bad), g999 = await A1.evaluate(() => glog.find(g => g.st && g.st.gid === 999));
-  ok("from a damaged file only real games come in, cut to the fields Rift uses", r4.added === 1 && g999 && !("extra" in g999) && g999.bl.length === 200 && g999.foes.join() === "Garen,Ahri" && !("dmg" in g999.st) && g999.st.k === 5 && !("evil" in g999.st));
+  ok("from a damaged file only real games come in, cut to the fields Rift uses", r4.added === 1 && g999 && !("extra" in g999) && !("bl" in g999) && g999.foes.join() === "Garen,Ahri" && !("dmg" in g999.st) && g999.st.k === 5 && !("evil" in g999.st));
   ok("unknown mains and items are dropped", (await A1.evaluate(() => [...favs].join())) === "Jinx" && await A1.evaluate(() => Object.keys(mySwaps).length === 0 && !Object.prototype.hasOwnProperty.call(Object.prototype, "Infinity Edge")));
   ok("something that isn't a Rift stats file is refused", await A1.evaluate(() => statsMerge({ rift: "other" }) === null && statsMerge(null) === null && mergeSay(null) === "That isn't a Rift stats file."));
   /* the buttons in Settings: save downloads a file, and Add stats from a file reads one */
@@ -79,6 +79,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), tmp = fs.mkdtempSync(pat
     /* an older Rift's "Save my data" file can be added, and Restore everything replaces */
     const old = await P.evaluate(() => JSON.stringify({ rift: 1, saved: "x", data: { "rcs.log": JSON.stringify([{ t: 1600000000000, me: "Garen", pos: "Top", foes: [], team: [], win: true, ok: null, k: "Garen" }]), "rcs.favs": "[\"Garen\"]" } }));
     const ro = await Q.evaluate(o => { const r = statsMerge(asStats(JSON.parse(o))); return r && r.added; }, old); ok("an older Rift's data file adds its games", ro === 1);
+    const v130 = { rift: 2, kind: "stats", log: [{ t: 1650000000000, me: "Lux", pos: "Mid", foes: [], team: [], win: true, auto: 1, st: { gid: 4242, k: 3, d: 1, a: 9 } }, { t: 1650000500000, me: "Lux", win: false, foes: [], team: [] }], favs: ["Lux"], swaps: {}, deleted: ["Lux@1650000500000"], stamps: {} };
+    const r130 = await Q.evaluate(o => { const r = statsMerge(asStats(o)); return r && { added: r.added, has: glog.some(g => g.st && g.st.gid === 4242), gone: glog.some(g => g.t === 1650000500000) }; }, v130);
+    ok("a stats file from Rift 1.3.0 is read, its deletions kept", r130 && r130.has && !r130.gone, JSON.stringify(r130));
+    ok("and the file Rift writes now is still readable by 1.3.0 (kind: stats, a list of games)", await Q.evaluate(() => { const p = statsPack(); return p.kind === "stats" && Array.isArray(p.log); }));
     await P.close(); await Q.close(); }
   await b.close(); s.close();
   for (const e of [...new Set(errs)]) { console.log("FAIL page error", e); fails++; }

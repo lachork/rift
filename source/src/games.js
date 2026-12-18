@@ -6,7 +6,9 @@ const LANE_N = { Top: 0, Jungle: 1, Mid: 2, Bot: 3, Support: 4 };
 const laneSort = (a, b) => (LANE_N[a.r] ?? 9) - (LANE_N[b.r] ?? 9) || a.n.localeCompare(b.n);
 function gamesHTML(){
   const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
-  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${window.riftHost ? "Turn on <b>Auto-record games</b> on the In game tab and every Summoner's Rift match is saved here by itself. You can also bring in your recent games from the League client in Settings." : "The desktop app saves your games here by itself. On this device you can log a win or loss on the In game tab, or add your stats from a file in Settings."}</span><button class="icon-btn" type="button" data-mode="game">Go to In game</button></div>`;
+  const host = !!(window.riftHost && window.riftHost.history), live = host && window.RIFT_SHELL && RIFT_SHELL.ref.live.on;
+  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${host ? `Bring in your last 50 games from the League client, ${live ? "and Auto-record saves every match from now on." : "or turn on Auto-record and Rift saves every match from now on."}` : "The desktop app saves your games by itself. Bring them here with Add from a file (save the file from Settings on your computer), or log a win or loss on the In game tab."}</span>
+    <div class="setrow">${host ? `<button class="icon-btn gold" type="button" data-abt="hist">Import recent games</button>${live ? "" : `<button class="icon-btn" type="button" data-abt="liveon">Turn on Auto-record</button>`}` : `<label class="icon-btn gold sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label>`}</div></div>`;
   const l = all.filter(g => gamesWho === "all" || (gamesWho === "w") === !!g.win), last = all.slice(0, 20), w20 = last.filter(g => g.win).length, S = last.filter(g => g.st && !g.st.partial);
   const kda = S.length ? (S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))) : null;
   const champs = {}; for (const g of all.slice(0, 50)) { const x = champs[g.me] || (champs[g.me] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
@@ -22,7 +24,7 @@ function gamesHTML(){
       <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${stF1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
       <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
       <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
-  return `${head}<div class="gm-bar"><h3 class="gm-h">Recent games</h3>${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
+  return `${head}<div class="gm-bar"><h2 class="gm-h">Recent games</h2>${host ? `<button type="button" class="icon-btn gm-imp" data-abt="hist">Import recent games</button>` : ""}${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
 }
 function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; if (s.hidden) { s.innerHTML = ""; return; } s.innerHTML = gamesHTML(); }
 document.addEventListener("click", e => {

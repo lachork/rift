@@ -78,7 +78,7 @@ function menu() {
     { role: "help", submenu: [{ label: "Open Rift in Your Browser", click: () => link(cfg.site) }, { label: "Report a Problem…", click: say("issue") }, { label: "Copy Details for a Report", click: () => clipboard.writeText(details()) }, ...(mac ? [] : [{ type: "separator" }, upd, about])] }
   ]));
 }
-app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); } });
+app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } else if (app.isReady()) open(); });
 app.whenReady().then(async () => { if (!LOCK) return;
   /* updates use their own connection, kept apart from the page's: the page can reach nothing outside, and this can reach only the Rift site and GitHub */
   if (T("RIFT_TEST_SITE")) cfg.site = T("RIFT_TEST_SITE");

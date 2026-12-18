@@ -46,7 +46,7 @@ const stateNow = () => ({ log: glog, gone: goneLog, saved: savedB, favs: [...fav
 const bodyOf = S => ({ log: [...S.log].sort(byNewest), gone: S.gone, saved: [...S.saved].sort((a, b) => b.t - a.t), favs: [...S.favs].sort(), favsAt: S.favsAt, swaps: S.swaps, swapsAt: S.swapsAt });
 let syncForeign = []; /* games for champions this device doesn't know yet, read from the sync folder and passed back unchanged */
 function statsBody(){ const b = bodyOf(stateNow()); if (syncForeign.length) b.log = [...b.log, ...syncForeign].sort(byNewest); return b; }
-function statsPack(){ return { rift: "stats", v: 1, app: (window.RIFT_CONFIG || {}).version || "", at: Date.now(), ...statsBody() }; }
+function statsPack(){ return { rift: "stats", kind: "stats", v: 1, app: (window.RIFT_CONFIG || {}).version || "", at: Date.now(), ...statsBody() }; }
 /* joins file o into state S (a copy is returned). take: adopt the file's mains and swaps whatever their time (used to read a file on its own) */
 function mergeInto(S0, o, take){
   const S = { log: [...S0.log], gone: { ...S0.gone }, saved: [...S0.saved], favs: [...S0.favs], favsAt: S0.favsAt, swaps: S0.swaps, swapsAt: S0.swapsAt }, out = { added: 0, updated: 0, removed: 0, foreign: [] };
@@ -93,6 +93,8 @@ async function statsSave(){
 /* a file from Save to a file (or an older Rift's "Save my data" file) as stats this device can join */
 function asStats(o){
   if (isStats(o)) return o;
+  /* Rift 1.3.0's own stats file (kind "stats", deletions as "champion@time") */
+  if (o && o.kind === "stats" && o.rift === 2 && Array.isArray(o.log)) { const gone = {}; for (const d of Array.isArray(o.deleted) ? o.deleted.slice(0, 3000) : []) { const m = /@(\d{1,14})$/.exec(String(d)); if (m) gone["t" + m[1]] = 1; } return { rift: "stats", v: 1, log: o.log, gone, saved: [], favs: Array.isArray(o.favs) ? o.favs : [], favsAt: 0, swaps: o.swaps || {}, swapsAt: 0 }; }
   if (o && o.rift === 1 && o.data && typeof o.data === "object") { const j = k => { try { return JSON.parse(o.data[k]); } catch { return undefined; } }; return { rift: "stats", v: 1, log: j("rcs.log") || [], gone: j("rcs.gone") || {}, saved: j("rcs.saved") || [], favs: j("rcs.favs") || [], favsAt: 0, swaps: j("rcs.swaps") || {}, swapsAt: 0 }; }
   return null;
 }
@@ -115,6 +117,7 @@ async function syncNow(byHand){
     if (!t || t.error) { if (byHand) toast("Rift couldn't read your sync folder just now. It tries again by itself."); return; }
     let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
     if (o && o.rift === "stats" && o.v !== 1) { if (byHand || !syncNow.newer) toast("Your sync folder was written by a newer Rift. Update Rift on this computer to keep syncing."); syncNow.newer = true; return; }
+    if (o && o.kind === "stats" && o.rift === 2) o = asStats(o); /* written by Rift 1.3.0 on another computer: read it, then write the new kind */
     const r = isStats(o) ? statsMerge(o) : null; syncForeign = r ? r.foreign.slice(0, 2000) : []; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
     if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
     syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();

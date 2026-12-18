@@ -192,7 +192,25 @@ let gItem = null; /* which of the six items is explained; null = the first one p
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
 /* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
 const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-const cleanLog = l => (Array.isArray(l) ? l : []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team), ...("ord" in g ? { ord: ids(g.ord) } : {}), ...("it" in g ? { it: ids(g.it) } : {}), ...("at" in g ? { at: Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite) : [] } : {}), ...("sw" in g ? { sw: Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")) : [] } : {}) })).map(g => { if (g.pos !== undefined && !SLOTS.includes(g.pos)) delete g.pos; if (g.bt !== undefined && !(typeof g.bt === "string" && /^[a-z]{1,12}$/.test(g.bt))) delete g.bt; for (const k of ["opp", "bld", "bl", "pick", "p", "lk", "k"]) if (g[k] !== undefined && typeof g[k] !== "string") delete g[k]; return g; });
+/* every saved or shared game goes through here: only known fields, each with its expected type, so a hand-edited or hostile file can't put markup on the page */
+const G_STR = { bl: 120, bld: 60, pick: 60, p: 60, k: 400, lk: 400, opp: 40 };
+function tidyGame(g){
+  if (!g || typeof g !== "object" || Array.isArray(g) || typeof g.me !== "string" || g.me.length > 40 || !Number.isFinite(Number(g.t))) return null;
+  const o = { t: Number(g.t), me: g.me, win: !!g.win, foes: ids(g.foes).slice(0, 5), team: ids(g.team).slice(0, 4) };
+  for (const k of ["it", "ord"]) if (k in g) o[k] = ids(g[k]).filter(n => n.length < 60 && !/[<>]/.test(n)).slice(0, 12);
+  if ("at" in g) o.at = Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite).slice(0, 12) : [];
+  if ("sw" in g) o.sw = Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string" && y.length < 60 && !/[<>]/.test(y))).slice(0, 12) : [];
+  for (const [k, mx] of Object.entries(G_STR)) if (typeof g[k] === "string" && g[k].length <= mx && !/[<>]/.test(g[k])) o[k] = g[k];
+  if (typeof g.bt === "string" && /^[a-z]{1,12}$/.test(g.bt)) o.bt = g.bt;
+  if (typeof g.pos === "string" && /^[A-Za-z]{1,10}$/.test(g.pos)) o.pos = g.pos;
+  if ("ok" in g) o.ok = g.ok == null ? null : !!g.ok;
+  for (const k of ["auto", "imp", "bot"]) if (g[k]) o[k] = 1;
+  if (g.st && typeof g.st === "object" && !Array.isArray(g.st)) { const s = {}; for (const [k, v] of Object.entries(g.st)) if (k.length < 12 && (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && /^\d{1,20}$/.test(v)))) s[k] = v; o.st = s; }
+  if (g.t10 && typeof g.t10 === "object" && !Array.isArray(g.t10)) { const s = {}; for (const [k, v] of Object.entries(g.t10)) if (k.length < 12 && Number.isFinite(Number(v))) s[k] = Number(v); o.t10 = s; }
+  return o;
+}
+/* the same for a list of games; lanes and build types must also be the plain words Rift uses (see sync.js for files from other devices) */
+const cleanLog = l => (Array.isArray(l) ? l : []).map(tidyGame).filter(Boolean).map(g => { if (g.pos !== undefined && !SLOTS.includes(g.pos)) delete g.pos; return g; });
 let glog = cleanLog(store.get("rcs.log", []));
 const cleanSaved = l => (Array.isArray(l) ? l : []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let savedB = cleanSaved(store.get("rcs.saved", []));
@@ -222,7 +240,7 @@ function profileHTML(){
   for (const g of glog) { const c = byId[g.me]; if (!c) continue; (per[g.me] = per[g.me] || { n: 0, w: 0 }).n++; if (g.win) per[g.me].w++; const b = buildsOf(c).find(x => x.id === g.bld) || (g.bt && { type: g.bt }); if (b) { const t = ty[b.type] = ty[b.type] || { n: 0, w: 0 }; t.n++; if (g.win) t.w++; } }
   const champs = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 6), styles = Object.entries(ty).sort((a, b) => b[1].n - a[1].n).slice(0, 4), rated = glog.filter(g => g.ok != null);
   const STY = { crit: "Crit", lethality: "Armor pen", onhit: "On-hit", bruiser: "Bruiser", ap: "AP", tank: "Tank", enchanter: "Enchanter", std: "Standard" };
-  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
+  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games yet</strong>Your record for each champion and build shows here once you have games. <button type="button" class="linkish" data-mode="games">See Games →</button></span></div>`
     : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
       <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${esc(STY[t] || t)}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
       <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${esc(String(g.t))}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;

@@ -46,7 +46,7 @@ sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
 for d, _, fs in sorted(os.walk(W)):  # sorted, so every machine writes the same manifest
     for f in sorted(fs):
         p = os.path.relpath(os.path.join(d, f), W).replace(os.sep, '/')
-        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/', 'assets/hd/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
+        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/', 'assets/hd/', 'assets/hd.json')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
 M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); patch, upd = M['patch'], M['updated']
 finger = hashlib.sha256(json.dumps(L, sort_keys=True).encode()).hexdigest()[:12]
 old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/build/last.json') else {}

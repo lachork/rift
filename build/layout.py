@@ -32,7 +32,7 @@ rep('<circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Random</button>',
 rep('+ `<button class="role-btn wrs" type="button" data-sortwr aria-pressed="${sortWR}" title="Put the champions winning the most ranked games this patch first">${ICON.trophy}Winning most</button>`;', ';')
 rep('  const ws = document.querySelector("[data-sortwr]"); if (ws) ws.hidden = mode !== "champ";',
     '  const ws = document.querySelector("[data-sortwr]"); if (ws) { ws.hidden = mode !== "champ"; ws.setAttribute("aria-pressed", String(sortWR)); '
-    'ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; '
+    'ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : mainsView() ? "Lane" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; '
     'ws.title = sortWR ? "Sorted by win rate this patch. Click to sort by name" : "Sorted by name. Click to put the champions winning the most first"; }')
 rep('${easyOnly && mode === "champ" && !mainsView() ? " · easy mode" : ""}${sortWR && mode === "champ" ? " · highest win rate first" : ""}`;',
     '${easyOnly && mode === "champ" && !mainsView() ? " · easy to learn" : ""}`;')
