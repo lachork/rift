@@ -1370,7 +1370,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const advOpen = advIsOpen(), me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4); /* both teams are in: the draft is over */
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && ((!!game.dk && (game.foes.length + (game.team || []).length) > 0) || (game.foes.length >= 5 && (game.team || []).length >= 4))); /* both teams are in: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
@@ -1757,18 +1757,11 @@ function rankBuilds(me, foes){
 }
 /* ===== The three picks on the In game tab =====
    1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
-   3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
+   3 Your build: learned from the games you've recorded (mine.js). */
 /* Most winning: the best win rate among paths with plenty of games (at least 1,000, and a tenth of this champion's games), pulled toward the
    champion's average so a small sample can't win on luck */
 const winB = c => { const l = buildsOf(c), r = l.filter(b => b.n), tot = r.reduce((t, b) => t + b.n[1], 0), avg = tot ? r.reduce((t, b) => t + b.n[0] * b.n[1], 0) / tot : 50, sm = b => (b.n[0] * b.n[1] + avg * 1500) / (b.n[1] + 1500), solid = r.filter(b => b.n[1] >= Math.max(1000, tot * .1));
   return (solid.length ? solid : r).sort((a, b) => sm(b) - sm(a))[0] || l[0]; };
-const SPEEDX = new Map();
-function speedB(c){
-  const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
-  const r = c.home || c.r; if (!SPEEDX.has(c.id)) { const src = l.find(b => b.pure) || l[0]; SPEEDX.set(c.id, { ...src, id: "asd", label: "Attack speed", type: "ap", own: 1, pure: "apspeed", n: undefined, fun: undefined, off: undefined, view: undefined, core: ["Nashor's Tooth", "Guinsoo's Rageblade", "Rabadon's Deathcap"], lt: ["Shadowflame", "Void Staff", "Lich Bane"], or: [], b: "Berserker's Greaves", room: null, pro: "Attack speed with ability power, so your basic attacks hit like spells.", con: "Nothing in it keeps you alive.", when: "Your abilities are on cooldown a lot, or you want to keep hitting in long fights." }); }
-  return fitB(SPEEDX.get(c.id), r);
-}
-const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" : "Attack speed, crit and on-hit";
 /* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
   const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
@@ -2441,7 +2434,9 @@ function swapChoices(me, from){
   /* items that make sense for this champion at all: no support items off support, no ability power on an attack-damage champion and the reverse */
   const sane = n => { const o = CALC.item(n); if (!sup && ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"].includes(n)) return false; if (ad && o.ap && !o.ad && !o.as) return false; if (ap && (o.crit || o.leth || (o.ad && !o.ap && !o.hp))) return false; return true; };
   const before = c ? [...new Set(glog.filter(g => g.me === c.id).flatMap(g => g.ord || g.it || []))] : []; /* what you've bought on this champion before */
-  const pool = c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
+  /* the three picks for this game first (Best for this game, Most winning, Your build), then the champion's other paths */
+  const foes = c ? (game.foes || []).map(id => byId[id]).filter(Boolean) : [], three = c ? [(() => { try { const x = bestFor(c, foes); return x && x.b; } catch { return null; } })(), winB(c), mineB(c)] : [];
+  const pool = c ? [...three, ...buildsOf(c)].filter(Boolean).flatMap(b => [...(b.core || []), ...(b.lt || []), ...(b.or || []), b.b]).filter(Boolean) : [];
   const likely = [...new Set([...before, ...pool.filter(n => kind(n) === k0), ...(me.sit || []).map(x => x[1]), ...pool])].filter(n => fits(n) && (boots || sane(n))).slice(0, 10);
   const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n) && (boots || sane(n))).sort((a, b) => (kind(a) === k0 ? 0 : 1) - (kind(b) === k0 ? 0 : 1) || a.localeCompare(b));
   return { likely, rest };
@@ -3771,6 +3766,8 @@ const ROOM = (() => {
 {
   let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
 }
+/* the side panel's close button sits in its own row (see layout.css) */
+{ const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x); } }
 
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }

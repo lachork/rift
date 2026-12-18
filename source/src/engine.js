@@ -69,18 +69,11 @@ function rankBuilds(me, foes){
 }
 /* ===== The three picks on the In game tab =====
    1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
-   3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
+   3 Your build: learned from the games you've recorded (mine.js). */
 /* Most winning: the best win rate among paths with plenty of games (at least 1,000, and a tenth of this champion's games), pulled toward the
    champion's average so a small sample can't win on luck */
 const winB = c => { const l = buildsOf(c), r = l.filter(b => b.n), tot = r.reduce((t, b) => t + b.n[1], 0), avg = tot ? r.reduce((t, b) => t + b.n[0] * b.n[1], 0) / tot : 50, sm = b => (b.n[0] * b.n[1] + avg * 1500) / (b.n[1] + 1500), solid = r.filter(b => b.n[1] >= Math.max(1000, tot * .1));
   return (solid.length ? solid : r).sort((a, b) => sm(b) - sm(a))[0] || l[0]; };
-const SPEEDX = new Map();
-function speedB(c){
-  const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
-  const r = c.home || c.r; if (!SPEEDX.has(c.id)) { const src = l.find(b => b.pure) || l[0]; SPEEDX.set(c.id, { ...src, id: "asd", label: "Attack speed", type: "ap", own: 1, pure: "apspeed", n: undefined, fun: undefined, off: undefined, view: undefined, core: ["Nashor's Tooth", "Guinsoo's Rageblade", "Rabadon's Deathcap"], lt: ["Shadowflame", "Void Staff", "Lich Bane"], or: [], b: "Berserker's Greaves", room: null, pro: "Attack speed with ability power, so your basic attacks hit like spells.", con: "Nothing in it keeps you alive.", when: "Your abilities are on cooldown a lot, or you want to keep hitting in long fights." }); }
-  return fitB(SPEEDX.get(c.id), r);
-}
-const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" : "Attack speed, crit and on-hit";
 /* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
   const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];

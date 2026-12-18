@@ -6,7 +6,7 @@
 @font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("fonts/barlow-latin-600-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow";font-weight:700;font-style:normal;font-display:swap;src:url("fonts/barlow-latin-700-normal.woff2") format("woff2")}
 :root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}
-:root{--rdA:232 64 87;--rdB:255 77 106;--gnA:63 208 138;--gnB:69 226 154;--foe2:#FF8794}:root[data-cb]{--foe2:#FFB36B}:root[data-rift="light"]{--foe2:#B3263C}:root[data-cb][data-rift="light"]{--foe2:#8F4300}
+:root{--rdA:232 64 87;--rdB:255 77 106;--gnA:63 208 138;--gnB:69 226 154;--foe2:#FF8794}:root[data-cb]{--foe2:#FFB36B}
 /* VOICE everyday, a gamer's companion app
    IDEA the League client itself: hextech panels, gold trim, teal glow, champ-select portrait grid
    PICTURE the champion splash dossier on the right, and the live five-slot enemy lineup in In game
@@ -14,7 +14,7 @@
    TYPE Cinzel (Beaufort-like display) + Barlow
    LAYOUT laptop: sticky bar, portrait grid left, sticky dossier right; phone: grid, then a full-screen dossier sheet */
 /* Layout: sticky command bar; portrait grid (champ-select style) left, dossier with splash header right; phones get a full-screen dossier sheet. */
-:root,:root[data-theme="light"],:root[data-theme="dark"]{
+:root{
   color-scheme:dark;
   --bg:#010A13; --surface:#0A1428; --surface2:#0F1D33; --sunk:#06101D; --ink:#F0E6D2; --muted:#A3AAB3; --line:#22324A; --line-gold:#463714;
   --gold:#C8AA6E; --gold-hi:#F0E6D2; --gold-deep:#785A28; --gold-soft:rgb(200 170 110 / .13);
@@ -921,7 +921,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   body[data-view="split"] .wrap{grid-template-columns:minmax(0,1fr) minmax(640px,29vw)}
 }
 /* ===== Colour and life ===== */
-:root,:root[data-theme="light"],:root[data-theme="dark"]{--bg:#030A1A;--muted:#AEB9C9;--blue:#12DCCB;--good:#45E29A;--bad:#FF4D6A;--gold:#D9B972;--violet:#9C7BFF;
+:root{--bg:#030A1A;--muted:#AEB9C9;--blue:#12DCCB;--good:#45E29A;--bad:#FF4D6A;--gold:#D9B972;--violet:#9C7BFF;
   --r-Top:#FFB13D;--r-Jungle:#45DB7C;--r-Mid:#B58CFF;--r-Bot:#FF4D6A;--r-Support:#12DCCB}
 /* aurora behind the page: teal, violet, gold and rose light pooling at the edges (drawn once, never animated) */
 html{background:var(--bg)}
@@ -1904,7 +1904,7 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 :root{--f-mono:var(--f-body)}
 body{font-variant-numeric:tabular-nums lining-nums}
 /* lanes no longer share red and green with enemies, wins and losses */
-:root,:root[data-theme="light"],:root[data-theme="dark"]{--r-Jungle:#B7D94C;--r-Bot:#FF9AC4;--foe:#FF4D6A;--ally:#45E29A}
+:root{--r-Jungle:#B7D94C;--r-Bot:#FF9AC4;--foe:#FF4D6A;--ally:#45E29A}
 .label,.sc-side h4,.upl{text-transform:none!important;letter-spacing:0!important;font-size:1.02rem!important;font-weight:700}
 .upl{color:var(--muted);font-size:.94rem!important;font-weight:600}
 .label::before{display:none}
@@ -2148,6 +2148,23 @@ body[data-picking="1"] .list-tools{display:none}
 /* keyboard focus never lands under the pinned header and toolbar */
 html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 @media (max-width:899.98px){html{scroll-padding-top:calc(var(--bar-h,56px) + 120px)}}
+
+/* ----- 1.3 cleanup ----- */
+/* the footer stays in the list's column, so the side panel never sits on its text */
+@media (min-width:900px){.wrap > .foot{grid-column:1!important;min-width:0;overflow-wrap:anywhere}}
+/* the side panel's close button has its own row with a solid backing, so nothing scrolls underneath it */
+.pc-row{display:none}
+@media (min-width:900px){
+  body[data-view="split"] .pc-row{display:flex;justify-content:flex-end;align-items:center;position:sticky;top:0;z-index:7;height:52px;padding:0 10px;background:#0B172A;border-bottom:1px solid var(--line);margin:0}
+  body[data-view="split"] .pc-row .pclose{position:static!important;margin:0!important;width:40px!important;height:40px!important;font-size:1.25rem;background:#0F1F38;box-shadow:none}
+}
+/* touch screens: every control is at least 44 px to tap (small icons get an invisible tap area around them) */
+@media (pointer:coarse){
+  .home{min-width:44px}
+  .list-tools .role-btn,.list-tools .ezmode,.sortbtn,.icon-btn,.round,.mi,.item,.sum,.cstep,select{min-height:44px}
+  .icon-btn,.round{min-width:44px}
+  .rp-i,.ebi{position:relative}.rp-i::before,.ebi::before{content:"";position:absolute;inset:-9px;border-radius:inherit}
+}
 /* ===== Motion polish (Dec 18 review) =====
    One small set of timings: 120 ms for hover and press, 200 ms for things leaving and small pop-ups, 300 ms for things arriving.
    Entrances ease out (.16,1,.3,1); exits ease in (.4,0,1,1). Only transform and opacity move. The champion opening and closing are untouched. */
@@ -2197,7 +2214,7 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .sh-bar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface2);color:var(--ink);border:1px solid var(--line-gold);box-shadow:0 12px 40px rgb(0 0 0 / .45);font-size:.92rem}
 .sh-bar button{border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;background:var(--gold-soft);color:var(--gold-hi);cursor:pointer;min-height:36px;white-space:nowrap}.sh-bar .sh-x{background:transparent;padding:8px;min-width:36px}
-:root[data-rift="light"] .sh-bar button{color:var(--ink)}
+
 @media (max-width:899px){.sh-bar{bottom:calc(86px + var(--sab,0px))}}
 .live-cta{margin-bottom:10px}.live-cta i{flex:none;width:12px;height:12px;margin:0 8px;border-radius:50%;background:var(--line);box-shadow:0 0 0 4px rgb(120 140 160 / .12)}.live-cta[aria-pressed="true"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .18)}
 .live-cta{position:relative}.live-cta i{transition:background .2s}

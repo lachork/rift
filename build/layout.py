@@ -58,3 +58,9 @@ rep('if (!booted && list.length) { booted = true;', 'if (!booted && list.length 
 rep('data-welcome="easy">Easy mode</button> for forgiving champions.', 'data-welcome="easy">Easy to learn</button> above the list for forgiving champions.')
 rep('Open this again from the settings button next to the logo.', 'Open this again from Settings (the gear, top right).')
 rep('<strong>Easy mode is on.</strong>', '<strong>Easy to learn is on.</strong>')
+# ---- 1.3 cleanup: Rift is dark only, so the last light-mode rules go
+h = re.sub(r':root\[data-cb\]\[data-rift="light"\]\{[^}]*\}', '', h); h = re.sub(r':root\[data-rift="light"\]\{[^}]*\}', '', h)
+h = h.replace(':root,:root[data-theme="light"],:root[data-theme="dark"]{', ':root{')
+if 'data-rift="light"' in h or 'data-theme="light"' in h: sys.exit('EDIT FAILED: light-mode rules left')
+# the draft advisor steps aside once champion select is filling your teams and you have your champion (or both teams are in)
+rep('sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4);', 'sec.classList.toggle("done", !!me && ((!!game.dk && (game.foes.length + (game.team || []).length) > 0) || (game.foes.length >= 5 && (game.team || []).length >= 4)));')
