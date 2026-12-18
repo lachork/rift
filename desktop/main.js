@@ -9,6 +9,7 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 let win = null, up = null, live = null, lastErr = "";
+let auto = null; /* Windows auto-update, when it runs */
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 /* rift://app/<file>: newer patch data first (only when it's newer than what's inside the app), then the app's own files */
 async function serve(req) {
@@ -61,6 +62,23 @@ app.whenReady().then(() => {
   const mine = e => win && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url.startsWith("rift://app/");
   ipcMain.on("live", (e, v) => { if (mine(e)) { live.set(v === true); lastDraft = ""; draftLoop(); } }); ipcMain.on("link", (e, u) => { if (mine(e)) link(u); }); ipcMain.handle("check", e => mine(e) ? check() : null);
   /* Update now: the installer for this computer from the newest release, checked against its fingerprint, then opened. Windows: Rift closes so the installer can replace it */
+  /* Windows: Rift updates itself. A new version downloads in the background from the GitHub release (checked against the fingerprint in the
+     release's latest.yml), and installs when Rift closes, or straight away with Restart to update. Rift is installed just for you, so no admin prompt.
+     Its connection can reach only GitHub. The Mac keeps Update now: macOS only lets an app replace itself when Apple has signed it */
+  if (process.platform === "win32" && app.isPackaged && !T("RIFT_TEST")) {
+    const GH = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"], us = session.fromPartition("electron-updater"); quiet(us);
+    us.webRequest.onBeforeRequest((d, cb) => { let h = ""; try { h = new URL(d.url).host; } catch {} cb({ cancel: !GH.includes(h) }); });
+    try {
+      auto = require("electron-updater").autoUpdater; auto.logger = null; auto.autoDownload = true; auto.autoInstallOnAppQuit = true; auto.allowPrerelease = false; auto.allowDowngrade = false;
+      auto.on("update-available", i => send("update", { auto: { state: "downloading", v: String(i.version).slice(0, 20) } }));
+      auto.on("update-downloaded", i => send("update", { auto: { state: "ready", v: String(i.version).slice(0, 20) } }));
+      auto.on("error", x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });
+      const look = () => auto.checkForUpdates().catch(x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });
+      setTimeout(look, 10000); setInterval(look, 4 * 3600e3);
+    } catch (x) { auto = null; lastErr = "auto-update: " + x.message; }
+  }
+  ipcMain.handle("restart", e => { if (!mine(e) || !auto) return false; setImmediate(() => auto.quitAndInstall(true, true)); return true; });
+  ipcMain.on("ready", e => { if (mine(e) && auto) send("update", { auto: { state: "on" } }); });
   ipcMain.handle("install", async e => { if (!mine(e)) return null; try { const f = await up.install(app.getPath("temp")); if (T("RIFT_TEST")) return { ok: true, os: process.platform, test: 1 }; const err = await shell.openPath(f); if (err) throw new Error(err); if (process.platform === "win32") setTimeout(() => app.quit(), 1500); return { ok: true, os: process.platform }; } catch (x) { lastErr = "update: " + x.message; return { ok: false }; } }); ipcMain.on("ready", e => { if (mine(e)) pageReady = true; if (mine(e)) setTimeout(async () => { const r = await check(); if (r.app || r.fresh || r.needsApp) send("update", r); }, 3000); });
   app.setAboutPanelOptions({ applicationName: cfg.name, applicationVersion: cfg.version, version: "", copyright: "An unofficial League of Legends companion. Rift isn't endorsed by Riot Games. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.", website: cfg.site, iconPath: path.join(__dirname, "icons", "mac-dark-512.png") });
   const dock = () => { if (app.dock) app.dock.setIcon(nativeImage.createFromPath(path.join(__dirname, "icons", `mac-${nativeTheme.shouldUseDarkColors ? "dark" : "light"}-512.png`))); }; dock(); nativeTheme.on("updated", dock);

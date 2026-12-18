@@ -1,7 +1,7 @@
 {
   "name": "rift",
   "productName": "Rift",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "An unofficial League of Legends companion",
   "main": "desktop/main.js",
@@ -89,5 +89,8 @@
       ]
     },
     "artifactName": "Rift-${version}-${os}.${ext}"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

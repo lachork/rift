@@ -55,6 +55,13 @@ jobs:
             echo "::warning::No Apple certificate yet, so the Mac app gets a free ad-hoc signature"
           else export CSC_IDENTITY_AUTO_DISCOVERY=false; echo "::warning::No certificate yet, so this build isn't signed"; fi
           npx electron-builder ${{ matrix.args }} --publish never
+      - name: Check Windows can update itself
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          test -f dist/latest.yml || { echo "::error::latest.yml is missing, so installed apps can't find this update"; exit 1; }
+          test -f dist/win-unpacked/resources/app-update.yml || { echo "::error::app-update.yml is missing from the app"; exit 1; }
+          cat dist/latest.yml; grep -q "Rift-$(node -p "require('./package.json').version")-win.exe" dist/latest.yml || { echo "::error::latest.yml names the wrong installer"; exit 1; }
       - name: Check the Mac app opens
         if: runner.os == 'macOS'
         run: |
@@ -69,6 +76,8 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
             dist/mac-screen.png
   draft:
     needs: [web, build]
