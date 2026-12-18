@@ -8,8 +8,10 @@ meta = json.load(open(ROOT + '/source/data/assets/meta.json')); keys = meta['key
 def get(u):
     try:
         with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Rift art build'}), timeout=60) as r: return r.read()
-    except Exception as e: return None
-done = bad = 0
+    except Exception as e:
+        if not errs: print('first failure:', u, repr(e)[:300])
+        errs.append(u); return None
+done = bad = 0; errs = []
 for cid, num in sorted(keys.items()):
     b = get(f'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/uncentered/{num}/{num}000.jpg') \
         or get(f'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-splashes/{num}/{num}000.jpg')
