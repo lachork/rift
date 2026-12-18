@@ -32,6 +32,33 @@ const G = (me, t, win, extra = {}) => ({ t, me, win, auto: 1, foes: [], team: []
   for (const [name, txt] of [["not JSON", "{nope"], ["someone else's file", JSON.stringify({ hello: 1 })], ["a backup file", JSON.stringify({ rift: 1, data: {} })], ["too big", "x".repeat(5e6 + 10)], ["a game list that isn't a list", JSON.stringify({ kind: "stats", log: "x" })]])
     ok(`a damaged file (${name}) is refused and nothing changes`, await pc1.evaluate(([t, n]) => mergeStats(t) === null && glog.length === n, [txt, n]));
   ok("games with made-up champions or broken numbers are dropped, not saved", await pc1.evaluate(t => { const r = mergeStats(t); return r && r.added === 1 && glog.some(g => g.me === "Zed" && !("evil" in g)) && !glog.some(g => g.me === "Nobody"); }, JSON.stringify({ kind: "stats", log: [G("Nobody", t0, true), G("Zed", t0 - 3e7, true, { evil: "<img src=x onerror=alert(1)>", st: { k: "NaN", d: -4 } }), { me: "Ahri" }] })));
+  /* a shared file can't put markup on the page, in any field */
+  const bad = '<img src=x id=pwn onerror="window.PWN=1"><meta id=pwm http-equiv="refresh" content="0;url=about:blank">';
+  await pc1.evaluate(t => mergeStats(t), JSON.stringify({ kind: "stats", log: [Object.fromEntries([["t", t0 - 4e7], ["me", "Garen"], ["win", true], ["foes", [bad]], ["team", []], ["it", ["constructor", "__proto__", bad]], ...["bt", "bl", "bld", "pos", "opp", "pick", "p", "k", "lk"].map(k => [k, bad]), ["sw", [[bad, bad]]], ["t10", { cs: bad }], ["ok", bad]])] }));
+  await pc1.evaluate(() => { history.back(); }); await pc1.waitForTimeout(500); await pc1.evaluate(() => { favs.add("Garen"); if (!mainsView()) document.querySelector("[data-mainsview]").click(); renderAll(); }); await pc1.waitForTimeout(500);
+  ok("markup in a shared file never reaches the page", await pc1.evaluate(() => !document.getElementById("pwn") && !document.getElementById("pwm") && !window.PWN));
+  ok("and isn't saved: only known fields of the right kind are kept", await pc1.evaluate(() => { const g = glog.find(x => x.t === 1765000000000 - 4e7); return !!g && !("bt" in g) && !("pos" in g) && g.it.length === 0 && !JSON.stringify(store.get("rcs.log", [])).includes("<img"); }));
+  /* two computers on one sync folder: after they've traded files once, neither writes again */
+  for (const p of [pc1, pc2]) await p.evaluate(() => { window.W = []; window.riftHost = { syncWrite: t => W.push(t) }; });
+  await pc1.evaluate(() => { const g = { t: Date.now(), me: "Ahri", win: true, foes: [], team: [] }; glog = [g, ...glog]; store.set("rcs.log", glog); });
+  let writes = 0, rounds = 0, from = pc1, to = pc2, quiet = 0;
+  for (; rounds < 8 && quiet < 2; rounds++) { await from.waitForTimeout(1700); const w = await from.evaluate(() => W.splice(0)); if (!w.length) { quiet++; [from, to] = [to, from]; continue; } quiet = 0; writes += w.length; await to.evaluate(t => mergeStats(t), w[w.length - 1]); [from, to] = [to, from]; }
+  ok("two synced computers settle after trading the file once each", quiet >= 2 && writes <= 3, `writes ${writes}, rounds ${rounds}`);
+  ok("and agree on every game", await pc1.evaluate(() => glog.length) === await pc2.evaluate(() => glog.length));
+  /* removing a main or a swap on one computer sticks on the other */
+  await pc2.evaluate(() => { favs.add("Zed"); store.set("rcs.favs", [...favs]); });
+  await pc1.evaluate(t => mergeStats(t), await pc2.evaluate(() => statsText()));
+  await pc1.waitForTimeout(20); await pc1.evaluate(() => { favs.delete("Zed"); store.set("rcs.favs", [...favs]); const m = { ...mySwaps.Lux }; delete m["Luden's Echo"]; if (Object.keys(m).length) mySwaps.Lux = m; else delete mySwaps.Lux; store.set("rcs.swaps", mySwaps); });
+  await pc2.evaluate(t => mergeStats(t), await pc1.evaluate(() => statsText()));
+  await pc1.evaluate(t => mergeStats(t), await pc2.evaluate(() => statsText()));
+  ok("an un-starred main stays un-starred on both computers", await pc1.evaluate(() => !favs.has("Zed")) && await pc2.evaluate(() => !favs.has("Zed")));
+  ok("an undone swap stays undone on both computers", await pc1.evaluate(() => !(mySwaps.Lux && mySwaps.Lux["Luden's Echo"])) && await pc2.evaluate(() => !(mySwaps.Lux && mySwaps.Lux["Luden's Echo"])));
+  /* every way of deleting a game is remembered, not only the Stats tab */
+  await pc2.evaluate(() => { const g = glog.find(x => x.me === "Lux"); glog = glog.filter(x => x !== g); store.set("rcs.log", glog); });
+  ok("deleting from Last games is remembered as deleted", await pc2.evaluate(() => logDel.some(k => k.startsWith("Lux@"))));
+  await pc1.evaluate(t => mergeStats(t), await pc2.evaluate(() => statsText()));
+  ok("so the other computer deletes it too", await pc1.evaluate(() => !glog.some(g => g.me === "Lux")));
+  for (const p of [pc1, pc2]) await p.evaluate(() => { delete window.riftHost; });
   /* the phone: Add stats from a file */
   const ph = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }); await ph.addInitScript(() => { localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.fx", '"off"'); }); await ph.goto(U); await ph.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && A && !document.getElementById("intro"));
   fs.writeFileSync("/tmp/rift-stats.json", await pc1.evaluate(() => JSON.stringify(statsFile())));

@@ -32,14 +32,14 @@
       ${u && u.btn ? `<button type="button" class="icon-btn gold" data-abt="${u.act}">${esc(u.btn)}</button>` : u ? "" : `<button type="button" class="icon-btn" data-abt="check">Check for updates</button>`}`;
     const live = document.createElement("div");
     const imp = Number(store.get("rcs.imported", 0)) || 0;
-    live.innerHTML = HOST ? `<h2 class="inf-s">Auto-record games</h2><div class="seg" role="group" aria-label="Auto-record games"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 10px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>
-      <div class="setrow"><button type="button" class="icon-btn" data-abt="importpast">Import recent games</button></div><p class="note" style="margin:0 0 18px">Brings in your last 50 Summoner's Rift games from the League client on this computer (it has to be open): result, K/D/A, CS, damage, gold, vision, final items and both teams. Bots, ARAM, Arena and remakes are skipped, and nothing is added twice.${ref.live.on ? " With auto-record on, Rift also does this by itself once a day." : ""}${imp ? ` Last done ${new Date(imp).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.` : ""}</p>` : "";
+    live.innerHTML = HOST ? `<h2 class="inf-s">Your games</h2><p class="inf-d" style="margin:0 0 6px"><b>Auto-record games</b></p><div class="seg" role="group" aria-label="Auto-record games"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 10px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>
+      <div class="setrow"><button type="button" class="icon-btn" data-abt="importpast">Import recent games</button></div><p class="note" style="margin:0 0 18px">Your last 50 Summoner's Rift games from the League client (keep it open). Nothing is added twice.${ref.live.on ? " With Auto-record on, Rift also does this once a day." : ""}${imp ? ` Last done ${new Date(imp).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.` : ""}</p>` : "";
     /* your stats on your other devices: a file anywhere, and on a computer a folder you already sync */
     const sync = document.createElement("div"); sync.className = "syncbox";
-    sync.innerHTML = `<p class="inf-d" style="margin-top:12px"><b>Stats on your other devices.</b> Your games, mains and swaps go in one small file, rift-stats.json. Adding it on another device merges it in: nothing is doubled or lost, and a game you deleted stays deleted.</p>
-      <div class="setrow"><button type="button" class="icon-btn" data-statsave>${ICON.save}Save my stats to a file</button><label class="icon-btn" for="statfile" data-statadd tabindex="0">Add stats from a file</label></div>
+    sync.innerHTML = `<h2 class="inf-s">Your stats on other devices</h2>
       ${HOST && HOST.syncChoose ? (ref.syncDir ? `<p class="note sync-on">Syncing with <b>${esc(ref.syncDir)}</b>. Rift saves your stats there after every game and picks up what your other computers saved.</p><div class="setrow"><button type="button" class="icon-btn" data-abt="syncpick">Change folder</button><button type="button" class="icon-btn" data-abt="syncoff">Stop syncing</button></div>`
-        : `<p class="note">Between your computers it can happen by itself: choose a folder you already sync, like OneDrive, Dropbox or iCloud Drive, on each of them. Rift only ever touches rift-stats.json in it.</p><div class="setrow"><button type="button" class="icon-btn gold" data-abt="syncpick">Choose a sync folder</button></div>`) : ""}`;
+        : `<div class="setrow"><button type="button" class="icon-btn gold" data-abt="syncpick">Choose a sync folder</button></div><p class="note">Pick a folder you already sync (OneDrive, Dropbox, iCloud Drive) on each computer. Rift only touches rift-stats.json.</p>`) : ""}
+      <div class="setrow"><button type="button" class="icon-btn" data-statsave>${ICON.save}Save to a file</button><label class="icon-btn" for="statfile" data-statadd tabindex="0">Add from a file</label></div><p class="note" style="margin:0 0 18px">Your games, mains and swaps in one file. Adding it on another device merges it in: nothing is doubled or lost.</p>`;
     const hh = document.createElement("h2"); hh.className = "inf-s"; hh.textContent = "Help";
     if (help) help.insertAdjacentHTML("beforeend", `<button type="button" class="icon-btn" data-abt="issue">Report a problem</button><button type="button" class="icon-btn" data-abt="diag">Copy details for a report</button>${HOST ? `<button type="button" class="icon-btn" data-abt="web">Open Rift in your browser</button>` : ""}`);
     const fold = document.createElement("details"); fold.className = "fold abt-more";
@@ -47,11 +47,12 @@
     const fb = fold.querySelector(".fold-b");
     for (const n of intro) if (n !== help) fb.append(n);
     for (const n of numbers) fb.append(n);
+    if (data.length) { const h = data[0]; h.textContent = "Back up everything"; for (const n of data) fb.append(n); const sv = fb.querySelector("[data-bksave]"), ld = fb.querySelector("[data-bkload]"); if (sv) sv.lastChild.textContent = "Back up everything"; if (ld) ld.textContent = "Restore a backup"; const d = data.find(n => n.matches && n.matches("p.inf-d")); if (d) d.textContent = "Your mains, builds, notes and games in one file, for moving everything to a new device."; }
     fb.insertAdjacentHTML("beforeend", `<h2 class="inf-s">What Rift can do on this ${HOST ? "computer" : "device"}</h2><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`);
     const top = box.querySelector(".sc-top"); top.after(upd);
-    upd.after(...motion, ...reading, ...[...live.childNodes], ...data, sync, hh, ...(help ? [help] : []), fold);
+    upd.after(...[...live.childNodes], sync, ...motion, ...reading, hh, ...(help ? [help] : []), fold);
   };
-  const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
+  const LIVE_SAY = { off: "Fills in both teams when a match starts and saves your result, K/D/A, CS, damage and items to Games. It only reads League on this computer.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
@@ -160,15 +161,20 @@
   /* ----- your past games, from the League client's own match history (desktop/history.js) -----
      Each one is matched by its game ID, and a game Rift already saved live (same champion, finished within half an hour) isn't added again.
      Imported games have your final items but not the order you bought them */
+  /* once a day with Auto-record on: at start, and again when the League client shows up (champion select) if it wasn't open then */
+  let dailyBusy = false, dailyTry = 0; const daily = () => { if (dailyBusy || Date.now() - dailyTry < 10 * 60e3 || !ref.live.on || Date.now() - (Number(store.get("rcs.imported", 0)) || 0) < 20 * 3600e3) return; dailyBusy = true; dailyTry = Date.now(); importPast(true).finally(() => { dailyBusy = false; }); };
   async function importPast(quiet) {
-    if (!HOST || !HOST.importGames || !A || !A.key) return null; const known = glog.map(g => g.st && g.st.gid).filter(Boolean);
+    if (!HOST || !HOST.importGames || !A || !A.key) return null; const known = [...glog.map(g => g.st && Number(g.st.gid)).filter(Boolean), ...logDel.filter(k => /^g\d+$/.test(k)).map(k => Number(k.slice(1)))];
     if (!quiet) toast("Looking at your recent games…"); const r = await HOST.importGames(known).catch(() => null);
     if (!r || !r.ok) { if (!quiet) toast(r && r.why === "history" ? "The League client didn't share its match history. Try again in a minute." : "Open the League client first, then try again."); return null; }
     const champ = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [String(k), id])), byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n])));
     let added = 0, dup = r.skipped || 0;
-    for (const x of Array.isArray(r.games) ? r.games : []) {
+    for (const x of Array.isArray(r.games) ? r.games : []) { if (!x || typeof x !== "object") continue;
       const id = champ[String(x.champ)], c = id && byId[id]; if (!c || !x.st) continue; const end = Number(x.t) + (Number(x.st.len) || 0) * 1000;
-      if (glog.some(g => g.st && g.st.gid === x.gid) || glog.some(g => g.me === id && g.auto && !g.imp && Math.abs(Number(g.t) - end) < 30 * 60e3)) { dup++; continue; }
+      if (logDel.includes("g" + Number(x.gid)) || glog.some(g => g.st && Number(g.st.gid) === Number(x.gid))) { dup++; continue; } /* already here, or deleted on purpose */
+      /* the same match saved live or logged by hand (no match ID, same champion, ended within half an hour): fill in its numbers instead of adding it twice */
+      const same = glog.find(g => g.me === id && !(g.st && Number(g.st.gid) > 0) && Math.abs(Number(g.t) - end) < 30 * 60e3);
+      if (same) { const st = cleanSt(x.st); if (st) same.st = { ...(same.st || {}), ...st }; if (!(same.it && same.it.length)) same.it = (Array.isArray(x.items) ? x.items : []).map(i => byNum[String(i)]).filter(n => n && finished(n)); if (!same.pos && { Top: 1, Jungle: 1, Mid: 1, Bot: 1, Support: 1 }[x.pos]) same.pos = x.pos; dup++; continue; }
       const ids = a => (Array.isArray(a) ? a : []).map(k => champ[String(k)]).filter(n => n && byId[n]), items = (Array.isArray(x.items) ? x.items : []).map(i => byNum[String(i)]).filter(n => n && finished(n)), b = pathBuilt(c, items, winB(c).id);
       const e = { t: end, me: id, win: !!x.win, auto: 1, imp: 1, foes: ids(x.foes), team: ids(x.team), it: items, st: cleanSt(x.st), ok: null, k: "imp" + x.gid };
       const pos = { Top: 1, Jungle: 1, Mid: 1, Bot: 1, Support: 1 }[x.pos] ? x.pos : null; if (pos) e.pos = pos; const o = ids([x.opp])[0]; if (o) e.opp = o;
@@ -203,7 +209,7 @@
   }
   /* champion select (from the League client, before the match loads): both teams fill in as they're picked */
   const LANE_D = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support" };
-  function onDraft(d) {
+  function onDraft(d) { setTimeout(daily, 3000);
     if (!d || typeof d !== "object" || !A || !A.key || ref.live.state === "game" || !CHAMPS.length) return;
     const byKey = onDraft.m || (onDraft.m = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [k, id]))), id = n => byKey[n] && byId[byKey[n]] ? byKey[n] : null, list = l => (Array.isArray(l) ? l : []).map(id).filter(Boolean);
     const me = id(d.me), mine = list(d.mine).filter(x => x !== me).slice(0, 4), theirs = list(d.theirs).slice(0, 5), sig = JSON.stringify([me, mine, theirs, d.lane]); if (sig === game.dk) return;
@@ -212,7 +218,7 @@
     arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]); game.dk = sig; saveGame();
     if (fresh) { toast("Champion select: Rift is filling in both teams as they're picked."); if (mode !== "game") go("game"); else renderAll(); } else if (mode === "game") renderAll();
   }
-  function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
+  function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); try { if (mode === "games") renderGames(); } catch (e) {} }
   /* the auto-record switch: a fixed name, its state in words, and a coloured dot (gold waiting, teal in a match, red error, grey not tracked) */
   const nextBuy = () => { if (ref.live.state !== "game") return ""; const t = nextBuyText(nextBuyInfo(ref.live.gold)); if (typeof riftMarkNext === "function") riftMarkNext(); return t ? " · " + t : ""; };
   const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.setAttribute("role", "switch"); b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b);
@@ -220,7 +226,8 @@
         mb.querySelector("[data-miniauto]").addEventListener("change", e => store.set("rcs.miniauto", e.target.checked)); } }
     const st = ref.live.on ? ref.live.state : "off"; b.dataset.state = st; b.setAttribute("aria-checked", String(ref.live.on)); b.removeAttribute("aria-pressed");
     const say = { off: "Off. Switch it on and Rift fills in your teams and saves your stats", waiting: "On. Waiting for your next match", game: "On. Following your match" + nextBuy(), other: "On. This mode isn't tracked (ARAM, Arena, practice)", spectating: "On. You're watching someone else's game", error: "On, but League's game feed isn't answering. Rift keeps trying" }[st] || "On";
-    const h = `<i aria-hidden="true"></i><span><strong>Auto-record games</strong><span>${esc(say)}</span></span><b class="sw" aria-hidden="true"></b>`; if (b._h !== h) { b._h = h; b.innerHTML = h; } };
+    const h = `<i aria-hidden="true"></i><span><strong>Auto-record games</strong><span>${esc(say)}</span></span><b class="sw" aria-hidden="true"></b>`; if (b._h !== h) { b._h = h; b.innerHTML = h; }
+    const mbtn = document.querySelector('.mini-row [data-abt="mini"]'); if (mbtn) { mbtn.disabled = !ref.live.on; mbtn.title = ref.live.on ? "" : "Turn on Auto-record games first"; } };
   window.RIFT_SHELL = { onGame, onDraft, finish, pathBuilt, took, diag, ref, importPast }; /* for the tests */
   /* the mini window (?mini=1) only follows the match: nothing is saved, checked or switched from it */
   if (HOST && MINI) { document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m && Number.isFinite(m.game && m.game.gold)) ref.live.gold = m.game.gold; miniLive(m); }); }
@@ -228,7 +235,7 @@
     document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); if (m.draft) onDraft(m.draft); }); HOST.onUpdate(took); if (HOST.syncInfo) HOST.syncInfo().then(r => { ref.syncDir = r && r.dir || null; });
     if (HOST.onSync) HOST.onSync(m => { const go2 = () => { const r = m && typeof m.txt === "string" ? mergeStats(m.txt) : null; if (r && r.changed) { renderAll(); if (infoOpen) renderInfo(); if (r.added) toast(`Added ${r.added} game${r.added === 1 ? "" : "s"} from your other computers.`); } };
       if (CHAMPS.length && A) go2(); else { const w = setInterval(() => { if (CHAMPS.length && A) { clearInterval(w); go2(); } }, 200); } });
-    const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); if (on && Date.now() - (Number(store.get("rcs.imported", 0)) || 0) > 20 * 3600e3) setTimeout(() => importPast(true), 20000); }, 120);
+    const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); if (on) setTimeout(daily, 20000); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }
 }

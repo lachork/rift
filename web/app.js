@@ -470,14 +470,14 @@ function renderGrid(){
   const list = filtered();
   document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy to learn" : ""}`;
   const ez = document.getElementById("ezmode"); if (ez) { ez.hidden = mode !== "champ" || mainsView(); ez.setAttribute("aria-pressed", String(easyOnly)); }
-  const ws = document.querySelector("[data-sortwr]"); if (ws) { ws.hidden = mode !== "champ"; ws.setAttribute("aria-pressed", String(sortWR)); ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; ws.title = sortWR ? "Sorted by win rate this patch. Click to sort by name" : "Sorted by name. Click to put the champions winning the most first"; }
+  const ws = document.querySelector("[data-sortwr]"); if (ws) { ws.hidden = mode !== "champ"; ws.setAttribute("aria-pressed", String(sortWR)); ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : mainsView() ? "Lane" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; ws.title = sortWR ? "Sorted by win rate this patch. Click to sort by name" : "Sorted by name. Click to put the champions winning the most first"; }
   /* A filter that hides champions must say so: with "Easy to learn" on, most of each lane is missing */
   const eb = document.getElementById("easybar"), ezOn = easyOnly && mode === "champ" && !mainsView();
   eb.hidden = true;
   if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy to learn is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
   const noMains = mainsView() && !favs.size;
   const gridHTML = () => noMains
-    ? `<div class="mains-empty" style="grid-column:1/-1">${ICON.star}<strong>No mains yet</strong><span>Go to Champions and tap the star on the champions you play. They'll show up here.</span><button class="icon-btn" type="button" data-mode="champ">Browse champions</button></div>`
+    ? `<div class="mains-empty" style="grid-column:1/-1">${ICON.star}<strong>No mains yet</strong><span>Open a champion you play and tap ☆. They'll show here, sorted by lane.</span><button class="icon-btn" type="button" data-mainsview>Show all champions</button></div>`
     : (list.length || offRole().length) ? cardsHTML(list) + (() => {
         const rest = offRole(); if (!rest.length) return "";
         return (mainsView()
@@ -563,7 +563,7 @@ function itemChip(n, cls = ""){
   return `<span class="item ${cls}" title="${esc(itemTip(n))}" data-gx="${esc(itemTip(n) + (cs.length ? ` · Built from ${cs.join(" + ")}` : ""))}">${itemIco(n)}<span class="in">${esc(n)}${g ? `<span class="ig">${g.toLocaleString()}g</span>` : ""}</span></span>`;
 }
 function muBtn(n){ const o = byName[n]; return o ? `<button type="button" data-open="${o.id}">${champPic(o, 30)}${esc(n)}</button>` : ""; }
-const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? `<picture><source media="(min-width:900px)" srcset="assets/hd/${encodeURIComponent(id)}.webp">` : "") + `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` + (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? "</picture>" : "") : "") : "";
+const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}"${!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? ` data-hd="assets/hd/${encodeURIComponent(id)}.webp"` : ""} alt="" decoding="async">` : "") : "";
 
 
 /* Lane matchup data: each champion's most-played lane opponents with its win rate and games (lolalytics, Emerald+). */
@@ -1005,7 +1005,7 @@ function banRows(mains){
 function renderBans(){
   const sec = document.getElementById("bansec"), me = byId[game.me];
   const inGame = mode === "game" && !!me && !game.foes.length;
-  const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean);
+  const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);
   sec.hidden = !(inGame || (mainsView() && list.length > 0));
   if (sec.hidden) return;
   sec.classList.toggle("narrow", inGame);
@@ -1019,7 +1019,7 @@ function renderBans(){
   const row = r => { const h = r.hits[0], multi = !inGame && many.get(r.e.id);
     return `<button type="button" class="mur" data-open="vs-${r.e.id}" title="${esc(h.m.n)} wins only ${h.wr.toFixed(1)}% against ${esc(r.e.n)}${r.e.wr ? `, who is picked in ${r.e.wr[1]}% of games` : ""}. Tap to see how to play against it.">${champPic(r.e, 34)}<span class="mun">${esc(r.e.n)}${multi ? ` <span class="fav-tag">beats ${multi} mains</span>` : ""}</span>${wrBar(h.wr)}<span class="muv b">${h.wr.toFixed(1)}%</span></button>`; };
   document.getElementById("bans").innerHTML = `<div class="banb">${groups.map(g => `<article class="bancard" data-r="${esc(g.m.r)}">
-      <header>${champPic(g.m, 46)}<div><strong>${esc(g.m.n)}</strong><small>${esc(g.m.r)}</small></div><span class="banlbl">${g.rows.length ? "Ban one of" : "No ban needed"}</span></header>
+      <header>${champPic(g.m, 46)}<div><strong>${esc(g.m.n)}</strong><small>${esc(g.m.r)}</small></div><span class="banlbl">${g.rows.length ? "Ban one" : "No ban needed"}</span></header>
       ${g.rows.length ? `<div class="mul">${g.rows.map(row).join("")}</div>` : `<p class="bannone">Nobody in this lane beats ${esc(g.m.n)} by much. Ban whoever you find hardest to play against.</p>`}
     </article>`).join("")}</div><p class="note">The percentage is your champion's win rate against that enemy in ranked games; the worst and most-picked come first. ${inGame ? "Bans come before picks, so this shows until you add the first enemy. " : ""}Tap an enemy to see how to play against it.</p>`;
 }
@@ -1878,7 +1878,24 @@ let gItem = null; /* which of the six items is explained; null = the first one p
    Nothing leaves this browser. Three logged games with a build start to count in rankBuilds. */
 /* entries that aren't the right shape (a hand-edited or damaged backup) are dropped instead of breaking My mains */
 const ids = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-let glog = store.get("rcs.log", []).filter(g => g && typeof g === "object" && typeof g.me === "string" && Number.isFinite(Number(g.t))).map(g => ({ ...g, t: Number(g.t), foes: ids(g.foes), team: ids(g.team), ...("ord" in g ? { ord: ids(g.ord) } : {}), ...("it" in g ? { it: ids(g.it) } : {}), ...("at" in g ? { at: Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite) : [] } : {}), ...("sw" in g ? { sw: Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")) : [] } : {}) }));
+/* every saved or shared game goes through here: only known fields, each with its expected type, so a hand-edited or hostile file can't put markup on the page */
+const G_STR = { bl: 120, bld: 60, pick: 60, p: 60, k: 400, lk: 400, opp: 40 };
+function tidyGame(g){
+  if (!g || typeof g !== "object" || Array.isArray(g) || typeof g.me !== "string" || g.me.length > 40 || !Number.isFinite(Number(g.t))) return null;
+  const o = { t: Number(g.t), me: g.me, win: !!g.win, foes: ids(g.foes).slice(0, 5), team: ids(g.team).slice(0, 4) };
+  for (const k of ["it", "ord"]) if (k in g) o[k] = ids(g[k]).filter(n => n.length < 60 && !/[<>]/.test(n)).slice(0, 12);
+  if ("at" in g) o.at = Array.isArray(g.at) ? g.at.map(Number).filter(Number.isFinite).slice(0, 12) : [];
+  if ("sw" in g) o.sw = Array.isArray(g.sw) ? g.sw.filter(x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string" && y.length < 60 && !/[<>]/.test(y))).slice(0, 12) : [];
+  for (const [k, mx] of Object.entries(G_STR)) if (typeof g[k] === "string" && g[k].length <= mx && !/[<>]/.test(g[k])) o[k] = g[k];
+  if (typeof g.bt === "string" && /^[a-z]{1,12}$/.test(g.bt)) o.bt = g.bt;
+  if (typeof g.pos === "string" && /^[A-Za-z]{1,10}$/.test(g.pos)) o.pos = g.pos;
+  if ("ok" in g) o.ok = g.ok == null ? null : !!g.ok;
+  for (const k of ["auto", "imp", "bot"]) if (g[k]) o[k] = 1;
+  if (g.st && typeof g.st === "object" && !Array.isArray(g.st)) { const s = {}; for (const [k, v] of Object.entries(g.st)) if (k.length < 12 && (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && /^\d{1,20}$/.test(v)))) s[k] = v; o.st = s; }
+  if (g.t10 && typeof g.t10 === "object" && !Array.isArray(g.t10)) { const s = {}; for (const [k, v] of Object.entries(g.t10)) if (k.length < 12 && Number.isFinite(Number(v))) s[k] = Number(v); o.t10 = s; }
+  return o;
+}
+let glog = store.get("rcs.log", []).map(tidyGame).filter(Boolean);
 let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" && typeof s.c === "string" && Number.isFinite(s.t) && Array.isArray(s.i)).map(s => ({ ...s, f: ids(s.f), i: s.i.filter(x => typeof x === "string") }));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
@@ -1906,9 +1923,9 @@ function profileHTML(){
   for (const g of glog) { const c = byId[g.me]; if (!c) continue; (per[g.me] = per[g.me] || { n: 0, w: 0 }).n++; if (g.win) per[g.me].w++; const b = buildsOf(c).find(x => x.id === g.bld) || (g.bt && { type: g.bt }); if (b) { const t = ty[b.type] = ty[b.type] || { n: 0, w: 0 }; t.n++; if (g.win) t.w++; } }
   const champs = Object.entries(per).sort((a, b) => b[1].n - a[1].n).slice(0, 6), styles = Object.entries(ty).sort((a, b) => b[1].n - a[1].n).slice(0, 4), rated = glog.filter(g => g.ok != null);
   const STY = { crit: "Crit", lethality: "Armor pen", onhit: "On-hit", bruiser: "Bruiser", ap: "AP", tank: "Tank", enchanter: "Enchanter", std: "Standard" };
-  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games logged yet</strong>After a match, open In game and tap Won or Lost. Rift keeps your record for each champion and build. After three games with a build, In game shows how you do with it.</span></div>`
+  const games = !n ? `<div class="pf-e">${ICON.trophy}<span><strong>No games yet</strong>Your record for each champion and build shows here once you have games. <button type="button" class="linkish" data-mode="games">See Games →</button></span></div>`
     : `<div class="pf-g"><div class="pf-c"><h4>Your record</h4><p class="pf-big">${w}–${n - w}<small>${Math.round(w / n * 100)}% of ${n} logged game${n === 1 ? "" : "s"}</small></p>${champs.map(([id, r]) => `<button type="button" class="recr" data-open="${id}">${champPic(byId[id], 28)}<span>${esc(byId[id].n)}</span>${recBar(r)}</button>`).join("")}</div>
-      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${STY[t] || t}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
+      <div class="pf-c"><h4>How you like to play</h4>${styles.map(([t, r]) => `<div class="recr">${itemIco(TYPE_ICO[t] || "Boots", 26)}<span>${esc(STY[t] || t)}</span>${recBar(r)}</div>`).join("")}${rated.length >= 3 ? `<p class="note">You rated Rift's build a good fit in ${rated.filter(g => g.ok).length} of ${rated.length} games.</p>` : `<p class="note">Rate the build after each game to see how often Rift gets it right for you.</p>`}</div>
       <div class="pf-c"><h4>Last games</h4>${glog.slice(0, 5).map((g, i) => { const c = byId[g.me]; if (!c) return ""; const b = buildsOf(c).find(x => x.id === g.bld); return `<div class="lgr ${g.win ? "g" : "b"}">${champPic(c, 30)}<span><strong>${g.win ? "Won" : "Lost"}</strong><small>${esc(b ? b.label : g.bl || "")} · ${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></span><span class="lgf">${g.foes.map(id => byId[id] ? champPic(byId[id], 20) : "").join("")}</span><button type="button" data-logdel="${esc(String(g.t))}" aria-label="Delete this game" title="Delete">${ICON.x}</button></div>`; }).join("")}</div></div>`;
   const sv = savedB.length ? `<p class="label" style="margin-top:24px">Saved builds</p><div class="svl">${savedB.map(s => { const c = byId[s.c]; if (!c) return ""; return `<article class="sv"><header>${champPic(c, 38)}<div><strong>${esc(c.n)} ${esc(s.l)}</strong><small>${s.f && s.f.length ? `vs ${esc(nameList(s.f.slice(0, 3).map(id => (byId[id] || {}).n || "")))}` : "any game"} · patch ${esc(s.p)}</small></div></header><div class="svi">${s.i.map(n => `<span data-gx="${esc(itemTip(n))}">${itemIco(n, 30)}</span>`).join("")}</div><div class="svb"><button type="button" data-svopen="${esc(String(s.t))}">Open</button><button type="button" data-svcopy="${esc(String(s.t))}">Copy</button><button type="button" data-svdel="${esc(String(s.t))}">Delete</button></div></article>`; }).join("")}</div>` : "";
   const od = CHAMPS.filter(oddOf).sort((x, y) => favs.has(y.id) - favs.has(x.id) || (oddOf(y).vs || [0, 0, 0])[2] - (oddOf(x).vs || [0, 0, 0])[2]);
@@ -2557,7 +2574,7 @@ function statsHTML(c){
     ${Object.keys(sw).length ? `<section class="sec"><h3><span class="h3t">Your usual swaps</span></h3><p class="lead">${Object.entries(sw).sort((p, q) => q[1] - p[1]).slice(0, 4).map(([x, n]) => `${esc(x)} <small>(${n})</small>`).join("<br>")}</p></section>` : ""}`;
   const row = g => { const s = g.st || {}, has = !!g.st && !s.partial; return `<tr><td><span class="${g.win ? "w" : "l"}">${g.win ? "Win" : "Loss"}</span><small>${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></td>
     <td>${has ? `${s.k}/${s.d}/${s.a}` : "–"}</td><td>${has && s.len && Number.isFinite(s.cs) ? `${s.cs} <small>${stF1(stPer(s.cs, s.len))}/m</small>` : "–"}</td><td>${s.dmg ? `${Math.round(s.dmg / 100) / 10}k${s.share ? ` <small>${s.share}%</small>` : ""}` : "–"}</td>
-    <td class="stb">${(Array.isArray(g.ord) ? g.ord : []).filter(n => typeof n === "string" && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 3).map(n => `<span title="${esc(n)}">${itemIco(n, 20)}</span>`).join("") || esc(g.bl || "")}${g.opp && byId[g.opp] ? ` <small>vs ${esc(byId[g.opp].n)}</small>` : ""}${(g.sw || []).length ? ` <small>${g.sw.length} swap${g.sw.length > 1 ? "s" : ""}</small>` : ""}</td><td class="stl">${s.len ? stLen(s.len) : ""}</td><td><button type="button" class="swpx stdel" data-statdel="${esc(String(g.t))}" aria-label="Delete this ${g.win ? "win" : "loss"} from your stats">${ICON.x}</button></td></tr>`; };
+    <td class="stb">${(Array.isArray(g.ord) && g.ord.length ? g.ord : Array.isArray(g.it) ? g.it : []).filter(n => typeof n === "string" && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 3).map(n => `<span title="${esc(n)}">${itemIco(n, 20)}</span>`).join("") || esc(g.bl || "")}${g.opp && byId[g.opp] ? ` <small>vs ${esc(byId[g.opp].n)}</small>` : ""}${(g.sw || []).length ? ` <small>${g.sw.length} swap${g.sw.length > 1 ? "s" : ""}</small>` : ""}</td><td class="stl">${s.len ? stLen(s.len) : ""}</td><td><button type="button" class="swpx stdel" data-statdel="${esc(String(g.t))}" aria-label="Delete this ${g.win ? "win" : "loss"} from your stats">${ICON.x}</button></td></tr>`; };
   const hand = l.length - S.length;
   return `${head}${undo}<div class="stts">${tiles.join("")}</div>${form}${sparks}${hand ? `<p class="note">${hand} of these ${hand > 1 ? "were" : "was"} logged by hand, so ${hand > 1 ? "they count" : "it counts"} for wins and losses only.</p>` : ""}${recs.length ? `<p class="strec">${recs.join(" · ")}</p>` : ""}</section>
     <section class="sec"><h3><span class="h3t">Every game</span></h3><div class="sttw"><table class="sttab"><thead><tr><th>Result</th><th>K/D/A</th><th>CS</th><th>Damage</th><th class="stb">Items</th><th class="stl">Length</th><th><span class="sr">Delete</span></th></tr></thead><tbody>${l.slice(0, statAll ? 50 : 10).map(row).join("")}</tbody></table></div>${!statAll && l.length > 10 ? `<button type="button" class="linkbtn stall" data-statall>Show all ${Math.min(50, l.length)}</button>` : ""}${statAll && l.length > 50 ? `<p class="note">The 50 most recent of ${l.length}.</p>` : ""}<p class="note">Saved on this ${window.riftHost ? "computer" : "device"} only. Numbers only: Rift never records video.</p></section>`;
@@ -3021,7 +3038,7 @@ function renderInfo(){
     <p class="inf-d">Updated ${esc(META.updated)}${d != null ? `, ${d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`}` : ""}. ${OFF ? "This is your offline copy, so it stays on this patch. Save a new one from the live page after each patch." : d != null && d > 16 ? "That's older than usual, so a newer patch may be out." : "Rift checks for a new patch every Thursday evening."}</p>
     <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
     <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
-    <h2 class="inf-s">Motion</h2><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
+    <h2 class="inf-s">Motion</h2><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">${FX.pref === "off" ? "" : "Tap any big scene to skip it. "}${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
     <h2 class="inf-s">Reading</h2><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
     <h2 class="inf-s">Your data</h2><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
     <h2 class="inf-s">What the numbers are</h2>
@@ -3772,6 +3789,11 @@ const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1
 }
 /* the side panel's close button sits in its own row (see layout.css) */
 { const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x); } }
+/* champion banners: on a big screen, fetch the HD picture and swap it in only once it has fully loaded, so a missing or offline HD file never leaves a blank banner */
+{ const up = img => { if (img._hd || !bigScreen()) return; img._hd = 1; const u = img.dataset.hd, im = new Image(); im.decoding = "async"; im.onload = () => { if (img.isConnected) img.src = u; }; im.src = u; };
+  const look = n => { if (n.nodeType !== 1) return; if (n.matches("img[data-hd]")) up(n); else if (n.querySelector) n.querySelectorAll("img[data-hd]").forEach(up); };
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) look(n); }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("resize", () => { if (bigScreen()) document.querySelectorAll("img[data-hd]").forEach(up); }, { passive: true }); }
 
 /* ===== Games: every game Rift has saved, newest first, across all your champions =====
    The same saved games as each champion's Stats tab (rcs.log, see stats.js), filled by auto-record, by hand (Won/Lost) and by importing
@@ -3781,7 +3803,9 @@ const LANE_N = { Top: 0, Jungle: 1, Mid: 2, Bot: 3, Support: 4 };
 const laneSort = (a, b) => (LANE_N[a.r] ?? 9) - (LANE_N[b.r] ?? 9) || a.n.localeCompare(b.n);
 function gamesHTML(){
   const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
-  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${window.riftHost ? "Turn on <b>Auto-record games</b> on the In game tab and every Summoner's Rift match is saved here by itself. You can also bring in your recent games from the League client in Settings." : "The desktop app saves your games here by itself. On this device you can log a win or loss on the In game tab, or add your stats from a file in Settings."}</span><button class="icon-btn" type="button" data-mode="game">Go to In game</button></div>`;
+  const host = !!(window.riftHost && window.riftHost.importGames), live = host && window.RIFT_SHELL && RIFT_SHELL.ref.live.on;
+  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${host ? `Bring in your last 50 games from the League client, ${live ? "and Auto-record saves every match from now on." : "or turn on Auto-record and Rift saves every match from now on."}` : "The desktop app saves your games by itself. Bring them here with Add from a file (save the file from Settings on your computer), or log a win or loss on the In game tab."}</span>
+    <div class="setrow">${host ? `<button class="icon-btn gold" type="button" data-abt="importpast">Import recent games</button>${live ? "" : `<button class="icon-btn" type="button" data-abt="liveon">Turn on Auto-record</button>`}` : `<label class="icon-btn gold" for="statfile" tabindex="0">Add from a file</label>`}</div></div>`;
   const l = all.filter(g => gamesWho === "all" || (gamesWho === "w") === !!g.win), last = all.slice(0, 20), w20 = last.filter(g => g.win).length, S = last.filter(g => g.st && !g.st.partial);
   const kda = S.length ? (S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))) : null;
   const champs = {}; for (const g of all.slice(0, 50)) { const x = champs[g.me] || (champs[g.me] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
@@ -3797,7 +3821,7 @@ function gamesHTML(){
       <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${stF1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
       <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
       <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
-  return `${head}<div class="gm-bar"><h3 class="gm-h">Recent games</h3>${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
+  return `${head}<div class="gm-bar"><h2 class="gm-h">Recent games</h2>${host ? `<button type="button" class="icon-btn gm-imp" data-abt="importpast">Import recent games</button>` : ""}${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
 }
 function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; if (s.hidden) { s.innerHTML = ""; return; } s.innerHTML = gamesHTML(); }
 document.addEventListener("click", e => {
@@ -3810,7 +3834,7 @@ document.addEventListener("click", e => {
 /* ===== Your stats on every device, with no account and no Rift server =====
    One small file, rift-stats.json: your games (rcs.log), mains (rcs.favs), swaps (rcs.swaps) and the games you deleted.
    Merging never overwrites: a game is the same game when it has the same match ID, or the same champion finishing within two minutes;
-   mains and swaps are combined; a game deleted on any device stays deleted. A damaged or oversized file changes nothing.
+   for mains and swaps the newest add or remove wins; a game deleted on any device stays deleted. A damaged or oversized file changes nothing.
    Desktop: choose a folder you already sync (OneDrive, Dropbox, iCloud Drive) and Rift writes the file there after every game and merges
    what your other computers wrote, on start and whenever the file changes. Any device: Save my stats to a file / Add stats from a file. */
 const SYNC_MAX = 5e6;
@@ -3818,43 +3842,95 @@ let logDel = store.get("rcs.logdel", []); if (!Array.isArray(logDel)) logDel = [
 const gKey = g => g && g.st && Number(g.st.gid) > 0 ? "g" + Number(g.st.gid) : `${g.me}@${Math.round(Number(g.t) / 6e4)}`;
 const sameGame = (a, b) => (a.st && b.st && a.st.gid && b.st.gid) ? Number(a.st.gid) === Number(b.st.gid) : a.me === b.me && Math.abs(Number(a.t) - Number(b.t)) < 12e4;
 const gone = g => logDel.includes(gKey(g)) || logDel.includes(`${g.me}@${Math.round(Number(g.t) / 6e4)}`);
-function statsFile(){ return { rift: 2, kind: "stats", saved: new Date().toISOString(), log: glog, favs: [...favs], swaps: mySwaps, deleted: logDel }; }
+/* when each main or swap was last added or removed, so removing one on any device sticks: the newest change wins */
+const okStamp = v => Array.isArray(v) && v.length === 2 && (v[0] === null || typeof v[0] === "boolean" || (typeof v[0] === "string" && v[0].length < 60)) && Number.isFinite(v[1]);
+const cleanStamps = o => { const r = {}; if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (k.length < 100 && /^[fs]:/.test(k) && okStamp(v)) r[k] = [v[0], Number(v[1])]; const e = Object.entries(r); return e.length > 3000 ? Object.fromEntries(e.sort((a, b) => b[1][1] - a[1][1]).slice(0, 3000)) : r; };
+let stamps = cleanStamps(store.get("rcs.stamps", {}));
+/* the same content always gives the same text (keys sorted), so two computers that agree write identical files and stop */
+const canon = v => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",")}}` : JSON.stringify(v === undefined ? null : v);
+const statsBody = () => ({ rift: 2, kind: "stats", log: glog, favs: [...favs].sort(), swaps: mySwaps, deleted: [...logDel].sort(), stamps });
+const statsText = () => canon({ ...statsBody(), saved: new Date().toISOString() });
+function statsFile(){ return JSON.parse(statsText()); }
 /* a game from a file, checked the same way saved games are checked when Rift starts */
 function cleanGame(g){
-  if (!g || typeof g !== "object" || typeof g.me !== "string" || !byId[g.me] || !Number.isFinite(Number(g.t))) return null;
-  const o = { ...g, t: Number(g.t), win: !!g.win, foes: Array.isArray(g.foes) ? g.foes.filter(x => typeof x === "string" && byId[x]).slice(0, 5) : [], team: Array.isArray(g.team) ? g.team.filter(x => typeof x === "string" && byId[x]).slice(0, 4) : [] };
-  for (const k of ["it", "ord"]) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].filter(n => typeof n === "string" && A && A.itemMeta[n]).slice(0, 12) : [];
+  const o = tidyGame(g); if (!o || !byId[o.me]) return null;
+  o.foes = o.foes.filter(x => byId[x]); o.team = o.team.filter(x => byId[x]); if (o.opp && !byId[o.opp]) delete o.opp;
+  for (const k of ["it", "ord"]) if (k in o) o[k] = o[k].filter(n => A && Object.prototype.hasOwnProperty.call(A.itemMeta, n));
   if ("st" in o) { const s = stOf(o); if (s) { delete s.partial; o.st = s; } else delete o.st; }
-  for (const k of Object.keys(o)) if (!["t", "me", "win", "foes", "team", "it", "ord", "at", "st", "pos", "opp", "bld", "bl", "bt", "auto", "imp", "pick", "p", "lk", "k", "ok", "sw", "t10", "bot"].includes(k)) delete o[k];
   return o;
 }
-/* merges a stats file into this device. Returns how many games were added, or null when the file isn't one Rift can use */
+/* the same stats seen the same way on both sides, to tell whether this device knows something the file doesn't */
+const swapVal = (o, c, f) => { const m = o && Object.prototype.hasOwnProperty.call(o, c) ? o[c] : null; const v = m && typeof m === "object" && !Array.isArray(m) && Object.prototype.hasOwnProperty.call(m, f) ? m[f] : null; return typeof v === "string" && v.length < 60 && v !== f ? v : null; };
+const byT = (a, b) => b.t - a.t || (a.me < b.me ? -1 : a.me > b.me ? 1 : 0);
+function statsNorm(b){ const sw = {}, s0 = b.swaps && typeof b.swaps === "object" && !Array.isArray(b.swaps) ? b.swaps : {};
+  for (const c of Object.keys(s0)) if (byId[c] && s0[c] && typeof s0[c] === "object") for (const f of Object.keys(s0[c])) { const v = swapVal(s0, c, f); if (v) (sw[c] || (sw[c] = {}))[f] = v; }
+  return canon({ favs: (Array.isArray(b.favs) ? b.favs.filter(x => typeof x === "string" && byId[x]) : []).sort(), swaps: sw,
+    del: (Array.isArray(b.deleted) ? b.deleted.filter(k => typeof k === "string" && k.length < 80) : []).sort(), stamps: cleanStamps(b.stamps) }); }
+/* true when merging this device into the file would change the file: a game it doesn't have (or has with fewer numbers), or different mains, swaps or deletions */
+function statsAhead(j){
+  if (statsNorm(statsBody()) !== statsNorm(j)) return true;
+  const fl = (Array.isArray(j.log) ? j.log : []).map(cleanGame).filter(Boolean), byMe = new Map(); for (const x of fl) { if (!byMe.has(x.me)) byMe.set(x.me, []); byMe.get(x.me).push(x); }
+  const gids = new Map(fl.filter(x => x.st && x.st.gid).map(x => [Number(x.st.gid), x]));
+  for (const g0 of glog) { const g = cleanGame(g0); if (!g || gone(g)) continue; const h = (g.st && g.st.gid && gids.get(Number(g.st.gid))) || (byMe.get(g.me) || []).find(x => sameGame(x, g));
+    if (!h || (g.st && (!h.st || Object.keys(g.st).length > Object.keys(h.st).length))) return true; }
+  return false;
+}
+/* merges a stats file into this device. Returns what changed, or null when the file isn't one Rift can use */
+let merging = false;
 function mergeStats(txt){
   if (typeof txt !== "string" || txt.length > SYNC_MAX) return null; let j; try { j = JSON.parse(txt); } catch { return null; }
   if (!j || typeof j !== "object" || j.kind !== "stats" || !Array.isArray(j.log) || j.log.length > 5000) return null;
+  const was = canon({ log: glog, favs: [...favs].sort(), swaps: mySwaps, del: [...logDel].sort(), stamps });
   const del = Array.isArray(j.deleted) ? j.deleted.filter(k => typeof k === "string" && k.length < 80).slice(-2000) : [];
-  const before = { log: glog.length, del: logDel.length };
-  logDel = [...new Set([...logDel, ...del])].slice(-2000);
-  let added = 0; const next = glog.filter(g => !gone(g));
+  const rs = cleanStamps(j.stamps), when = (st, k) => st[k] ? st[k][1] : 0;
+  const del0 = logDel.length; logDel = [...new Set([...logDel, ...del])].slice(-2000);
+  let added = 0; const next = glog.filter(g => !gone(g)).map(g => ({ ...g }));
   for (const raw of j.log) { const g = cleanGame(raw); if (!g || gone(g)) continue; const have = next.find(x => sameGame(x, g)); if (have) { if (g.st && (!have.st || Object.keys(g.st).length > Object.keys(have.st).length)) have.st = { ...have.st, ...g.st }; continue; } next.push(g); added++; }
-  next.sort((a, b) => b.t - a.t); const removed = glog.length - glog.filter(g => !gone(g)).length;
-  const f2 = Array.isArray(j.favs) ? j.favs.filter(x => typeof x === "string" && byId[x]) : [], s2 = j.swaps && typeof j.swaps === "object" && !Array.isArray(j.swaps) ? j.swaps : {};
-  const favAdd = f2.filter(x => !favs.has(x)).length; for (const x of f2) favs.add(x);
-  for (const [id, m] of Object.entries(s2)) if (byId[id] && m && typeof m === "object" && !Array.isArray(m)) mySwaps[id] = { ...m, ...(mySwaps[id] || {}) };
-  const keep = { log: store.get("rcs.log", []), favs: store.get("rcs.favs", []), swaps: store.get("rcs.swaps", {}), del: store.get("rcs.logdel", []) };
-  glog = trimLog(next);
-  if (!(store.set("rcs.log", glog) === true && store.set("rcs.favs", [...favs]) === true && store.set("rcs.swaps", mySwaps) === true && store.set("rcs.logdel", logDel) === true)) { /* a full device: put everything back */
-    store.set("rcs.log", keep.log); store.set("rcs.favs", keep.favs); store.set("rcs.swaps", keep.swaps); store.set("rcs.logdel", keep.del); return null; }
-  return { added, removed, favs: favAdd, changed: added || removed || favAdd || logDel.length !== before.del };
+  next.sort(byT); const removed = glog.length - glog.filter(g => !gone(g)).length;
+  /* mains: the newest add or remove wins; with no record on either side, keep it if either device has it */
+  const R = new Set(Array.isArray(j.favs) ? j.favs.filter(x => typeof x === "string" && byId[x]) : []), F = new Set();
+  for (const id of new Set([...favs, ...R])) { const tl = when(stamps, "f:" + id), tr = when(rs, "f:" + id); if (tr > tl ? R.has(id) : tl > tr ? favs.has(id) : favs.has(id) || R.has(id)) F.add(id); }
+  const favAdd = [...F].filter(x => !favs.has(x)).length;
+  /* swaps the same way, one remembered swap at a time */
+  const s2 = j.swaps && typeof j.swaps === "object" && !Array.isArray(j.swaps) ? j.swaps : {}, S = {};
+  const val = swapVal;
+  for (const c of new Set([...Object.keys(mySwaps), ...Object.keys(s2)])) { if (!byId[c]) continue; const fs = new Set([...Object.keys(mySwaps[c] || {}), ...Object.keys(s2[c] && typeof s2[c] === "object" ? s2[c] : {})]);
+    for (const f of fs) { if (f.length >= 60) continue; const k = `s:${c}:${f}`, tl = when(stamps, k), tr = when(rs, k), l = val(mySwaps, c, f), r = val(s2, c, f); const v = tr > tl ? r : tl > tr ? l : l || r; if (v) (S[c] || (S[c] = Object.create(null)))[f] = v; } }
+  const st2 = { ...stamps }; for (const [k, v] of Object.entries(rs)) if (!st2[k] || v[1] > st2[k][1]) st2[k] = v;
+  const now = canon({ log: trimLog(next), favs: [...F].sort(), swaps: S, del: [...logDel].sort(), stamps: cleanStamps(st2) });
+  if (now === was) { if (statsAhead(j)) syncSoon(); return { added: 0, removed: 0, favs: 0, changed: false }; }
+  const keep = { log: store.get("rcs.log", []), favs: store.get("rcs.favs", []), swaps: store.get("rcs.swaps", {}), del: store.get("rcs.logdel", []), st: store.get("rcs.stamps", {}) };
+  const back = { glog, favs: [...favs], swaps: mySwaps, logDel: [...logDel], stamps };
+  glog = trimLog(next); favs.clear(); for (const x of F) favs.add(x); for (const c of Object.keys(mySwaps)) delete mySwaps[c]; Object.assign(mySwaps, S); stamps = cleanStamps(st2);
+  merging = true; let ok;
+  try { ok = store.set("rcs.log", glog) === true && store.set("rcs.favs", [...favs]) === true && store.set("rcs.swaps", mySwaps) === true && store.set("rcs.logdel", logDel) === true && store.set("rcs.stamps", stamps) === true;
+    if (!ok) { /* a full device: put everything back */ store.set("rcs.log", keep.log); store.set("rcs.favs", keep.favs); store.set("rcs.swaps", keep.swaps); store.set("rcs.logdel", keep.del); store.set("rcs.stamps", keep.st);
+      glog = back.glog; favs.clear(); for (const x of back.favs) favs.add(x); for (const c of Object.keys(mySwaps)) delete mySwaps[c]; Object.assign(mySwaps, back.swaps); logDel = back.logDel; stamps = back.stamps; } }
+  finally { merging = false; statsSnap(); }
+  if (!ok) return null;
+  if (typeof bestCache !== "undefined") bestCache.clear();
+  if (statsAhead(j)) syncSoon(); /* this device had something the file didn't */
+  return { added, removed, favs: favAdd, changed: true, del: logDel.length - del0 };
 }
 /* tell the sync folder (desktop) after anything that changes your games; a short pause so a burst of changes is one write */
-let syncT = 0; const syncSoon = () => { if (!window.riftHost || !window.riftHost.syncWrite) return; clearTimeout(syncT); syncT = setTimeout(() => { try { window.riftHost.syncWrite(JSON.stringify(statsFile())); } catch {} }, 1500); };
-{ const set0 = store.set.bind(store); store.set = (k, v) => { const r = set0(k, v); if (k === "rcs.log" || k === "rcs.favs" || k === "rcs.swaps" || k === "rcs.logdel") syncSoon(); return r; }; }
-/* a game deleted from Stats is remembered as deleted, so another device's copy doesn't bring it back */
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; const g = glog.find(x => String(x.t) === b.dataset.statdel); if (g) { logDel = [...logDel, gKey(g)].slice(-2000); store.set("rcs.logdel", logDel); } }, true);
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-statundo]"); if (!b || !statUndo) return; const k = gKey(statUndo.g); logDel = logDel.filter(x => x !== k); store.set("rcs.logdel", logDel); }, true);
+let syncT = 0; const syncSoon = () => { if (!window.riftHost || !window.riftHost.syncWrite) return; clearTimeout(syncT); syncT = setTimeout(() => { try { window.riftHost.syncWrite(statsText()); } catch {} }, 1500); };
+/* every change to games, mains and swaps is noticed here, whichever button made it: a removed game is remembered as deleted
+   (and un-deleted by Undo), and a main or swap added or removed gets the time it happened */
+let snapLog = new Map(), snapFav = new Set(), snapSw = {};
+const idOf = g => `${g.me}@${g.t}`;
+function statsSnap(){ snapLog = new Map(glog.map(g => [idOf(g), g])); snapFav = new Set(favs); snapSw = JSON.parse(JSON.stringify(mySwaps)); }
+statsSnap();
+{ const set0 = store.set.bind(store); store.set = (k, v) => {
+    if (!merging && k === "rcs.log" && Array.isArray(v)) { const now = new Map(v.filter(g => g && g.me).map(g => [idOf(g), g])); let d = logDel.length, ch = false;
+      const edge = v.length >= 1000 && v[999] ? Number(v[999].t) : -Infinity; for (const [id, g] of snapLog) if (!now.has(id) && Number(g.t) > edge) { logDel = [...logDel.filter(x => x !== gKey(g)), gKey(g)]; ch = true; }
+      for (const [id, g] of now) if (!snapLog.has(id)) { const a = gKey(g), b = `${g.me}@${Math.round(Number(g.t) / 6e4)}`; if (logDel.includes(a) || logDel.includes(b)) { logDel = logDel.filter(x => x !== a && x !== b); ch = true; } }
+      snapLog = now; if (ch) { logDel = logDel.slice(-2000); set0("rcs.logdel", logDel); } }
+    if (!merging && k === "rcs.favs" && Array.isArray(v)) { const nv = new Set(v), t = Date.now(); let ch = false; for (const id of new Set([...snapFav, ...nv])) if (snapFav.has(id) !== nv.has(id)) { stamps["f:" + id] = [nv.has(id), t]; ch = true; } snapFav = nv; if (ch) { stamps = cleanStamps(stamps); set0("rcs.stamps", stamps); } }
+    if (!merging && k === "rcs.swaps" && v && typeof v === "object") { const t = Date.now(); let ch = false; for (const c of new Set([...Object.keys(snapSw), ...Object.keys(v)])) { const a = snapSw[c] || {}, b = v[c] || {}; for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) if ((a[f] || null) !== (b[f] || null)) { stamps[`s:${c}:${f}`] = [b[f] || null, t]; ch = true; } }
+      snapSw = JSON.parse(JSON.stringify(v)); if (ch) { stamps = cleanStamps(stamps); set0("rcs.stamps", stamps); } }
+    const r = set0(k, v); if (!merging && (k === "rcs.log" || k === "rcs.favs" || k === "rcs.swaps" || k === "rcs.logdel")) syncSoon(); return r; }; }
 function saveStatsFile(){
-  const txt = JSON.stringify(statsFile()), name = `rift-stats.json`;
+  const txt = statsText(), name = `rift-stats.json`;
   if (typeof DL !== "undefined" && DL) { DL.save({ filename: name, data: new Blob([txt], { type: "application/json" }) }).then(() => toast("Saved. Open it on your other device with Add stats from a file."), () => {}); return; }
   try { const u = URL.createObjectURL(new Blob([txt], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("Saved rift-stats.json. Open it on your other device with Add stats from a file."); }
   catch { copyText(txt, "Your stats are copied. Paste them into a note to keep them."); }
@@ -3889,18 +3965,19 @@ function buyPlan(target, owned, money){
 /* the next item in your build you don't own yet, and what to do about it */
 function nextBuyInfo(money){
   const v = typeof gameView === "function" ? gameView() : null; if (!v || !liveInv || liveInv.c !== game.me) return null;
-  const own = new Set(liveInv.names), line = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), n = line.find(x => !own.has(x));
+  const own = new Set(liveInv.names), line = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
+  const boots = liveInv.names.some(x => BOOTSN.test(x) && finished(x) && x !== "Boots"), n = line.find(x => !own.has(x) && !(boots && x === v.b)); /* League sells one pair of finished boots: any pair you own counts */
   if (!n) return { done: true, line, own }; const p = buyPlan(n, liveInv.names.filter(x => !finished(x) || x === n), money); return p && { ...p, line, own };
 }
 function nextBuyText(i){
-  if (!i) return ""; if (i.done) return "Every item is done";
+  if (!i) return ""; if (i.done) return "Full build";
   const g = x => Math.round(x).toLocaleString() + "g";
   if (i.can) return `You can finish ${i.n} now`;
-  if (i.part) return `${i.n}: ${g(i.toGo)} to go. Buy ${i.part.n} now, ${g(i.part.cost)}`;
+  if (i.part) return `${i.n}: ${g(i.toGo)} to go. Buy ${i.part.n} (${g(i.part.cost)})`;
   return `${i.n}: ${g(i.toGo)} to go${i.have.length ? ` (you have ${nameList(i.have)})` : ""}`;
 }
 /* the item lineup on the In game tab marks your next buy */
-{ let q = 0; const mark = () => { q = 0; if (mode !== "game" || MINI) return; const i = nextBuyInfo(ref0().gold); for (const li of document.querySelectorAll("#panel .lineup li")) { const nm = li.querySelector(".lnm"), on = !!(i && !i.done && nm && nm.textContent.trim() === i.n); li.classList.toggle("nextb", on); if (on) li.dataset.nb = i.can ? "Finish now" : `${Math.round(i.toGo).toLocaleString()}g to go`; else delete li.dataset.nb; } };
+{ let q = 0; const mark = () => { q = 0; if (mode !== "game" || MINI) return; const i = nextBuyInfo(ref0().gold); for (const li of document.querySelectorAll("#panel .lineup li")) { const nm = li.querySelector(".lnm"), on = !!(i && !i.done && nm && nm.textContent.trim() === i.n); li.classList.toggle("nextb", on); if (on) li.dataset.nb = i.can ? "Can finish" : `${Math.round(i.toGo).toLocaleString()}g to go`; else delete li.dataset.nb; } };
   const pan = document.getElementById("panel"); if (pan) new MutationObserver(() => { if (!q) q = requestAnimationFrame(mark); }).observe(pan, { childList: true }); window.riftMarkNext = () => { if (!q) q = requestAnimationFrame(mark); }; }
 /* the live gold, kept by the desktop shell (ref.live.gold); the page itself has none */
 const ref0 = () => (window.RIFT_SHELL && window.RIFT_SHELL.ref && window.RIFT_SHELL.ref.live) || {};
@@ -3908,20 +3985,24 @@ const ref0 = () => (window.RIFT_SHELL && window.RIFT_SHELL.ref && window.RIFT_SH
 let miniT = { at: 0, time: 0 }, miniState = "waiting";
 function miniHTML(){
   const me = byId[game.me], v = me ? gameView() : null, foes = (game.foes || []).map(id => byId[id]).filter(Boolean);
-  if (!me || !v) return `<div class="mn-wait"><svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="var(--gold)" stroke-width="2"/></svg><strong>${miniState === "game" ? "Reading your match…" : "Waiting for your match"}</strong><span>Turn on Auto-record games in Rift and this fills in by itself.</span></div>`;
+  if (!me || !v) return `<div class="mn-wait"><svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="var(--gold)" stroke-width="2"/></svg><strong>${miniState === "game" ? "Reading your match…" : "Waiting for your match"}</strong><span>${miniState === "game" ? "Getting your items and gold…" : "With Auto-record games on, this fills in by itself when your match starts."}</span></div>`;
   const i = nextBuyInfo(ref0().gold), own = new Set(liveInv && liveInv.c === game.me ? liveInv.names : []);
   let watch = null; try { if (foes.length && KIT && A && A.base) { const a = analyze(v, foes), st = upgradePath(v, foes, a), top = st.danger && st.danger[0]; if (top) { const an = (st.answers || []).find(x => x.f === top.f) || {}; watch = { c: top.f, why: String(an.note || top.f.vs || "").split(/(?<=[.!?])\s/)[0] }; } } } catch {}
   const six = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean).slice(0, 6), mm = Math.floor(miniT.time / 60), ss = Math.floor(miniT.time % 60);
   return `<header class="mn-h">${champPic(me, 34)}<strong>${esc(me.n)}</strong><span class="mn-clock" aria-label="Game time">${miniState === "game" ? `${mm}:${String(ss).padStart(2, "0")}` : "–:––"}</span></header>
-    <section class="mn-next${i && i.can ? " can" : ""}"><small>Next buy</small>${i && !i.done ? `<div class="mn-ni">${itemIco(i.n, 40)}<span><b>${esc(i.n)}</b><em>${esc(nextBuyText(i))}</em></span></div>` : `<p>${i ? "Every item is done" : "Shows once your match starts"}</p>`}${Number.isFinite(Number(ref0().gold)) && miniState === "game" ? `<span class="mn-gold">${Math.floor(Number(ref0().gold)).toLocaleString()}g</span>` : ""}</section>
+    <section class="mn-next${i && i.can ? " can" : ""}"><small>Next buy</small>${i && !i.done ? `<div class="mn-ni">${itemIco(i.can || !i.part ? i.n : i.part.n, 40)}<span><b>${esc(i.can ? `Finish ${i.n}` : i.part ? `Buy ${i.part.n} · ${Math.round(i.part.cost).toLocaleString()}g` : `Save for ${i.n}`)}</b><em>${esc(i.can ? "You have the gold. Back when it's safe" : `${i.n}: ${Math.round(i.toGo).toLocaleString()}g to go`)}</em></span></div>` : `<p>${i ? "Full build" : "Shows once your match starts"}</p>`}${Number.isFinite(Number(ref0().gold)) && miniState === "game" ? `<span class="mn-gold">${Math.floor(Number(ref0().gold)).toLocaleString()}g</span>` : ""}</section>
     <ol class="mn-items">${six.map(n => `<li class="${own.has(n) ? "got" : ""}${i && i.n === n ? " nx" : ""}" title="${esc(n)}${own.has(n) ? ": done" : ""}">${itemIco(n, 36)}${own.has(n) ? `<i aria-label="done">${ICON.check}</i>` : ""}</li>`).join("")}</ol>
-    ${watch ? `<section class="mn-watch"><small>Watch</small><div>${champPic(watch.c, 30)}<span><b>${esc(watch.c.n)}</b>${watch.why ? `<em>${esc(watch.why)}</em>` : ""}</span></div></section>` : ""}`;
+    ${watch ? `<section class="mn-watch"><small>Watch out for</small><div>${champPic(watch.c, 30)}<span><b>${esc(watch.c.n)}</b>${watch.why ? `<em title="${esc(watch.why)}">${esc(watch.why)}</em>` : ""}</span></div></section>` : ""}`;
 }
 function renderMini(){ if (!MINI) return; let b = document.getElementById("minibox"); if (!b) { b = document.createElement("main"); b.id = "minibox"; b.setAttribute("aria-label", "Rift mini window"); document.body.append(b); } b.innerHTML = miniHTML(); }
 if (MINI) {
   document.documentElement.dataset.mini = "1"; document.title = "Rift mini";
   /* the main window keeps the game; this window just follows it */
-  addEventListener("storage", e => { if (e.key === "rcs.game" || e.key === "rcs.bld" || e.key === "rcs.pinned") { try { const g = JSON.parse(e.newValue); if (e.key === "rcs.game" && g && Array.isArray(g.foes)) game = g; } catch {} renderMini(); } });
+  addEventListener("storage", e => { if (e.key !== "rcs.game" && e.key !== "rcs.swaps") return; try { const g = JSON.parse(e.newValue);
+    if (e.key === "rcs.game" && g && Array.isArray(g.foes)) game = g;
+    if (e.key === "rcs.swaps" && g && typeof g === "object" && !Array.isArray(g)) { /* a swap you just told the main window about */
+      for (const c of Object.keys(mySwaps)) delete mySwaps[c]; for (const [c, m] of Object.entries(g)) if (m && typeof m === "object" && !Array.isArray(m)) { const o = {}; for (const [f, t] of Object.entries(m)) if (typeof t === "string" && t !== f) o[f] = t; mySwaps[c] = o; }
+      if (typeof bestCache !== "undefined") bestCache.clear(); } } catch {} renderMini(); });
   setInterval(() => { if (miniState === "game" && miniT.at) { miniT.time += (performance.now() - miniT.at) / 1000; miniT.at = performance.now(); const c = document.querySelector(".mn-clock"); if (c) c.textContent = `${Math.floor(miniT.time / 60)}:${String(Math.floor(miniT.time % 60)).padStart(2, "0")}`; } }, 1000);
   const w = setInterval(() => { if (CHAMPS.length && A && BLD && KIT) { clearInterval(w); renderMini(); } }, 150);
 }
@@ -4124,7 +4205,7 @@ document.addEventListener("toggle", e => { if (e.target.classList && e.target.cl
 }
 document.getElementById("patch").textContent = "Patch " + META.patch;
 setTheme(theme, true);
-document.getElementById("foot").innerHTML = `<strong>Know the matchup.</strong>Builds for League of Legends patch ${META.patch} on Summoner's Rift. Last updated ${META.updated}. Your mains, builds, game results and settings are saved in this browser only. <button type="button" class="linkish" data-info>Sources and patch details</button> Champion, item and rune art © Riot Games via Data Dragon; this page isn't affiliated with Riot Games.`;
+document.getElementById("foot").innerHTML = `<strong>Know the matchup.</strong>Builds for League of Legends patch ${META.patch} on Summoner's Rift. Last updated ${META.updated}. Your mains, builds and games are saved on this device. <button type="button" class="linkish" data-info>Sources and patch details</button> Champion, item and rune art © Riot Games via Data Dragon; this page isn't affiliated with Riot Games.`;
 renderRoles();
 document.getElementById("count").textContent = "Loading champions…";
 const assetURL = f => OFF ? OFF.files[f] : "assets/" + f;

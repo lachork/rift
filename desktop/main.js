@@ -39,7 +39,7 @@ function openMini() {
   const d = want.x != null ? screen.getDisplayMatching({ ...want, x: want.x, y: want.y }) : screen.getPrimaryDisplay(), a = d.workArea, width = Math.min(want.width, a.width), height = Math.min(want.height, a.height);
   const x = want.x == null ? a.x + a.width - width - 24 : Math.min(Math.max(want.x, a.x), a.x + a.width - width), y = want.y == null ? a.y + 24 : Math.min(Math.max(want.y, a.y), a.y + a.height - height);
   mini = new BrowserWindow({ x, y, width, height, minWidth: 300, maxWidth: 500, minHeight: 300, alwaysOnTop: true, fullscreenable: false, show: false, title: "Rift mini", backgroundColor: "#010A13", webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
-  mini.setAlwaysOnTop(true, "screen-saver"); mini.setVisibleOnAllWorkspaces && mini.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  mini.setAlwaysOnTop(true, "screen-saver"); mini.setVisibleOnAllWorkspaces && mini.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   const m = mini, c = m.webContents; c.setWindowOpenHandler(() => ({ action: "deny" })); c.on("will-navigate", e => e.preventDefault()); c.on("will-attach-webview", e => e.preventDefault());
   m.once("ready-to-show", () => T("RIFT_TEST") ? m.showInactive() : m.show()); m.on("close", () => { try { fs.writeFileSync(miniFile(), JSON.stringify(m.getNormalBounds())); } catch {} }); m.on("closed", () => { if (mini === m) mini = null; });
   m.loadURL("rift://app/index.html?mini=1");
@@ -50,7 +50,7 @@ function refit() { if (!win || win.isDestroyed() || win.isMaximized() || win.isF
   if (x !== b.x || y !== b.y || width !== b.width || height !== b.height) win.setBounds({ x, y, width, height }); }
 function open() {
   const at = place(); win = new BrowserWindow({ x: at.x, y: at.y, width: at.width, height: at.height, minWidth: 390, minHeight: 560, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
-  const w = win; w.once("ready-to-show", () => { if (at.max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); } });
+  const w = win; w.once("ready-to-show", () => { if (at.max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); if (mini && !mini.isDestroyed()) mini.close(); } }); /* the mini window only works beside the main one */
   const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
   c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
   c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(async () => { if (pageReady) return; await check().catch(() => {}); const h = await up.current().catch(() => ({})); if (!pageReady && h.over) trouble("Rift's downloaded patch data didn't load."); }, 25000); });
@@ -80,7 +80,7 @@ function menu() {
     { role: "help", submenu: [{ label: "Open Rift in Your Browser", click: () => link(cfg.site) }, { label: "Report a Problem…", click: say("issue") }, { label: "Copy Details for a Report", click: () => clipboard.writeText(details()) }, ...(mac ? [] : [{ type: "separator" }, upd, about])] }
   ]));
 }
-app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); } });
+app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } else if (app.isReady()) open(); });
 app.whenReady().then(async () => { if (!LOCK) return;
   /* updates use their own connection, kept apart from the page's: the page can reach nothing outside, and this can reach only the Rift site and GitHub */
   if (T("RIFT_TEST_SITE")) cfg.site = T("RIFT_TEST_SITE");

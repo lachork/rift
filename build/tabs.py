@@ -17,7 +17,7 @@ if sorted(btn) != ['champ', 'counter', 'duo', 'game', 'mains']: sys.exit('EDIT F
 games = '  <button type="button" data-mode="games">' + CLOCK + 'Games</button>\n'
 h = h.replace(g.group(0), '<nav class="nav" aria-label="Main">\n' + btn['champ'] + btn['counter'] + btn['duo'] + btn['game'] + games + '</nav>')
 # My mains is a filter on Champions: a chip first in the toolbar, with how many you have
-rep('<div class="ltchips"><div class="roles" id="roles"', '<div class="ltchips"><button type="button" class="mainschip" data-mainsview aria-pressed="false" title="Show only your mains">' + STAR + 'My mains<span class="mcount" id="mcount"></span></button><div class="roles" id="roles"')
+rep('<div class="ltchips"><div class="roles" id="roles"', '<div class="ltchips"><button type="button" class="mainschip" data-mainsview aria-pressed="false" title="Show only your mains">' + STAR + 'My mains <span class="mcount" id="mcount"></span></button><div class="roles" id="roles"')
 rep('function syncModes(){ const on = mode === "counter" || mode === "game" || mode === "duo" ? mode : view === "mains" ? "mains" : "champ";',
     'function syncModes(){ const mc = document.querySelector("[data-mainsview]"); if (mc) mc.setAttribute("aria-pressed", String(mainsView())); const on = mode === "counter" || mode === "game" || mode === "duo" || mode === "games" ? mode : "champ";')
 # the Games page
@@ -29,6 +29,13 @@ h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + rd('sync.
 # mains in lane order (Top, Jungle, Mid, Bot, Support), not alphabetical
 rep('const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));', 'const list = [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
 rep('.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);', '.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : mainsView() && !q ? laneSort(a, b) : 0);')
-# HD art on the champion banner for wide screens (a <picture>, so phones never download it). Not in the offline single-file copy
+# HD art on the champion banner for wide screens: the small picture first, swapped for the HD one only once it has loaded (offline or missing, the small one stays). Not in the offline single-file copy
 rep('? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` : "") : "";',
-    '? (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? `<picture><source media="(min-width:900px)" srcset="assets/hd/${encodeURIComponent(id)}.webp">` : "") + `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` + (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? "</picture>" : "") : "") : "";')
+    '? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}"${!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? ` data-hd="assets/hd/${encodeURIComponent(id)}.webp"` : ""} alt="" decoding="async">` : "") : "";')
+# ---- 1.3 UX review
+rep('      <p class="label" id="fav-h">Your mains</p>', '      <p class="label" id="fav-h">My mains</p>')
+rep('<strong>No mains yet</strong><span>Go to Champions and tap the star on the champions you play. They\'ll show up here.</span><button class="icon-btn" type="button" data-mode="champ">Browse champions</button>',
+    '<strong>No mains yet</strong><span>Open a champion you play and tap ☆. They\'ll show here, sorted by lane.</span><button class="icon-btn" type="button" data-mainsview>Show all champions</button>')
+rep('${g.rows.length ? "Ban one of" : "No ban needed"}', '${g.rows.length ? "Ban one" : "No ban needed"}')
+rep('const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean);', 'const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
+rep('Your mains, builds, game results and settings are saved in this browser only.', 'Your mains, builds and games are saved on this device.')

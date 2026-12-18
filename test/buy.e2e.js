@@ -10,7 +10,7 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
   let r = await plan("Infinity Edge", [], 0); ok("no parts owned: the full price to go", r.toGo === 3500 && r.text === "Infinity Edge: 3,500g to go", r.text);
   r = await plan("Infinity Edge", ["B. F. Sword"], 0); ok("a part you own comes off the price, and is named", r.toGo === 2200 && /2,200g to go \(you have B\. F\. Sword\)/.test(r.text), r.text);
   r = await plan("Infinity Edge", ["B. F. Sword", "Pickaxe"], 1325); ok("enough gold: finish it now", r.can && r.text === "You can finish Infinity Edge now", r.text);
-  r = await plan("Infinity Edge", ["B. F. Sword"], 1000); ok("not enough to finish: the biggest part you can afford", !r.can && r.part && r.part.n === "Pickaxe" && /Buy Pickaxe now, 875g/.test(r.text), r.text);
+  r = await plan("Infinity Edge", ["B. F. Sword"], 1000); ok("not enough to finish: the biggest part you can afford", !r.can && r.part && r.part.n === "Pickaxe" && /Buy Pickaxe \(875g\)/.test(r.text), r.text);
   r = await plan("Infinity Edge", [], 200); ok("too little for any part: just what's left", !r.can && !r.part && /3,500g to go/.test(r.text), r.text);
   r = await plan("Zhonya's Hourglass", ["Amplifying Tome"], 0); ok("parts of parts count too", r.toGo === 3250 - 400 && r.have.includes("Amplifying Tome"), JSON.stringify(r));
   r = await plan("Zhonya's Hourglass", ["Seeker's Armguard"], 500); ok("a finished part counts whole", r.toGo === 1650, JSON.stringify(r));
