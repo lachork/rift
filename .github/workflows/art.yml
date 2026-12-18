@@ -1,0 +1,24 @@
+# HD champion art: downloads Riot's full-size splash art and saves it as WebP on a branch (art-hd) for review. Run it by hand.
+name: HD art
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch to start from
+        default: v1.3
+permissions:
+  contents: write
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base }}
+      - run: pip install pillow==11.0.0
+      - run: python3 build/hd_art.py
+      - name: Save on branch art-hd
+        run: |
+          git config user.name lachork; git config user.email lachork@users.noreply.github.com
+          git checkout -B art-hd; git add source/data/assets/hd; git commit -m "HD champion art (1920x1080 WebP)"; git push -f origin art-hd
+          du -sh source/data/assets/hd; ls source/data/assets/hd | wc -l
