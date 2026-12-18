@@ -417,7 +417,7 @@ function starBtn(c, cls = "star"){
 }
 function card(c, fav){
   const sel = mode === "game" ? (game.foes.includes(c.id) || (game.team || []).includes(c.id)) : mode === "duo" ? duoId === c.id : mode === "champ" ? current === c.id : enemy === c.id;
-  return `<div class="card${fav ? " fav" : ""}${fav && mainsView() ? " big" : ""}" data-r="${esc(c.r)}"><button class="card-btn" type="button" data-pick="${c.id}" aria-current="${sel}">${(() => { const pic = champPic(c, fav && mainsView() ? 92 : fav ? 72 : 60), b = fav ? chgBadge(c, "on-card") : ""; return b ? `<span class="picw">${pic}${b}</span>` : pic; })()}<span class="nm">${esc(c.n)}<span class="rl" data-r="${esc(c.r)}">${esc(roleTag(c))}${EASY.has(c.n) ? `<span class="ez" title="Easy to learn" aria-label="Easy to learn">${ICON.leaf}</span>` : ""}</span></span>${(sortWR || (fav && mainsView())) && mode === "champ" && c.wr ? `<span class="cwr ${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}</button>${starBtn(c)}</div>`;
+  return `<div class="card${fav ? " fav" : ""}${fav && mainsView() ? " big" : ""}" data-r="${esc(c.r)}"><button class="card-btn" type="button" data-pick="${c.id}" aria-current="${sel}">${(() => { const pic = champPic(c, fav && mainsView() ? 92 : fav ? 72 : 60), b = fav ? chgBadge(c, "on-card") : ""; return b ? `<span class="picw">${pic}${b}</span>` : pic; })()}<span class="nm">${esc(c.n)}<span class="rl" data-r="${esc(c.r)}">${esc(roleTag(c))}${EASY.has(c.n) ? `<span class="ez" title="Easy to learn" aria-label="Easy to learn">${ICON.leaf}</span>` : ""}</span></span>${(sortWR || (fav && mainsView())) && mode === "champ" && c.wr ? `<span class="cwr ${wrCls(c.wr[0])}">${c.wr[0].toFixed(1)}%${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}${fav && mainsView() && mode === "champ" ? (t => t ? `<span class="cst">You: ${t}</span>` : "")(statLine(c)) : ""}</button>${starBtn(c)}</div>`;
 }
 
 function renderRoles(){
@@ -721,14 +721,14 @@ const perkName = n => PERK_SHORT[n] || n;
 const legacyB = c => ({ id: "std", label: "Standard", type: "std", core: c.core, lt: c.lt, k: c.k, p: c.p, t: c.t, sp: c.sp, sh: null, s: c.s, ss: c.ss, st: c.st, b: c.b, q: c.q });
 /* ----- the six item slots, and what each lane's quest does to them -----
    Support: the support item keeps one slot for good, so boots and four items are left. Control Wards have a slot of their own.
-   Bot: boots move out when the lane quest is done, which opens room for a sixth item. Everyone else: boots and five items.
+   Everyone else: boots and five items, six in all. Rift never plans more than the slots you have.
    Every list in Rift is cut to this. Items that no longer fit stay on the build as b.or, shown as "Also good". */
-const itemRoom = (r, boots) => r === "Support" ? (boots ? 4 : 5) : r === "Bot" ? 6 : boots ? 5 : 6;
+const itemRoom = (r, boots) => r === "Support" ? (boots ? 4 : 5) : boots ? 5 : 6; /* six slots, five for a support (the support item keeps one) */
 function fitB(b, r){
   if (b.room === r) return b; const n = itemRoom(r, b.b) - b.core.length, all = [...(b.lt || []), ...(b.or || [])];
   b.lt = all.slice(0, n); b.or = all.slice(n); b.room = r; return b;
 }
-const SLOT_NOTE = { Support: "Your support item keeps one of your six slots. Control Wards have their own.", Bot: "Finish your lane quest and your boots move to their own slot, so a sixth item fits.", Mid: "Finish your lane quest and your boots upgrade for free." };
+const SLOT_NOTE = { Support: "Your support item keeps one of your six slots, so this is five. Control Wards have their own.", Mid: "Finish your lane quest and your boots upgrade for free." };
 const buildsOf = c => { const l = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b) || [c.leg || (c.leg = legacyB(c))]; for (const b of l) fitB(b, c.home || c.r); return l; };
 const defB = c => { const l = buildsOf(c); return l.find(b => b.id === pinned[c.id]) || l[0]; };
 const shownB = c => buildsOf(c).find(b => b.id === selB[c.id]) || defB(c);
@@ -834,8 +834,8 @@ function doCopy(kind, cid, g){
 function itemStrip(v){
   const line = [v.core[0], ...(v.b ? [v.b] : []), ...v.core.slice(1)], or = (v.or || []).filter(n => !v.sit.some(x => x[1] === n)), tile = n => `<span class="mi" data-gx="${esc(itemTip(n))}">${itemIco(n, 20)}${esc(n)}</span>`, g = line.reduce((t, n) => t + gold(n), 0);
   return `<ol class="lineup up">${line.map((n, i) => `<li class="${v.core.includes(n) ? "corei" : ""}" data-gx="${esc(itemTip(n))}"><span class="ln">${i + 1}</span>${itemIco(n, 48)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
-    <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}${v.q ? `<li class="qst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 40)}<span class="lnm">${esc(v.q)}</span><small>Free</small></li>` : ""}</ol>
-    ${SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
+    <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
+    ${v.q ? `<p class="strip-n slotn sqst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 22)}<span>Your support item turns into <b>${esc(v.q)}</b> for free when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
     <p class="strip-n">Start with ${v.st.map(tile).join(" ")} <span class="gold-t">${g.toLocaleString()}g for the first ${line.length}</span></p>${or.length ? `<p class="strip-n alsog">Also good ${or.map(tile).join(" ")}</p>` : ""}`;
 }
 const swapsOf = v => v.sit.filter(([, n]) => !v.core.includes(n) && !v.lt.includes(n)); /* never offer a swap for something already in the build */
@@ -863,7 +863,7 @@ function oddHTML(c){
   return `<section class="sec odd"><strong>${esc(o.label)}</strong><ol class="lineup up fin">${six(o).map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol><p>${esc(o.pro)}</p><p class="note">${esc(o.con)} Next to your usual build, Rift's math says ${[...g, ...x].join(", ") || "about the same"}. Nobody has a win rate for it, so try it in a normal game first.</p><p class="note">Runes: ${esc(o.k)}, ${o.p.map(esc).join(", ")}, then ${o.sp.map(esc).join(" and ")}.</p>${copyRow(v)}</section>`;
 }
 /* ----- the champion sheet. Phones show one tab at a time; big screens show every group in columns ----- */
-const SHEET_TABS = [["build","Build"],["runes","Runes"],["play","Play"],["lane","Matchups"],["learn","Learn"]];
+const SHEET_TABS = [["build","Build"],["runes","Runes"],["play","Play"],["lane","Matchups"],["learn","Learn"],["stats","Your stats"]];
 let sheetTab = "build";
 function renderChampion(c){
   const ab = abilities(c), b = shownB(c), v = viewOf(c, b), multi = buildsOf(c).length > 1, mine = pinned[c.id] === b.id;
@@ -906,11 +906,12 @@ function renderChampion(c){
       ${duos.length ? `<section class="sec"><h3><span class="h3t">Best ${esc(duoL.toLowerCase())} partners</span></h3><div class="mu">${duos.map(x => `<button type="button" data-open-duo="${c.id}" title="${x.wr}% over ${x.g.toLocaleString()} games together">${champPic(x.c, 30)}${esc(x.c.n)} <span class="muv g">${x.wr.toFixed(1)}%</span></button>`).join("")}</div></section>` : ""}</div>
       <div class="sg-side">${laneLessonsHTML(c)}</div>
     </div>
+    <div class="sg" data-g="stats"><div>${sheetTab === "stats" ? statsHTML(c) : ""}</div><div class="sg-side">${sheetTab === "stats" ? STATS_SIDE : ""}</div></div>
     <div class="sg" data-g="learn">
       <div>${planHTML(c)}
       ${changesHTML(c)}
       ${lessonsHTML(c)}
-      ${logFor(c)}</div>
+</div>
       <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}</div>
     </div>
     </div>`;
@@ -1754,9 +1755,21 @@ function rankBuilds(me, foes){
     return { b, s, why: why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)) };
   }).sort((x, y) => y.s - x.s);
 }
-/* the build used everywhere in a game: the one you tapped, or Rift's pick */
+/* ===== The three picks on the In game tab =====
+   1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
+   3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
+const winB = c => { const l = buildsOf(c); return l.filter(b => b.n).sort((a, b) => b.n[1] < 300 === a.n[1] < 300 ? b.n[0] - a.n[0] : a.n[1] < 300 ? 1 : -1)[0] || l[0]; }; /* a rate from very few games doesn't beat a solid one */
+const SPEEDX = new Map();
+function speedB(c){
+  const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
+  const r = c.home || c.r; if (!SPEEDX.has(c.id)) { const src = l.find(b => b.pure) || l[0]; SPEEDX.set(c.id, { ...src, id: "asd", label: "Attack speed", type: "ap", own: 1, pure: "apspeed", n: undefined, fun: undefined, off: undefined, view: undefined, core: ["Nashor's Tooth", "Guinsoo's Rageblade", "Rabadon's Deathcap"], lt: ["Shadowflame", "Void Staff", "Lich Bane"], or: [], b: "Berserker's Greaves", room: null, pro: "Attack speed with ability power, so your basic attacks hit like spells.", con: "Nothing in it keeps you alive.", when: "Your abilities are on cooldown a lot, or you want to keep hitting in long fights." }); }
+  return fitB(SPEEDX.get(c.id), r);
+}
+const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" : "Attack speed, crit and on-hit";
+/* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
-  const R = rankBuilds(me, foes), best = bestFor(me, foes), top = best ? { b: best.b, s: 99, why: [] } : R[0], lock = game.bld && game.bld.c === me.id && R.find(x => x.b.id === game.bld.b);
+  const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
+  const id = game.bld && game.bld.c === me.id && game.bld.b, lock = id && (R.find(x => x.b.id === id) || (id === speedB(me).id && { b: speedB(me), s: 0, why: [] }));
   return { R, best, cur: lock || top, locked: !!lock };
 }
 const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
@@ -1767,15 +1780,22 @@ function pathNote(me, foes, R){
     if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Just as good", "g"] : d < .16 ? ["Close", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
     const x = R.find(z => z.b === b), d = top.s - (x ? x.s : -9); return d <= 0 ? ["Best of these", "g"] : d < .6 ? ["Close", ""] : d < 1.6 ? ["Okay here", ""] : ["Poor fit", "b"]; };
 }
-/* Best for this game on its own row, the champion's three paths underneath */
+/* the three picks side by side. A path chosen on the champion's page that isn't one of them shows as a fourth, so you can see what's in use */
 function gameTabs(me, foes, R, best, cur){
-  if (!best) return buildTabs(me, cur, "data-gbuild", foes.length ? pathNote(me, foes, R) : null);
-  const on = cur === best.b;
-  return `<button type="button" class="bestb" data-gbuild="best" aria-pressed="${on}">${ICON.check}<span><strong>Best for this game</strong><small>Picked for ${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}, not by popularity</small></span></button>${buildTabs(me, on ? null : cur, "data-gbuild", pathNote(me, foes, R))}`;
+  const w = winB(me), sp = speedB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me);
+  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? " disabled" : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
+  const [wn, wk] = note ? note(w) : ["", ""], [sn, sk] = note ? note(sp) : ["", ""];
+  const cards = [
+    card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
+    card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? ` · ${wn}` : ""}`, /You're/.test(wn) ? wk : ""),
+    card(sp.id, cur === sp, itemIco(sp.pure === "apspeed" ? "Nashor's Tooth" : pathIco(l, sp), 34), "Attack speed + damage", `${speedSay(sp)}${sn ? ` · ${sn}` : ""}`, sk)
+  ];
+  if (![best && best.b, w, sp].includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 function verdictHTML(me, foes){
   const { R, cur, best } = gamePick(me, foes), b = cur.b;
-  if (!foes.length) return `<section class="sec verdict">${buildTabs(me, b, "data-gbuild")}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
+  if (!foes.length) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
   if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${bestLine(me, foes)}</p></section>`;
   const why = cur.why || [], pos = why.find(w => w.v > 0 && !/ranked games/.test(w.t)), neg = why.find(w => w.v < -.15 && !/ranked games/.test(w.t));
   const li = (k, t) => `<li class="${k}">${k === "g" ? ICON.check : ICON.warn}<span>${esc(t)}</span></li>`;
@@ -1835,15 +1855,16 @@ function renderBuild(me, foes){
   if (!foes.length) return `${verdictHTML(c, foes)}<section class="sec">${itemStrip(me)}</section><p class="tip">${ICON.bulb}<span>Add the enemy team and this becomes a plan for that exact game.</span></p>${fold("g-back", "When to go back to base", "", backHTML(me))}${fold("g-copy", "Copy this build", "", `<section class="sec">${copyRow(me)}</section>`)}`;
   const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a), keys = winKeys(me, foes, a, steps);
   const st = steps.find(x => x.stage === "Start"), fb = steps.find(x => x.stage === "First back");
-  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = [...buys, ...steps.filter(x => x.stage === "Support quest")];
+  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = buys, quest = steps.find(x => x.stage === "Support quest");
   const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
   const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
   const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
   return `${verdictHTML(c, foes)}
-    <section class="sec buy"><ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span></button></li>`; }).join("")}</ol>
-      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}</div>
+    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
+      ${swapList(me)}
       ${pathStats(names, me.btype)}
-      ${SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
+      ${quest ? `<p class="note slotn sqst">${itemIco(quest.items[0].n, 22)}<span>Your support item turns into <b>${esc(quest.items[0].n)}</b> by itself when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
     </section>
     ${fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
     ${fold("g-watch", "Who to watch", nameList(hot), threatsHTML(me, foes, steps))}
@@ -1872,12 +1893,12 @@ function logCard(me, foes){
     : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
 }
 function addLog(win){
-  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey() };
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey(), ...(me.sw ? { sw: Object.entries(me.sw).map(([t, f]) => [f, t]) } : {}) };
   glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
 }
 function logFor(c){
   const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
-  const w = l.filter(g => g.win).length, by = [...buildsOf(c), { id: "best", label: "Best for this game" }].map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  const w = l.filter(g => g.win).length, by = [...new Set([...buildsOf(c), speedB(c)])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
   return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
 }
 const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;
@@ -2199,8 +2220,8 @@ const CALC = (() => {
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
     for (const b of tr.slice(0, 1)) {
-      let beam = [{ set: [], v: 0 }];
-      for (let i = 0; i < slots; i++) {
+      const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
+      for (let i = keep.length; i < slots; i++) {
         const next = new Map();
         for (const x of beam) for (const n of P) { if (!legal(x.set, n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
@@ -2214,8 +2235,8 @@ const CALC = (() => {
   const PURE = { speed: ["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],
     apspeed: ["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"], burst: ["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"] };
   const isAS = n => item(n).as > 0;
-  function pure(foes, me, kind, beam = 12){
-    const X = ctx(me, foes); X.pure = 1; const L = PURE[kind], need = kind === "speed" ? 3 : kind === "apspeed" ? 2 : 0;
+  function pure(foes, me, kind, beam = 12, team){
+    const X = ctx(me, foes, team ? { team } : undefined); X.pure = 1; const L = PURE[kind], need = kind === "speed" ? 3 : kind === "apspeed" ? 2 : 0;
     const R = solve(X, { wide: 1, style: n => L.includes(n), boots: kind === "burst" ? "Sorcerer's Shoes" : "Berserker's Greaves", beam }); if (!R) return null;
     const ok = R.all.find(x => x.set.filter(isAS).length >= need) || R.all[0]; let o = order(X, ok.set, ok.boots);
     if (need) { const i = o.findIndex(isAS); if (i > 0) o = [o[i], ...o.slice(0, i), ...o.slice(i + 1)]; } /* speed comes first */
@@ -2311,17 +2332,29 @@ function pureView(me, foes, b){
   const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
   let v = viewOf(byId[me.id], b);
   if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
-  else try { const R = CALC.pure(foes, me, b.pure); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
+  else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
+const gameViewOf = (me, foes, b) => withSwaps(gameViewRaw(me, foes, b));
+/* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against */
+function tailorView(me, foes, b){
+  me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  let v = seatView(me, viewOf(byId[me.id], b));
+  try {
+    const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
+    if (R && R.set.length > keep.length) { const all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+      v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }
+  } catch (e) {}
+  if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, v); return v;
+}
+const gameViewRaw = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : foes.length && KIT && A && A.base && !b.fun ? tailorView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
 /* every path scored against this team with the same math */
 function pathScores(me, foes){
   me = inSeat(me);
   const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
   const best = bestFor(me, foes); if (!best) return null;
   const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
-  const S = [best.b, ...buildsOf(me)].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  const S = [best.b, ...new Set([...buildsOf(me), speedB(me)])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
   bestCache.set(k, S); return S;
 }
 const pctMore = (a, b) => Math.round((a / b - 1) * 100);
@@ -2350,6 +2383,128 @@ function bestLine(me, foes){
   if (!p.length) return "About as strong as your usual build, so either one is right here.";
   return `Compared with your usual build: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>Rift's estimate.</small>`;
 }
+/* ===== Your swaps: "I bought something else" =====
+   On the In game tab you can tell Rift you bought a different item than the one it showed. Rift remembers it for that champion (rcs.swaps,
+   { champion: { item it showed: item you bought } }), puts your item in its place in every pick, and keeps the rest of the order.
+   A pick that already has your item is left alone, so nothing appears twice. Undo puts Rift's item back. */
+let mySwaps = store.get("rcs.swaps", {}); if (!mySwaps || typeof mySwaps !== "object" || Array.isArray(mySwaps)) mySwaps = {};
+for (const [c, m] of Object.entries(mySwaps)) { if (!m || typeof m !== "object" || Array.isArray(m)) { delete mySwaps[c]; continue; } for (const [f, t] of Object.entries(m)) if (typeof t !== "string" || t === f) delete m[f]; }
+const BOOTSN = /Boots|Greaves|Treads|Shoes|Steelcaps/;
+const mySwapsOf = id => Object.prototype.hasOwnProperty.call(mySwaps, id) ? mySwaps[id] : {};
+/* a view with your mySwaps laid over it. sw: the items you swapped in, and what each replaced */
+function withSwaps(v){
+  if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), ...(v.or || []), v.b].filter(Boolean);
+  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (!all.includes(f) || all.includes(t) || !A.itemMeta[t]) continue; M[f] = t; sw[t] = f; } /* a path that already has your item is left as it is */
+  if (!Object.keys(M).length) return v; const m = n => M[n] || n, L = l => Array.isArray(l) ? l.map(m) : l;
+  return { ...v, core: L(v.core), lt: L(v.lt), or: L(v.or), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
+}
+/* the items you might have bought instead: likely ones first (this champion's other paths and situational items), then everything */
+function swapChoices(me, from){
+  const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
+  const fits = n => A.itemMeta[n] && !have.has(n) && n !== from && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
+  const likely = [...new Set([...(me.sit || []).map(x => x[1]), ...(c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [])])].filter(fits).slice(0, 8);
+  const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n)).sort((a, b) => a.localeCompare(b));
+  return { likely, rest };
+}
+/* under the item you tapped: say it's your swap (with Undo), or offer to tell Rift what you bought */
+function swapUI(me, n, stage){
+  if (!A || !A.itemMeta || !n || !(stage.startsWith("Item") || stage === "Boots")) return "";
+  const from = me.sw && me.sw[n];
+  if (from) return `<p class="swpn">${itemIco(from, 20)}<span>You bought this instead of <b>${esc(from)}</b>. Rift remembers it for ${esc(me.n)}.</span><button type="button" class="linkbtn" data-unswap="${esc(from)}">Undo</button></p>`;
+  const { likely, rest } = swapChoices(me, n), o = l => l.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  return `<label class="swpq"><span>Bought something else?</span><select data-swapfrom="${esc(n)}" aria-label="Instead of ${esc(n)}, I bought"><option value="">Pick the item you bought</option>${likely.length ? `<optgroup label="Likely">${o(likely)}</optgroup>` : ""}<optgroup label="${likely.length ? "All other items" : "All items"}">${o(rest)}</optgroup></select></label>`;
+}
+/* every swap you've told Rift about for this champion, with a way to remove each */
+function swapList(me){
+  const s = Object.entries(mySwapsOf(me.id)).filter(([f, t]) => A.itemMeta[f] && A.itemMeta[t]); if (!s.length) return "";
+  return `<div class="swpl"><span class="swph">Your swaps for ${esc(me.n)}</span>${s.map(([f, t]) => `<span class="swpi">${itemIco(f, 20)}<s>${esc(f)}</s><span aria-hidden="true">→</span>${itemIco(t, 20)}<b>${esc(t)}</b><button type="button" class="swpx" data-unswap="${esc(f)}" aria-label="Remove the swap of ${esc(f)} for ${esc(t)}">${ICON.x || "×"}</button></span>`).join("")}</div>`;
+}
+function setSwap(id, from, to){
+  const m = { ...mySwapsOf(id) };
+  for (const k of Object.keys(m)) if (m[k] === to) delete m[k]; /* one item replaces one item */
+  const back = Object.keys(m).find(k => m[k] === from); if (back) m[back] = to; else m[from] = to; /* you swapped your swap: Rift's item is still the one replaced */
+  mySwaps[id] = m; store.set("rcs.swaps", mySwaps);
+  toast(`Got it: ${to} instead of ${from}. Rift will show that for ${byId[id].n} from now on.`); keepScroll();
+  const b = document.querySelector(".swpn [data-unswap]"); if (b) b.focus();
+}
+/* in the desktop app, League's feed says what you own. A finished item that isn't in your build is probably a swap: Rift asks once */
+let liveInv = null;
+const finished = n => A.itemMeta[n] && (BOOTSN.test(n) ? gold(n) >= 900 && gold(n) <= 1600 : gold(n) >= 2100);
+function setLiveInv(c, ids){
+  if (!A || !A.itemMeta) return false; const byNum = {}; for (const n of Object.keys(A.itemMeta)) byNum[A.itemMeta[n].id] = n;
+  const names = ids.map(i => byNum[String(i)]).filter(Boolean), k = c + ":" + names.join(); if (liveInv && liveInv.k === k) return false; liveInv = { c, names, k }; return true;
+}
+function swapHint(me, names){
+  if (!liveInv || liveInv.c !== me.id) return ""; const own = new Set(liveInv.names), used = new Set(), out = [];
+  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n)); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
+  return out.map(([f, t]) => `<p class="swph2">${itemIco(t, 24)}<span>You bought <b>${esc(t)}</b>, which isn't in this build. Was it instead of <b>${esc(f)}</b>?</span><button type="button" class="linkbtn" data-swapset="${esc(f)}" data-swapto="${esc(t)}">Yes, remember it</button></p>`).join("");
+}
+document.addEventListener("change", e => {
+  const s = e.target.closest && e.target.closest("[data-swapfrom]"); if (!s || !s.value || !game.me || !A.itemMeta[s.value]) return;
+  setSwap(game.me, s.dataset.swapfrom, s.value);
+});
+document.addEventListener("click", e => {
+  const x = e.target.closest && e.target.closest("[data-swapset]"); if (!x || !game.me || !A.itemMeta[x.dataset.swapto]) return; e.preventDefault(); setSwap(game.me, x.dataset.swapset, x.dataset.swapto);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-unswap]"); if (!b || !game.me) return; e.preventDefault();
+  const id = game.me, f = b.dataset.unswap, m = { ...mySwapsOf(id) }, t = m[f]; delete m[f]; if (Object.keys(m).length) mySwaps[id] = m; else delete mySwaps[id]; store.set("rcs.swaps", mySwaps);
+  toast(`${f} is back in the build${t ? ` instead of ${t}` : ""}.`); keepScroll(); const q = document.querySelector(".lineup li.on button"); if (q) q.focus();
+});
+/* ===== Your stats: a small database for each champion you play =====
+   Every game Rift saves (rcs.log) can carry st: what League's feed showed when the match ended (kills, deaths, assists, CS, vision, level,
+   first blood, best multikill, dragons, towers, length) and, when the League client's end-of-game screen could be read, damage, gold and healing.
+   The desktop app fills these in by itself; a game you log by hand keeps just the win or loss. Nothing leaves this computer. */
+const stPer = (v, s) => s > 0 ? v / (s / 60) : 0;
+const stAvg = (l, f) => { const v = l.map(f).filter(x => Number.isFinite(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+const stF1 = v => v == null ? "–" : v >= 100 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toString();
+const stKda = s => (s.k + s.a) / Math.max(1, s.d);
+const stLen = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const STMK = ["", "", "Double kill", "Triple kill", "Quadra kill", "Penta kill"];
+let STATS_SIDE = ""; /* the side column, worked out together with the main one */
+function statsHTML(c){
+  STATS_SIDE = "";
+  const l = glog.filter(g => g.me === c.id), mine = favs.has(c.id);
+  const head = `<section class="sec"><h3><span class="h3t">Your stats on ${esc(c.n)}</span>${l.length ? `<span class="aside">${l.length} game${l.length > 1 ? "s" : ""}</span>` : ""}</h3>`;
+  if (!l.length) return `${head}<p class="lead">${mine ? "No games yet." : `You haven't played ${esc(c.n)} with Rift yet.`} ${window.riftHost ? "With <b>Fill in my games automatically</b> on (In game tab), every match on Summoner's Rift is saved here by itself: the win or loss, your K/D/A, CS, vision, and the damage from the end-of-game screen." : "Log a game's result on the In game tab and it's saved here. The desktop app records your K/D/A, CS, vision and damage by itself."}</p></section>`;
+  const w = l.filter(g => g.win).length, S = l.filter(g => g.st && Number.isFinite(g.st.k)), D = S.filter(g => g.st.dmg > 0), L = S.filter(g => g.st.len > 0);
+  const tile = (v, t, sub = "") => `<div class="stt"><b>${v}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const k = stAvg(S, g => g.st.k), d = stAvg(S, g => g.st.d), a = stAvg(S, g => g.st.a);
+  const tiles = [tile(`${Math.round(w / l.length * 100)}%`, "Win rate", `${w}–${l.length - w}`)];
+  if (S.length) tiles.push(tile(stF1(stAvg(S, g => stKda(g.st))), "KDA", `${stF1(k)} / ${stF1(d)} / ${stF1(a)}`));
+  if (L.length) tiles.push(tile(stF1(stAvg(L, g => stPer(g.st.cs, g.st.len))), "CS a minute", `${stF1(stAvg(L, g => g.st.cs))} a game`));
+  if (D.length) tiles.push(tile(stF1(stAvg(D.filter(g => g.st.len), g => stPer(g.st.dmg, g.st.len))), "Damage a minute", `${stF1(stAvg(D, g => g.st.dmg))} a game${stAvg(D.filter(g => g.st.share), g => g.st.share) != null ? `, ${Math.round(stAvg(D.filter(g => g.st.share), g => g.st.share))}% of your team's` : ""}`));
+  if (S.length) tiles.push(tile(stF1(stAvg(S, g => g.st.vis || g.st.w)), "Vision score", "a game"));
+  if (L.length) tiles.push(tile(stLen(stAvg(L, g => g.st.len)), "Game length", "on average"));
+  /* the last ten, newest first */
+  const form = `<div class="stform" aria-label="Your last ${Math.min(10, l.length)} games">${l.slice(0, 10).map(g => `<span class="${g.win ? "w" : "l"}" title="${g.win ? "Win" : "Loss"}">${g.win ? "W" : "L"}</span>`).join("")}</div>`;
+  /* by pick, and who beat you */
+  const by = [...new Set(l.map(g => g.bld))].map(id => ({ id, lab: (l.find(g => g.bld === id) || {}).bl || id, r: myRec(c.id, id) })).filter(x => x.r.n).sort((p, q) => q.r.n - p.r.n);
+  const vs = {}; for (const g of l) for (const f of g.foes || []) { const x = vs[f] || (vs[f] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const hard = Object.entries(vs).filter(([id, x]) => x.n >= 2 && byId[id]).sort((p, q) => p[1].w / p[1].n - q[1].w / q[1].n || q[1].n - p[1].n).slice(0, 3);
+  const sw = {}; for (const g of l) for (const [f, t] of g.sw || []) { const key = f + "→" + t; sw[key] = (sw[key] || 0) + 1; }
+  const best = { mk: Math.max(0, ...S.map(g => g.st.mk || 0)), k: Math.max(0, ...S.map(g => g.st.k)), dmg: Math.max(0, ...D.map(g => g.st.dmg)), fb: S.filter(g => g.st.fb).length };
+  const recs = [best.k ? `Most kills: <b>${best.k}</b>` : "", best.mk >= 2 ? `Best: <b>${STMK[best.mk]}</b>` : "", best.dmg ? `Most damage: <b>${best.dmg.toLocaleString()}</b>` : "", best.fb ? `First blood <b>${best.fb}</b> time${best.fb > 1 ? "s" : ""}` : ""].filter(Boolean);
+  const row = g => { const s = g.st || {}, has = Number.isFinite(s.k); return `<tr><td><span class="${g.win ? "w" : "l"}">${g.win ? "Win" : "Loss"}</span><small>${new Date(g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></td>
+    <td>${has ? `${s.k}/${s.d}/${s.a}` : "–"}</td><td>${has && s.len ? `${s.cs} <small>${stF1(stPer(s.cs, s.len))}/m</small>` : "–"}</td><td>${s.dmg ? `${Math.round(s.dmg / 100) / 10}k${s.share ? ` <small>${s.share}%</small>` : ""}` : "–"}</td>
+    <td class="stb">${esc(g.bl || "")}${(g.sw || []).length ? ` <small>${g.sw.length} swap${g.sw.length > 1 ? "s" : ""}</small>` : ""}</td><td>${s.len ? stLen(s.len) : ""}</td><td><button type="button" class="swpx" data-statdel="${esc(String(g.t))}" aria-label="Delete this game from your stats">${ICON.x}</button></td></tr>`; };
+  const main = `${head}<div class="stts">${tiles.join("")}</div>${form}${S.length < l.length ? `<p class="note">${l.length - S.length} of these ${l.length - S.length > 1 ? "were" : "was"} logged by hand, so ${l.length - S.length > 1 ? "they count" : "it counts"} for wins and losses only.</p>` : ""}${recs.length ? `<p class="strec">${recs.join(" · ")}</p>` : ""}</section>
+    <section class="sec"><h3><span class="h3t">Every game</span></h3><div class="sttw"><table class="sttab"><thead><tr><th>Result</th><th>K/D/A</th><th>CS</th><th>Damage</th><th>Build</th><th>Length</th><th><span class="sr">Delete</span></th></tr></thead><tbody>${l.slice(0, 50).map(row).join("")}</tbody></table></div>${l.length > 50 ? `<p class="note">The 50 most recent of ${l.length}.</p>` : ""}<p class="note">Saved on this ${window.riftHost ? "computer" : "device"} only.</p></section>`;
+  STATS_SIDE = `${by.length > 1 || by.length && by[0].r.n >= 3 ? `<section class="sec"><h3><span class="h3t">By build</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.lab)}</span>${recBar(x.r)}</div>`).join("")}</section>` : ""}
+${hard.length ? `<section class="sec"><h3><span class="h3t">Who gives you trouble</span><span class="aside">against them</span></h3>${hard.map(([id, x]) => `<div class="recr"><span>${champPic(byId[id], 22)} ${esc(byId[id].n)}</span>${recBar(x)}</div>`).join("")}</section>` : ""}
+${Object.keys(sw).length ? `<section class="sec"><h3><span class="h3t">Your usual swaps</span></h3><p class="lead">${Object.entries(sw).sort((p, q) => q[1] - p[1]).slice(0, 4).map(([x, n]) => `${esc(x.replace("→", " → "))} <small>(${n})</small>`).join("<br>")}</p></section>` : ""}`;
+  return main;
+}
+/* the little line on a main's card: record and KDA */
+function statLine(c){
+  const l = glog.filter(g => g.me === c.id); if (!l.length) return ""; const w = l.filter(g => g.win).length, S = l.filter(g => g.st && Number.isFinite(g.st.k)), k = stAvg(S, g => stKda(g.st));
+  return `${w}–${l.length - w}${k != null ? ` · ${stF1(k)} KDA` : ""}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; e.preventDefault();
+  const g = glog.find(x => String(x.t) === b.dataset.statdel); if (!g) return; glog = glog.filter(x => x !== g); store.set("rcs.log", glog);
+  toast(`Deleted that ${g.win ? "win" : "loss"} from your stats.`); keepScroll(); renderFavs();
+});
 /* ===== Reading and controls: colours, text size, keyboard ===== */
 let cbOn = store.get("rcs.cb", false) === true, bigOn = store.get("rcs.big", false) === true;
 function setLook(){ const r = document.documentElement; r.toggleAttribute("data-cb", cbOn); r.toggleAttribute("data-big", bigOn); }
@@ -2668,7 +2823,7 @@ function buildClick(e){
   if (t("[data-fs]")) { document.getElementById("fsb").click(); infoOpen = false; renderInfo(); return true; }
   if (t("#info [data-welcome]")) { infoOpen = false; renderInfo(); }
   if ((x = t("[data-gitem]"))) { gItem = +x.dataset.gitem; keepScroll(); return true; }
-  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : rankBuilds(me, fs)[0].b.id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
+  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0]) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
@@ -2680,8 +2835,6 @@ function buildClick(e){
   if ((x = t("[data-planopen]"))) { sheetTab = "learn"; go(x.dataset.planopen); return true; }
   if ((x = t("[data-oddopen]"))) { folds.odd = true; store.set("rcs.folds", folds); sheetTab = "build"; go(x.dataset.oddopen); setTimeout(() => { const d = document.querySelector('[data-fold="odd"]'); if (d) d.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); }, 450); return true; }
   if ((x = t("[data-svopen]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svopen); if (s) { selB[s.c] = s.b; sheetTab = "build"; go(s.c); } return true; }
-  if ((x = t("[data-themeset]"))) { if (x.dataset.themeset !== theme) { const to = x.dataset.themeset; FX.dawn(x, () => { setTheme(to); renderInfo(); }, to === "light"); } return true; }
-  if (t("[data-theme-btn]")) { const to = theme === "light" ? "dark" : "light"; FX.dawn(t("[data-theme-btn]"), () => setTheme(to), to === "light"); return true; }
   if ((x = t("[data-fxset]"))) { FX.set(x.dataset.fxset); FX.gl(renderInfo); toast(FX.level === 2 ? "Cinematic motion on" : FX.level ? "Light motion on" : "Motion off"); return true; }
   if (t("[data-smooth]")) { SMOOTH.run(); return true; }
   if (t("[data-info]")) { infoOpen = true; renderInfo(); document.querySelector("#info .pk-x").focus({ preventScroll: true }); return true; }
@@ -2695,13 +2848,9 @@ function buildClick(e){
 /* re-draw the panel without losing your place; the new content fades in so a change of build is easy to see */
 function keepScroll(){ const w = document.getElementById("panelWrap"), y = w.scrollTop; renderPanel(); w.scrollTop = y; }
 
-/* ===== Light and dark ===== */
-let theme = store.get("rcs.theme", "dark") === "light" ? "light" : "dark";
-function setTheme(t, quiet){
-  theme = t; document.documentElement.dataset.rift = t; store.set("rcs.theme", t);
-  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.innerHTML = t === "light" ? ICON.moon : ICON.sun; b.title = b.ariaLabel = t === "light" ? "Switch to dark mode" : "Switch to light mode"; });
-  if (!quiet) toast(t === "light" ? "Light mode on" : "Dark mode on");
-}
+/* ===== Dark only ===== */
+const theme = "dark";
+function setTheme(){ document.documentElement.dataset.rift = "dark"; store.set("rcs.theme", "dark"); }
 
 /* ===== Where everything comes from: patch, dates, coverage, what is an estimate, and the offline copy ===== */
 let infoOpen = false, DL = null;
@@ -2717,7 +2866,6 @@ function renderInfo(){
     <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
     <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
     <h2 class="inf-s">Motion</h2><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
-    <h2 class="inf-s">Look</h2><div class="seg" role="group" aria-label="Look" style="margin-bottom:18px"><button type="button" data-themeset="dark" aria-pressed="${theme !== "light"}">Dark</button><button type="button" data-themeset="light" aria-pressed="${theme === "light"}">Light</button></div>
     <h2 class="inf-s">Reading</h2><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
     <h2 class="inf-s">Your data</h2><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
     <h2 class="inf-s">What the numbers are</h2>

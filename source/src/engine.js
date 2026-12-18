@@ -67,9 +67,21 @@ function rankBuilds(me, foes){
     return { b, s, why: why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)) };
   }).sort((x, y) => y.s - x.s);
 }
-/* the build used everywhere in a game: the one you tapped, or Rift's pick */
+/* ===== The three picks on the In game tab =====
+   1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
+   3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
+const winB = c => { const l = buildsOf(c); return l.filter(b => b.n).sort((a, b) => b.n[1] < 300 === a.n[1] < 300 ? b.n[0] - a.n[0] : a.n[1] < 300 ? 1 : -1)[0] || l[0]; }; /* a rate from very few games doesn't beat a solid one */
+const SPEEDX = new Map();
+function speedB(c){
+  const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
+  const r = c.home || c.r; if (!SPEEDX.has(c.id)) { const src = l.find(b => b.pure) || l[0]; SPEEDX.set(c.id, { ...src, id: "asd", label: "Attack speed", type: "ap", own: 1, pure: "apspeed", n: undefined, fun: undefined, off: undefined, view: undefined, core: ["Nashor's Tooth", "Guinsoo's Rageblade", "Rabadon's Deathcap"], lt: ["Shadowflame", "Void Staff", "Lich Bane"], or: [], b: "Berserker's Greaves", room: null, pro: "Attack speed with ability power, so your basic attacks hit like spells.", con: "Nothing in it keeps you alive.", when: "Your abilities are on cooldown a lot, or you want to keep hitting in long fights." }); }
+  return fitB(SPEEDX.get(c.id), r);
+}
+const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" : "Attack speed, crit and on-hit";
+/* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
-  const R = rankBuilds(me, foes), best = bestFor(me, foes), top = best ? { b: best.b, s: 99, why: [] } : R[0], lock = game.bld && game.bld.c === me.id && R.find(x => x.b.id === game.bld.b);
+  const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
+  const id = game.bld && game.bld.c === me.id && game.bld.b, lock = id && (R.find(x => x.b.id === id) || (id === speedB(me).id && { b: speedB(me), s: 0, why: [] }));
   return { R, best, cur: lock || top, locked: !!lock };
 }
 const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
@@ -80,15 +92,22 @@ function pathNote(me, foes, R){
     if (y && CALC.kitOf(inSeat(me)).k !== "E") { const d = S[0].v - y.v; return d < .07 ? ["Just as good", "g"] : d < .16 ? ["Close", ""] : d < .34 ? ["Okay here", ""] : ["Poor fit", "b"]; }
     const x = R.find(z => z.b === b), d = top.s - (x ? x.s : -9); return d <= 0 ? ["Best of these", "g"] : d < .6 ? ["Close", ""] : d < 1.6 ? ["Okay here", ""] : ["Poor fit", "b"]; };
 }
-/* Best for this game on its own row, the champion's three paths underneath */
+/* the three picks side by side. A path chosen on the champion's page that isn't one of them shows as a fourth, so you can see what's in use */
 function gameTabs(me, foes, R, best, cur){
-  if (!best) return buildTabs(me, cur, "data-gbuild", foes.length ? pathNote(me, foes, R) : null);
-  const on = cur === best.b;
-  return `<button type="button" class="bestb" data-gbuild="best" aria-pressed="${on}">${ICON.check}<span><strong>Best for this game</strong><small>Picked for ${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}, not by popularity</small></span></button>${buildTabs(me, on ? null : cur, "data-gbuild", pathNote(me, foes, R))}`;
+  const w = winB(me), sp = speedB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me);
+  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? " disabled" : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
+  const [wn, wk] = note ? note(w) : ["", ""], [sn, sk] = note ? note(sp) : ["", ""];
+  const cards = [
+    card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
+    card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? ` · ${wn}` : ""}`, /You're/.test(wn) ? wk : ""),
+    card(sp.id, cur === sp, itemIco(sp.pure === "apspeed" ? "Nashor's Tooth" : pathIco(l, sp), 34), "Attack speed + damage", `${speedSay(sp)}${sn ? ` · ${sn}` : ""}`, sk)
+  ];
+  if (![best && best.b, w, sp].includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 function verdictHTML(me, foes){
   const { R, cur, best } = gamePick(me, foes), b = cur.b;
-  if (!foes.length) return `<section class="sec verdict">${buildTabs(me, b, "data-gbuild")}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
+  if (!foes.length) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
   if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${bestLine(me, foes)}</p></section>`;
   const why = cur.why || [], pos = why.find(w => w.v > 0 && !/ranked games/.test(w.t)), neg = why.find(w => w.v < -.15 && !/ranked games/.test(w.t));
   const li = (k, t) => `<li class="${k}">${k === "g" ? ICON.check : ICON.warn}<span>${esc(t)}</span></li>`;
@@ -148,15 +167,16 @@ function renderBuild(me, foes){
   if (!foes.length) return `${verdictHTML(c, foes)}<section class="sec">${itemStrip(me)}</section><p class="tip">${ICON.bulb}<span>Add the enemy team and this becomes a plan for that exact game.</span></p>${fold("g-back", "When to go back to base", "", backHTML(me))}${fold("g-copy", "Copy this build", "", `<section class="sec">${copyRow(me)}</section>`)}`;
   const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a), keys = winKeys(me, foes, a, steps);
   const st = steps.find(x => x.stage === "Start"), fb = steps.find(x => x.stage === "First back");
-  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = [...buys, ...steps.filter(x => x.stage === "Support quest")];
+  const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = buys, quest = steps.find(x => x.stage === "Support quest");
   const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
   const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
   const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
   return `${verdictHTML(c, foes)}
-    <section class="sec buy"><ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span></button></li>`; }).join("")}</ol>
-      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}</div>
+    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
+      ${swapList(me)}
       ${pathStats(names, me.btype)}
-      ${SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
+      ${quest ? `<p class="note slotn sqst">${itemIco(quest.items[0].n, 22)}<span>Your support item turns into <b>${esc(quest.items[0].n)}</b> by itself when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
     </section>
     ${fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
     ${fold("g-watch", "Who to watch", nameList(hot), threatsHTML(me, foes, steps))}
@@ -185,12 +205,12 @@ function logCard(me, foes){
     : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
 }
 function addLog(win){
-  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey() };
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey(), ...(me.sw ? { sw: Object.entries(me.sw).map(([t, f]) => [f, t]) } : {}) };
   glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
 }
 function logFor(c){
   const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
-  const w = l.filter(g => g.win).length, by = [...buildsOf(c), { id: "best", label: "Best for this game" }].map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  const w = l.filter(g => g.win).length, by = [...new Set([...buildsOf(c), speedB(c)])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
   return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
 }
 const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;

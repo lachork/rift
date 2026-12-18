@@ -12,14 +12,14 @@ const perkName = n => PERK_SHORT[n] || n;
 const legacyB = c => ({ id: "std", label: "Standard", type: "std", core: c.core, lt: c.lt, k: c.k, p: c.p, t: c.t, sp: c.sp, sh: null, s: c.s, ss: c.ss, st: c.st, b: c.b, q: c.q });
 /* ----- the six item slots, and what each lane's quest does to them -----
    Support: the support item keeps one slot for good, so boots and four items are left. Control Wards have a slot of their own.
-   Bot: boots move out when the lane quest is done, which opens room for a sixth item. Everyone else: boots and five items.
+   Everyone else: boots and five items, six in all. Rift never plans more than the slots you have.
    Every list in Rift is cut to this. Items that no longer fit stay on the build as b.or, shown as "Also good". */
-const itemRoom = (r, boots) => r === "Support" ? (boots ? 4 : 5) : r === "Bot" ? 6 : boots ? 5 : 6;
+const itemRoom = (r, boots) => r === "Support" ? (boots ? 4 : 5) : boots ? 5 : 6; /* six slots, five for a support (the support item keeps one) */
 function fitB(b, r){
   if (b.room === r) return b; const n = itemRoom(r, b.b) - b.core.length, all = [...(b.lt || []), ...(b.or || [])];
   b.lt = all.slice(0, n); b.or = all.slice(n); b.room = r; return b;
 }
-const SLOT_NOTE = { Support: "Your support item keeps one of your six slots. Control Wards have their own.", Bot: "Finish your lane quest and your boots move to their own slot, so a sixth item fits.", Mid: "Finish your lane quest and your boots upgrade for free." };
+const SLOT_NOTE = { Support: "Your support item keeps one of your six slots, so this is five. Control Wards have their own.", Mid: "Finish your lane quest and your boots upgrade for free." };
 const buildsOf = c => { const l = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].b) || [c.leg || (c.leg = legacyB(c))]; for (const b of l) fitB(b, c.home || c.r); return l; };
 const defB = c => { const l = buildsOf(c); return l.find(b => b.id === pinned[c.id]) || l[0]; };
 const shownB = c => buildsOf(c).find(b => b.id === selB[c.id]) || defB(c);
@@ -125,8 +125,8 @@ function doCopy(kind, cid, g){
 function itemStrip(v){
   const line = [v.core[0], ...(v.b ? [v.b] : []), ...v.core.slice(1)], or = (v.or || []).filter(n => !v.sit.some(x => x[1] === n)), tile = n => `<span class="mi" data-gx="${esc(itemTip(n))}">${itemIco(n, 20)}${esc(n)}</span>`, g = line.reduce((t, n) => t + gold(n), 0);
   return `<ol class="lineup up">${line.map((n, i) => `<li class="${v.core.includes(n) ? "corei" : ""}" data-gx="${esc(itemTip(n))}"><span class="ln">${i + 1}</span>${itemIco(n, 48)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
-    <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}${v.q ? `<li class="qst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 40)}<span class="lnm">${esc(v.q)}</span><small>Free</small></li>` : ""}</ol>
-    ${SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
+    <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
+    ${v.q ? `<p class="strip-n slotn sqst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 22)}<span>Your support item turns into <b>${esc(v.q)}</b> for free when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
     <p class="strip-n">Start with ${v.st.map(tile).join(" ")} <span class="gold-t">${g.toLocaleString()}g for the first ${line.length}</span></p>${or.length ? `<p class="strip-n alsog">Also good ${or.map(tile).join(" ")}</p>` : ""}`;
 }
 const swapsOf = v => v.sit.filter(([, n]) => !v.core.includes(n) && !v.lt.includes(n)); /* never offer a swap for something already in the build */
@@ -154,7 +154,7 @@ function oddHTML(c){
   return `<section class="sec odd"><strong>${esc(o.label)}</strong><ol class="lineup up fin">${six(o).map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol><p>${esc(o.pro)}</p><p class="note">${esc(o.con)} Next to your usual build, Rift's math says ${[...g, ...x].join(", ") || "about the same"}. Nobody has a win rate for it, so try it in a normal game first.</p><p class="note">Runes: ${esc(o.k)}, ${o.p.map(esc).join(", ")}, then ${o.sp.map(esc).join(" and ")}.</p>${copyRow(v)}</section>`;
 }
 /* ----- the champion sheet. Phones show one tab at a time; big screens show every group in columns ----- */
-const SHEET_TABS = [["build","Build"],["runes","Runes"],["play","Play"],["lane","Matchups"],["learn","Learn"]];
+const SHEET_TABS = [["build","Build"],["runes","Runes"],["play","Play"],["lane","Matchups"],["learn","Learn"],["stats","Your stats"]];
 let sheetTab = "build";
 function renderChampion(c){
   const ab = abilities(c), b = shownB(c), v = viewOf(c, b), multi = buildsOf(c).length > 1, mine = pinned[c.id] === b.id;
@@ -197,11 +197,12 @@ function renderChampion(c){
       ${duos.length ? `<section class="sec"><h3><span class="h3t">Best ${esc(duoL.toLowerCase())} partners</span></h3><div class="mu">${duos.map(x => `<button type="button" data-open-duo="${c.id}" title="${x.wr}% over ${x.g.toLocaleString()} games together">${champPic(x.c, 30)}${esc(x.c.n)} <span class="muv g">${x.wr.toFixed(1)}%</span></button>`).join("")}</div></section>` : ""}</div>
       <div class="sg-side">${laneLessonsHTML(c)}</div>
     </div>
+    <div class="sg" data-g="stats"><div>${sheetTab === "stats" ? statsHTML(c) : ""}</div><div class="sg-side">${sheetTab === "stats" ? STATS_SIDE : ""}</div></div>
     <div class="sg" data-g="learn">
       <div>${planHTML(c)}
       ${changesHTML(c)}
       ${lessonsHTML(c)}
-      ${logFor(c)}</div>
+</div>
       <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}</div>
     </div>
     </div>`;

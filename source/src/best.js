@@ -60,17 +60,29 @@ function pureView(me, foes, b){
   const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
   let v = viewOf(byId[me.id], b);
   if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
-  else try { const R = CALC.pure(foes, me, b.pure); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
+  else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
+const gameViewOf = (me, foes, b) => withSwaps(gameViewRaw(me, foes, b));
+/* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against */
+function tailorView(me, foes, b){
+  me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  let v = seatView(me, viewOf(byId[me.id], b));
+  try {
+    const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
+    if (R && R.set.length > keep.length) { const all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+      v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }
+  } catch (e) {}
+  if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, v); return v;
+}
+const gameViewRaw = (me, foes, b) => b.view || (b.pure && foes.length && KIT && A && A.base ? pureView(me, foes, b) : foes.length && KIT && A && A.base && !b.fun ? tailorView(me, foes, b) : seatView(inSeat(me), viewOf(byId[me.id], b)));
 /* every path scored against this team with the same math */
 function pathScores(me, foes){
   me = inSeat(me);
   const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
   const best = bestFor(me, foes); if (!best) return null;
   const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
-  const S = [best.b, ...buildsOf(me)].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  const S = [best.b, ...new Set([...buildsOf(me), speedB(me)])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
   bestCache.set(k, S); return S;
 }
 const pctMore = (a, b) => Math.round((a / b - 1) * 100);

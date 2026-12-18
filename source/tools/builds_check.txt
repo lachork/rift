@@ -7,8 +7,8 @@ K=J('kits.json')
 PURE={'speed':["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],'apspeed':["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"],'burst':["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"]}
 TYPES={'crit','lethality','onhit','bruiser','ap','tank','enchanter'}
 by={c['n']:c for c in C}
-# items that fit besides boots: Support keeps one slot for the support item, Bot gains one when boots move out, everyone else has five
-ROOM=lambda r,boots:(4 if boots else 5) if r=='Support' else 6 if r=='Bot' else 5 if boots else 6
+# items that fit besides boots: six slots, and a support keeps one for the support item
+ROOM=lambda r,boots:(4 if boots else 5) if r=='Support' else 5 if boots else 6
 for n in by:
     if n not in B['c']: bad.append(n+': no entry in builds.json')
 for n,x in B['c'].items():
@@ -39,7 +39,7 @@ for n,x in B['c'].items():
         if have!=want: bad.append(w+f"{have} items besides boots, but a {by[n]['r']} has room for {want} (extra good items go in \"or\")")
         if (by[n]['r']=='Support')!=bool(b.get('q')): bad.append(w+'support item (q) is '+('missing' if by[n]['r']=='Support' else 'on a champion who is not a support'))
         for g in EXCL:
-            if b.get('own') and len([i for i in b['core']+b['lt'] if i in g])>1: bad.append(w+'the full build has items that cannot be owned together: '+str([i for i in b['core']+b['lt'] if i in g]))
+            if len([i for i in b['core']+b['lt'] if i in g])>1: bad.append(w+'the full build has items that cannot be owned together: '+str([i for i in b['core']+b['lt'] if i in g]))
         for it in [*b['core'],*b['lt'],*b['st'],b.get('b'),b.get('q')]:
             if it and it not in I: bad.append(w+'unknown item '+it)
         if len(set([*b['core'],*b['lt']]))!=len([*b['core'],*b['lt']]): bad.append(w+'an item appears twice')

@@ -67,25 +67,32 @@
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
   function pathBuilt(c, names) {
     const foes = game.foes.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
-    for (const b of [...buildsOf(c), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
+    for (const b of [...new Set([...buildsOf(c), speedB(c)]), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
   function finish(g) {
     if (done.includes(g.key) || g.time < 600 || !g.rift) return; const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
     if (game.me !== c.id && !fill(g)) return; const items = me.items.map(id => Object.keys(A.itemMeta).find(n => A.itemMeta[n].id === String(id))).filter(Boolean), b = pathBuilt(c, items);
-    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
+    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; e.lk = String(g.key).slice(0, 200); if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) }; if (pendEog && pendEog.key === g.key) addEog(pendEog); if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
     done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
     toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
   }
+  /* numbers from the desktop app, kept only if they look like numbers */
+  const ST_OK = { k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 18, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
+  const cleanSt = o => { const r = {}; for (const [k, mx] of Object.entries(ST_OK)) { const v = Number(o && o[k]); if (Number.isFinite(v) && v >= 0 && v <= mx) r[k] = Math.round(v * 10) / 10; } return r; };
+  /* the end-of-game screen's damage: added to the match it belongs to. It can arrive before or after Rift saves the match */
+  let pendEog = null;
+  function addEog(x) { const e = glog.find(g => g.lk === x.key); if (!e) { pendEog = x; return; } pendEog = null; e.st = { ...(e.st || {}), ...cleanSt(x), len: (e.st && e.st.len) || cleanSt(x).len }; store.set("rcs.log", glog); if (current === e.me && sheetTab === "stats") keepScroll(); toast(`Damage added to your last ${byId[e.me] ? byId[e.me].n : ""} game: ${Math.round(e.st.dmg || 0).toLocaleString()}.`); }
   function onGame(g) {
     if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "other"; if (infoOpen) renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
+    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me && setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
   const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); } b.setAttribute("aria-pressed", ref.live.on); b.innerHTML = `<i aria-hidden="true"></i><span><strong>${ref.live.on ? ({ game: "Following your match", other: "This mode isn't filled in", error: "Can't read League's game feed" })[ref.live.state] || "Ready for your match" : "Fill in my games automatically"}</strong><span>${ref.live.on ? ({ other: "Normal, ranked and Swiftplay games fill in. Tap to turn off", error: "Rift keeps trying. Tap to turn off" })[ref.live.state] || "Teams fill in by themselves, and wins are saved. Tap to turn off" : "Reads League on this computer. Tap to turn on"}</span></span>`; };
   window.RIFT_SHELL = { onGame, finish, pathBuilt, took, diag, ref }; /* for the tests */
   if (HOST) {
-    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; if (m.state === "waiting") seen = null; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } }); HOST.onUpdate(took);
+    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; if (m.state === "waiting") seen = null; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); }); HOST.onUpdate(took);
     const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }

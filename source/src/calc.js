@@ -178,8 +178,8 @@ const CALC = (() => {
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
     for (const b of tr.slice(0, 1)) {
-      let beam = [{ set: [], v: 0 }];
-      for (let i = 0; i < slots; i++) {
+      const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
+      for (let i = keep.length; i < slots; i++) {
         const next = new Map();
         for (const x of beam) for (const n of P) { if (!legal(x.set, n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
@@ -193,8 +193,8 @@ const CALC = (() => {
   const PURE = { speed: ["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],
     apspeed: ["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"], burst: ["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"] };
   const isAS = n => item(n).as > 0;
-  function pure(foes, me, kind, beam = 12){
-    const X = ctx(me, foes); X.pure = 1; const L = PURE[kind], need = kind === "speed" ? 3 : kind === "apspeed" ? 2 : 0;
+  function pure(foes, me, kind, beam = 12, team){
+    const X = ctx(me, foes, team ? { team } : undefined); X.pure = 1; const L = PURE[kind], need = kind === "speed" ? 3 : kind === "apspeed" ? 2 : 0;
     const R = solve(X, { wide: 1, style: n => L.includes(n), boots: kind === "burst" ? "Sorcerer's Shoes" : "Berserker's Greaves", beam }); if (!R) return null;
     const ok = R.all.find(x => x.set.filter(isAS).length >= need) || R.all[0]; let o = order(X, ok.set, ok.boots);
     if (need) { const i = o.findIndex(isAS); if (i > 0) o = [o[i], ...o.slice(0, i), ...o.slice(i + 1)]; } /* speed comes first */

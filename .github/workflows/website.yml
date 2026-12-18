@@ -31,6 +31,8 @@ jobs:
         run: node test/ui.e2e.js
       - name: Review fixes end-to-end (saved data, addresses, Back, dialogs, memory)
         run: node test/round2.e2e.js
+      - name: In game picks and swaps end-to-end
+        run: node test/picks.e2e.js
       - name: Desktop app end-to-end
         run: xvfb-run -a node test/app.e2e.js
       - name: The tests didn't change what gets published

@@ -1,6 +1,6 @@
 /* Rift for Mac and Windows. One window showing the files inside the app; no browser, no Claude, no sign-in. */
 const { app, BrowserWindow, Menu, protocol, shell, ipcMain, session, nativeTheme, nativeImage, dialog, clipboard, screen } = require("electron");
-const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { updater } = require("./update"), cfg = require("../config.json");
+const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog } = require("./eog"), { updater } = require("./update"), cfg = require("../config.json");
 const WEB = path.join(__dirname, "..", "web"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "no-pings"]) app.commandLine.appendSwitch(s); /* Chromium's own background requests: none of them */
 app.setName(cfg.name); const T = k => app.isPackaged ? "" : process.env[k] || ""; /* test switches work only in a development copy, never in a released app */ if (T("RIFT_DATA")) app.setPath("userData", T("RIFT_DATA")); /* otherwise the system's own folder for whoever is signed in */
@@ -49,7 +49,9 @@ app.whenReady().then(() => {
   if (T("RIFT_TEST_SITE")) cfg.site = T("RIFT_TEST_SITE");
   const line = session.fromPartition("updates"), OKHOST = [new URL(cfg.site).host, "api.github.com"]; quiet(line); line.webRequest.onBeforeRequest((d, cb) => { let h = ""; try { h = new URL(d.url).host; } catch {} cb({ cancel: !OKHOST.includes(h) }); });
   up = updater({ cfg, webDir: WEB, dataDir: DATA(), fetch: (u, o) => line.fetch(u, o) });
-  live = watcher(m => send("live", m), T("RIFT_TEST_FEED") ? { every: 300, get: () => fs.promises.readFile(T("RIFT_TEST_FEED"), "utf8").catch(() => { throw Object.assign(new Error(), { code: "ECONNREFUSED" }); }) } : {});
+  /* when a match ends: the damage numbers from the client's end-of-game screen, added to that match in your stats */
+  const onEnd = g => { if (!g.rift) return; eog({ len: g.time, ...(T("RIFT_TEST_LOCKFILE") ? { files: [T("RIFT_TEST_LOCKFILE")], every: 300, tries: 30 } : {}) }).then(s => { if (s && live.on) send("live", { eog: { key: g.key, ...s } }); }).catch(() => {}); };
+  live = watcher(m => send("live", m), T("RIFT_TEST_FEED") ? { every: 300, onEnd, get: () => fs.promises.readFile(T("RIFT_TEST_FEED"), "utf8").catch(() => { throw Object.assign(new Error(), { code: "ECONNREFUSED" }); }) } : { onEnd });
   const s = session.defaultSession; quiet(s); protocol.handle("rift", serve);
   /* the page may only load the app's own files. Asking for the camera, microphone, location or anything else is refused */
   s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(rift:\/\/app\/|blob:rift:\/\/app\/|data:|devtools:)/.test(d.url) })); const may = p => p === "clipboard-sanitized-write" || p === "fullscreen"; s.setPermissionRequestHandler((_w, p, cb) => cb(may(p))); s.setPermissionCheckHandler((_w, p) => may(p));

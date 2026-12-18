@@ -152,7 +152,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   .stabs button{flex:1 0 auto;min-height:46px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-weight:700;font-size:.94rem;padding:0 10px}
   .stabs button[aria-pressed="true"]{color:var(--gold-hi);border-bottom-color:var(--gold)}
   .sheet-cols .sg{display:none}
-  .sheet-cols[data-on="build"] .sg[data-g="build"],.sheet-cols[data-on="runes"] .sg[data-g="runes"],.sheet-cols[data-on="play"] .sg[data-g="play"],.sheet-cols[data-on="lane"] .sg[data-g="lane"],.sheet-cols[data-on="learn"] .sg[data-g="learn"]{display:block}
+  .sheet-cols[data-on="build"] .sg[data-g="build"],.sheet-cols[data-on="runes"] .sg[data-g="runes"],.sheet-cols[data-on="play"] .sg[data-g="play"],.sheet-cols[data-on="lane"] .sg[data-g="lane"],.sheet-cols[data-on="learn"] .sg[data-g="learn"],.sheet-cols[data-on="stats"] .sg[data-g="stats"]{display:block}
   .sheet-cols .sg > .sec:first-child{border-top:0}
   .hero{min-height:206px}.hero.versus{min-height:200px}
   .gtabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;margin:12px 16px 2px}

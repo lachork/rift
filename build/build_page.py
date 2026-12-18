@@ -21,7 +21,8 @@ cut('function setupHTML(me){'); cut('function setupBlock(me, open){'); cut('func
 rep('/* Loading-screen checklist: the setup you lock in before the game starts */\n','')
 rep('const copyBuild = id => copyText(buildText(byId[id]), "Build copied");','const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);')
 cut('function renderBuild(me, foes){',rd('engine.js'))
-rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
+rep('${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}</button>${starBtn(c)}</div>`;','${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}${fav && mainsView() && mode === "champ" ? (t => t ? `<span class="cst">You: ${t}</span>` : "")(statLine(c)) : ""}</button>${starBtn(c)}</div>`;')
+rep('/* Hash routes: #Ahri opens',rd('calc.js')+rd('best.js')+rd('swap.js')+rd('stats.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
 # ---- game
 rep('''function renderGame(){
   const me = byId[game.me];
@@ -141,7 +142,7 @@ rep('''      <p class="label" id="game-h">Your game</p>
 ''')
 rep('<div class="gs-acts"><button class="icon-btn gs-show"','<div class="gs-acts"><button class="icon-btn gs-show"')
 rep('<span class="patch" id="patch">PATCH</span>','<button class="patch" type="button" id="patch" data-info title="Patch, sources and offline copy">PATCH</button>')
-rep('aria-label="How to use this page">?</button>','aria-label="How to use this page">?</button><button class="icon-btn thm" type="button" data-theme-btn title="Switch to light mode" aria-label="Switch to light mode"></button>')
+# no light mode: Rift is dark only, so there is no theme button
 # ---- words
 i=h.index('<ol class="wel-steps">'); j=h.index('</ol>',i)+5
 h=h[:i]+'''<ol class="wel-steps">
@@ -354,7 +355,7 @@ rep('''  <p class="foot" id="foot"></p>
 rep('const head = `<tr><th></th>','const head = `<tr><th scope="col"><span class="sr">Ability</span></th>')
 rep('<div class="lvl"><table aria-label="Skill points by champion level">','<div class="lvl" tabindex="0" role="region" aria-label="Skill points by champion level"><table>')
 # ---- light mode
-import light; h=light.apply(h)
+# light mode was removed: Rift is dark only
 open(R+'index.html','w').write(h)
 k=h.index("<script>\n/* this page's own"); js=h[k+8:h.rindex('</script>')]
 print('ok',len(h))

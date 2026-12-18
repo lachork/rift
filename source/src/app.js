@@ -9,7 +9,7 @@ function buildClick(e){
   if (t("[data-fs]")) { document.getElementById("fsb").click(); infoOpen = false; renderInfo(); return true; }
   if (t("#info [data-welcome]")) { infoOpen = false; renderInfo(); }
   if ((x = t("[data-gitem]"))) { gItem = +x.dataset.gitem; keepScroll(); return true; }
-  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : rankBuilds(me, fs)[0].b.id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
+  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0]) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
@@ -21,8 +21,6 @@ function buildClick(e){
   if ((x = t("[data-planopen]"))) { sheetTab = "learn"; go(x.dataset.planopen); return true; }
   if ((x = t("[data-oddopen]"))) { folds.odd = true; store.set("rcs.folds", folds); sheetTab = "build"; go(x.dataset.oddopen); setTimeout(() => { const d = document.querySelector('[data-fold="odd"]'); if (d) d.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); }, 450); return true; }
   if ((x = t("[data-svopen]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svopen); if (s) { selB[s.c] = s.b; sheetTab = "build"; go(s.c); } return true; }
-  if ((x = t("[data-themeset]"))) { if (x.dataset.themeset !== theme) { const to = x.dataset.themeset; FX.dawn(x, () => { setTheme(to); renderInfo(); }, to === "light"); } return true; }
-  if (t("[data-theme-btn]")) { const to = theme === "light" ? "dark" : "light"; FX.dawn(t("[data-theme-btn]"), () => setTheme(to), to === "light"); return true; }
   if ((x = t("[data-fxset]"))) { FX.set(x.dataset.fxset); FX.gl(renderInfo); toast(FX.level === 2 ? "Cinematic motion on" : FX.level ? "Light motion on" : "Motion off"); return true; }
   if (t("[data-smooth]")) { SMOOTH.run(); return true; }
   if (t("[data-info]")) { infoOpen = true; renderInfo(); document.querySelector("#info .pk-x").focus({ preventScroll: true }); return true; }
@@ -36,13 +34,9 @@ function buildClick(e){
 /* re-draw the panel without losing your place; the new content fades in so a change of build is easy to see */
 function keepScroll(){ const w = document.getElementById("panelWrap"), y = w.scrollTop; renderPanel(); w.scrollTop = y; }
 
-/* ===== Light and dark ===== */
-let theme = store.get("rcs.theme", "dark") === "light" ? "light" : "dark";
-function setTheme(t, quiet){
-  theme = t; document.documentElement.dataset.rift = t; store.set("rcs.theme", t);
-  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.innerHTML = t === "light" ? ICON.moon : ICON.sun; b.title = b.ariaLabel = t === "light" ? "Switch to dark mode" : "Switch to light mode"; });
-  if (!quiet) toast(t === "light" ? "Light mode on" : "Dark mode on");
-}
+/* ===== Dark only ===== */
+const theme = "dark";
+function setTheme(){ document.documentElement.dataset.rift = "dark"; store.set("rcs.theme", "dark"); }
 
 /* ===== Where everything comes from: patch, dates, coverage, what is an estimate, and the offline copy ===== */
 let infoOpen = false, DL = null;
@@ -58,7 +52,6 @@ function renderInfo(){
     <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
     <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
     <h2 class="inf-s">Motion</h2><div class="seg" role="group" aria-label="Motion">${[["auto", "Automatic"], ["full", "Cinematic"], ["lite", "Light"], ["off", "Off"]].map(([k, l]) => `<button type="button" data-fxset="${k}" aria-pressed="${FX.pref === k}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 18px">Tap any big scene to skip it. ${FX.pref === "auto" ? "Automatic" : "Rift"} uses ${FX.level === 2 ? "the full cinematic motion on this device" : FX.level ? (FX.pref === "auto" ? "light motion here, because this device was slowing down" : "light motion") : FX.pref === "auto" ? "no motion here, because your device asks for less movement" : "no motion"}. Nothing keeps moving while you're in your game.</p><button type="button" class="icon-btn" data-smooth style="margin:-6px 0 18px">Check smoothness on this device</button>
-    <h2 class="inf-s">Look</h2><div class="seg" role="group" aria-label="Look" style="margin-bottom:18px"><button type="button" data-themeset="dark" aria-pressed="${theme !== "light"}">Dark</button><button type="button" data-themeset="light" aria-pressed="${theme === "light"}">Light</button></div>
     <h2 class="inf-s">Reading</h2><div class="setrow looks"><button type="button" class="icon-btn" data-look="cb" aria-pressed="${cbOn}">${cbOn ? ICON.check : ""}Colorblind friendly</button><button type="button" class="icon-btn" data-look="big" aria-pressed="${bigOn}">${bigOn ? ICON.check : ""}Larger text</button></div>
     <h2 class="inf-s">Your data</h2><p class="inf-d">Your mains, builds, notes and logged games live only on this device. Save a file here and load it on another one to bring them along.</p><div class="setrow"><button type="button" class="icon-btn" data-bksave>${ICON.save}Save my data</button><button type="button" class="icon-btn" data-bkload>Load my data</button></div>
     <h2 class="inf-s">What the numbers are</h2>

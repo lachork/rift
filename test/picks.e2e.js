@@ -1,0 +1,80 @@
+/* The In game tab's three picks (Best for this game, Most winning, Attack speed + damage) and telling Rift about a swap.
+   node test/picks.e2e.js (build first: python3 build/build_web.py) */
+const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
+const dir = path.join(__dirname, "..", "web"); let fails = 0; const ok = (n, v, why = "") => { console.log(v ? "ok  " : "FAIL", n, v ? "" : why); if (!v) fails++; };
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const s = http.createServer((q, a) => { let u = decodeURIComponent(q.url.split("?")[0]).replace(/^\/rift/, ""); if (u === "/" || u === "") u = "/index.html"; const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f)] || "text/plain"); a.end(fs.readFileSync(f)); });
+  await new Promise(r => s.listen(0, r)); const U = `http://localhost:${s.address().port}/rift/`, b = await chromium.launch(), errs = [];
+  const up = p => p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && BLD && KIT && !document.getElementById("intro"), null, { timeout: 30000 });
+  async function page(vp = [1366, 900]){ const p = await b.newPage({ viewport: { width: vp[0], height: vp[1] }, isMobile: vp[0] < 900, hasTouch: vp[0] < 900, serviceWorkers: "block" });
+    p.on("pageerror", e => errs.push(String(e))); p.on("console", m => m.type() === "error" && errs.push(m.text()));
+    await p.addInitScript(() => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); }); await p.goto(U); await up(p); await wait(300); return p; }
+  const setGame = (p, me, foes, team) => p.evaluate(async ([me, foes, team]) => { resetGame(); game.me = me; game.foes = foes; game.team = team; saveGame(); mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); }, [me, foes, team]);
+  const cards = p => p.$$eval(".gpicks button", l => l.map(x => ({ t: x.querySelector("strong").textContent, s: x.querySelector("small").textContent, on: x.getAttribute("aria-pressed") === "true", off: x.disabled })));
+  const line = p => p.$$eval(".lineup li", l => l.map(x => (x.classList.contains("swp") ? "+" : "") + x.querySelector(".lnm").textContent));
+  const FOES = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"], TEAM = ["Malphite", "Vi", "Orianna", "Lulu"];
+
+  const p = await page();
+  /* ----- the three picks ----- */
+  await setGame(p, "Jinx", [], []);
+  let c = await cards(p); ok("three picks, in order", c.map(x => x.t).join("|") === "Best for this game|Most winning|Attack speed + damage", JSON.stringify(c));
+  ok("Best for this game waits for the enemy team", c[0].off && /enemy team/.test(c[0].s) && c[1].on);
+  const win = await p.evaluate(() => { const l = buildsOf(byId.Jinx).filter(b => b.n); return l.sort((a, b) => b.n[0] - a.n[0])[0]; });
+  ok("Most winning is the path with the best ranked win rate", c[1].s.startsWith(win.label) && c[1].s.includes(win.n[0].toFixed(1) + "%"), c[1].s);
+  await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
+  ok("with both teams in, Best for this game is the pick", !c[0].off && c[0].on && /4 teammates and these 5 enemies/.test(c[0].s), JSON.stringify(c[0]));
+  const lines = []; for (const i of [1, 2, 0]) { await p.click(`.gpicks button:nth-child(${i + 1})`); await wait(500); c = await cards(p); ok(`tapping pick ${i + 1} selects it`, c[i].on && c.filter(x => x.on).length === 1); lines.push((await line(p)).join()); }
+  ok("each pick has its own items", new Set(lines).size === 3, lines.join(" / "));
+  ok("Attack speed + damage is attack speed and damage", await p.evaluate(() => { const v = gameViewOf(byId.Jinx, game.foes.map(i => byId[i]), speedB(byId.Jinx)); const l = [...v.core, ...v.lt].map(n => CALC.item(n)); return l.filter(o => o.as).length >= 3 && l.every(o => !o.hp || o.ad || o.as); }));
+  const team = await p.evaluate(() => { const me = byId.Yuumi, foes = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"].map(i => byId[i]), r = []; game.me = "Yuumi"; for (const t of [["Jinx", "Kayle", "MasterYi", "Vayne"], ["Malphite", "Sion", "Ornn", "Leona"]]) { game.team = t; r.push([...bestFor(me, foes).b.core, ...bestFor(me, foes).b.lt].join()); } return r; });
+  ok("Best for this game changes with your teammates", team[0] !== team[1], team.join(" / "));
+  /* a spell champion whose own damage path is burst still gets an attack speed pick */
+  await setGame(p, "Ahri", ["Garen", "LeeSin", "Jinx", "Caitlyn", "Thresh"], TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(500);
+  ok("Ahri's third pick is attack speed with ability power", (await cards(p))[2].on && (await line(p)).includes("Nashor's Tooth"), (await line(p)).join());
+  await p.reload(); await up(p); await p.evaluate(async () => { mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); });
+  ok("the pick you tapped is kept after reopening", (await cards(p))[2].on);
+
+  /* ----- telling Rift about a swap ----- */
+  await setGame(p, "Jinx", FOES, TEAM); const before = await line(p);
+  await p.click(".lineup li:nth-child(3) button"); await wait(300); const from = await p.$eval("[data-swapfrom]", x => x.dataset.swapfrom);
+  const to = await p.$eval("[data-swapfrom] optgroup option", o => o.value); await p.selectOption("[data-swapfrom]", to); await wait(400);
+  let after = await line(p); ok("your item takes the place of Rift's", after[2] === "+" + to && before[2] === from && after.length === before.length, after.join());
+  ok("it says it's your swap, with Undo", await p.$eval(".iwhy", (e, f) => e.textContent.includes("instead of " + f), from) && await p.$$eval(".swpn [data-unswap]", l => l.length === 1));
+  ok("it's remembered", await p.evaluate(([f, t]) => JSON.parse(localStorage.getItem("rcs.swaps")).Jinx[f] === t, [from, to]));
+  ok("no item shows twice in any pick", await p.evaluate(() => { const me = byId.Jinx, foes = game.foes.map(i => byId[i]), g = gamePick(me, foes); return [g.best.b, winB(me), speedB(me)].every(b => { const v = gameViewOf(me, foes, b), l = [...v.core, ...v.lt, v.b]; return new Set(l).size === l.length; }); }));
+  await p.evaluate(() => addLog(true)); ok("a logged game keeps the swap", await p.evaluate(([f, t]) => JSON.stringify(glog[0].sw) === JSON.stringify([[f, t]]), [from, to]));
+  await p.reload(); await up(p); await p.evaluate(async () => { mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); });
+  ok("still there after reopening", (await line(p))[2] === "+" + to && await p.$eval(".swpl", (e, f) => e.textContent.includes(f), from));
+  await p.click(".swpl .swpx"); await wait(400); ok("Undo puts Rift's item back", (await line(p)).join() === before.join() && await p.evaluate(() => !JSON.parse(localStorage.getItem("rcs.swaps")).Jinx));
+  /* what League says you own: a finished item that isn't in the build is offered as a swap */
+  const ids = await p.evaluate(([a, b2]) => [a, b2].map(n => +A.itemMeta[n].id), [before[0], to]);
+  await p.evaluate(ids => { setLiveInv("Jinx", ids); keepScroll(); }, ids); await wait(300);
+  ok("an item you bought that isn't in the build is offered as a swap", await p.$eval(".swph2", (e, t) => e.textContent.includes(t), to).catch(() => false));
+  await p.click("[data-swapset]"); await wait(400); ok("one tap remembers it", (await line(p)).includes("+" + to) && await p.$$eval(".swph2", l => l.length === 0));
+  ok("damaged saved swaps are ignored", await p.evaluate(() => { localStorage.setItem("rcs.swaps", '{"Jinx":"x","Ahri":{"a":5,"Luden\'s Echo":"Luden\'s Echo"},"__proto__":{"x":"y"}}'); return true; }));
+  await p.reload(); await up(p); ok("and Rift still opens", await p.evaluate(() => CHAMPS.length === 173 && typeof withSwaps(byId.Jinx) === "object"));
+  /* ----- your stats: a small database per champion ----- */
+  { const t0 = Date.now(), G = (i, win, st, extra = {}) => ({ bl: "Crit", bt: "crit", t: t0 - i * 864e5, me: "Jinx", pos: "Bot", bld: "crit", foes: ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"], team: [], win, ok: null, k: "x" + i, ...(st ? { st } : {}), ...extra });
+    const log = [G(0, true, { k: 10, d: 2, a: 6, cs: 240, w: 20, len: 1800, dmg: 30000, share: 31, mk: 3 }), G(1, false, { k: 2, d: 6, a: 4, cs: 180, w: 15, len: 1500 }, { sw: [["Yun Tal Wildarrows", "Statikk Shiv"]] }), G(2, true, null)];
+    const q = await b.newPage({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" }); q.on("pageerror", e => errs.push(String(e)));
+    await q.addInitScript(l => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.favs", '["Jinx"]'); localStorage.setItem("rcs.log", JSON.stringify(l)); }, log); await q.goto(U + "#Jinx"); await up(q); await wait(300);
+    await q.click('[data-stab="stats"]'); await wait(400); const txt = await q.textContent("#panel");
+    ok("Your stats has a tab on the champion page", /Your stats on Jinx/.test(txt));
+    ok("record, KDA, CS and damage are averaged from recorded games", /67%/.test(txt) && /2–1/.test(txt) && /3\.5/.test(txt) && /7\.6/.test(txt) && /1,000/.test(txt), txt.slice(0, 400));
+    ok("a game logged by hand counts for wins only, and says so", /logged by hand/.test(txt));
+    ok("records and usual swaps are shown", /Triple kill/.test(txt) && /Yun Tal Wildarrows → Statikk Shiv/.test(txt));
+    ok("every game is listed", await q.$$eval(".sttab tbody tr", r => r.length) === 3);
+    await q.click(".sttab tbody tr:nth-child(2) [data-statdel]"); await wait(300); ok("a game can be deleted", await q.$$eval(".sttab tbody tr", r => r.length) === 2 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 2));
+    await q.evaluate(() => { location.hash = "mains"; }); await wait(500); await q.evaluate(() => { const m = document.querySelector('[data-mode="mains"]'); if (m) m.click(); }); await wait(400);
+    ok("a main's card shows your record", await q.evaluate(() => /You: 2–0/.test((document.querySelector('#grid .card.big') || document.body).textContent)));
+    const r = await q.evaluate(() => { localStorage.setItem("rcs.log", JSON.stringify([{ me: "Jinx", t: 1, win: true, st: { k: "x", d: null } }, { me: "Jinx", t: 2, win: false, st: "bad" }])); return true; }); await q.goto(U + "#Jinx"); await up(q); await q.click('[data-stab="stats"]'); await wait(300);
+    ok("damaged stats don't break the page", r && /Your stats on Jinx/.test(await q.textContent("#panel"))); await q.close(); }
+  /* phone */
+  const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
+  ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
+  await q.close();
+  console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
+})();

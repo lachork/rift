@@ -19,7 +19,6 @@ body{font-variant-numeric:tabular-nums lining-nums}
 .mi{border-radius:10px}
 /* ===== Colours that don't rely on telling red from green ===== */
 :root[data-cb]{--good:#5FB4FF!important;--bad:#FF9A3D!important;--foe:#FF9A3D!important;--ally:#5FB4FF!important;--rdA:255 140 50;--rdB:255 150 60;--gnA:80 165 255;--gnB:95 180 255}
-:root[data-cb][data-rift="light"]{--good:#1259A8!important;--bad:#A34A00!important;--foe:#A34A00!important;--ally:#1259A8!important}
 :root[data-cb] :is(.tlv i){background-image:none}
 /* larger text for anyone who wants it */
 html[data-big]{font-size:112.5%}
@@ -30,7 +29,5 @@ html[data-big]{font-size:112.5%}
 @media (forced-colors:active){.btabs button[aria-pressed="true"],.bestb[aria-pressed="true"],.gtabs [aria-pressed="true"],.stabs [aria-pressed="true"]{outline:3px solid Highlight}}
 .looks [aria-pressed="true"]{border-color:var(--gold);color:var(--gold-hi)}
 .bsec .gacts{margin-top:14px}
-:root[data-rift="light"] :is(.hero,.foe.filled){--foe2:#FF8794;--foe:#FF4D6A!important;--ally:#45E29A!important}
-:root[data-cb][data-rift="light"] :is(.hero,.foe.filled){--foe2:#FFB36B;--foe:#FF9A3D!important;--ally:#5FB4FF!important;--good:#5FB4FF!important;--bad:#FF9A3D!important}
 @media (max-width:899.98px){html[data-big] .hero.versus{min-height:158px!important}html[data-big] .versus .vs-mid{top:30%!important}}
 .foe.empty,.foe.empty *{text-transform:none!important;letter-spacing:0!important}

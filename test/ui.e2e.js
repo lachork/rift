@@ -15,7 +15,7 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     await p.goto(U); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && !document.getElementById("intro")); return p; }
 
   /* ----- accessibility rules on every screen ----- */
-  for (const [vp, theme] of [[[1366, 768], "dark"], [[390, 844], "dark"], [[1366, 768], "light"]]) {
+  for (const [vp, theme] of [[[1366, 768], "dark"], [[390, 844], "dark"]]) {
     const p = await page(vp, { "rcs.favs": ["Ahri"], ...(theme === "light" ? { "rcs.theme": "light" } : {}) }, { bypassCSP: true }); await p.addScriptTag({ content: AXE }); const found = [];
     for (const [k, js] of SCREENS) { if (js) await p.evaluate(js); await p.waitForTimeout(350);
       for (const v of await p.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"], resultTypes: ["violations"] })).violations.map(v => `${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(" ")}`))) found.push(`${k}: ${v}`); }

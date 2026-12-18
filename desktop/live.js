@@ -18,18 +18,24 @@ function tidy(j) {
     if (!a.abilities || hit.length !== 1 || players.filter(p => p.id === hit[0].id).length !== 1) return null; /* watching someone else's game, or not loaded yet */
     for (const p of players) p.me = p === hit[0];
   }
-  const end = ((j.events && j.events.Events) || []).find(e => e && e.EventName === "GameEnd"), mode = str(j.gameData.gameMode, 20);
+  const ev = (j.events && Array.isArray(j.events.Events) ? j.events.Events : []).filter(e => e && typeof e === "object"), end = ev.find(e => e.EventName === "GameEnd"), mode = str(j.gameData.gameMode, 20);
+  /* your own numbers from the scoreboard, for your stats. Kill events name players; they're compared here and the names go no further */
+  const i = players.findIndex(p => p.me), sc = (P[i] && P[i].scores) || {}, num = (v, mx = 1e6) => Math.max(0, Math.min(mx, Math.round(Number(v) || 0)));
+  const meName = [P[i].riotId, P[i].summonerName, P[i].riotIdGameName].map(nm).filter(Boolean), byMe = n => meName.includes(nm(n));
+  players[i].st = { k: num(sc.kills, 99), d: num(sc.deaths, 99), a: num(sc.assists, 99), cs: num(sc.creepScore, 2000), w: Math.round((Number(sc.wardScore) || 0) * 10) / 10, lv: num(P[i].level, 18),
+    fb: ev.some(e => e.EventName === "FirstBlood" && byMe(e.Recipient)) ? 1 : 0, mk: ev.filter(e => e.EventName === "Multikill" && byMe(e.KillerName)).reduce((m, e) => Math.max(m, num(e.KillStreak, 5)), 0),
+    dr: ev.filter(e => e.EventName === "DragonKill" && byMe(e.KillerName)).length, tw: ev.filter(e => e.EventName === "TurretKilled" && byMe(e.KillerName)).length };
   return { players, time, result: end && (end.Result === "Win" || end.Result === "Lose") ? end.Result : null, rift: Number(j.gameData.mapNumber) === 11 && !SKIP.test(mode), mode }; /* Summoner's Rift games: normal, ranked and Swiftplay (gameMode SWIFTPLAY), and any new 5v5 Rift queue. Not ARAM, Arena, the tutorial, the Practice Tool or the silly modes */
 }
 /* one match keeps one key: who is in it, and when it began (worked out from its clock, to the nearest few minutes) */
-function watcher(send, { every = 2500, now = Date.now, get = () => ask() } = {}) {
-  let on = false, t = null, key = null, started = 0, last = "", misses = 0, gen = 0; /* gen: each switch-on starts one loop; an older loop stops itself */
+function watcher(send, { every = 2500, now = Date.now, get = () => ask(), onEnd = null } = {}) {
+  let on = false, t = null, key = null, started = 0, last = "", misses = 0, gen = 0; const ended = new Set(); /* onEnd: once per match, when its result appears */ /* gen: each switch-on starts one loop; an older loop stops itself */
   const state = s => { if (s !== last) { last = s; send({ state: s }); } };
   async function step(my) {
     let wait = every * 2;
     try {
       const g = tidy(JSON.parse(await get())); misses = 0; if (!on || my !== gen) return;
-      if (g) { const st = now() - g.time * 1000, who = g.players.map(p => p.id + p.team).join(); if (!key || !key.startsWith(who) || Math.abs(st - started) > 240000) { started = st; key = who + "@" + Math.round(st / 60000); } state("game"); send({ game: { ...g, key } }); wait = g.time > 800 ? 1000 : every; }
+      if (g) { const st = now() - g.time * 1000, who = g.players.map(p => p.id + p.team).join(); if (!key || !key.startsWith(who) || Math.abs(st - started) > 240000) { started = st; key = who + "@" + Math.round(st / 60000); } state("game"); send({ game: { ...g, key } }); if (g.result && onEnd && !ended.has(key)) { ended.add(key); if (ended.size > 20) ended.delete(ended.values().next().value); onEnd({ ...g, key }); } wait = g.time > 800 ? Math.min(1000, every) : every; }
       else state("waiting");
     } catch (e) { if (!on || my !== gen) return; /* nothing listening is normal: no match is running */ if (e.code === "ECONNREFUSED" || e.code === "ECONNRESET") { misses = 0; state("waiting"); } else if (++misses >= 4) state("error"); }
     if (on && my === gen) t = setTimeout(() => step(my), wait);
