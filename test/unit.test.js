@@ -86,7 +86,7 @@ test("past games: only your Summoner's Rift games come in, each once, and nobody
   const r = await history({ files: [d + "/lockfile"], getter }); assert.equal(r.ok, true);
   assert.deepEqual(r.games.map(g => g.gid).sort(), [1, 2, 8], "ranked, Swiftplay and a second ranked game; not bots, ARAM, Arena, a remake or a custom game");
   const g1 = r.games.find(g => g.gid === 1); assert.equal(g1.champ, 103); assert.equal(g1.pos, "Mid"); assert.equal(g1.opp, 238); assert.equal(g1.win, true); assert.deepEqual(g1.foes, [238, 254, 122, 51, 89]); assert.equal(g1.team.length, 4);
-  assert.deepEqual(g1.items, [3100, 6655, 3020, 3157]); assert.equal(g1.st.cs, 192); assert.equal(g1.st.k, 7); assert.equal(g1.st.share, 50, "25,000 of the team's 50,000"); assert.equal(g1.st.len, 1800);
+  assert.deepEqual(g1.items, [3100, 6655, 3020, 3157]); assert.equal(g1.st.cs, 192); assert.equal(g1.st.k, 7); assert.equal(g1.st.share, 38, "25,000 of the team's 65,000"); assert.equal(g1.st.len, 1800);
   assert.equal(r.games.find(g => g.gid === 2).win, false); assert.equal(r.games.find(g => g.gid === 8).pos, "Bot");
   assert.ok(!/Secret|puuid|summonerName|accountId|tagLine/.test(JSON.stringify(r)), "no names or account IDs");
   const again = await history({ files: [d + "/lockfile"], getter, known: [1, 2, 8] }); assert.deepEqual(again.games, []); assert.equal(again.skipped, 3, "games Rift has are not read again");
