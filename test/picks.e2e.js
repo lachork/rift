@@ -73,7 +73,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   let after = await line(p); ok("your item takes the place of Rift's", after[2] === "+" + to && before[2] === from && after.length === before.length, after.join());
   ok("it says it's your swap, with Undo", await p.$eval(".iwhy", (e, f) => e.textContent.includes("instead of " + f), from) && await p.$$eval(".swpn [data-unswap]", l => l.length === 1));
   ok("it's remembered", await p.evaluate(([f, t]) => JSON.parse(localStorage.getItem("rcs.swaps")).Jinx[f] === t, [from, to]));
-  ok("no item shows twice in any pick", await p.evaluate(() => { const me = byId.Jinx, foes = game.foes.map(i => byId[i]), g = gamePick(me, foes); return [g.best.b, winB(me), speedB(me)].every(b => { const v = gameViewOf(me, foes, b), l = [...v.core, ...v.lt, v.b]; return new Set(l).size === l.length; }); }));
+  ok("no item shows twice in any pick", await p.evaluate(() => { const me = byId.Jinx, foes = game.foes.map(i => byId[i]), g = gamePick(me, foes); return [g.best.b, winB(me), ...buildsOf(me)].every(b => { const v = gameViewOf(me, foes, b), l = [...v.core, ...v.lt, v.b]; return new Set(l).size === l.length; }); }));
   await p.evaluate(() => addLog(true)); ok("a logged game keeps the swap", await p.evaluate(([f, t]) => JSON.stringify(glog[0].sw) === JSON.stringify([[f, t]]), [from, to]));
   await p.reload(); await up(p); await p.evaluate(async () => { mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); });
   ok("still there after reopening", (await line(p))[2] === "+" + to && await p.$eval(".swpl", (e, f) => e.textContent.includes(f), from));
