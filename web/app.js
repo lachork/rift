@@ -424,7 +424,7 @@ function card(c, fav){
 }
 
 function renderRoles(){
-  document.getElementById("roles").innerHTML = ROLES.map(r => `<button class="role-btn" type="button" data-role="${r}" aria-pressed="${r === curRole()}">${ROLE_SVG[r]}${r}</button>`).join("") + `<button class="role-btn wrs" type="button" data-sortwr aria-pressed="${sortWR}" title="Put the champions winning the most ranked games this patch first">${ICON.trophy}Winning most</button>`;
+  document.getElementById("roles").innerHTML = ROLES.map(r => `<button class="role-btn" type="button" data-role="${r}" aria-pressed="${r === curRole()}">${ROLE_SVG[r]}${r}</button>`).join("") ;
 }
 function renderFavs(){
   document.getElementById("welcome").hidden = !(welcomeOpen || (!store.get("rcs.welcomed", false) && mode !== "game"));
@@ -450,7 +450,7 @@ function findChamp(t){
 function filtered(anyRole = false){
   const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const al = q && ALIAS[q];
-  return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id)) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
+  return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id) || q) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
     .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);
 }
 /* With a role picked, everyone else is still listed underneath: Swift Play and off-role picks put champions in any lane. */
@@ -469,15 +469,15 @@ function cardsHTML(l){
 function renderGrid(){
   /* named "tab", not "mode": the tab buttons use data-mode, and a click anywhere must not be mistaken for one */
   document.body.dataset.tab = mode; document.body.dataset.q = query.trim() ? "1" : "0";
-  document.getElementById("q").placeholder = mode === "game" ? "Search, or type a team" : "Search champions";
+  document.getElementById("q").placeholder = mode === "game" ? "Or type the enemy team: zed, ahri, jinx… then Enter" : "Search champions";
   const list = filtered();
-  document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy mode" : ""}${sortWR && mode === "champ" ? " · highest win rate first" : ""}`;
+  document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy to learn" : ""}`;
   const ez = document.getElementById("ezmode"); if (ez) { ez.hidden = mode !== "champ" || mainsView(); ez.setAttribute("aria-pressed", String(easyOnly)); }
-  const ws = document.querySelector("[data-sortwr]"); if (ws) ws.hidden = mode !== "champ";
+  const ws = document.querySelector("[data-sortwr]"); if (ws) { ws.hidden = mode !== "champ"; ws.setAttribute("aria-pressed", String(sortWR)); ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; ws.title = sortWR ? "Sorted by win rate this patch. Click to sort by name" : "Sorted by name. Click to put the champions winning the most first"; }
   /* A filter that hides champions must say so: with "Easy to learn" on, most of each lane is missing */
   const eb = document.getElementById("easybar"), ezOn = easyOnly && mode === "champ" && !mainsView();
-  eb.hidden = !ezOn;
-  if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy mode is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
+  eb.hidden = true;
+  if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy to learn is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
   const noMains = mainsView() && !favs.size;
   const gridHTML = () => noMains
     ? `<div class="mains-empty" style="grid-column:1/-1">${ICON.star}<strong>No mains yet</strong><span>Go to Champions and tap the star on the champions you play. They'll show up here.</span><button class="icon-btn" type="button" data-mode="champ">Browse champions</button></div>`
@@ -494,14 +494,14 @@ function renderGrid(){
     g.querySelectorAll('.card-btn[aria-current="true"]').forEach(b => { if (!onNow.has(b.dataset.pick)) b.setAttribute("aria-current", "false"); });
     onNow.forEach(id => { const b = id && g.querySelector(`.card-btn[data-pick="${id}"]`); if (b) b.setAttribute("aria-current", "true"); }); }
   /* first time the list appears, the cards deal in one after another */
-  if (!booted && list.length) { booted = true; const g = document.getElementById("grid"); [...g.children].slice(0, 70).forEach((el, i) => el.style.setProperty("--i", i)); g.classList.add("boot"); setTimeout(() => g.classList.remove("boot"), 1400); }
+  if (!booted && list.length && document.getElementById("intro")) booted = true; if (!booted && list.length) { booted = true; const g = document.getElementById("grid"); [...g.children].slice(0, 70).forEach((el, i) => el.style.setProperty("--i", i)); g.classList.add("boot"); setTimeout(() => g.classList.remove("boot"), 1400); }
   const nOff = noMains ? 0 : offRole().length;
   if (nOff && list.length) document.getElementById("count").textContent += ` · ${nOff} more below`;
   else if (nOff) document.getElementById("count").textContent = `No ${curRole()} champion matches · ${nOff} in other roles`;
   if (noMains) document.getElementById("count").textContent = "";
   document.getElementById("list-h").textContent = mode === "game" ? (activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${activeSlot || "teammates"}` : `Pick the enemy ${activeSlot || "team"}`) : mode === "duo" ? "Pick a champion to find its best partners" : mode === "counter" ? "Who are you up against?" : mainsView() ? "My mains" : "All champions";
   const hint = document.getElementById("hint"); hint.hidden = mode !== "counter" && mode !== "game" && mode !== "duo";
-  hint.textContent = mode === "game" ? (activeSide === "me" ? "Tap the champion you're playing, or tap an empty square in Your team to move yourself to that lane." : "Tap a square in either team and the champions for that lane open right under it. Or type a whole enemy team in the search box at the top, like “zed, ahri, malph, jinx, thresh”, and press Enter.") : mode === "duo" ? "Real ranked results for champions played on the same team. Pick anyone to see who they win most with in each lane." : "Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.";
+  hint.textContent = mode === "game" ? (activeSide === "me" ? "Tap the champion you're playing, or tap an empty square in Your team to move yourself to that lane." : "Tap a square in either team and the champions for that lane open right under it. Or type a whole enemy team in the search box below, like “zed, ahri, malph, jinx, thresh”, and press Enter.") : mode === "duo" ? "Real ranked results for champions played on the same team. Pick anyone to see who they win most with in each lane." : "Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.";
   document.getElementById("random").hidden = mode === "game";
 }
 
@@ -3563,7 +3563,7 @@ const FX = (() => {
   const OUT = "cubic-bezier(.16,1,.3,1)", IO = "cubic-bezier(.65,0,.2,1)", IN = "cubic-bezier(.6,0,.9,.3)", HIT = "cubic-bezier(.2,1.5,.4,1)", TEAL = "#7FF5EA", GOLD = "#E9D29B";
   const RM = matchMedia("(prefers-reduced-motion: reduce)"), R = document.documentElement, $ = s => document.querySelector(s), wide = () => innerWidth >= 900;
   let pref = store.get("rcs.fx", "auto"); if (!["auto", "full", "lite", "off"].includes(pref)) pref = "auto";
-  let slow = store.get("rcs.fxslow2", false) === true, strikes = 0;
+  let slow = (v => v === true || (typeof v === "number" && Date.now() - v < 7 * 864e5))(store.get("rcs.fxslow2", null)) && store.get("rcs.fxslowv", "") === ((window.RIFT_CONFIG || {}).version || ""), strikes = 0;
   const nv = navigator, weak = (nv.deviceMemory && nv.deviceMemory <= 2) || (nv.hardwareConcurrency && nv.hardwareConcurrency <= 2) || !!(nv.connection && nv.connection.saveData) || !Element.prototype.animate;
   const pick = () => !Element.prototype.animate || pref === "off" ? 0 : pref === "full" ? 2 : pref === "lite" ? 1 : RM.matches ? 0 : slow || weak ? 1 : 2;
   const lv = () => document.hidden ? 0 : pick();
@@ -3581,7 +3581,7 @@ const FX = (() => {
   /* stop everything now. A scene that hasn't opened its page yet is dropped, so it can't pull you back to a champion you just left */
   function kill(){ if (cur) { cur.dropped = true; cur.end(); } for (const a of [...live]) a.cancel(); live.clear(); const l = layer(); if (l) l.textContent = ""; }
   /* watch the frame rate while something plays; three poor runs out of a row and Rift switches itself to light */
-  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2) return; let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) requestAnimationFrame(f); else if (document.hidden || n < 8) return; else if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", true); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
+  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2) return; let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) requestAnimationFrame(f); else if (document.hidden || n < 8) return; else if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
   const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
 
@@ -3628,7 +3628,7 @@ const FX = (() => {
   const on = box => box.querySelector('[aria-pressed="true"]');
   const snapG = () => GL.map(([s]) => [...document.querySelectorAll(s)].map(b => rect(on(b))));
   function glide(was){ if (!lv() || !was) return; const z = zoom(); GL.forEach(([s, ps], i) => document.querySelectorAll(s).forEach((b, j) => { const e = on(b), r = rect(e), o = was[i] && was[i][j]; if (!r || !o || (Math.abs(r.left - o.left) < 2 && Math.abs(r.top - o.top) < 2)) return;
-    try { run(e, [{ transform: `translate(${(o.left - r.left) / z}px,${(o.top - r.top) / z}px) scale(${o.width / r.width},${o.height / r.height})` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.15,.35,1)", pseudoElement: ps }); } catch {} })); }
+    try { run(e, [{ transform: `translate(${(o.left - r.left) / z}px,${(o.top - r.top) / z}px) scale(${o.width / r.width},${o.height / r.height})` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.65,0,.35,1)", pseudoElement: ps }); } catch {} })); }
 
   /* ----- updating in place: what didn't change stays on screen, so bars slide, art never blinks and you keep your spot ----- */
   const sig = n => n.nodeType === 1 ? n.nodeName + "|" + (n.getAttribute("class") || "").split(" ")[0] + "|" + (n.dataset && n.dataset.g || "") : n.nodeType;
@@ -3661,8 +3661,8 @@ const FX = (() => {
     run(ic, lv() === 2 ? [{ transform: f + "rotateY(-100deg) scale(.8)", opacity: 0 }, { transform: f + "rotateY(16deg) scale(1.1)", opacity: 1, offset: .62 }, { transform: f + "rotateY(0) scale(1)", opacity: 1 }] : [{ transform: "scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 460, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
     run(li.querySelector(".lnm"), [{ transform: "translateY(6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, delay: d + 160 });
     if (lv() === 2) { const q = rect(ic); if (q) setTimeout(() => { if (li.isConnected) { const n = rect(ic) || q; spawn("fx-hex", `left:${n.x - 34}px;top:${n.y - 34}px;width:68px;height:68px;color:${GOLD}`, [{ transform: "scale(.6)", opacity: .9 }, { transform: "scale(1.35)", opacity: 0 }], { duration: 360 }, HEX); } }, d + 250); } }
-  function ignite(p, r0, d0 = 0){ if (!lv()) return; let k = 0; p.querySelectorAll(".rp-i.on").forEach(e => { if (r0 && r0.has(e.dataset.gx)) return; const r = rect(e); if (!seen(r)) return; const d = d0 + k++ * 70, key = e.closest(".ks");
-    run(e, [{ transform: "scale(.45) rotate(-30deg)", opacity: 0 }, { transform: "scale(1.28) rotate(4deg)", opacity: 1, offset: .55 }, { transform: "none", opacity: 1 }], { duration: key ? 520 : 400, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
+  function ignite(p, r0, d0 = 0, quick = false){ if (!lv()) return; let k = 0; p.querySelectorAll(".rp-i.on").forEach(e => { if (r0 && r0.has(e.dataset.gx)) return; const r = rect(e); if (!seen(r)) return; const d = d0 + (quick ? Math.min(150, k++ * 18) : k++ * 70), key = e.closest(".ks");
+    run(e, [{ transform: "scale(.45) rotate(-30deg)", opacity: 0 }, { transform: "scale(1.28) rotate(4deg)", opacity: 1, offset: .55 }, { transform: "none", opacity: 1 }], { duration: quick ? (key ? 360 : 300) : key ? 520 : 400, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
     if (key) setTimeout(() => { const n = rect(e); if (n && e.isConnected) burst(n.x, n.y, n.width, getComputedStyle(e).getPropertyValue("--tc") || GOLD, .5); }, d + 250); }); }
 
   /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
@@ -3811,7 +3811,7 @@ const FX = (() => {
     watch(450);
   }
   /* inner tabs: the page slides the way you moved */
-  function tabIn(dir){ if (!lv()) return; deal(panelBits().filter(e => !e.matches(".stabs,.gtabs")), { x: dir * 26, y: 0, step: 30, ms: 300, max: 6 }); bars($("#panel")); ignite($("#panel"), null, 90); const c = $("#panel .lanewr .lv"); count(c); levels($("#panel")); }
+  function tabIn(dir){ if (!lv()) return; deal(panelBits().filter(e => !e.matches(".stabs,.gtabs")), { x: dir * 26, y: 0, step: 30, ms: 300, max: 6 }); bars($("#panel")); ignite($("#panel"), null, 60, true); const c = $("#panel .lanewr .lv"); count(c); levels($("#panel"), true); }
   const gl = fn => { const w = snapG(); fn(); glide(w); };
 
   /* phones: swipe between tabs. The page follows your finger, then finishes the move or springs back */
@@ -3854,7 +3854,7 @@ const FX = (() => {
   }
 
   /* skill points light up level by level */
-  function levels(root){ if (!lv()) return; root.querySelectorAll(".lvl").forEach(t => { if (!seen(rect(t))) return; const on = [...t.querySelectorAll("td.on")].sort((a, b) => a.cellIndex - b.cellIndex); on.forEach((td, i) => run(td, [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.22)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 160 + i * 34 })); }); }
+  function levels(root, quick = false){ if (!lv()) return; root.querySelectorAll(".lvl").forEach(t => { if (!seen(rect(t))) return; const on = [...t.querySelectorAll("td.on")].sort((a, b) => a.cellIndex - b.cellIndex); on.forEach((td, i) => run(td, [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.22)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], { duration: quick ? 240 : 300, delay: quick ? 60 + Math.min(150, i * 10) : 160 + i * 34 })); }); }
   /* the opening: when the logo tears apart, the bar drops, your mains step forward and the champions ripple out from the middle */
   function curtain(){ if (!lv() || !CHAMPS.length) return; if (mode !== "champ" || current) { if (mode === "game") draft(); else plan(0); return; } run($(".bar-in"), [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 60 }); roster(120); deal(document.querySelectorAll("#favsec > .label,.welcome,.pchg-slot,#list-h,.list-top"), { y: 18, step: 50, delay: 90 }); run($("#grid"), [{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 200 }); }
   function roster(d = 0){ const big = [...document.querySelectorAll("#favs .card,#grid .card.big")].filter(e => seen(rect(e))).slice(0, 12); if (!lv()) return; big.forEach((e, i) => { run(e, lv() === 2 ? [{ transform: "perspective(700px) translateY(60px) rotateX(38deg) scale(.86)", opacity: 0 }, { transform: "perspective(700px) translateY(0) rotateX(0) scale(1)", opacity: 1 }] : [{ transform: "translateY(20px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: d + i * 55 }); }); }
@@ -3877,7 +3877,7 @@ const FX = (() => {
   function star(id, from){ if (!lv() || !from) return; const t = [...document.querySelectorAll('[data-mode="mains"]')].find(e => seen(rect(e))); const to = rect(t); if (!to) return; const e = spawn("fx-star", `left:${to.x - 12}px;top:${to.y - 12}px`, null, null, `<div>${ICON.star}</div>`), dx = from.x - to.x, dy = from.y - to.y;
     run(e, [{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.5,.2,.4,1)", fill: "both" }); run(e.firstChild, [{ transform: `translateY(${dy}px) scale(1) rotate(0)` }, { transform: `translateY(${dy * .55 - 60}px) scale(1.7) rotate(150deg)`, offset: .4 }, { transform: "scale(.7) rotate(360deg)" }], { duration: 560, easing: "cubic-bezier(.5,.1,.5,1)", fill: "both" }).finished.catch(() => {}).then(() => { e.remove(); burst(to.x, to.y, 40, GOLD, .5); run(t, [{ transform: "scale(1.14)" }, { transform: "none" }], { duration: 300 }); }); }
   /* windows close the way they opened */
-  function shut(el, done){ if (!lv() || el.hidden) { done(); return; } if (el.classList.contains("out")) return; el.classList.add("out"); const b = el.firstElementChild; run(b, wide() ? [{ transform: "none", opacity: 1 }, { transform: "translateY(14px) scale(.97)", opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(60%)", opacity: 0 }], { duration: 170, easing: "ease-in", fill: "both" }); run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 190, fill: "both" }).finished.catch(() => {}).then(() => { el.classList.remove("out"); done(); for (const a of el.getAnimations()) a.cancel(); }); }
+  function shut(el, done){ if (!lv() || el.hidden) { done(); return; } if (el.classList.contains("out")) return; el.classList.add("out"); const b = el.firstElementChild; run(b, wide() ? [{ transform: "none", opacity: 1 }, { transform: "translateY(8px) scale(.98)", opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(100%)" }], { duration: wide() ? 150 : 220, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }); run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: wide() ? 170 : 230, fill: "both" }).finished.catch(() => {}).then(() => { el.classList.remove("out"); done(); for (const a of el.getAnimations()) a.cancel(); }); }
   /* day and night: the new light spreads from the button */
   let dawning = false;
   function dawn(btn, flip, light){ const L = lv(), r = rect(btn); if (!L || !r) { flip(); return; } const far = Math.hypot(Math.max(r.x, innerWidth - r.x), Math.max(r.y, innerHeight - r.y));
@@ -3974,6 +3974,27 @@ const ROOM = (() => {
   return { set, sheet, get cut(){ return cut; } };
 })();
 
+/* ===== Layout (Dec 18 review) =====
+   The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
+   so a tab that's off the edge is never a surprise. */
+{
+  let q = 0; const ovf = () => { q = 0; for (const t of document.querySelectorAll("#panel .stabs")) t.classList.toggle("ovf", t.scrollWidth > t.clientWidth + 2 && t.scrollLeft + t.clientWidth < t.scrollWidth - 2); };
+  const soon = () => { if (!q) q = requestAnimationFrame(ovf); };
+  const pan = document.getElementById("panel"); if (pan) new MutationObserver(soon).observe(pan, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", soon, { passive: true }); document.addEventListener("scroll", soon, { capture: true, passive: true });
+}
+/* In game, the search box sits right under the enemy team, where you'd type that team in. Everywhere else it sits on top of the list */
+{
+  const tools = document.getElementById("tools"), home = document.querySelector(".list-top"), foes = document.getElementById("gfoes");
+  const place = () => { if (!tools || !home || !foes) return; const g = document.body.dataset.tab === "game", want = g ? foes : home;
+    if (g ? tools.previousElementSibling !== foes : tools.nextElementSibling !== home) { if (g) foes.after(tools); else home.before(tools); } };
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
+}
+/* a name typed on another tab doesn't carry into In game's team box (Enter there would add it as an enemy) */
+{
+  let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
+}
+
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
 function route(){
@@ -4000,7 +4021,7 @@ function toggleFav(id){
   if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`);
 }
 function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t);
-  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } a.finished.catch(() => {}).then(() => { if (t.textContent === msg) t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }
+  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1, transform: "translate(-50%,0)" }, { opacity: 0, transform: "translate(-50%,6px)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }); if (!a) { t.hidden = true; return; } a.finished.catch(() => {}).then(() => { if (t.textContent === msg) t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }
 async function copyText(text, msg){
   try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg); } catch { toast("Couldn't copy here"); } ta.remove(); }
@@ -4090,7 +4111,7 @@ document.addEventListener("click", e => {
     if (current) go(current); else { history.replaceState(null, "", location.pathname + location.search); route(); }
   });
 });
-document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") FX.open(c.id); else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });
+document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") { sheetTab = "build"; FX.open(c.id); } else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });
 const qEl = document.getElementById("q");
 qEl.addEventListener("input", e => { query = e.target.value; renderGrid(); });
 qEl.addEventListener("keydown", e => {
