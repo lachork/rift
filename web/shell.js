@@ -120,7 +120,8 @@
   }
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
   function pathBuilt(c, names, pick, foeIds = game.foes) {
-    const foes = foeIds.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
+    /* Best for this game as it was before you bought anything: during a match it bends to your items, which would always "match" */
+    const foes = foeIds.map(id => byId[id]).filter(Boolean), inv = typeof liveInv !== "undefined" ? liveInv : null; if (inv) liveInv = null; let best; try { best = bestFor(c, foes); } finally { if (inv) liveInv = inv; } let top = null, n = 0;
     const L = [...(best ? [best.b] : []), ...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])], first = L.find(b => b.id === pick); /* a tie goes to the pick you had chosen, then to Best for this game */
     for (const b of first ? [first, ...L.filter(x => x !== first)] : L) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
@@ -171,6 +172,8 @@
     /* a new match fills in the teams. The same match coming back (a reconnect, a reload) leaves your choices alone */
     if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && !(game.lk && sameMatch(game.lk, g.key)) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
+    /* what the enemies have bought: the build for the rest of the game follows it */
+    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } if (setLiveFoes(m) && mode === "game" && !g.result) keepScroll(); } }
     if (g.result) finish(g);
   }
   /* champion select (from the League client, before the match loads): both teams fill in as they're picked */

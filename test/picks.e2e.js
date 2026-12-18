@@ -81,6 +81,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   /* what League says you own: a finished item that isn't in the build is offered as a swap */
   const ids = await p.evaluate(([a, b2]) => [a, b2].map(n => +A.itemMeta[n].id), [before[0], to]);
   await p.evaluate(ids => { setLiveInv("Jinx", ids); keepScroll(); }, ids); await wait(300);
+  ok("during a match, Best for this game builds around what you bought", (await line(p)).some(x => x.replace(/^\+/, "") === to), JSON.stringify(await line(p)));
+  await p.evaluate(() => { game.bld = { c: "Jinx", b: winB(byId.Jinx).id }; saveGame(); keepScroll(); }); await wait(300); /* the ready-made paths ask about a swap */
   ok("an item you bought that isn't in the build is offered as a swap", await p.$eval(".swph2", (e, t) => e.textContent.includes(t), to).catch(() => false));
   await p.click("[data-swapset]"); await wait(400); ok("one tap remembers it", (await line(p)).includes("+" + to) && await p.$$eval(".swph2", l => l.length === 0));
   { await p.evaluate(() => { for (const k of Object.keys(mySwaps)) delete mySwaps[k]; store.set("rcs.swaps", mySwaps); bestCache.clear(); }); await setGame(p, "Jinx", FOES, TEAM); await p.click(".gpicks button:nth-child(2)"); await wait(400); const hid = await p.evaluate(() => { const v = gameView(); return (v.or || []).find(n => !BOOTSN.test(n)); });

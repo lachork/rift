@@ -219,3 +219,6 @@ body[data-tab="counter"] #favsec{display:none!important}
 /* phones: In game is a normal tab, only its icon is a touch bigger */
 @media (max-width:899.98px){.nav .ng:not([aria-pressed="true"]){color:var(--muted)!important;font-weight:600}.nav .ng i svg{width:25px!important;height:25px!important}}
 .gm-imp{margin-left:auto}
+
+/* 1.4: the build follows what the enemies have bought */
+.live-upd{display:block;margin-top:4px;color:var(--good);font-size:.86em}

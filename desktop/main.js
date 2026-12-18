@@ -12,9 +12,12 @@ let win = null, up = null, live = null, lastErr = "";
 let auto = null; /* Windows auto-update, when it runs */
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 /* rift://app/<file>: newer patch data first (only when it's newer than what's inside the app), then the app's own files */
+/* which copy of the patch data the page reads: worked out at most every few seconds, not once per file. ownCopy: after a start that didn't finish, the copy inside the app */
+let ownCopy = false, overAt = 0, overV = false;
+const overNow = async () => { if (Date.now() - overAt > 3000) { overV = !!(await up.current().catch(() => ({}))).over; overAt = Date.now(); } return overV; };
 async function serve(req) {
   const u = new URL(req.url); if (u.host !== "app") return new Response("", { status: 404 }); let f = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html"; if (f.includes("..") || f.includes("\\") || f.includes("\0")) return new Response("", { status: 400 });
-  const ext = path.extname(f), tries = []; if ((ext === ".json" || ext === ".webp") && up && (await up.current()).over) tries.push(path.join(DATA(), f)); tries.push(path.join(WEB, f));
+  const ext = path.extname(f), tries = []; if ((ext === ".json" || ext === ".webp") && up && !ownCopy && (await overNow())) tries.push(path.join(DATA(), f)); tries.push(path.join(WEB, f));
   for (const p of tries) { try { const b = await fs.promises.readFile(p); return new Response(b, { headers: { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": "no-cache", "x-content-type-options": "nosniff", ...(ext === ".html" ? { "content-security-policy": CSP } : {}) } }); } catch {} } return new Response("", { status: 404 });
 }
 /* without this, Chromium fetches a spelling dictionary from Google on Windows */
@@ -29,10 +32,22 @@ function open() {
   const w = win; w.once("ready-to-show", () => { if (max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); if (mini && !mini.isDestroyed()) mini.close(); } });
   const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
   c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
-  c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(async () => { if (pageReady) return; await check().catch(() => {}); const h = await up.current().catch(() => ({})); if (!pageReady && h.over) trouble("Rift's downloaded patch data didn't load."); }, 25000); });
+  c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(() => stuck(w), 25000); });
+  c.on("console-message", (...a) => { const e = a[0] && typeof a[0] === "object" && "message" in a[0] ? a[0] : { level: a[1], message: a[2] }; if (e.level === 3 || e.level === "error") pageErr = String(e.message || "").slice(0, 300); });
   w.loadURL("rift://app/index.html");
 }
-let pageReady = false, heal = null; /* the page says it's ready once its data has loaded; if it never does, the check above runs anyway */
+let pageReady = false, heal = null, pageErr = "";
+/* the page didn't say it was ready within 25 seconds. A slow start (a busy or hidden window) isn't a failure: if its data is there, carry on.
+   If it really didn't start with the downloaded patch data, reopen it once with the copy inside the app, without asking. Only if that fails too, ask */
+async function stuck(w) {
+  if (pageReady || !win || win !== w || w.isDestroyed()) return;
+  const fine = await w.webContents.executeJavaScript('typeof CHAMPS !== "undefined" && CHAMPS.length > 0 && typeof BLD !== "undefined" && !!BLD && typeof KIT !== "undefined" && !!KIT', true).catch(() => false);
+  if (fine) { pageReady = true; return; }
+  if (!w.isVisible() || w.isMinimized()) { const again = () => { setTimeout(() => stuck(w), 8000); }; w.once("show", again); w.once("restore", again); return; } /* never interrupt you while Rift is in the background (during a match) */
+  const over = !ownCopy && (await up.current().catch(() => ({}))).over;
+  if (over) { ownCopy = true; lastErr = "patch data didn't load" + (pageErr ? ": " + pageErr : ""); w.loadURL("rift://app/index.html"); return; }
+  trouble(ownCopy ? "Rift's downloaded patch data didn't load." : "Rift's page didn't finish loading.");
+} /* the page says it's ready once its data has loaded; if it never does, the check above runs anyway */
 let asking = false;
 /* ----- the live game in its own window: an ordinary window (never on top of League), for a second monitor ----- */
 let mini = null, miniLast = null;
@@ -56,9 +71,9 @@ const fromMini = e => mini && !mini.isDestroyed() && e.sender === mini.webConten
 ipcMain.on("mini-ready", e => { if (fromMini(e) && miniLast) mini.webContents.send("state", miniLast); });
 ipcMain.on("mini-close", e => { if (fromMini(e)) mini.close(); });
 ipcMain.on("mini-main", e => { if (!fromMini(e)) return; if (!win) open(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
-async function trouble(msg) { lastErr = msg; if (asking || T("RIFT_TEST")) return; asking = true; const r = await dialog.showMessageBox({ type: "error", message: msg, detail: "Your mains, builds and game history are safe. If opening it again doesn't help, remove the downloaded patch data and Rift will use the copy inside the app.", buttons: ["Open it again", "Remove patch data and reopen", "Copy details", "Quit"], defaultId: 0, cancelId: 3 }); asking = false; if (r.response === 2) clipboard.writeText(details()); if (r.response === 3) return app.quit(); if (r.response === 1) fs.rmSync(DATA(), { recursive: true, force: true }); if (win) win.loadURL("rift://app/index.html"); else open(); }
-const details = () => `Rift ${cfg.version}\n${process.platform} ${process.getSystemVersion()} ${process.arch}\nElectron ${process.versions.electron}\nLast problem: ${lastErr || "none"}`;
-async function check() { const r = await up.check(); r.self = !!(r.app && r.auto && autoOk() && tries(r.app) < 3); lastCheck = Date.now(); if (r.errors.length) lastErr = r.errors.join("; "); if (r.self) fetchNext(r.app); if (next) r.ready = next.v; return r; }
+async function trouble(msg) { lastErr = msg; if (asking || T("RIFT_TEST")) return; asking = true; const r = await dialog.showMessageBox({ type: "error", message: msg, detail: "Your mains, builds and game history are safe. If opening it again doesn't help, remove the downloaded patch data and Rift will use the copy inside the app.", buttons: ["Open it again", "Remove patch data and reopen", "Copy details", "Quit"], defaultId: 0, cancelId: 3 }); asking = false; if (r.response === 2) clipboard.writeText(details()); if (r.response === 3) return app.quit(); if (r.response === 1) { fs.rmSync(DATA(), { recursive: true, force: true }); ownCopy = false; overAt = 0; } if (win) win.loadURL("rift://app/index.html"); else open(); }
+const details = () => `Rift ${cfg.version}\n${process.platform} ${process.getSystemVersion()} ${process.arch}\nElectron ${process.versions.electron}\nLast problem: ${lastErr || "none"}${pageErr ? `\nPage error: ${pageErr}` : ""}\nUsing: ${ownCopy ? "the app's own patch data" : "downloaded patch data if newer"}`;
+async function check() { const r = await up.check(); if (r.fresh) { ownCopy = false; overAt = 0; } /* new patch data: try it again */ r.self = !!(r.app && r.auto && autoOk() && tries(r.app) < 3); lastCheck = Date.now(); if (r.errors.length) lastErr = r.errors.join("; "); if (r.self) fetchNext(r.app); if (next) r.ready = next.v; return r; }
 /* a newer version: downloaded and checked in the background, then installed when Rift quits (or right away with Restart now).
    Every install attempt is counted per version, outside the download folder; after three that didn't take, Rift stops trying by itself and offers Update now instead */
 let next = null, lastCheck = 0, fetching = null, leaving = false;

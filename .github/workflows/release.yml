@@ -5,8 +5,19 @@ name: Apps
 on: { push: { tags: ["v*"] }, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
+  # publishing a release pushes its tag: when that version is already published there is nothing to build
+  gate:
+    runs-on: ubuntu-latest
+    outputs: { go: "${{ steps.g.outputs.go }}" }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - id: g
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && gh api "repos/$GH_REPO/releases/tags/${GITHUB_REF_NAME}" --jq '.draft' 2>/dev/null | grep -qx false; then echo "::notice::${GITHUB_REF_NAME} is already published; nothing to build."; echo "go=false" >> "$GITHUB_OUTPUT"; else echo "go=true" >> "$GITHUB_OUTPUT"; fi
   # web/ is built from source once, on Linux, and both apps carry exactly that build
   web:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
