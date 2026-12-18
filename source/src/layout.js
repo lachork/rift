@@ -14,3 +14,7 @@
     if (g ? tools.previousElementSibling !== foes : tools.nextElementSibling !== home) { if (g) foes.after(tools); else home.before(tools); } };
   new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
 }
+/* a name typed on another tab doesn't carry into In game's team box (Enter there would add it as an enemy) */
+{
+  let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
+}

@@ -54,3 +54,7 @@ h = h[:h.index('</style>', h.index('<style data-rift-css>'))] + rd('polish.css')
 rep('const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" });', 'const a = FX.run(FX.lv() ? t : null, [{ opacity: 1, transform: "translate(-50%,0)" }, { opacity: 0, transform: "translate(-50%,6px)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "both" });')
 # the list's first deal-in waits until the opening scene is gone (it used to play unseen underneath and make the opening stutter)
 rep('if (!booted && list.length) { booted = true;', 'if (!booted && list.length && document.getElementById("intro")) booted = true; if (!booted && list.length) { booted = true;')
+# the welcome card names things where they now are
+rep('data-welcome="easy">Easy mode</button> for forgiving champions.', 'data-welcome="easy">Easy to learn</button> above the list for forgiving champions.')
+rep('Open this again from the settings button next to the logo.', 'Open this again from Settings (the gear, top right).')
+rep('<strong>Easy mode is on.</strong>', '<strong>Easy to learn is on.</strong>')

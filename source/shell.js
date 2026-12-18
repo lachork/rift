@@ -27,7 +27,7 @@
     const d0 = daysOld(), age = d0 == null ? "" : d0 === 0 ? " (today)" : d0 === 1 ? " (yesterday)" : ` (${d0} days ago)`, u = ref.up;
     const upd = document.createElement("section"); upd.className = "upd" + (u ? " has" : ""); upd.setAttribute("aria-label", "Updates");
     upd.innerHTML = `<span class="ui" aria-hidden="true">${u ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span>
-      <strong>${u ? esc(u.text) : ref.checked ? "You have the newest version" : "Rift is up to date"}</strong>
+      <strong>${u ? esc(u.text) : ref.checked ? "You have the newest version" : "Rift keeps itself up to date"}</strong>
       <small>Version ${esc(CFG.version)} · Patch ${esc(META.patch)} · data from ${esc(META.updated)}${age}${ref.checked && !u ? " · checked just now" : ""}</small>
       ${u && u.btn ? `<button type="button" class="icon-btn gold" data-abt="${u.act}">${esc(u.btn)}</button>` : u ? "" : `<button type="button" class="icon-btn" data-abt="check">Check for updates</button>`}`;
     const live = document.createElement("div");
@@ -68,7 +68,7 @@
   setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
   const took = r => { if (!r) return; if (r.data) ref.data = r.data;
     /* desktop: the newer version downloaded itself and installs when Rift closes */
-    if (r.ready) { ref.up = { text: `Rift ${r.ready} is ready. It installs when you close Rift.`, btn: "Restart now", act: "restart" }; if (infoOpen) renderInfo(); return say(ref.up.text, ref.up.btn, ref.up.act); }
+    if (r.ready) { ref.up = { text: `Rift ${r.ready} is ready. It installs when you ${HOST && HOST.info.os === "mac" ? "quit" : "close"} Rift.`, btn: "Restart now", act: "restart" }; if (infoOpen) renderInfo(); return say(ref.up.text, ref.up.btn, ref.up.act); }
     if (r.app && r.self) { ref.up = { text: `Downloading Rift ${r.app}…`, btn: "", act: "" }; if (infoOpen) renderInfo(); return say(ref.up.text); }
     /* new patch data is used straight away when you haven't started doing anything, otherwise the next time you leave Rift */
     if (r.fresh && !r.app && !r.needsApp) { if (!touched) return location.reload(); reloadOnHide = true; }
@@ -85,12 +85,16 @@
     /* ...but nobody should have to tap it. The new version also takes over by itself at the two moments nothing can be lost:
        when Rift opens and finds one already downloaded (before you've touched anything), and when you switch away from Rift.
        Either way the page reloads to the same address, so the champion you had open is still open. */
-    const swap = () => { const w = SWR && SWR.waiting; if (!w || SWITCHING) return false; SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+    const swap = () => { const w = SWR && SWR.waiting; if (!w || SWITCHING || Date.now() - picking < 120000) return false; SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => { if (SWITCHING || document.visibilityState === "hidden") location.reload(); else offer(); }, { once: true });
       /* asked again while the old version finishes what it was doing; if it's still busy after a while, the offer shows and the next open or switch-away tries again */
       let n = 0; const ask = () => { const x = SWR.waiting; if (!x || !SWITCHING) return; if (n++ > 6) { SWITCHING = false; if (document.visibilityState === "visible") offer(); return; } x.postMessage("switch"); setTimeout(ask, 1200); }; ask(); return true; };
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") swap(); });
+    /* choosing a screenshot to scan hides the page on phones: that's not leaving Rift, so no switch for a couple of minutes */
+    let picking = 0; document.addEventListener("click", e => { if (e.target.closest && e.target.closest('input[type="file"],[data-scan],.scan')) picking = Date.now(); }, true); addEventListener("focus", () => { if (picking) picking = Date.now() - 110000; });
+    /* an installed app on a phone is usually resumed, not reopened, so coming back to it also asks for a newer version (at most every 30 minutes) */
+    let asked = Date.now(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") swap(); else if (SWR && Date.now() - asked > 30 * 60e3) { asked = Date.now(); SWR.update().catch(() => {}); } });
     /* Check for updates on the website: ask for the newest version, wait for it to download, and switch to it straight away */
-    webCheck = async () => { toast("Checking…"); try { if (SWR) { await SWR.update(); for (let i = 0; i < 120 && SWR.installing; i++) await new Promise(r => setTimeout(r, 250)); } } catch {}
+    webCheck = async () => { toast("Checking…"); let ok = !!SWR; try { if (SWR) { await SWR.update(); for (let i = 0; i < 120 && SWR.installing; i++) await new Promise(r => setTimeout(r, 250)); } } catch { ok = false; }
+      if (!ok) { toast(navigator.onLine ? "Couldn't check right now. Rift will try again next time it opens." : "You're offline. Rift will check when you're back online."); return; }
       if (SWR && SWR.waiting) { ref.up = { text: "Installing the newest Rift…", btn: "", act: "" }; pill(); if (!swap()) offer(); return; }
       ref.checked = Date.now(); toast(navigator.onLine ? "You have the newest version" : "You're offline. Rift will check when you're back online."); if (infoOpen) renderInfo(); };
     navigator.serviceWorker.register("sw.js").then(r => { SWR = r; const look = w => w && w.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(); }); if (r.waiting && had && !(!touched && swap())) offer(); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});

@@ -474,7 +474,7 @@ function renderGrid(){
   /* A filter that hides champions must say so: with "Easy to learn" on, most of each lane is missing */
   const eb = document.getElementById("easybar"), ezOn = easyOnly && mode === "champ" && !mainsView();
   eb.hidden = true;
-  if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy mode is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
+  if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy to learn is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
   const noMains = mainsView() && !favs.size;
   const gridHTML = () => noMains
     ? `<div class="mains-empty" style="grid-column:1/-1">${ICON.star}<strong>No mains yet</strong><span>Go to Champions and tap the star on the champions you play. They'll show up here.</span><button class="icon-btn" type="button" data-mode="champ">Browse champions</button></div>`
@@ -3766,6 +3766,10 @@ const ROOM = (() => {
   const place = () => { if (!tools || !home || !foes) return; const g = document.body.dataset.tab === "game", want = g ? foes : home;
     if (g ? tools.previousElementSibling !== foes : tools.nextElementSibling !== home) { if (g) foes.after(tools); else home.before(tools); } };
   new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
+}
+/* a name typed on another tab doesn't carry into In game's team box (Enter there would add it as an enemy) */
+{
+  let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
 }
 
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
