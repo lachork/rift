@@ -115,7 +115,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* Dossier */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-width:0;overflow:hidden}
-@media (min-width:900px){.panel-wrap{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);max-height:calc(100vh - 90px);overflow:auto;border-radius:16px;scrollbar-width:thin}}
+@media (min-width:900px){.panel-wrap{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);max-height:calc(100vh / var(--z,1) - 90px);overflow:auto;border-radius:16px;scrollbar-width:thin}}
 @media (max-width:899.98px){
   .panel-wrap{position:fixed;inset:0;z-index:40;background:var(--surface);overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
   .panel-wrap[data-open="false"]{display:none}
@@ -682,7 +682,7 @@ body[data-view="list"] .panel-wrap{display:none}
   body[data-view="list"] .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   body[data-view="sheet"] .panel-wrap{position:fixed;inset:0;top:0;z-index:40;max-height:none;overflow:auto;border-radius:0;background:#081222}
   body[data-view="sheet"] .panel{border:0;border-radius:0;box-shadow:none;min-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0B172A,#07101D)}
-  body[data-view="sheet"] .hero{min-height:clamp(170px,21vh,230px);flex:none}
+  body[data-view="sheet"] .hero{min-height:clamp(170px,21vh / var(--z,1),230px);flex:none}
   body[data-view="sheet"] .hero img{object-position:center 22%}
   body[data-view="sheet"] .hero::after{background:linear-gradient(90deg,rgb(8 18 34 / .92) 0%,rgb(8 18 34 / .55) 38%,rgb(8 18 34 / 0) 70%),linear-gradient(180deg,rgb(8 18 34 / 0) 55%,#0B172A 100%)}
   body[data-view="sheet"] .hero-in{padding:0 28px 14px}
@@ -829,7 +829,7 @@ body{font-size:.9375rem}
   .role-btn{flex:none}
 }
 /* the side panel sits just under the bar, however tall the bar is */
-@media (min-width:900px){.panel-wrap{top:calc(env(safe-area-inset-top,0px) + var(--bar-h,72px) + 14px);max-height:calc(100vh - var(--bar-h,72px) - 28px)}}
+@media (min-width:900px){.panel-wrap{top:calc(env(safe-area-inset-top,0px) + var(--bar-h,72px) + 14px);max-height:calc(100vh / var(--z,1) - var(--bar-h,72px) - 28px)}}
 .picker{scroll-margin-top:calc(var(--bar-h,72px) + 170px)}
 /* champion names never break in the middle of a word */
 @media (min-width:900px){.grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}body[data-view="list"] .grid{grid-template-columns:repeat(auto-fill,minmax(116px,1fr))}}
@@ -915,10 +915,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 }
 /* 2K monitors (2560 wide): show the same layout as on a 1080p screen, scaled up, instead of smaller and emptier */
 @media (min-width:2300px){
+  html:root{--z:1.25}
   body{zoom:1.25}
   #intro{zoom:.8}
-  .panel-wrap{max-height:calc(80vh - var(--bar-h,72px) - 28px)}
-  #gpgrid{max-height:min(45vh,540px)}
   body[data-view="split"] .wrap{grid-template-columns:minmax(0,1fr) minmax(640px,29vw)}
 }
 /* ===== Colour and life ===== */
@@ -987,7 +986,7 @@ body::after{opacity:.07}
   .welcome{animation:pkin .35s ease-out}
 }
 /* ===== One spacing scale for the whole page: small 12, medium 18, large 30 ===== */
-:root{--sp-s:12px;--sp-m:18px;--sp-l:30px}
+:root{--sp-s:12px;--sp-m:18px;--sp-l:30px;--z:1}
 .wrap{padding-block:24px 48px}
 .favs,.welcome,.game{margin-bottom:var(--sp-l)}
 .label{margin:0 0 14px}
@@ -1108,7 +1107,7 @@ body[data-view="list"] .grid:has(.card.big){grid-template-columns:repeat(auto-fi
 .pk-search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--muted)}
 .pk-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-deep);background:#06101D;color:var(--gold-hi);font-size:1.1rem;line-height:1;padding:0}
 .pk-x:hover{border-color:var(--gold);color:#fff}
-#gpgrid{max-height:min(56vh,540px);overflow:auto;padding:4px 2px;scrollbar-width:thin}
+#gpgrid{max-height:min(56vh / var(--z,1),540px);overflow:auto;padding:4px 2px;scrollbar-width:thin}
 body[data-picking="1"] :is(#list-h,#hint,.list-top,#grid,#bansec,#easybar,.gbest),body[data-picking="1"] .game .gs-sub > span + span{display:none}
 /* Side panel close button: the rest of the page then takes the full width */
 .pclose{display:none}
@@ -2588,7 +2587,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4); /* both teams are in: the draft is over */
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && (!!game.lk || game.foes.length >= 5 && (game.team || []).length >= 4)); /* both teams are in, or the match has started: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;

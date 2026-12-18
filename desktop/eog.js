@@ -54,4 +54,42 @@ function draftOf(j){
   return { me: num(me.championId) || num(me.championPickIntent), lane, mine: j.myTeam.filter(p => p && p !== me).map(p => num(p.championId)).filter(Boolean).slice(0, 4), theirs: (Array.isArray(j.theirTeam) ? j.theirTeam : []).map(p => num(p && p.championId)).filter(Boolean).slice(0, 5) };
 }
 async function draft(files = places()){ const l = lock(files); if (!l) return null; try { return draftOf(JSON.parse(await get(l, "/lol-champ-select/v1/session"))); } catch { return null; } }
-module.exports = { eog, pick, lock, places, draft, draftOf };
+/* Past matches from the client's match history (the last 20), for games played before auto-record was on or on another computer.
+   Kept: Summoner's Rift games against players that lasted 5 minutes or more. Cut down to champion numbers, lanes, the result, your
+   numbers and final items, and your share of your team's damage. No names, no accounts, nothing about other players but their champion and lane. */
+const LANE = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", MID: "Mid", BOTTOM: "Bot", BOT: "Bot", UTILITY: "Support", SUPPORT: "Support" };
+function laneOf(p){
+  const pos = String(p.teamPosition || p.individualPosition || "").toUpperCase(); if (LANE[pos]) return LANE[pos];
+  const t = p.timeline || {}, lane = String(t.lane || "").toUpperCase(), role = String(t.role || "").toUpperCase();
+  if (lane === "BOTTOM" || lane === "BOT") return role === "DUO_SUPPORT" ? "Support" : "Bot";
+  return LANE[lane] || "";
+}
+const okGame = g => g && typeof g === "object" && Number(g.mapId) === 11 && String(g.gameType || "MATCHED_GAME") === "MATCHED_GAME" && !(Number(g.queueId) >= 800 && Number(g.queueId) < 900) && !/^(TUTORIAL|PRACTICETOOL|URF|ARURF|ONEFORALL|ULTBOOK|DOOMBOTS|NEXUSBLITZ|ARAM|CHERRY|STRAWBERRY|KIWI|BRAWL)/i.test(String(g.gameMode || "")) && Number(g.gameDuration) >= 300 && Number(g.gameId) > 0;
+function gameOf(full, myPid){
+  if (!okGame(full) || !Array.isArray(full.participants)) return null;
+  const num = (v, mx) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= mx ? Math.round(n * 10) / 10 : undefined; }, ch = v => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 10000 ? n : 0; };
+  const P = full.participants.filter(p => p && typeof p === "object" && p.stats && typeof p.stats === "object"), me = P.find(p => Number(p.participantId) === Number(myPid)); if (!me || !ch(me.championId)) return null;
+  const S = me.stats, mates = P.filter(p => p !== me && p.teamId === me.teamId), foes = P.filter(p => p.teamId !== me.teamId);
+  const tk = [me, ...mates].reduce((t, p) => t + (Number(p.stats.kills) || 0), 0), td = [me, ...mates].reduce((t, p) => t + (Number(p.stats.totalDamageDealtToChampions) || 0), 0), dmg = Number(S.totalDamageDealtToChampions) || 0;
+  const st = { gid: Number(full.gameId), k: num(S.kills, 99), d: num(S.deaths, 99), a: num(S.assists, 99), cs: num((Number(S.totalMinionsKilled) || 0) + (Number(S.neutralMinionsKilled) || 0), 2000), w: num(S.visionScore, 500), vis: num(S.visionScore, 500), lv: num(S.champLevel, 20), tk: num(tk, 300),
+    fb: S.firstBloodKill ? 1 : 0, mk: num(S.largestMultiKill, 5), tw: num(S.turretKills, 11), dmg: num(dmg, 1e6), dmgP: num(S.physicalDamageDealtToChampions, 1e6), dmgM: num(S.magicDamageDealtToChampions, 1e6), dmgT: num(S.totalDamageTaken, 1e6), mit: num(S.damageSelfMitigated, 1e6), heal: num(S.totalHeal, 1e6), gold: num(S.goldEarned, 1e5), cc: num(S.timeCCingOthers, 1e4), obj: num(S.damageDealtToObjectives, 1e6), len: num(full.gameDuration, 7200) };
+  if (td >= dmg && dmg > 0) st.share = Math.round(dmg / td * 100);
+  for (const k of Object.keys(st)) if (st[k] === undefined) delete st[k];
+  const items = [0, 1, 2, 3, 4, 5, 6].map(i => ch(S["item" + i])).filter(Boolean);
+  const end = Number(full.gameCreation) + Number(full.gameDuration) * 1000;
+  return { gid: Number(full.gameId), end: Number.isFinite(end) && end > 0 ? end : 0, len: Math.round(Number(full.gameDuration)), q: ch(full.queueId), win: !!S.win, me: { ch: ch(me.championId), lane: laneOf(me), items }, st,
+    mine: mates.map(p => ({ ch: ch(p.championId), lane: laneOf(p) })).filter(x => x.ch).slice(0, 4), theirs: foes.map(p => ({ ch: ch(p.championId), lane: laneOf(p) })).filter(x => x.ch).slice(0, 5) };
+}
+/* skip: game numbers Rift already has, so only new ones are read in full */
+async function history({ files = places(), skip = [], count = 20 } = {}){
+  const l = lock(files); if (!l) return { ok: false, why: "client" };
+  let list; try { const j = JSON.parse(await get(l, `/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=${Math.max(1, Math.min(20, count))}`)); list = j && j.games && Array.isArray(j.games.games) ? j.games.games : null; } catch { return { ok: false, why: "client" }; }
+  if (!list) return { ok: false, why: "client" };
+  const have = new Set((Array.isArray(skip) ? skip : []).map(Number)), out = [];
+  for (const s of list.slice(0, 20)) {
+    if (!okGame(s) || have.has(Number(s.gameId))) continue; const pid = s.participants && s.participants[0] && s.participants[0].participantId; if (!pid) continue;
+    try { const g = gameOf(JSON.parse(await get(l, `/lol-match-history/v1/games/${Number(s.gameId)}`)), pid); if (g) out.push(g); } catch {}
+  }
+  return { ok: true, games: out, seen: list.length };
+}
+module.exports = { eog, pick, lock, places, draft, draftOf, history, gameOf, okGame, laneOf };

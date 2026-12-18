@@ -13,8 +13,8 @@ function buildClick(e){
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0] && glog[0].k === logStep.key) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
-  if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
-  if ((x = t("[data-logdel]"))) { glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
+  if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { forgetGame(glog[0]); glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
+  if ((x = t("[data-logdel]"))) { glog.filter(g => String(g.t) === x.dataset.logdel).forEach(forgetGame); glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
   if ((x = t("[data-svdel]"))) { savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
   if ((x = t("[data-svcopy]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svcopy); if (s) copyText(`${byId[s.c].n} ${s.l}${s.f && s.f.length ? ` vs ${s.f.map(id => (byId[id] || {}).n).filter(Boolean).join(", ")}` : ""} (patch ${s.p})\n${s.i.join(" > ")}`, "Build copied"); return true; }
   if ((x = t("[data-plan]"))) { const [c, k] = x.dataset.plan.split(":"), p = planDone[c] = planDone[c] || {}; if (p[k]) delete p[k]; else p[k] = 1; store.set("rcs.plan", planDone); keepScroll(); const b = document.querySelector(`[data-plan="${c}:${k}"]`); if (b) b.focus({ preventScroll: true }); const [d, n] = planCount(byId[c]); if (p[k] && d === n) toast(`${byId[c].n}'s plan is done. Nice work.`); return true; }

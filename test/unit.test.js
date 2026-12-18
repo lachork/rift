@@ -61,3 +61,25 @@ test("Windows updates itself only in the installed app, only from GitHub, and th
   assert.match(m, /process\.platform === "win32" && app\.isPackaged && !T\("RIFT_TEST"\)/); assert.match(m, /fromPartition\("electron-updater"\)/); assert.match(m, /cancel: !GH\.includes\(h\)/);
   assert.equal(p.dependencies["electron-updater"], "6.8.11"); assert.deepEqual(p.build.publish, { provider: "github", owner: "lachork", repo: "rift" }); assert.equal(p.build.nsis.perMachine, false);
   assert.match(w, /dist\/latest\.yml/); assert.match(w, /dist\/\*\.exe\.blockmap/); });
+test("Rift's window always opens wholly on a screen that's connected, sized to fit it", () => { const { fit, shown } = require("../desktop/fit");
+  const D = (x, y, w, h, bar = 40) => ({ bounds: { x, y, width: w, height: h }, workArea: { x, y, width: w, height: h - bar } }), inside = (f, d) => f.x >= d.workArea.x && f.y >= d.workArea.y && f.x + f.width <= d.workArea.x + d.workArea.width && f.y + f.height <= d.workArea.y + d.workArea.height;
+  const lap = D(0, 0, 1280, 720), big = D(1280, 0, 2560, 1440), above = D(0, -1080, 1920, 1080), small125 = D(0, 0, 1093, 614), small150 = D(0, 0, 853, 480);
+  let f = fit({}, [lap], lap); assert.ok(inside(f, lap)); assert.equal(f.height, 680);
+  for (const d of [small125, small150]) { f = fit({}, [d], d); assert.ok(inside(f, d), JSON.stringify(f)); assert.ok(f.minHeight <= d.workArea.height && f.minWidth <= d.workArea.width); }
+  f = fit({ x: 3700, y: 1200, width: 1320, height: 880 }, [lap, big], lap); assert.ok(inside(f, big), "kept on the big monitor, pulled in from its edge");
+  f = fit({ x: 3000, y: 100, width: 1320, height: 880 }, [lap], lap); assert.ok(inside(f, lap), "monitor unplugged: back on the laptop");
+  f = fit({ x: 200, y: -900, width: 1800, height: 1200 }, [lap, above], lap); assert.ok(inside(f, above), "monitor above the laptop");
+  f = fit({ x: 10, y: 10, width: 5000, height: 4000, max: true }, [lap], lap); assert.ok(inside(f, lap)); assert.equal(f.max, true);
+  f = fit({ x: "a", width: -5 }, [lap], lap); assert.ok(inside(f, lap), "damaged saved size");
+  assert.ok(shown({ x: 1200, y: 0, width: 400, height: 400 }, [lap, big]), "spanning two monitors is fine"); assert.ok(!shown({ x: 1000, y: 0, width: 400, height: 400 }, [lap]), "hanging off the edge isn't");
+  const m = fs.readFileSync(path.join(__dirname, "../desktop/main.js"), "utf8"); assert.match(m, /fit\(p, screen\.getAllDisplays\(\), screen\.getPrimaryDisplay\(\)\)/); assert.match(m, /screen\.on\("display-removed", fix\)/); assert.doesNotMatch(m, /minHeight: 560/); });
+test("past games from the client's match history keep only Summoner's Rift games against players, with no names", () => { const { gameOf, okGame, laneOf, history } = require("../desktop/eog"), H = require("./hist");
+  const g = gameOf(H.game(), 99); assert.equal(g.gid, 7001); assert.equal(g.win, true); assert.equal(g.me.ch, 222); assert.equal(g.me.lane, "Bot"); assert.deepEqual(g.me.items, [3031, 3006, 6672, 1055, 3340]);
+  assert.deepEqual(g.mine.map(x => x.lane), ["Top", "Jungle", "Mid", "Support"]); assert.deepEqual(g.theirs.map(x => x.ch), [86, 64, 103, 51, 412]); assert.equal(g.theirs[4].lane, "Support");
+  assert.equal(g.st.k, 9); assert.equal(g.st.cs, 160); assert.equal(g.st.dmg, 30000); assert.equal(g.st.tk, 21); assert.equal(g.st.share, Math.round(30000 / (30000 + 4 * 15000) * 100)); assert.equal(g.end, Date.UTC(2026, 11, 10, 18) + 1800e3);
+  assert.doesNotMatch(JSON.stringify(g), /MyName|Ally|Foe|puuid|summoner/i, "no names or accounts");
+  for (const o of [{ mapId: 12 }, { queueId: 850 }, { gameMode: "ARAM" }, { gameMode: "CHERRY" }, { gameType: "CUSTOM_GAME" }, { len: 200 }]) assert.equal(gameOf(H.game(o), 99), null, JSON.stringify(o));
+  assert.ok(okGame(H.game({ queueId: 480, gameMode: "SWIFTPLAY" })), "Swift Play counts"); assert.equal(gameOf(H.game(), 55), null, "not in this game");
+  assert.equal(laneOf({ teamPosition: "UTILITY" }), "Support"); assert.equal(laneOf({ timeline: { lane: "MID" } }), "Mid"); assert.equal(laneOf({}), "");
+  assert.equal(gameOf({ ...H.game(), participants: [null, 5, { participantId: 99 }] }, 99), null, "damaged data");
+  return history({ files: ["/nope/lockfile"] }).then(r => assert.deepEqual(r, { ok: false, why: "client" })); });

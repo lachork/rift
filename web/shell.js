@@ -20,7 +20,7 @@
     d.innerHTML = `<h2 class="inf-s">About Rift</h2><p class="inf-d">Version ${esc(CFG.version)}, patch ${esc(META.patch)}. An unofficial League of Legends companion made by a player.</p>
       ${ref.up ? `<p class="inf-d abt-up">${esc(ref.up.text)} <button type="button" class="icon-btn gold" data-abt="${ref.up.act}">${esc(ref.up.btn)}</button></p>` : ""}
       <details class="fold"><summary><span>What Rift can do on this ${HOST ? "computer" : "device"}</span><small></small></summary><div class="fold-b"><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></details>
-      ${HOST ? `<h2 class="inf-s">Your live game</h2><div class="seg" role="group" aria-label="Fill in my game from League"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 18px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>` : ""}
+      ${HOST ? `<h2 class="inf-s">Your live game</h2><div class="seg" role="group" aria-label="Fill in my game from League"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 10px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p><p class="note" style="margin:0 0 18px"><button type="button" class="icon-btn" data-abt="hist">Add my recent games from League</button> Reads your last 20 matches from the League client, for games from before auto-record or from another computer. With auto-record on, Rift also does this once a day.</p>` : ""}
       <div class="setrow"><button type="button" class="icon-btn" data-abt="issue">Report a problem</button><button type="button" class="icon-btn" data-abt="diag">Copy details for a report</button>${HOST ? `<button type="button" class="icon-btn" data-abt="web">Open Rift in your browser</button><button type="button" class="icon-btn" data-abt="check">Check for updates</button>` : ""}</div>
       <p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`;
     box.append(d);
@@ -32,6 +32,7 @@
     if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
     else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
     else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
+    else if (a === "hist") importHist(true);
     else if (a === "restart" && HOST && HOST.restartToUpdate) { say("Restarting to update…"); HOST.restartToUpdate(); }
     else if (a === "install" && HOST && HOST.install) { say("Downloading the update…"); HOST.install().then(r => { if (r && r.ok) { ref.up = null; say(r.os === "darwin" ? "The update is open: drag Rift into Applications, replace the old one, then open Rift again." : "Installing the update. Rift closes now and the installer finishes it."); } else say("The update didn't download. You can get it from GitHub instead.", "Get it", "getapp"); }); }
   }, true);
@@ -70,8 +71,8 @@
     if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); game.lk = g.key; saveGame(); return true;
   }
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
-  function pathBuilt(c, names, pick) {
-    const foes = game.foes.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
+  function pathBuilt(c, names, pick, foeIds = game.foes) {
+    const foes = foeIds.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
     const L = [...(best ? [best.b] : []), ...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])], first = L.find(b => b.id === pick); /* a tie goes to the pick you had chosen, then to Best for this game */
     for (const b of first ? [first, ...L.filter(x => x !== first)] : L) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
@@ -132,17 +133,54 @@
     arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]); game.dk = sig; saveGame();
     if (fresh) { toast("Champion select: Rift is filling in both teams as they're picked."); if (mode !== "game") go("game"); else renderAll(); } else if (mode === "game") renderAll();
   }
-  function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
+  /* ----- your past matches, from the League client's match history (the last 20) ----- */
+  const HIST_DAY = 20 * 3600e3; let histBusy = false, histTry = null;
+  const itemName = id => { const m = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))); return m[String(id)] || null; };
+  const champKey = n => { const m = onDraft.m || (onDraft.m = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [k, id]))); return m[n] && byId[m[n]] ? m[n] : null; };
+  /* one match from the history: added as a game, or (if Rift already saved it live) used to fill in what that game is missing */
+  function takeHist(h) {
+    if (!h || typeof h !== "object" || !h.me || !Number.isFinite(Number(h.gid)) || !Number.isFinite(Number(h.end))) return 0;
+    const cid = champKey(h.me.ch); if (!cid) return 0; const c = byId[cid], st = cleanSt(h.st || {}); st.gid = Number(h.gid);
+    if (glog.some(e => e.st && e.st.gid === st.gid)) return 0;
+    if (goneLog.includes("g" + st.gid)) return 0; /* you deleted it */
+    /* saved live already: same champion, ended within 20 minutes, same kills, deaths and assists */
+    const twin = glog.find(e => e.me === cid && !(e.st && e.st.gid) && Math.abs(e.t - h.end) < 12e5 && (!e.st || !["k", "d", "a"].every(k => k in e.st) || ["k", "d", "a"].every(k => e.st[k] === st[k])));
+    if (twin) { twin.st = { ...st, ...(twin.st || {}), gid: st.gid }; for (const k of ["dmg", "dmgP", "dmgM", "dmgT", "mit", "heal", "gold", "vis", "cc", "obj", "share"]) if (!(k in twin.st) && k in st) twin.st[k] = st[k]; return 2; }
+    const lanes = l => (Array.isArray(l) ? l : []).map(x => ({ id: champKey(x && x.ch), lane: x && x.lane })).filter(x => x.id && x.id !== cid);
+    const foes = lanes(h.theirs).slice(0, 5), team = lanes(h.mine).slice(0, 4), items = (Array.isArray(h.me.items) ? h.me.items : []).map(itemName).filter(n => n && finished(n)).slice(0, 7);
+    const pos = SLOTS.includes(h.me.lane) ? h.me.lane : myPos(c) || c.r, b = pathBuilt(c, items, null, foes.map(x => x.id));
+    const e = { t: Number(h.end), me: cid, pos, foes: foes.map(x => x.id), team: team.map(x => x.id), win: !!h.win, ok: null, k: [cid, ...foes.map(x => x.id)].join(), it: items, auto: 1, imp: 1, st: { ...st, len: st.len || Math.round(Number(h.len) || 0) } };
+    const opp = foes.find(x => x.lane && x.lane === pos); if (opp) e.opp = opp.id;
+    if (b) { e.bld = b.id; e.bl = b.label; e.bt = b.type; } else { e.bld = "own"; e.bl = "Your own mix"; }
+    if (items.filter(n => !BOOTSN.test(n)).length >= 2) e.bt = typeOfSet(c, items.filter(n => !BOOTSN.test(n)));
+    { const up = Date.parse(META.updated); if (Number.isFinite(up)) e.p = h.end >= up ? String(META.patch).slice(0, 10) : "earlier"; }
+    glog.push(e); return 1;
+  }
+  async function importHist(byHand) {
+    if (!HOST || !HOST.history || !A || !A.key || !A.itemMeta || !CHAMPS.length || histBusy) return null; histBusy = true;
+    try {
+      const r = await HOST.history(glog.map(g => g.st && g.st.gid).filter(Boolean).concat(goneLog.filter(x => x[0] === "g").map(x => +x.slice(1)))).catch(() => null);
+      if (!r || !r.ok || !Array.isArray(r.games)) { if (byHand) toast("Open the League client and sign in, then try again. Rift reads your match history from it."); return null; }
+      store.set("rcs.histAt", Date.now()); let add = 0, fixed = 0;
+      for (const h of r.games.slice(0, 20)) { const x = takeHist(h); if (x === 1) add++; else if (x === 2) fixed++; }
+      if (add || fixed) { glog.sort((a, b) => b.t - a.t); glog = trimLog(glog); store.set("rcs.log", glog); if (mode === "game" || mainsView() || (current && sheetTab === "stats")) keepScroll(); renderFavs(); }
+      if (byHand || add) toast(add ? `${add} past game${add === 1 ? "" : "s"} added from your match history.` : fixed ? "Your saved games now have their damage numbers." : "You're up to date: Rift already has your recent games.");
+      return { add, fixed };
+    } finally { histBusy = false; }
+  }
+  /* once a day, while auto-record is on: the client may not be open yet, so it tries again every 10 minutes until it works */
+  const histLater = () => { clearTimeout(histTry); histTry = setTimeout(async () => { if (!ref.live.on) return; const at = Number(store.get("rcs.histAt", 0)) || 0; if (Date.now() - at < HIST_DAY) return; const r = await importHist(false); if (!r) histLater(); }, histTry === null ? 20000 : 6e5); };
+  function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); if (on) histLater(); }
   /* the auto-record switch: a fixed name, its state in words, and a coloured dot (gold waiting, teal in a match, red error, grey not tracked) */
   const nextBuy = () => { if (ref.live.state !== "game" || !liveInv || liveInv.c !== game.me) return ""; const v = gameView(); if (!v) return ""; const own = new Set(liveInv.names), n = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean).find(x => !own.has(x)); if (!n) return " · Every item is done"; const gl = Number(ref.live.gold); return ` · Next: ${n} (${gold(n).toLocaleString()}g${Number.isFinite(gl) ? `, you have ${Math.floor(gl).toLocaleString()}g` : ""})`; };
   const cta = () => { if (!HOST) return; let b = document.getElementById("livecta"); const at = document.querySelector("#gamesec .scan-cta"); if (!at) return; if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "livecta"; b.className = "scan-cta live-cta"; b.setAttribute("role", "switch"); b.addEventListener("click", () => setLive(!ref.live.on)); at.before(b); }
     const st = ref.live.on ? ref.live.state : "off"; b.dataset.state = st; b.setAttribute("aria-checked", String(ref.live.on)); b.removeAttribute("aria-pressed");
     const say = { off: "Off. Switch it on and Rift fills in your teams and saves your stats", waiting: "On. Waiting for your next match", game: "On. Following your match" + nextBuy(), other: "On. This mode isn't tracked (ARAM, Arena, practice)", spectating: "On. You're watching someone else's game", error: "On, but League's game feed isn't answering. Rift keeps trying" }[st] || "On";
     const h = `<i aria-hidden="true"></i><span><strong>Auto-record games</strong><span>${esc(say)}</span></span><b class="sw" aria-hidden="true"></b>`; if (b._h !== h) { b._h = h; b.innerHTML = h; } };
-  window.RIFT_SHELL = { onGame, onDraft, finish, pathBuilt, took, diag, ref }; /* for the tests */
+  window.RIFT_SHELL = { onGame, onDraft, finish, pathBuilt, took, diag, ref, importHist, takeHist }; /* for the tests */
   if (HOST) {
     document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); if (m.draft) onDraft(m.draft); }); HOST.onUpdate(took);
-    const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); }, 120);
+    const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); if (on) histLater(); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }
 }

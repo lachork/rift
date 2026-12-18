@@ -1370,7 +1370,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const advOpen = advIsOpen(), me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && game.foes.length >= 5 && (game.team || []).length >= 4); /* both teams are in: the draft is over */
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && (!!game.lk || game.foes.length >= 5 && (game.team || []).length >= 4)); /* both teams are in, or the match has started: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
@@ -1757,18 +1757,11 @@ function rankBuilds(me, foes){
 }
 /* ===== The three picks on the In game tab =====
    1 Best for this game: worked out for your teammates and the enemy team (bestFor). 2 Most winning: the path with the best ranked win rate.
-   3 Attack speed + damage: the champion's own attack speed path, or for spell champions without one, attack speed with ability power. */
+   3 Your build: learned from what you buy in your own games (mine.js). */
 /* Most winning: the best win rate among paths with plenty of games (at least 1,000, and a tenth of this champion's games), pulled toward the
    champion's average so a small sample can't win on luck */
 const winB = c => { const l = buildsOf(c), r = l.filter(b => b.n), tot = r.reduce((t, b) => t + b.n[1], 0), avg = tot ? r.reduce((t, b) => t + b.n[0] * b.n[1], 0) / tot : 50, sm = b => (b.n[0] * b.n[1] + avg * 1500) / (b.n[1] + 1500), solid = r.filter(b => b.n[1] >= Math.max(1000, tot * .1));
   return (solid.length ? solid : r).sort((a, b) => sm(b) - sm(a))[0] || l[0]; };
-const SPEEDX = new Map();
-function speedB(c){
-  const l = buildsOf(c), own = l.find(b => b.pure === "speed" || b.pure === "apspeed"); if (own) return own;
-  const r = c.home || c.r; if (!SPEEDX.has(c.id)) { const src = l.find(b => b.pure) || l[0]; SPEEDX.set(c.id, { ...src, id: "asd", label: "Attack speed", type: "ap", own: 1, pure: "apspeed", n: undefined, fun: undefined, off: undefined, view: undefined, core: ["Nashor's Tooth", "Guinsoo's Rageblade", "Rabadon's Deathcap"], lt: ["Shadowflame", "Void Staff", "Lich Bane"], or: [], b: "Berserker's Greaves", room: null, pro: "Attack speed with ability power, so your basic attacks hit like spells.", con: "Nothing in it keeps you alive.", when: "Your abilities are on cooldown a lot, or you want to keep hitting in long fights." }); }
-  return fitB(SPEEDX.get(c.id), r);
-}
-const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" : "Attack speed, crit and on-hit";
 /* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
   const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
@@ -2441,7 +2434,7 @@ function swapChoices(me, from){
   /* items that make sense for this champion at all: no support items off support, no ability power on an attack-damage champion and the reverse */
   const sane = n => { const o = CALC.item(n); if (!sup && ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"].includes(n)) return false; if (ad && o.ap && !o.ad && !o.as) return false; if (ap && (o.crit || o.leth || (o.ad && !o.ap && !o.hp))) return false; return true; };
   const before = c ? [...new Set(glog.filter(g => g.me === c.id).flatMap(g => g.ord || g.it || []))] : []; /* what you've bought on this champion before */
-  const pool = c ? [...buildsOf(c), speedB(c)].flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
+  const pool = c ? [...buildsOf(c), mineB(c)].filter(Boolean).flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
   const likely = [...new Set([...before, ...pool.filter(n => kind(n) === k0), ...(me.sit || []).map(x => x[1]), ...pool])].filter(n => fits(n) && (boots || sane(n))).slice(0, 10);
   const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n) && (boots || sane(n))).sort((a, b) => (kind(a) === k0 ? 0 : 1) - (kind(b) === k0 ? 0 : 1) || a.localeCompare(b));
   return { likely, rest };
@@ -2498,6 +2491,13 @@ document.addEventListener("click", e => {
    first blood, best multikill, dragons, towers, length) and, when the League client's end-of-game screen could be read, damage, gold and healing.
    The desktop app fills these in by itself; a game you log by hand keeps just the win or loss. Nothing leaves this computer. */
 /* the game history: up to 1,000 games, but a champion's newest 150 are never pushed out by other champions' games */
+/* games you deleted: remembered (by match number, or by when they were saved) so importing your match history or adding stats
+   from another device doesn't bring them back. Undo takes a game off the list again. */
+let goneLog = store.get("rcs.gone", []); if (!Array.isArray(goneLog)) goneLog = []; goneLog = goneLog.filter(x => typeof x === "string" && x.length < 30).slice(0, 2000);
+const gameIds = g => [g && g.st && g.st.gid ? "g" + g.st.gid : null, g && Number.isFinite(Number(g.t)) ? "t" + Number(g.t) : null].filter(Boolean);
+const isGone = g => gameIds(g).some(x => goneLog.includes(x));
+function forgetGame(g){ goneLog = [...gameIds(g), ...goneLog.filter(x => !gameIds(g).includes(x))].slice(0, 2000); store.set("rcs.gone", goneLog); }
+function unforgetGame(g){ const k = gameIds(g); goneLog = goneLog.filter(x => !k.includes(x)); store.set("rcs.gone", goneLog); }
 function trimLog(l){ if (l.length <= 1000) return l; const per = {}; return l.filter((g, i) => { per[g.me] = (per[g.me] || 0) + 1; return i < 1000 || per[g.me] <= 150; }).slice(0, 1600); }
 /* numbers read back from storage get the same limits they were saved with, so a damaged or imported game can't show NaN */
 const ST_MAX = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
@@ -2527,7 +2527,8 @@ function statsHTML(c){
   const l = glog.filter(g => g.me === c.id).map(g => ({ ...g, st: stOf(g) })), mine = favs.has(c.id);
   const head = `<section class="sec"><h3><span class="h3t">Your stats on ${esc(c.n)}</span>${l.length ? `<span class="aside">${l.length} game${l.length > 1 ? "s" : ""}</span>` : ""}</h3>`;
   const undo = statUndo && statUndo.g.me === c.id ? `<p class="stundo" role="status">Deleted a ${statUndo.g.win ? "win" : "loss"} from ${new Date(statUndo.g.t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}. <button type="button" class="linkbtn" data-statundo>Undo</button></p>` : "";
-  if (!l.length) return `${head}${undo}<p class="lead">${mine ? "No games yet." : `You haven't played ${esc(c.n)} with Rift yet.`} ${window.riftHost ? "With <b>Fill in my games automatically</b> on (In game tab), every match on Summoner's Rift is saved here by itself: the win or loss, your K/D/A, CS, vision, the items you bought and the damage from the end-of-game screen." : "The desktop app records your games here by itself: the win or loss, K/D/A, CS, vision, items and damage. On this device you can log a result on the In game tab."}</p></section>`;
+  const hist = window.riftHost && window.riftHost.history ? `<p class="sthist"><button type="button" class="icon-btn" data-abt="hist">Add my recent games from League</button><span>Reads your last 20 matches from the League client: games from before auto-record, or from another computer.</span></p>` : "";
+  if (!l.length) return `${head}${undo}${hist}<p class="lead">${mine ? "No games yet." : `You haven't played ${esc(c.n)} with Rift yet.`} ${window.riftHost ? "With <b>Fill in my games automatically</b> on (In game tab), every match on Summoner's Rift is saved here by itself: the win or loss, your K/D/A, CS, vision, the items you bought and the damage from the end-of-game screen." : "The desktop app records your games here by itself: the win or loss, K/D/A, CS, vision, items and damage. On this device you can log a result on the In game tab."}</p></section>`;
   const N = l.map(stNums), w = l.filter(g => g.win).length, S = l.filter(g => g.st && !g.st.partial);
   const avgOf = (k, from = 0, to = l.length) => stAvg(N.slice(from, to), x => x[k]);
   /* last 10 against all of them: an arrow only when it's a real change (more than half the usual spread) */
@@ -2564,7 +2565,7 @@ function statsHTML(c){
     <td>${has ? `${s.k}/${s.d}/${s.a}` : "–"}</td><td>${has && s.len && Number.isFinite(s.cs) ? `${s.cs} <small>${stF1(stPer(s.cs, s.len))}/m</small>` : "–"}</td><td>${s.dmg ? `${Math.round(s.dmg / 100) / 10}k${s.share ? ` <small>${s.share}%</small>` : ""}` : "–"}</td>
     <td class="stb">${(Array.isArray(g.ord) ? g.ord : []).filter(n => typeof n === "string" && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 3).map(n => `<span title="${esc(n)}">${itemIco(n, 20)}</span>`).join("") || esc(g.bl || "")}${g.opp && byId[g.opp] ? ` <small>vs ${esc(byId[g.opp].n)}</small>` : ""}${(g.sw || []).length ? ` <small>${g.sw.length} swap${g.sw.length > 1 ? "s" : ""}</small>` : ""}</td><td class="stl">${s.len ? stLen(s.len) : ""}</td><td><button type="button" class="swpx stdel" data-statdel="${esc(String(g.t))}" aria-label="Delete this ${g.win ? "win" : "loss"} from your stats">${ICON.x}</button></td></tr>`; };
   const hand = l.length - S.length;
-  return `${head}${undo}<div class="stts">${tiles.join("")}</div>${form}${sparks}${hand ? `<p class="note">${hand} of these ${hand > 1 ? "were" : "was"} logged by hand, so ${hand > 1 ? "they count" : "it counts"} for wins and losses only.</p>` : ""}${recs.length ? `<p class="strec">${recs.join(" · ")}</p>` : ""}</section>
+  return `${head}${undo}<div class="stts">${tiles.join("")}</div>${form}${sparks}${hand ? `<p class="note">${hand} of these ${hand > 1 ? "were" : "was"} logged by hand, so ${hand > 1 ? "they count" : "it counts"} for wins and losses only.</p>` : ""}${recs.length ? `<p class="strec">${recs.join(" · ")}</p>` : ""}${hist}</section>
     <section class="sec"><h3><span class="h3t">Every game</span></h3><div class="sttw"><table class="sttab"><thead><tr><th>Result</th><th>K/D/A</th><th>CS</th><th>Damage</th><th class="stb">Items</th><th class="stl">Length</th><th><span class="sr">Delete</span></th></tr></thead><tbody>${l.slice(0, statAll ? 50 : 10).map(row).join("")}</tbody></table></div>${!statAll && l.length > 10 ? `<button type="button" class="linkbtn stall" data-statall>Show all ${Math.min(50, l.length)}</button>` : ""}${statAll && l.length > 50 ? `<p class="note">The 50 most recent of ${l.length}.</p>` : ""}<p class="note">Saved on this ${window.riftHost ? "computer" : "device"} only. Numbers only: Rift never records video.</p></section>`;
 }
 /* the little line on a main's card: record and KDA */
@@ -2574,12 +2575,12 @@ function statLine(c){
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statdel]"); if (!b) return; e.preventDefault();
-  const i = glog.findIndex(x => String(x.t) === b.dataset.statdel); if (i < 0) return; const g = glog[i]; glog = glog.filter(x => x !== g); store.set("rcs.log", glog);
+  const i = glog.findIndex(x => String(x.t) === b.dataset.statdel); if (i < 0) return; const g = glog[i]; glog = glog.filter(x => x !== g); store.set("rcs.log", glog); forgetGame(g);
   statUndo = { g, i }; if (logStep && logStep.key === g.k) logStep = null; keepScroll(); renderFavs(); const u = document.querySelector("[data-statundo]"); if (u) u.focus();
 });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-statundo]"); if (!b || !statUndo) return; e.preventDefault();
-  glog.splice(Math.min(statUndo.i, glog.length), 0, statUndo.g); store.set("rcs.log", glog); statUndo = null; toast("The game is back."); keepScroll(); renderFavs();
+  glog.splice(Math.min(statUndo.i, glog.length), 0, statUndo.g); store.set("rcs.log", glog); unforgetGame(statUndo.g); statUndo = null; toast("The game is back."); keepScroll(); renderFavs();
 });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-statall]"); if (!b) return; e.preventDefault(); statAll = true; keepScroll(); });
 /* ===== Your build: learned from the games you play =====
@@ -2988,8 +2989,8 @@ function buildClick(e){
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0] && glog[0].k === logStep.key) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
-  if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
-  if ((x = t("[data-logdel]"))) { glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
+  if (t("[data-logundo]")) { if (logStep && glog[0] && glog[0].k === logStep.key) { forgetGame(glog[0]); glog.shift(); store.set("rcs.log", glog); logStep = null; } keepScroll(); return true; }
+  if ((x = t("[data-logdel]"))) { glog.filter(g => String(g.t) === x.dataset.logdel).forEach(forgetGame); glog = glog.filter(g => String(g.t) !== x.dataset.logdel); store.set("rcs.log", glog); renderFavs(); return true; }
   if ((x = t("[data-svdel]"))) { savedB = savedB.filter(s => String(s.t) !== x.dataset.svdel); store.set("rcs.saved", savedB); renderFavs(); toast("Saved build deleted"); return true; }
   if ((x = t("[data-svcopy]"))) { const s = savedB.find(y => String(y.t) === x.dataset.svcopy); if (s) copyText(`${byId[s.c].n} ${s.l}${s.f && s.f.length ? ` vs ${s.f.map(id => (byId[id] || {}).n).filter(Boolean).join(", ")}` : ""} (patch ${s.p})\n${s.i.join(" > ")}`, "Build copied"); return true; }
   if ((x = t("[data-plan]"))) { const [c, k] = x.dataset.plan.split(":"), p = planDone[c] = planDone[c] || {}; if (p[k]) delete p[k]; else p[k] = 1; store.set("rcs.plan", planDone); keepScroll(); const b = document.querySelector(`[data-plan="${c}:${k}"]`); if (b) b.focus({ preventScroll: true }); const [d, n] = planCount(byId[c]); if (p[k] && d === n) toast(`${byId[c].n}'s plan is done. Nice work.`); return true; }

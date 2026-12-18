@@ -99,7 +99,7 @@
 .icon-btn.gold:hover{color:#000}.icon-btn.gold:disabled{opacity:.5}
 /* scanner and patch window */
 .modal{position:fixed;inset:0;z-index:80;background:rgb(1 6 14 / .78);display:grid;place-items:center;padding:16px;overflow:auto}
-.sc-box{width:min(680px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--gold-deep);border-radius:18px;background:linear-gradient(180deg,#0E1D38,#081326);box-shadow:0 24px 70px rgb(0 0 0 / .6);padding:16px 18px 18px}
+.sc-box{width:min(680px,100%);max-height:calc(100vh / var(--z,1) - 32px);max-height:calc(100dvh / var(--z,1) - 32px);overflow:auto;border:1px solid var(--gold-deep);border-radius:18px;background:linear-gradient(180deg,#0E1D38,#081326);box-shadow:0 24px 70px rgb(0 0 0 / .6);padding:16px 18px 18px}
 .sc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .sc-top strong{font-family:var(--f-display);font-weight:800;font-size:1.3rem;color:var(--gold-hi)}
 .sc-top .pk-x{width:40px;height:40px}
@@ -172,8 +172,8 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   .panel-wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
   .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   .gs-show{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;min-height:46px}.gs-show:disabled{display:none}
-  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:max-content;max-width:calc(100vw - 32px);border-radius:14px;text-align:center}
-  .modal{padding:0;place-items:end stretch}.sc-box{width:100%;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:94dvh;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:max-content;max-width:calc(100vw / var(--z,1) - 32px);border-radius:14px;text-align:center}
+  .modal{padding:0;place-items:end stretch}.sc-box{width:100%;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:calc(94dvh / var(--z,1));padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
   .back{padding:8px 16px 8px 13px;font-size:.94rem;border-width:1px}
   .role-btn{min-height:38px}.search input{min-height:42px;font-size:16px}
   .icon-btn.help,.icon-btn.thm{width:36px;height:36px}
