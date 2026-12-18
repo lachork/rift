@@ -116,6 +116,17 @@
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && buys.k === g.key && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
+  /* champion select (from the League client, before the match loads): both teams fill in as they're picked */
+  const LANE_D = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support" };
+  function onDraft(d) {
+    if (!d || typeof d !== "object" || !A || !A.key || ref.live.state === "game" || !CHAMPS.length) return;
+    const byKey = onDraft.m || (onDraft.m = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [k, id]))), id = n => byKey[n] && byId[byKey[n]] ? byKey[n] : null, list = l => (Array.isArray(l) ? l : []).map(id).filter(Boolean);
+    const me = id(d.me), mine = list(d.mine).filter(x => x !== me).slice(0, 4), theirs = list(d.theirs).slice(0, 5), sig = JSON.stringify([me, mine, theirs, d.lane]); if (sig === game.dk) return;
+    const fresh = !game.dk || !!game.lk; if (fresh) resetGame(); /* a new champion select after a match: start clean */
+    if (me) game.me = me; if (LANE_D[d.lane]) game.mePos = LANE_D[d.lane]; game.team = mine; game.foes = theirs.filter(x => x !== game.me);
+    arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]); game.dk = sig; saveGame();
+    if (fresh) { toast("Champion select: Rift is filling in both teams as they're picked."); if (mode !== "game") go("game"); else renderAll(); } else if (mode === "game") renderAll();
+  }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }
   /* the auto-record switch: a fixed name, its state in words, and a coloured dot (gold waiting, teal in a match, red error, grey not tracked) */
   const nextBuy = () => { if (ref.live.state !== "game" || !liveInv || liveInv.c !== game.me) return ""; const v = gameView(); if (!v) return ""; const own = new Set(liveInv.names), n = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean).find(x => !own.has(x)); if (!n) return " · Every item is done"; const gl = Number(ref.live.gold); return ` · Next: ${n} (${gold(n).toLocaleString()}g${Number.isFinite(gl) ? `, you have ${Math.floor(gl).toLocaleString()}g` : ""})`; };
@@ -123,9 +134,9 @@
     const st = ref.live.on ? ref.live.state : "off"; b.dataset.state = st; b.setAttribute("aria-checked", String(ref.live.on)); b.removeAttribute("aria-pressed");
     const say = { off: "Off. Switch it on and Rift fills in your teams and saves your stats", waiting: "On. Waiting for your next match", game: "On. Following your match" + nextBuy(), other: "On. This mode isn't tracked (ARAM, Arena, practice)", spectating: "On. You're watching someone else's game", error: "On, but League's game feed isn't answering. Rift keeps trying" }[st] || "On";
     const h = `<i aria-hidden="true"></i><span><strong>Auto-record games</strong><span>${esc(say)}</span></span><b class="sw" aria-hidden="true"></b>`; if (b._h !== h) { b._h = h; b.innerHTML = h; } };
-  window.RIFT_SHELL = { onGame, finish, pathBuilt, took, diag, ref }; /* for the tests */
+  window.RIFT_SHELL = { onGame, onDraft, finish, pathBuilt, took, diag, ref }; /* for the tests */
   if (HOST) {
-    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); }); HOST.onUpdate(took);
+    document.documentElement.dataset.host = HOST.info.os; HOST.onLive(m => { if (m.state) { ref.live.state = m.state; cta(); if (infoOpen) renderInfo(); } if (m.game) { onGame(m.game); cta(); } if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") addEog(m.eog); if (m.draft) onDraft(m.draft); }); HOST.onUpdate(took);
     const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); cta(); HOST.ready(); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }

@@ -47,4 +47,11 @@ async function eog({ len = 0, kda = null, files = places(), tries = 120, every =
   }
   return null;
 }
-module.exports = { eog, pick, lock, places };
+/* champion select: both teams' champion numbers and your lane, read from the client while you pick. Nothing else (no names) */
+function draftOf(j){
+  if (!j || typeof j !== "object" || !Array.isArray(j.myTeam)) return null; const num = v => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 10000 ? n : 0; };
+  const me = j.myTeam.find(p => p && p.cellId === j.localPlayerCellId) || {}, lane = String(me.assignedPosition || "").toLowerCase().slice(0, 10);
+  return { me: num(me.championId) || num(me.championPickIntent), lane, mine: j.myTeam.filter(p => p && p !== me).map(p => num(p.championId)).filter(Boolean).slice(0, 4), theirs: (Array.isArray(j.theirTeam) ? j.theirTeam : []).map(p => num(p && p.championId)).filter(Boolean).slice(0, 5) };
+}
+async function draft(files = places()){ const l = lock(files); if (!l) return null; try { return draftOf(JSON.parse(await get(l, "/lol-champ-select/v1/session"))); } catch { return null; } }
+module.exports = { eog, pick, lock, places, draft, draftOf };
