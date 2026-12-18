@@ -101,7 +101,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await q.click(".sttab:not(.sti) tbody tr:nth-child(2) [data-statdel]"); await wait(300); ok("a game can be deleted", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 2 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 2));
     await q.click("[data-statundo]"); await wait(300); ok("and Undo brings it back", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 3 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 3));
     await q.click(".sttab:not(.sti) tbody tr:nth-child(2) [data-statdel]"); await wait(300);
-    await q.evaluate(() => { location.hash = "mains"; }); await wait(500); await q.evaluate(() => { const m = document.querySelector('[data-mode="mains"]'); if (m) m.click(); }); await wait(400);
+    await q.evaluate(() => { location.hash = "mains"; }); await wait(500); await q.evaluate(() => { const m = document.querySelector('[data-mainsview]'); if (m) m.click(); }); await wait(400);
     ok("a main's card shows your record", await q.evaluate(() => /You: 2–0/.test((document.querySelector('#grid .card.big') || document.body).textContent)));
 
     await q.close(); const q2 = await b.newPage({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" }); q2.on("pageerror", e => errs.push(String(e)));

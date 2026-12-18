@@ -103,3 +103,4 @@ test("only a copy Rift can replace installs by itself", () => { const { macBundl
 test("an installer that can't start is reported, never a crash, and a damaged download is never run", async () => { const { apply } = require("../desktop/apply"), d = fs.mkdtempSync(path.join(os.tmpdir(), "rift-")), f = d + "/Rift-9.9.9-win.exe", b = Buffer.from("not really an installer"); fs.writeFileSync(f, b);
   const p = { v: "9.9.9", file: f, sha: sha(b) }; assert.equal(apply({ ...p, sha: "0".repeat(64) }, { plat: "win32" }), false, "fingerprint no longer matches"); assert.equal(apply({ ...p, file: d + "/gone.exe" }, { plat: "win32" }), false, "file removed");
   let err = null; const c = apply(p, { plat: "win32", onError: e => { err = e; } }); assert.ok(c === false || typeof c.once === "function"); await new Promise(r => setTimeout(r, 300)); assert.ok(err, "the failure reaches the app as a message, at once or a moment later"); });
+

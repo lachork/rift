@@ -38,12 +38,15 @@ open(W + 'index.html', 'w', encoding='utf8').write(f'''<!doctype html><html lang
 {pre}<link rel="stylesheet" href="style.css"><script src="boot.js"></script></head><body>{body}<noscript>Rift needs JavaScript to run.</noscript><script src="app.js"></script><script src="shell.js"></script></body></html>''')
 json.dump({'id': './', 'name': 'Rift', 'short_name': 'Rift', 'description': 'An unofficial League of Legends companion', 'start_url': './', 'scope': './', 'display': 'standalone', 'background_color': '#010A13', 'theme_color': '#010A13',
   'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, open(W + 'manifest.webmanifest', 'w'), indent=1)
+# HD art (big screens only, fetched when shown, never stored for offline): the list of champions that have it
+hd = sorted(f[:-5] for f in os.listdir(W + 'assets/hd')) if os.path.isdir(W + 'assets/hd') else []
+open(W + 'assets/hd.json', 'w').write(json.dumps(hd, separators=(',', ':')))
 # what the desktop app may download later: data and pictures only, each with its fingerprint. Never code.
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
 for d, _, fs in sorted(os.walk(W)):  # sorted, so every machine writes the same manifest
     for f in sorted(fs):
         p = os.path.relpath(os.path.join(d, f), W).replace(os.sep, '/')
-        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
+        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/', 'assets/hd/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
 M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); patch, upd = M['patch'], M['updated']
 finger = hashlib.sha256(json.dumps(L, sort_keys=True).encode()).hexdigest()[:12]
 old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/build/last.json') else {}

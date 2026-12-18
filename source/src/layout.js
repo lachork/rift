@@ -1,3 +1,7 @@
+/* HD champion art (1920x1080) for big screens: the intro scene and the champion banner use it when this screen is wide and sharp enough.
+   Phones and small windows keep the small copies, so they never download it */
+const HDSET = new Set(); fetch("assets/hd.json").then(r => r.ok ? r.json() : []).then(l => { if (Array.isArray(l)) l.forEach(x => typeof x === "string" && HDSET.add(x)); }).catch(() => {});
+const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1) >= 1700;
 /* ===== Layout (Dec 18 review) =====
    The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
    so a tab that's off the edge is never a surprise. */
@@ -18,3 +22,5 @@
 {
   let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
 }
+/* the side panel's close button sits in its own row (see layout.css) */
+{ const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x); } }

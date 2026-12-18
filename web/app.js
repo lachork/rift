@@ -118,7 +118,7 @@ let role = store.get("rcs.role", "All"); if (role === "ADC") role = "Bot"; if (!
 let mode = "champ", query = "", current = null, enemy = null;
 let view = store.get("rcs.view", "all") === "mains" ? "mains" : "all";
 const mainsView = () => mode === "champ" && view === "mains";
-function syncModes(){ const on = mode === "counter" || mode === "game" || mode === "duo" ? mode : view === "mains" ? "mains" : "champ"; document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === on))); }
+function syncModes(){ const mc = document.querySelector("[data-mainsview]"); if (mc) mc.setAttribute("aria-pressed", String(mainsView())); const on = mode === "counter" || mode === "game" || mode === "duo" || mode === "games" ? mode : "champ"; document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === on))); }
 
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 function hue(name){ let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
@@ -434,7 +434,7 @@ function renderFavs(){
   const pf0 = document.getElementById("profsec"); pf0.hidden = !mainsView() || !CHAMPS.length; pf0.innerHTML = pf0.hidden ? "" : profileHTML();
   const pc = mainsChangeHTML(), pf = document.getElementById("pchgF"), pm = document.getElementById("pchgM");
   pf.innerHTML = mainsView() ? "" : pc; pm.innerHTML = mainsView() ? pc : ""; pm.hidden = !mainsView() || !pc;
-  const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));
+  const list = [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);
   document.getElementById("favs").innerHTML = list.length
     ? `<div class="fav-row">${list.map(c => card(c, true)).join("")}</div>`
     : `<div class="fav-empty">${ICON.star}<span>Tap the star on any champion to pin your mains here. They also jump to the top of the counter finder.</span></div>`;
@@ -451,7 +451,7 @@ function filtered(anyRole = false){
   const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const al = q && ALIAS[q];
   return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id) || q) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
-    .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);
+    .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : mainsView() && !q ? laneSort(a, b) : 0);
 }
 /* With a role picked, everyone else is still listed underneath: Swift Play and off-role picks put champions in any lane. */
 function offRole(){
@@ -566,7 +566,7 @@ function itemChip(n, cls = ""){
   return `<span class="item ${cls}" title="${esc(itemTip(n))}" data-gx="${esc(itemTip(n) + (cs.length ? ` · Built from ${cs.join(" + ")}` : ""))}">${itemIco(n)}<span class="in">${esc(n)}${g ? `<span class="ig">${g.toLocaleString()}g</span>` : ""}</span></span>`;
 }
 function muBtn(n){ const o = byName[n]; return o ? `<button type="button" data-open="${o.id}">${champPic(o, 30)}${esc(n)}</button>` : ""; }
-const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` : "") : "";
+const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? `<picture><source media="(min-width:900px)" srcset="assets/hd/${encodeURIComponent(id)}.webp">` : "") + `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` + (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? "</picture>" : "") : "") : "";
 
 
 /* Lane matchup data: each champion's most-played lane opponents with its win rate and games (lolalytics, Emerald+). */
@@ -1110,7 +1110,7 @@ function renderPanel(){
   else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">${mode === "counter" ? "Pick the enemy champion to see who beats them." : "Pick a champion to see their combo, build and runes."}</div>`; }
   tlNowUpdate();
 }
-function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }
+function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); renderGames(); }
 
 /* In-game mode: you tap the enemy team, the page reads their damage mix and threats and adjusts your swaps. */
 let game = store.get("rcs.game", null); if (!game || !Array.isArray(game.foes)) game = { me: null, foes: [] };
@@ -1374,7 +1374,7 @@ function advise(lane, me){
 function renderAdvisor(){
   const sec = document.getElementById("gadv"); if (!sec || mode !== "game") return;
   const advOpen = advIsOpen(), me = byId[game.me], lane = advLaneNow(me), A2 = advise(lane, me), top = A2.rows.slice(0, 6);
-  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && (!!game.lk || game.foes.length >= 5 && (game.team || []).length >= 4)); /* both teams are in, or the match has started: the draft is over */
+  sec.classList.toggle("shut", !advOpen); sec.classList.toggle("done", !!me && (!!game.lk || (!!game.dk && (game.foes.length + (game.team || []).length) > 0) || (game.foes.length >= 5 && (game.team || []).length >= 4))); /* both teams are in, or the match has started: the draft is over */
   document.getElementById("gadv-t").innerHTML = `${ICON.trophy}<span>Draft advisor</span>${q("advisor")}`;
   const parts = [A2.opp ? `your lane against ${A2.opp.n}` : null, A2.duo.length ? `how each pick pairs with ${nameList(A2.duo.map(c => c.n))}` : null, A2.needs.length ? `your team needing ${nameList(A2.needs)}` : null].filter(Boolean);
   document.getElementById("gadv-ctx").textContent = !advOpen ? (top[0] ? `Best ${lane} pick right now: ${top[0].c.n}` : "") : parts.length ? `Best ${lane} picks, counting ${parts.join("; ")}.` : `Best ${lane} picks this patch. Add enemies and teammates and the ranking adapts to the draft.`;
@@ -2443,7 +2443,9 @@ function swapChoices(me, from){
   /* items that make sense for this champion at all: no support items off support, no ability power on an attack-damage champion and the reverse */
   const sane = n => { const o = CALC.item(n); if (!sup && ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"].includes(n)) return false; if (ad && o.ap && !o.ad && !o.as) return false; if (ap && (o.crit || o.leth || (o.ad && !o.ap && !o.hp))) return false; return true; };
   const before = c ? [...new Set(glog.filter(g => g.me === c.id).flatMap(g => g.ord || g.it || []))] : []; /* what you've bought on this champion before */
-  const pool = c ? [...buildsOf(c), mineB(c)].filter(Boolean).flatMap(b => [...b.core, ...(b.lt || []), ...(b.or || []), b.b]) : [];
+  /* the three picks for this game first (Best for this game, Most winning, Your build), then the champion's other paths */
+  const foes = c ? (game.foes || []).map(id => byId[id]).filter(Boolean) : [], three = c ? [(() => { try { const x = bestFor(c, foes); return x && x.b; } catch { return null; } })(), winB(c), mineB(c)] : [];
+  const pool = c ? [...three, ...buildsOf(c)].filter(Boolean).flatMap(b => [...(b.core || []), ...(b.lt || []), ...(b.or || []), b.b]).filter(Boolean) : [];
   const likely = [...new Set([...before, ...pool.filter(n => kind(n) === k0), ...(me.sit || []).map(x => x[1]), ...pool])].filter(n => fits(n) && (boots || sane(n))).slice(0, 10);
   const rest = Object.keys(A.itemMeta).filter(n => fits(n) && !likely.includes(n) && (boots || sane(n))).sort((a, b) => (kind(a) === k0 ? 0 : 1) - (kind(b) === k0 ? 0 : 1) || a.localeCompare(b));
   return { likely, rest };
@@ -3668,8 +3670,8 @@ const FX = (() => {
   /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
   let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = `assets/cine/${encodeURIComponent(id)}.webp`; m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
-  const artURL = id => `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
+  const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
     const s = { el, flat, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], at: (ms, f) => T.push(setTimeout(() => over || f(), ms)), show, end(fast){ if (over) return; over = true; T.forEach(clearTimeout); removeEventListener("keydown", key, true); if (cur === s) cur = null; show(true); if (fast) { el.style.pointerEvents = "none"; run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "both" }).finished.catch(() => {}).then(() => el.remove()); } else el.remove(); } };
@@ -3751,7 +3753,7 @@ const FX = (() => {
     if (lv() === 2 && b.matches(".gold,.scan-cta,.ng,.gs-show")) { spawn("fx-hex", `left:${src.x - 40}px;top:${src.y - 40}px;width:80px;height:80px;color:${GOLD}`, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420 }, HEX); } }, true);
   addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (b && mode !== "game" && lv() === 2) load(b.dataset.pick || b.dataset.open); }, true);
   const srcFor = id => src && performance.now() - src.t < 900 && src.pic && seen(src.pic) && (src.id === id || !src.id) ? src.pic : (r => seen(r) ? r : null)(rect(cardPic(id)));
-  const ORDER = ["champ", "mains", "counter", "duo", "game"], tab = s => s.mode === "champ" && s.view === "mains" ? "mains" : s.mode;
+  const ORDER = ["champ", "counter", "duo", "game", "games"], tab = s => s.mode;
   function nav(was){
     if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
     const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") { glide(was.g); return; } kill(); glide(was.g);
@@ -3874,7 +3876,7 @@ const FX = (() => {
   }
 
   /* ----- smaller beats ----- */
-  function star(id, from){ if (!lv() || !from) return; const t = [...document.querySelectorAll('[data-mode="mains"]')].find(e => seen(rect(e))); const to = rect(t); if (!to) return; const e = spawn("fx-star", `left:${to.x - 12}px;top:${to.y - 12}px`, null, null, `<div>${ICON.star}</div>`), dx = from.x - to.x, dy = from.y - to.y;
+  function star(id, from){ if (!lv() || !from) return; const t = [...document.querySelectorAll('[data-mainsview],[data-mode="champ"]')].find(e => seen(rect(e))); const to = rect(t); if (!to) return; const e = spawn("fx-star", `left:${to.x - 12}px;top:${to.y - 12}px`, null, null, `<div>${ICON.star}</div>`), dx = from.x - to.x, dy = from.y - to.y;
     run(e, [{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.5,.2,.4,1)", fill: "both" }); run(e.firstChild, [{ transform: `translateY(${dy}px) scale(1) rotate(0)` }, { transform: `translateY(${dy * .55 - 60}px) scale(1.7) rotate(150deg)`, offset: .4 }, { transform: "scale(.7) rotate(360deg)" }], { duration: 560, easing: "cubic-bezier(.5,.1,.5,1)", fill: "both" }).finished.catch(() => {}).then(() => { e.remove(); burst(to.x, to.y, 40, GOLD, .5); run(t, [{ transform: "scale(1.14)" }, { transform: "none" }], { duration: 300 }); }); }
   /* windows close the way they opened */
   function shut(el, done){ if (!lv() || el.hidden) { done(); return; } if (el.classList.contains("out")) return; el.classList.add("out"); const b = el.firstElementChild; run(b, wide() ? [{ transform: "none", opacity: 1 }, { transform: "translateY(8px) scale(.98)", opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(100%)" }], { duration: wide() ? 150 : 220, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }); run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: wide() ? 170 : 230, fill: "both" }).finished.catch(() => {}).then(() => { el.classList.remove("out"); done(); for (const a of el.getAnimations()) a.cancel(); }); }
@@ -3974,6 +3976,10 @@ const ROOM = (() => {
   return { set, sheet, get cut(){ return cut; } };
 })();
 
+/* HD champion art (1920x1080) for big screens: the intro scene and the champion banner use it when this screen is wide and sharp enough.
+   Phones and small windows keep the small copies, so they never download it */
+const HDSET = new Set(); fetch("assets/hd.json").then(r => r.ok ? r.json() : []).then(l => { if (Array.isArray(l)) l.forEach(x => typeof x === "string" && HDSET.add(x)); }).catch(() => {});
+const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1) >= 1700;
 /* ===== Layout (Dec 18 review) =====
    The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
    so a tab that's off the edge is never a surprise. */
@@ -3994,6 +4000,43 @@ const ROOM = (() => {
 {
   let was = document.body.dataset.tab; new MutationObserver(() => { const t = document.body.dataset.tab, q = document.getElementById("q"); if (t !== was && (t === "game" || was === "game") && q && q.value) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } was = t; }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
 }
+/* the side panel's close button sits in its own row (see layout.css) */
+{ const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x); } }
+
+/* ===== Games: every game Rift has saved, newest first, across all your champions =====
+   The same saved games as each champion's Stats tab (rcs.log, see stats.js), filled by auto-record, by hand (Won/Lost) and by importing
+   your past games from the League client. Tap a game to open that champion on its Stats tab. */
+let gamesShown = 25, gamesWho = "all"; /* how many rows, and which result: all, w, l */
+const LANE_N = { Top: 0, Jungle: 1, Mid: 2, Bot: 3, Support: 4 };
+const laneSort = (a, b) => (LANE_N[a.r] ?? 9) - (LANE_N[b.r] ?? 9) || a.n.localeCompare(b.n);
+function gamesHTML(){
+  const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${window.riftHost ? "Turn on <b>Auto-record games</b> on the In game tab and every Summoner's Rift match is saved here by itself. You can also bring in your recent games from the League client in Settings." : "The desktop app saves your games here by itself. On this device you can log a win or loss on the In game tab, or add your stats from a file in Settings."}</span><button class="icon-btn" type="button" data-mode="game">Go to In game</button></div>`;
+  const l = all.filter(g => gamesWho === "all" || (gamesWho === "w") === !!g.win), last = all.slice(0, 20), w20 = last.filter(g => g.win).length, S = last.filter(g => g.st && !g.st.partial);
+  const kda = S.length ? (S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))) : null;
+  const champs = {}; for (const g of all.slice(0, 50)) { const x = champs[g.me] || (champs[g.me] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
+  const most = Object.entries(champs).sort((p, q) => q[1].n - p[1].n || q[1].w - p[1].w).slice(0, 5);
+  const head = `<div class="gm-sum"><div class="stt"><b>${w20}–${last.length - w20}</b><span>Last ${last.length} game${last.length > 1 ? "s" : ""}</span><small>${Math.round(w20 / last.length * 100)}% wins</small></div>${kda != null ? `<div class="stt"><b>${stF1(kda)}</b><span>KDA</span><small>last ${S.length} recorded</small></div>` : ""}<div class="stt"><b>${all.length}</b><span>Games saved</span><small>on this ${window.riftHost ? "computer" : "device"}</small></div></div>
+    <div class="stform gm-form" aria-label="Your last ${Math.min(10, all.length)} games, newest first">${all.slice(0, 10).map(g => `<span class="${g.win ? "w" : "l"}" title="${esc(byId[g.me].n)}: ${g.win ? "Win" : "Loss"}">${g.win ? "W" : "L"}</span>`).join("")}</div>
+    ${most.length > 1 ? `<div class="gm-most"><span class="gm-ml">Most played</span>${most.map(([id, x]) => `<button type="button" class="gm-chip" data-gmchamp="${esc(id)}" title="Open ${esc(byId[id].n)}'s stats">${champPic(byId[id], 24)}<span>${esc(byId[id].n)}</span><small>${x.w}–${x.n - x.w}</small></button>`).join("")}</div>` : ""}`;
+  const seg = `<div class="seg gm-seg" role="group" aria-label="Which games">${[["all", "All"], ["w", "Wins"], ["l", "Losses"]].map(([k, t]) => `<button type="button" data-gmwho="${k}" aria-pressed="${gamesWho === k}">${t}</button>`).join("")}</div>`;
+  const row = g => { const c = byId[g.me], s = g.st || {}, has = !!g.st && !s.partial, items = (Array.isArray(g.ord) && g.ord.length ? g.ord : Array.isArray(g.it) ? g.it : []).filter(n => typeof n === "string" && A && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 6), d = new Date(Number(g.t));
+    return `<li><button type="button" class="gm-row ${g.win ? "w" : "l"}" data-gmgame="${esc(c.id)}" aria-label="${esc(c.n)}, ${g.win ? "win" : "loss"}${has ? `, ${s.k} ${s.d} ${s.a}` : ""}, ${d.toLocaleDateString()}. Open ${esc(c.n)}'s stats">
+      <span class="gm-res">${g.win ? "Win" : "Loss"}</span>${champPic(c, 40)}<span class="gm-who"><b>${esc(c.n)}</b><small>${esc(g.pos || c.r)}${g.opp && byId[g.opp] ? ` · vs ${esc(byId[g.opp].n)}` : ""}${g.imp ? " · imported" : ""}</small></span>
+      <span class="gm-kda">${has ? `<b>${s.k}/${s.d}/${s.a}</b><small>${stF1(stKda(s))} KDA</small>` : `<small>Logged by hand</small>`}</span>
+      <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${stF1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
+      <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
+      <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
+  return `${head}<div class="gm-bar"><h3 class="gm-h">Recent games</h3>${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
+}
+function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; if (s.hidden) { s.innerHTML = ""; return; } s.innerHTML = gamesHTML(); }
+document.addEventListener("click", e => {
+  const t = s => e.target.closest && e.target.closest(s); let x;
+  if ((x = t("[data-gmgame],[data-gmchamp]"))) { e.preventDefault(); sheetTab = "stats"; const id = x.dataset.gmgame || x.dataset.gmchamp; if (typeof FX !== "undefined" && FX.open) FX.open(id); else go(id); return; }
+  if ((x = t("[data-gmwho]"))) { gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); return; }
+  if (t("[data-gmmore]")) { gamesShown += 25; renderGames(); return; }
+  if ((x = t("[data-mainsview]"))) { e.preventDefault(); view = view === "mains" ? "all" : "mains"; store.set("rcs.view", view); if (mode !== "champ" || current) { current = null; history.replaceState(null, "", location.pathname + location.search); } scrollTo(0, 0); route(); return; }
+});
 
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
@@ -4005,6 +4048,7 @@ function route(){
   else if (isChamp(h)) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }
   else if (h === "counter") { mode = "counter"; enemy = null; }
   else if (h === "game") { mode = "game"; }
+  else if (h === "games") { mode = "games"; }
   else if (h === "duo") { mode = "duo"; duoId = null; }
   else if (h.startsWith("duo-") && isChamp(h.slice(4))) { mode = "duo"; duoId = h.slice(4); duoSheet = true; }
   else { mode = "champ"; current = null; }
@@ -4105,6 +4149,7 @@ document.addEventListener("click", e => {
     const want = m.dataset.mode;
     if (want === "game") { if (mode !== "game") go("game"); else { gameSheet = true; renderPanel(); } return; }
     if (want === "duo") { duoSheet = true; go(duoId && mode !== "duo" ? "duo-" + duoId : "duo"); return; }
+    if (want === "games") { if (mode !== "games") go("games"); return; }
     if (want === "counter") { if (mode !== "counter") go(enemy ? "vs-" + enemy : "counter"); return; }
     view = want === "mains" ? "mains" : "all"; store.set("rcs.view", view);
     current = null;

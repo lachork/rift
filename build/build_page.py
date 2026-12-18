@@ -357,6 +357,7 @@ rep('<div class="lvl"><table aria-label="Skill points by champion level">','<div
 # ---- light mode
 # light mode was removed: Rift is dark only
 exec(open(ROOT+'/build/layout.py').read())
+exec(open(ROOT+'/build/tabs.py').read())
 open(R+'index.html','w').write(h)
 k=h.index("<script>\n/* this page's own"); js=h[k+8:h.rindex('</script>')]
 print('ok',len(h))

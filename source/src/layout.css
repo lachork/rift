@@ -107,3 +107,103 @@ body[data-picking="1"] .list-tools{display:none}
 /* keyboard focus never lands under the pinned header and toolbar */
 html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 @media (max-width:899.98px){html{scroll-padding-top:calc(var(--bar-h,56px) + 120px)}}
+
+/* ----- 1.3 cleanup ----- */
+/* the footer stays in the list's column, so the side panel never sits on its text */
+@media (min-width:900px){.wrap > .foot{grid-column:1!important;min-width:0;overflow-wrap:anywhere}}
+/* the side panel's close button has its own row with a solid backing, so nothing scrolls underneath it */
+.pc-row{display:none}
+@media (min-width:900px){
+  body[data-view="split"] .pc-row{display:flex;justify-content:flex-end;align-items:center;position:sticky;top:0;z-index:7;height:52px;padding:0 10px;background:#0B172A;border-bottom:1px solid var(--line);margin:0}
+  body[data-view="split"] .pc-row .pclose{position:static!important;margin:0!important;width:40px!important;height:40px!important;font-size:1.25rem;background:#0F1F38;box-shadow:none}
+}
+/* touch screens: every control is at least 44 px to tap (small icons get an invisible tap area around them) */
+@media (pointer:coarse){
+  .home{min-width:44px}
+  .list-tools .role-btn,.list-tools .ezmode,.sortbtn,.icon-btn,.round,.mi,.item,.sum,.cstep,select{min-height:44px}
+  .icon-btn,.round{min-width:44px}
+  .rp-i,.ebi{position:relative}.rp-i::before,.ebi::before{content:"";position:absolute;inset:-9px;border-radius:inherit}
+}
+
+/* ----- 1.3 tabs: My mains chip, the Games page, phone tabs in game order ----- */
+.list-tools .mainschip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 9px;border-radius:999px;border:1px solid var(--line-gold);background:linear-gradient(180deg,#14223A,#0A1628);color:var(--gold-hi);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+.list-tools .mainschip svg{width:15px;height:15px;color:var(--gold)}
+.list-tools .mainschip:hover{border-color:var(--gold)}
+.list-tools .mainschip[aria-pressed="true"]{background:color-mix(in srgb,var(--gold) 24%,#071322);border-color:var(--gold);color:#fff;box-shadow:0 0 12px rgb(200 170 110 / .3)}
+.list-tools .mainschip[aria-pressed="true"] svg{fill:currentColor;color:#F1DCA4}
+.list-tools .mainschip .mcount{margin-left:2px}
+.list-tools .mainschip + .roles{padding-left:8px!important;margin-left:2px!important;border-left:1px solid var(--line)!important}
+@media (pointer:coarse){.list-tools .mainschip{min-height:44px}}
+/* Games: its own page, nothing else from the list */
+body[data-tab="games"] .col > :not(#gamessec){display:none!important}
+body[data-tab="games"] .panel-wrap{display:none!important}
+body[data-tab="games"] .wrap{grid-template-columns:minmax(0,1fr)!important}
+.games{max-width:980px;margin:0 auto;padding:8px 0 24px;width:100%}
+.gm-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.gm-sum .stt{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgb(11 23 42 / .7);display:flex;flex-direction:column;gap:2px}
+.gm-sum .stt b{font-size:1.5rem;color:#fff}.gm-sum .stt span{font-weight:700;color:var(--ink)}.gm-sum .stt small{color:var(--muted)}
+.gm-form{margin:0 0 12px}
+.gm-most{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
+.gm-ml{color:var(--muted);font-size:.85rem;margin-right:2px}
+.gm-chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:3px 12px 3px 4px;border-radius:999px;border:1px solid var(--line);background:#0B172A;color:var(--ink);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.gm-chip small{color:var(--muted);font-variant-numeric:tabular-nums}.gm-chip:hover{border-color:var(--line-gold)}
+.gm-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.gm-h{margin:0;font-size:1.1rem}
+.gm-seg{margin:0!important}
+.gm-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.gm-row{width:100%;display:grid;grid-template-columns:56px 40px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.6fr) 74px;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--good);background:linear-gradient(90deg,rgb(63 208 138 / .08),transparent 40%),#0B172A;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gm-row.l{border-left-color:var(--bad);background:linear-gradient(90deg,rgb(255 77 106 / .08),transparent 40%),#0B172A}
+.gm-row:hover{border-color:var(--line-gold)}
+.gm-row > span{display:flex;flex-direction:column;min-width:0}.gm-row b{color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gm-row small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-res{font-weight:800;color:var(--good)}.gm-row.l .gm-res{color:var(--bad)}
+.gm-it{flex-direction:row!important;gap:3px;flex-wrap:nowrap}.gm-it img,.gm-it svg{border-radius:5px}
+.gm-when{text-align:right;align-items:flex-end}
+.gm-more{display:block;margin:12px auto 0}
+.gm-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 16px;color:var(--muted);max-width:520px;margin:0 auto}
+.gm-empty svg{width:34px;height:34px;color:var(--gold)}.gm-empty strong{color:#fff;font-size:1.15rem}
+@media (max-width:899.98px){
+  .games{padding:4px 0 16px}
+  .gm-row{grid-template-columns:44px 36px minmax(0,1fr) auto;grid-template-areas:"res pic who kda" "res pic it when";row-gap:4px;column-gap:10px;padding:8px 10px}
+  .gm-res{grid-area:res;font-size:.85rem}.gm-row > .pic,.gm-row > img{grid-area:pic}.gm-who{grid-area:who}.gm-kda{grid-area:kda;align-items:flex-end}.gm-cs{display:none!important}.gm-it{grid-area:it}.gm-when{grid-area:when}
+  .gm-it img,.gm-it svg{width:20px!important;height:20px!important}
+  /* phone tabs: In game is a normal tab now that it isn't in the middle (still gold so it's easy to find) */
+  .nav .ng i{width:auto!important;height:auto!important;margin:0!important;background:none!important;box-shadow:none!important;color:inherit!important;display:block}
+  .nav .ng i svg{width:23px!important;height:23px!important}
+  .nav .ng:not([aria-pressed="true"]){color:var(--gold-hi)}
+}
+@media (max-width:899.98px){
+  .gm-sum{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .gm-sum .stt{padding:10px}.gm-sum .stt b{font-size:1.2rem}.gm-sum .stt span{font-size:.82rem}.gm-sum .stt small{font-size:.74rem}
+  .gm-most{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}.gm-most::-webkit-scrollbar{display:none}.gm-chip{flex:none}
+  .gm-bar{flex-wrap:wrap}
+  .nav .ng i{line-height:0}
+}
+
+/* ----- 1.3: next buy marked in the item lineup ----- */
+.lineup li.nextb{position:relative}
+.lineup li.nextb .ico,.lineup li.nextb img{outline:2px solid var(--gold);outline-offset:2px;border-radius:10px}
+.lineup li.nextb::after{content:"Next · " attr(data-nb);position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);white-space:nowrap;font-size:.72rem;font-weight:800;color:var(--gold-hi);background:#0B172A;border:1px solid var(--line-gold);border-radius:999px;padding:1px 7px;pointer-events:none}
+.mini-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
+.mini-auto{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.88rem;min-height:40px}
+.mini-auto input{width:18px;height:18px;accent-color:var(--gold)}
+
+/* ----- 1.3: the mini window (?mini=1): only the match ----- */
+html[data-mini] body > :not(#minibox):not(#toast){display:none!important}
+html[data-mini] body{overflow:hidden auto;background:radial-gradient(120% 80% at 50% 0%,#0E1D38,#030A1A 70%)}
+#minibox{display:flex;flex-direction:column;gap:10px;padding:12px;min-height:100vh;box-sizing:border-box;color:var(--ink);font-size:14px}
+.mn-h{display:flex;align-items:center;gap:10px}.mn-h strong{flex:1;font-size:1.05rem;color:#fff}
+.mn-clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.1rem;color:var(--gold-hi);padding:2px 10px;border:1px solid var(--line-gold);border-radius:999px}
+.mn-next{position:relative;padding:10px 12px;border:1px solid var(--line-gold);border-radius:12px;background:rgb(200 170 110 / .08)}
+.mn-next.can{border-color:var(--good);background:rgb(63 208 138 / .1)}
+.mn-next small,.mn-watch small{display:block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.mn-ni{display:flex;align-items:center;gap:10px}.mn-ni b{display:block;color:#fff;font-size:1rem}.mn-ni em{display:block;font-style:normal;color:var(--gold-hi);font-weight:700;font-size:.88rem;line-height:1.3}
+.mn-next.can .mn-ni em{color:var(--good)}
+.mn-gold{position:absolute;top:8px;right:10px;font-weight:800;color:#F1DCA4;font-variant-numeric:tabular-nums}
+.mn-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.mn-items li{position:relative;aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:#0B172A;opacity:.55}
+.mn-items li img,.mn-items li svg:first-child{width:80%;height:auto}
+.mn-items li.got{opacity:1;border-color:var(--good)}.mn-items li.nx{opacity:1;border-color:var(--gold);box-shadow:0 0 10px rgb(200 170 110 / .35)}
+.mn-items li i{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--good);color:#04121A;display:grid;place-items:center}.mn-items li i svg{width:12px;height:12px}
+.mn-watch{padding:10px 12px;border:1px solid rgb(255 77 106 / .45);border-radius:12px;background:rgb(255 77 106 / .07)}
+.mn-watch div{display:flex;gap:10px;align-items:flex-start}.mn-watch b{display:block;color:#fff}.mn-watch em{display:block;font-style:normal;color:var(--ink);font-size:.86rem;line-height:1.35}
+.mn-wait{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted)}.mn-wait strong{color:#fff}.mn-wait .sigil{width:40px;height:40px}
