@@ -1769,7 +1769,7 @@ const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" :
 /* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
   const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
-  const id = game.bld && game.bld.c === me.id && game.bld.b, lock = id && (R.find(x => x.b.id === id) || (id === speedB(me).id && { b: speedB(me), s: 0, why: [] }));
+  const id = game.bld && game.bld.c === me.id && game.bld.b, mb = id === "mine" && mineB(me), lock = id && (R.find(x => x.b.id === id) || (mb && { b: mb, s: 0, why: [] }));
   return { R, best, cur: lock || top, locked: !!lock };
 }
 const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
@@ -1782,15 +1782,16 @@ function pathNote(me, foes, R){
 }
 /* the three picks side by side. A path chosen on the champion's page that isn't one of them shows as a fourth, so you can see what's in use */
 function gameTabs(me, foes, R, best, cur){
-  const w = winB(me), sp = speedB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me);
+  const w = winB(me), sp = mineB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me), seen = glog.filter(g => g.me === me.id && g.auto).length;
   const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? " disabled" : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
-  const [wn, wk] = note ? note(w) : ["", ""], [sn, sk] = note ? note(sp) : ["", ""];
+  const [wn, wk] = note ? note(w) : ["", ""];
   const cards = [
     card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
     card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? ` · ${wn}` : ""}`, /You're/.test(wn) ? wk : ""),
-    card(sp.id, cur === sp, itemIco(sp.pure === "apspeed" ? "Nashor's Tooth" : pathIco(l, sp), 34), "Attack speed + damage", `${speedSay(sp)}${sn ? ` · ${sn}` : ""}`, sk)
+    sp ? card("mine", cur === sp, itemIco(sp.core[0], 34), "Your build", `From your ${sp.games} games${sp.learned < 3 ? ", still learning" : ""}`, "", false, "gmine")
+      : card("mine", false, `<span class="ico gnone" aria-hidden="true">${ICON.star}</span>`, "Your build", window.riftHost ? `Learns from what you buy. ${seen ? `${MINE_MIN - seen} more game${MINE_MIN - seen > 1 ? "s" : ""}` : `Play ${MINE_MIN} games`} with ${esc(me.n)}` : "Learned in the desktop app from what you buy", "", true, "gmine")
   ];
-  if (![best && best.b, w, sp].includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  if (![best && best.b, w, sp].filter(Boolean).includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
   return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 function verdictHTML(me, foes){
@@ -1886,6 +1887,7 @@ let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" &
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
+  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check} Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Your stats</b> tab.</p></section>`;
   if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
@@ -1898,7 +1900,7 @@ function addLog(win){
 }
 function logFor(c){
   const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
-  const w = l.filter(g => g.win).length, by = [...new Set([...buildsOf(c), speedB(c)])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  const w = l.filter(g => g.win).length, by = [...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
   return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
 }
 const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;
@@ -2354,7 +2356,7 @@ function pathScores(me, foes){
   const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
   const best = bestFor(me, foes); if (!best) return null;
   const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
-  const S = [best.b, ...new Set([...buildsOf(me), speedB(me)])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  const S = [best.b, ...buildsOf(me), ...(mineB(me) ? [mineB(me)] : [])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
   bestCache.set(k, S); return S;
 }
 const pctMore = (a, b) => Math.round((a / b - 1) * 100);
@@ -2505,6 +2507,50 @@ document.addEventListener("click", e => {
   const g = glog.find(x => String(x.t) === b.dataset.statdel); if (!g) return; glog = glog.filter(x => x !== g); store.set("rcs.log", glog);
   toast(`Deleted that ${g.win ? "win" : "loss"} from your stats.`); keepScroll(); renderFavs();
 });
+/* ===== Your build: learned from the games you play =====
+   The third pick on the In game tab. The desktop app records the items you finish, in the order you finish them (glog e.ord, or e.it for
+   older games), and how the game went. Each game gets a score from 0 to 1: the win counts most, then KDA, your share of the team's damage
+   (or CS a minute when there's no damage number) and how rarely you died. Newer games count more. Items you buy in games that go well rise;
+   items from games that go badly sink. Rift keeps the items you really buy, in the order you buy them, and fills any slot it can't learn yet
+   from Best for this game. Two recorded games are enough to start; it keeps changing as you play. */
+const MINE_MIN = 2;
+function mineGames(c){ return glog.filter(g => g.me === c.id && g.auto && (Array.isArray(g.ord) && g.ord.length || Array.isArray(g.it) && g.it.length)); }
+/* one game, 0 (went badly) to 1 (went very well) */
+function gameScore(g){
+  const s = g.st || {}, kda = Number.isFinite(s.k) ? (s.k + s.a) / Math.max(1, s.d) : null, sh = Number(s.share), cs = s.len > 0 ? s.cs / (s.len / 60) : null;
+  let v = g.win ? .62 : .18, n = .8;
+  if (kda != null) { v += .1 * Math.min(1, kda / 6); n += .1; }
+  if (sh > 0) { v += .06 * Math.min(1, sh / 32); n += .06; } else if (cs != null && !/Support/.test(g.pos || "")) { v += .06 * Math.min(1, cs / 8.5); n += .06; }
+  if (Number.isFinite(s.d)) { v += .04 * Math.max(0, 1 - s.d / 9); n += .04; }
+  return Math.max(0, Math.min(1, v / n));
+}
+const mineCache = new Map();
+function mineB(c){
+  const l = mineGames(c); if (l.length < MINE_MIN) return null;
+  const foes = c.id === game.me ? game.foes.map(i => byId[i]).filter(Boolean) : [], best = foes.length ? bestFor(c, foes) : null;
+  const key = c.id + "|" + l.length + "|" + l[0].t + "|" + (best ? bestKey(c, foes) : "") + "|" + myPos(c); if (mineCache.has(key)) return mineCache.get(key);
+  const item = {}, boots = {};
+  l.slice(0, 30).forEach((g, i) => {
+    const w = Math.pow(.88, i), p = gameScore(g), list = (Array.isArray(g.ord) && g.ord.length ? g.ord : g.it).filter(n => typeof n === "string" && A.itemMeta[n] && finished(n));
+    list.forEach((n, pos) => { const B = BOOTSN.test(n) ? boots : item, x = B[n] || (B[n] = { w: 0, s: 0, n: 0, pos: 0 }); x.w += w; x.s += w * p; x.n++; x.pos += w * pos; });
+  });
+  const prior = .5, k = 1.2, rate = x => (x.s + prior * k) / (x.w + k);
+  /* items you keep buying in games that go well. Items from games that keep going badly drop out; one game is enough only if it went very well */
+  const picks = Object.entries(item).filter(([, x]) => x.n >= 2 && rate(x) >= .45 || x.n >= 4 && rate(x) >= .38 || rate(x) >= .62).sort((a, b) => rate(b[1]) * Math.min(1, b[1].n / 2) - rate(a[1]) * Math.min(1, a[1].n / 2) || b[1].n - a[1].n);
+  const bt = Object.entries(boots).sort((a, b) => rate(b[1]) * b[1].w - rate(a[1]) * a[1].w)[0], src = winB(c), b0 = bt ? bt[0] : best ? best.b.b : src.b, room = itemRoom(myPos(c) || c.r, !!b0);
+  const chosen = []; for (const [n] of picks) { if (chosen.length >= room) break; if (!chosen.some(h => EXCL.some(gp => gp.includes(n) && gp.includes(h)))) chosen.push(n); }
+  const learned = chosen.length; chosen.sort((a, b) => item[a].pos / item[a].w - item[b].pos / item[b].w); /* in the order you usually finish them */
+  const fill = best ? [...best.b.core, ...best.b.lt] : (winB(c).core || []).concat(winB(c).lt || []);
+  const poor = n => item[n] && item[n].n >= 2 && rate(item[n]) < .4; /* you keep losing with it: not even as filler */
+  for (const n of fill) { if (chosen.length >= room) break; if (!chosen.includes(n) && !BOOTSN.test(n) && !poor(n) && !EXCL.some(gp => gp.includes(n) && chosen.some(h => gp.includes(h)))) chosen.push(n); }
+  const wins = l.filter(g => g.win).length, top = chosen.slice(0, learned)[0];
+  const b = { ...src, id: "mine", label: "Your build", type: typeOfSet(c, chosen), own: 1, n: undefined, pure: undefined, fun: undefined, off: undefined, view: undefined, room: null,
+    core: chosen.slice(0, 3), lt: chosen.slice(3), or: [], b: b0 || "", learned, games: l.length,
+    pro: `Built from your ${l.length} recorded ${esc(c.n)} games (${wins}–${l.length - wins}).${top ? ` You do best when you finish ${top} early.` : ""}${learned < chosen.length ? ` The last ${chosen.length - learned === 1 ? "slot comes" : `${chosen.length - learned} slots come`} from Best for this game until Rift has seen more.` : ""}`,
+    con: "It follows what you buy, so it only gets better as you play more games.", when: "You want to play it your way." };
+  const v = { ...seatView(inSeat(c), viewOf(c, { ...b, id: "mine-" + key })), bid: "mine", blabel: b.label, btype: b.type, bown: true, fixed: chosen.slice(1), mine: learned };
+  b.view = v; if (mineCache.size > 30) mineCache.clear(); mineCache.set(key, b); return b;
+}
 /* ===== Reading and controls: colours, text size, keyboard ===== */
 let cbOn = store.get("rcs.cb", false) === true, bigOn = store.get("rcs.big", false) === true;
 function setLook(){ const r = document.documentElement; r.toggleAttribute("data-cb", cbOn); r.toggleAttribute("data-big", bigOn); }

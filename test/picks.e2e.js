@@ -20,23 +20,28 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const p = await page();
   /* ----- the three picks ----- */
   await setGame(p, "Jinx", [], []);
-  let c = await cards(p); ok("three picks, in order", c.map(x => x.t).join("|") === "Best for this game|Most winning|Attack speed + damage", JSON.stringify(c));
+  let c = await cards(p); ok("three picks, in order", c.map(x => x.t).join("|") === "Best for this game|Most winning|Your build", JSON.stringify(c));
   ok("Best for this game waits for the enemy team", c[0].off && /enemy team/.test(c[0].s) && c[1].on);
   const win = await p.evaluate(() => { const l = buildsOf(byId.Jinx).filter(b => b.n); return l.sort((a, b) => b.n[0] - a.n[0])[0]; });
   ok("Most winning is the path with the best ranked win rate", c[1].s.startsWith(win.label) && c[1].s.includes(win.n[0].toFixed(1) + "%"), c[1].s);
   await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
   ok("with both teams in, Best for this game is the pick", !c[0].off && c[0].on && /4 teammates and these 5 enemies/.test(c[0].s), JSON.stringify(c[0]));
-  const lines = []; for (const i of [1, 2, 0]) { await p.click(`.gpicks button:nth-child(${i + 1})`); await wait(500); c = await cards(p); ok(`tapping pick ${i + 1} selects it`, c[i].on && c.filter(x => x.on).length === 1); lines.push((await line(p)).join()); }
-  ok("each pick has its own items", new Set(lines).size === 3, lines.join(" / "));
-  ok("Attack speed + damage is attack speed and damage", await p.evaluate(() => { const v = gameViewOf(byId.Jinx, game.foes.map(i => byId[i]), speedB(byId.Jinx)); const l = [...v.core, ...v.lt].map(n => CALC.item(n)); return l.filter(o => o.as).length >= 3 && l.every(o => !o.hp || o.ad || o.as); }));
+  ok("Your build waits until Rift has seen your games", c[2].off && /games|desktop/.test(c[2].s), JSON.stringify(c[2]));
+  const lines = []; for (const i of [1, 0]) { await p.click(`.gpicks button:nth-child(${i + 1})`); await wait(500); c = await cards(p); ok(`tapping pick ${i + 1} selects it`, c[i].on && c.filter(x => x.on).length === 1); lines.push((await line(p)).join()); }
+  ok("Best for this game and Most winning differ here", new Set(lines).size === 2, lines.join(" / "));
   const team = await p.evaluate(() => { const me = byId.Yuumi, foes = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"].map(i => byId[i]), r = []; game.me = "Yuumi"; for (const t of [["Jinx", "Kayle", "MasterYi", "Vayne"], ["Malphite", "Sion", "Ornn", "Leona"]]) { game.team = t; r.push([...bestFor(me, foes).b.core, ...bestFor(me, foes).b.lt].join()); } return r; });
   ok("Best for this game changes with your teammates", team[0] !== team[1], team.join(" / "));
-  /* a spell champion whose own damage path is burst still gets an attack speed pick */
-  await setGame(p, "Ahri", ["Garen", "LeeSin", "Jinx", "Caitlyn", "Thresh"], TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(500);
-  ok("Ahri's third pick is attack speed with ability power", (await cards(p))[2].on && (await line(p)).includes("Nashor's Tooth"), (await line(p)).join());
-  await p.reload(); await up(p); await p.evaluate(async () => { mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 1200)); renderAll(); });
-  ok("the pick you tapped is kept after reopening", (await cards(p))[2].on);
-
+  /* ----- Your build: learned from what you buy and how the game goes ----- */
+  { const G = (i, win, ord, st) => ({ bl: "Crit", bt: "crit", t: Date.now() - i * 36e5, me: "Jinx", pos: "Bot", bld: "crit", foes: [], team: [], win, ok: null, k: "y" + i, auto: 1, ord, st });
+    const good = ["Berserker's Greaves", "Statikk Shiv", "Kraken Slayer", "Infinity Edge"], bad = ["Plated Steelcaps", "Yun Tal Wildarrows", "Bloodthirster", "Guardian Angel"];
+    const log = [G(0, true, good, { k: 9, d: 2, a: 7, cs: 250, len: 1800, share: 34 }), G(1, false, bad, { k: 1, d: 8, a: 3, cs: 140, len: 1700 }), G(2, true, good, { k: 7, d: 3, a: 9, cs: 230, len: 1900, share: 30 }), G(3, false, bad, { k: 2, d: 7, a: 2, cs: 150, len: 1500 }), G(4, true, good, { k: 12, d: 1, a: 5, cs: 260, len: 2000 })];
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); }, log); await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
+    ok("with recorded games, Your build is ready", !c[2].off && /From your 5 games/.test(c[2].s), JSON.stringify(c[2]));
+    await p.click(".gpicks button:nth-child(3)"); await wait(500); const L = await line(p);
+    ok("it keeps the items from your good games, in the order you buy them", L.slice(0, 4).join() === "Statikk Shiv,Berserker's Greaves,Kraken Slayer,Infinity Edge" && !L.includes("Yun Tal Wildarrows") && !L.includes("Plated Steelcaps"), L.join());
+    ok("and fills the rest without going over six", L.length === 6 && new Set(L).size === 6, L.join());
+    ok("it says where it comes from", await p.$eval(".verdict", e => /Built from your 5 recorded Jinx games \(3–2\)/.test(e.textContent)));
+    await p.evaluate(() => { glog = []; store.set("rcs.log", glog); }); await p.reload(); await up(p); }
   /* ----- telling Rift about a swap ----- */
   await setGame(p, "Jinx", FOES, TEAM); const before = await line(p);
   await p.click(".lineup li:nth-child(3) button"); await wait(300); const from = await p.$eval("[data-swapfrom]", x => x.dataset.swapfrom);

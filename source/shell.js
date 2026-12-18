@@ -67,12 +67,12 @@
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
   function pathBuilt(c, names) {
     const foes = game.foes.map(id => byId[id]).filter(Boolean), best = bestFor(c, foes); let top = null, n = 0;
-    for (const b of [...new Set([...buildsOf(c), speedB(c)]), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
+    for (const b of [...buildsOf(c), ...(mineB(c) ? [mineB(c)] : []), ...(best ? [best.b] : [])]) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
   function finish(g) {
     if (done.includes(g.key) || g.time < 600 || !g.rift) return; const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
     if (game.me !== c.id && !fill(g)) return; const items = me.items.map(id => Object.keys(A.itemMeta).find(n => A.itemMeta[n].id === String(id))).filter(Boolean), b = pathBuilt(c, items);
-    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; e.lk = String(g.key).slice(0, 200); if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) }; if (pendEog && pendEog.key === g.key) addEog(pendEog); if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
+    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; e.it = items; e.auto = 1; e.lk = String(g.key).slice(0, 200); if (buys.k === e.lk && buys.o.length) { e.ord = buys.o.slice(0, 12); e.at = buys.at.slice(0, 12); } if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) }; if (pendEog && pendEog.key === g.key) addEog(pendEog); if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog);
     done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
     toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in My mains.`);
   }
@@ -82,10 +82,18 @@
   /* the end-of-game screen's damage: added to the match it belongs to. It can arrive before or after Rift saves the match */
   let pendEog = null;
   function addEog(x) { const e = glog.find(g => g.lk === x.key); if (!e) { pendEog = x; return; } pendEog = null; e.st = { ...(e.st || {}), ...cleanSt(x), len: (e.st && e.st.len) || cleanSt(x).len }; store.set("rcs.log", glog); if (current === e.me && sheetTab === "stats") keepScroll(); toast(`Damage added to your last ${byId[e.me] ? byId[e.me].n : ""} game: ${Math.round(e.st.dmg || 0).toLocaleString()}.`); }
+  /* the order you finished your items in, from what you own at each look (kept through a reload of the page) */
+  let buys = store.get("rcs.buys", null); if (!buys || typeof buys !== "object" || typeof buys.k !== "string" || !Array.isArray(buys.o)) buys = { k: "", o: [], at: [] };
+  function noteBuys(key, ids, time) {
+    if (!A || !A.itemMeta) return; if (buys.k !== key) buys = { k: String(key).slice(0, 200), o: [], at: [] }; let ch = false;
+    const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n])));
+    for (const i of ids) { const n = byNum[String(i)]; if (n && finished(n) && !buys.o.includes(n)) { buys.o.push(n); buys.at.push(Math.round(time)); ch = true; } }
+    if (ch) store.set("rcs.buys", buys);
+  }
   function onGame(g) {
     if (!g || !CHAMPS.length || !BLD || !KIT) return; if (!g.rift) { ref.live.state = "other"; if (infoOpen) renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     if (g.key !== seen) { seen = g.key; if (!done.includes(g.key) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
-    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me && setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } /* what you own changed: the build can ask about a swap */
+    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }

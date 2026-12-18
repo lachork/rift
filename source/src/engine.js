@@ -81,7 +81,7 @@ const speedSay = b => b.pure === "apspeed" ? "Attack speed with ability power" :
 /* the build used everywhere in a game: the one you tapped, or Rift's pick (Best for this game, or Most winning before the enemy team is in) */
 function gamePick(me, foes){
   const R = rankBuilds(me, foes), best = bestFor(me, foes), w = winB(me), top = best ? { b: best.b, s: 99, why: [] } : R.find(x => x.b === w) || R[0];
-  const id = game.bld && game.bld.c === me.id && game.bld.b, lock = id && (R.find(x => x.b.id === id) || (id === speedB(me).id && { b: speedB(me), s: 0, why: [] }));
+  const id = game.bld && game.bld.c === me.id && game.bld.b, mb = id === "mine" && mineB(me), lock = id && (R.find(x => x.b.id === id) || (mb && { b: mb, s: 0, why: [] }));
   return { R, best, cur: lock || top, locked: !!lock };
 }
 const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
@@ -94,15 +94,16 @@ function pathNote(me, foes, R){
 }
 /* the three picks side by side. A path chosen on the champion's page that isn't one of them shows as a fourth, so you can see what's in use */
 function gameTabs(me, foes, R, best, cur){
-  const w = winB(me), sp = speedB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me);
+  const w = winB(me), sp = mineB(me), team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me), seen = glog.filter(g => g.me === me.id && g.auto).length;
   const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? " disabled" : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
-  const [wn, wk] = note ? note(w) : ["", ""], [sn, sk] = note ? note(sp) : ["", ""];
+  const [wn, wk] = note ? note(w) : ["", ""];
   const cards = [
     card("best", !!best && cur === best.b, best ? itemIco(best.b.core[0], 34) : `<span class="ico gnone" aria-hidden="true">${ICON.check}</span>`, "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Add the enemy team first", "", !best, "gbest"),
     card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? ` · ${wn}` : ""}`, /You're/.test(wn) ? wk : ""),
-    card(sp.id, cur === sp, itemIco(sp.pure === "apspeed" ? "Nashor's Tooth" : pathIco(l, sp), 34), "Attack speed + damage", `${speedSay(sp)}${sn ? ` · ${sn}` : ""}`, sk)
+    sp ? card("mine", cur === sp, itemIco(sp.core[0], 34), "Your build", `From your ${sp.games} games${sp.learned < 3 ? ", still learning" : ""}`, "", false, "gmine")
+      : card("mine", false, `<span class="ico gnone" aria-hidden="true">${ICON.star}</span>`, "Your build", window.riftHost ? `Learns from what you buy. ${seen ? `${MINE_MIN - seen} more game${MINE_MIN - seen > 1 ? "s" : ""}` : `Play ${MINE_MIN} games`} with ${esc(me.n)}` : "Learned in the desktop app from what you buy", "", true, "gmine")
   ];
-  if (![best && best.b, w, sp].includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  if (![best && best.b, w, sp].filter(Boolean).includes(cur)) cards.push(card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
   return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 function verdictHTML(me, foes){
@@ -198,6 +199,7 @@ let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" &
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
+  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check} Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Your stats</b> tab.</p></section>`;
   if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
@@ -210,7 +212,7 @@ function addLog(win){
 }
 function logFor(c){
   const l = glog.filter(g => g.me === c.id); if (!l.length) return "";
-  const w = l.filter(g => g.win).length, by = [...new Set([...buildsOf(c), speedB(c)])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
+  const w = l.filter(g => g.win).length, by = [...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])].concat({ id: "best", label: "Best for this game" }).map(b => ({ b, r: myRec(c.id, b.id) })).filter(x => x.r.n);
   return `<section class="sec"><h3><span class="h3t">Your games on ${esc(c.n)}</span><span class="aside">${w}–${l.length - w}</span></h3>${by.map(x => `<div class="recr"><span>${esc(x.b.label)}</span>${recBar(x.r)}</div>`).join("")}<p class="note">From the games you logged in this browser.</p></section>`;
 }
 const recBar = r => `<span class="recb"><i style="width:${(r.w / r.n * 100).toFixed(0)}%"></i></span><b>${r.w}–${r.n - r.w}</b>`;

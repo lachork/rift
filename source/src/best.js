@@ -82,7 +82,7 @@ function pathScores(me, foes){
   const k = bestKey(me, foes) + "|scores"; if (bestCache.has(k)) return bestCache.get(k);
   const best = bestFor(me, foes); if (!best) return null;
   const names = b => upgradePath(gameViewOf(me, foes, b), foes, analyze(gameViewOf(me, foes, b), foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
-  const S = [best.b, ...new Set([...buildsOf(me), speedB(me)])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
+  const S = [best.b, ...buildsOf(me), ...(mineB(me) ? [mineB(me)] : [])].map(b => { const l = names(b); return { b, names: l, v: CALC.score(best.X, l, 2), r: CALC.rate(best.X, l) }; });
   bestCache.set(k, S); return S;
 }
 const pctMore = (a, b) => Math.round((a / b - 1) * 100);

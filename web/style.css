@@ -1884,6 +1884,7 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .strec{font-size:.88rem;color:var(--muted)}.strec b{color:var(--gold-hi)}
 .sttw{overflow-x:auto}.sttab{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}.sttab th{text-align:left;font-size:.76rem;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}.sttab td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.sttab td small{display:inline;color:var(--muted);margin-left:4px}.sttab td:first-child small{display:block;margin:0}.sttab .stb{white-space:normal;min-width:110px}.sttab td:first-child span{font-weight:800}
 .card .cst{display:block;font-size:.76rem;font-weight:700;color:var(--gold-hi);margin-top:2px}
+.gpicks button.gmine[aria-pressed="true"] strong{color:var(--blue,#12DCCB)}
 /* ===== One look everywhere: the same headings, numbers, tags and lane colours on every screen ===== */
 :root{--f-mono:var(--f-body)}
 body{font-variant-numeric:tabular-nums lining-nums}
