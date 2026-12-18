@@ -22,21 +22,16 @@
     <div class="brand">
       <button class="home" type="button" id="home" title="Rift home: reset and reload" aria-label="Rift home: reset search and filters and reload">
       <svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="var(--gold)" stroke-width="2"/><path d="M16 8l6 3.5v9L16 24l-6-3.5v-9z" fill="var(--gold)" opacity=".85"/><path d="M9.5 22.5 22.5 9.5" stroke="#7FF5EA" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <h1>Rift</h1></button><button class="patch" type="button" id="patch" data-info title="Patch, sources and offline copy">PATCH</button><button class="icon-btn help" type="button" data-info title="Settings, help and sources" aria-label="Settings, help and sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" width="16" height="16"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button><button class="icon-btn fsb" type="button" id="fsb" hidden title="Full screen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <h1>Rift</h1></button><button class="icon-btn fsb" type="button" id="fsb" hidden title="Full screen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="modes" role="group" aria-label="Mode">
       <button type="button" data-mode="champ" aria-pressed="true">Champions</button>
       <button type="button" data-mode="mains" aria-pressed="false">My mains <span class="mcount" id="mcount"></span></button>
+      <button type="button" data-mode="game" aria-pressed="false">In game</button>
       <button type="button" data-mode="counter" aria-pressed="false">Counter</button>
       <button type="button" data-mode="duo" aria-pressed="false">Duos</button>
-      <button type="button" data-mode="game" aria-pressed="false">In game</button>
     </div>
-    <label class="search"><span class="sr">Search champions</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search champions" autocomplete="off">
-      <kbd>/</kbd>
-    </label>
-    <div class="roles" id="roles" role="group" aria-label="Filter by role"></div>
+    <div class="bar-end"><button class="patch" type="button" id="patch" data-info title="Patch and updates"><span class="pt">PATCH</span></button><button class="icon-btn gear" type="button" data-info title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="dot" aria-hidden="true"></i></button></div>
   </div>
 </header>
 
@@ -94,9 +89,16 @@
     <p class="label" id="list-h">All champions</p>
     <p class="hint" id="hint" hidden>Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.</p>
     <div class="pchg-slot" id="pchgM" hidden></div>
+    <div class="list-tools" id="tools">
+    <label class="search"><span class="sr">Search champions</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search champions" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <div class="ltchips"><div class="roles" id="roles" role="group" aria-label="Filter by role"></div><button class="ezmode" id="ezmode" type="button" data-easy aria-pressed="false" title="Easy to learn: only show champions that are simple to learn and hard to misplay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></svg>Easy to learn</button></div>
+    </div>
     <div class="list-top"><p class="count" id="count"></p>
-      <button class="ezmode" id="ezmode" type="button" data-easy aria-pressed="false" title="Easy mode: only show champions that are simple to learn and hard to misplay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></svg>Easy mode<span class="sw" aria-hidden="true"><i></i></span></button>
-      <button class="icon-btn" id="random" type="button" title="Open a random champion in this role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Random</button>
+      <button class="sortbtn" type="button" data-sortwr aria-pressed="false">Sort</button><button class="icon-btn" id="random" type="button" title="Random champion" aria-label="Random champion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></button>
     </div>
     <div class="easybar" id="easybar" hidden></div>
     <div class="grid" id="grid"></div>

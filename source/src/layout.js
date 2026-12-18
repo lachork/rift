@@ -1,0 +1,16 @@
+/* ===== Layout (Dec 18 review) =====
+   The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
+   so a tab that's off the edge is never a surprise. */
+{
+  let q = 0; const ovf = () => { q = 0; for (const t of document.querySelectorAll("#panel .stabs")) t.classList.toggle("ovf", t.scrollWidth > t.clientWidth + 2 && t.scrollLeft + t.clientWidth < t.scrollWidth - 2); };
+  const soon = () => { if (!q) q = requestAnimationFrame(ovf); };
+  const pan = document.getElementById("panel"); if (pan) new MutationObserver(soon).observe(pan, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", soon, { passive: true }); document.addEventListener("scroll", soon, { capture: true, passive: true });
+}
+/* In game, the search box sits right under the enemy team, where you'd type that team in. Everywhere else it sits on top of the list */
+{
+  const tools = document.getElementById("tools"), home = document.querySelector(".list-top"), foes = document.getElementById("gfoes");
+  const place = () => { if (!tools || !home || !foes) return; const g = document.body.dataset.tab === "game", want = g ? foes : home;
+    if (g ? tools.previousElementSibling !== foes : tools.nextElementSibling !== home) { if (g) foes.after(tools); else home.before(tools); } };
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
+}

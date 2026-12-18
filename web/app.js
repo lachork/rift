@@ -421,7 +421,7 @@ function card(c, fav){
 }
 
 function renderRoles(){
-  document.getElementById("roles").innerHTML = ROLES.map(r => `<button class="role-btn" type="button" data-role="${r}" aria-pressed="${r === curRole()}">${ROLE_SVG[r]}${r}</button>`).join("") + `<button class="role-btn wrs" type="button" data-sortwr aria-pressed="${sortWR}" title="Put the champions winning the most ranked games this patch first">${ICON.trophy}Winning most</button>`;
+  document.getElementById("roles").innerHTML = ROLES.map(r => `<button class="role-btn" type="button" data-role="${r}" aria-pressed="${r === curRole()}">${ROLE_SVG[r]}${r}</button>`).join("") ;
 }
 function renderFavs(){
   document.getElementById("welcome").hidden = !(welcomeOpen || (!store.get("rcs.welcomed", false) && mode !== "game"));
@@ -447,7 +447,7 @@ function findChamp(t){
 function filtered(anyRole = false){
   const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const al = q && ALIAS[q];
-  return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id)) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
+  return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id) || q) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
     .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);
 }
 /* With a role picked, everyone else is still listed underneath: Swift Play and off-role picks put champions in any lane. */
@@ -466,14 +466,14 @@ function cardsHTML(l){
 function renderGrid(){
   /* named "tab", not "mode": the tab buttons use data-mode, and a click anywhere must not be mistaken for one */
   document.body.dataset.tab = mode; document.body.dataset.q = query.trim() ? "1" : "0";
-  document.getElementById("q").placeholder = mode === "game" ? "Search, or type a team" : "Search champions";
+  document.getElementById("q").placeholder = mode === "game" ? "Or type the enemy team: zed, ahri, jinx… then Enter" : "Search champions";
   const list = filtered();
-  document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy mode" : ""}${sortWR && mode === "champ" ? " · highest win rate first" : ""}`;
+  document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() ? " · easy to learn" : ""}`;
   const ez = document.getElementById("ezmode"); if (ez) { ez.hidden = mode !== "champ" || mainsView(); ez.setAttribute("aria-pressed", String(easyOnly)); }
-  const ws = document.querySelector("[data-sortwr]"); if (ws) ws.hidden = mode !== "champ";
+  const ws = document.querySelector("[data-sortwr]"); if (ws) { ws.hidden = mode !== "champ"; ws.setAttribute("aria-pressed", String(sortWR)); ws.innerHTML = `<span>Sort:</span> ${sortWR ? "Win rate" : "Name"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>`; ws.title = sortWR ? "Sorted by win rate this patch. Click to sort by name" : "Sorted by name. Click to put the champions winning the most first"; }
   /* A filter that hides champions must say so: with "Easy to learn" on, most of each lane is missing */
   const eb = document.getElementById("easybar"), ezOn = easyOnly && mode === "champ" && !mainsView();
-  eb.hidden = !ezOn;
+  eb.hidden = true;
   if (ezOn) { const all = CHAMPS.filter(c => curRole() === "All" || c.r === curRole()).length; eb.innerHTML = `<span>${ICON.leaf}<span><strong>Easy mode is on.</strong> Showing ${list.length} of ${all} ${curRole() === "All" ? "" : esc(curRole()) + " "}champions.</span></span><button class="icon-btn" type="button" data-easy>Show all champions</button>`; }
   const noMains = mainsView() && !favs.size;
   const gridHTML = () => noMains
@@ -498,7 +498,7 @@ function renderGrid(){
   if (noMains) document.getElementById("count").textContent = "";
   document.getElementById("list-h").textContent = mode === "game" ? (activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${activeSlot || "teammates"}` : `Pick the enemy ${activeSlot || "team"}`) : mode === "duo" ? "Pick a champion to find its best partners" : mode === "counter" ? "Who are you up against?" : mainsView() ? "My mains" : "All champions";
   const hint = document.getElementById("hint"); hint.hidden = mode !== "counter" && mode !== "game" && mode !== "duo";
-  hint.textContent = mode === "game" ? (activeSide === "me" ? "Tap the champion you're playing, or tap an empty square in Your team to move yourself to that lane." : "Tap a square in either team and the champions for that lane open right under it. Or type a whole enemy team in the search box at the top, like “zed, ahri, malph, jinx, thresh”, and press Enter.") : mode === "duo" ? "Real ranked results for champions played on the same team. Pick anyone to see who they win most with in each lane." : "Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.";
+  hint.textContent = mode === "game" ? (activeSide === "me" ? "Tap the champion you're playing, or tap an empty square in Your team to move yourself to that lane." : "Tap a square in either team and the champions for that lane open right under it. Or type a whole enemy team in the search box below, like “zed, ahri, malph, jinx, thresh”, and press Enter.") : mode === "duo" ? "Real ranked results for champions played on the same team. Pick anyone to see who they win most with in each lane." : "Pick the enemy you're facing. You'll get the champions that beat them, with your mains first.";
   document.getElementById("random").hidden = mode === "game";
 }
 
@@ -3751,6 +3751,23 @@ const ROOM = (() => {
   return { set, sheet, get cut(){ return cut; } };
 })();
 
+/* ===== Layout (Dec 18 review) =====
+   The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
+   so a tab that's off the edge is never a surprise. */
+{
+  let q = 0; const ovf = () => { q = 0; for (const t of document.querySelectorAll("#panel .stabs")) t.classList.toggle("ovf", t.scrollWidth > t.clientWidth + 2 && t.scrollLeft + t.clientWidth < t.scrollWidth - 2); };
+  const soon = () => { if (!q) q = requestAnimationFrame(ovf); };
+  const pan = document.getElementById("panel"); if (pan) new MutationObserver(soon).observe(pan, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  addEventListener("resize", soon, { passive: true }); document.addEventListener("scroll", soon, { capture: true, passive: true });
+}
+/* In game, the search box sits right under the enemy team, where you'd type that team in. Everywhere else it sits on top of the list */
+{
+  const tools = document.getElementById("tools"), home = document.querySelector(".list-top"), foes = document.getElementById("gfoes");
+  const place = () => { if (!tools || !home || !foes) return; const g = document.body.dataset.tab === "game", want = g ? foes : home;
+    if (g ? tools.previousElementSibling !== foes : tools.nextElementSibling !== home) { if (g) foes.after(tools); else home.before(tools); } };
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); place();
+}
+
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
 function route(){
@@ -3867,7 +3884,7 @@ document.addEventListener("click", e => {
     if (current) go(current); else { history.replaceState(null, "", location.pathname + location.search); route(); }
   });
 });
-document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") FX.open(c.id); else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });
+document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") { sheetTab = "build"; FX.open(c.id); } else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });
 const qEl = document.getElementById("q");
 qEl.addEventListener("input", e => { query = e.target.value; renderGrid(); });
 qEl.addEventListener("keydown", e => {

@@ -3,7 +3,7 @@
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
 {
   const CFG = window.RIFT_CONFIG, HOST = window.riftHost || null; /* riftHost: the small, fixed list of things the desktop app offers (see desktop/preload.js) */
-  const ref = { up: null, live: { on: false, state: "off" }, data: null }; let SWR = null, SWITCHING = false;
+  const ref = { up: null, live: { on: false, state: "off" }, data: null, checked: 0 }; let SWR = null, SWITCHING = false, webCheck = null;
   /* has the person done anything yet? Until they have, a new version or new patch data can take over without interrupting anything */
   let touched = false; for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { touched = true; }, { capture: true, once: true, passive: true });
   let reloadOnHide = false; document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && reloadOnHide && !SWR) location.reload(); }); /* the website's service worker registration; true while this tab is switching versions */
@@ -17,32 +17,53 @@
     drawInfo(); const box = document.querySelector("#info .sc-box"); if (!box || !infoOpen) return;
     box.querySelectorAll("h2.inf-s,h4").forEach(h => { if (h.textContent === "Use Rift offline") { let n = h; while (n) { const x = n.nextElementSibling; n.remove(); n = x; } } });
     box.querySelectorAll(".inf-d,.note").forEach(p => { p.innerHTML = p.innerHTML.replace("Rift checks for a new patch every Thursday evening.", "Rift looks for new patch data each time it starts.").replace(" and doesn't read your game client", ""); });
-    const d = document.createElement("div"); d.className = "abt";
-    const can = HOST ? ["Shows builds, runes and lessons that are stored inside the app. It works with no internet.", "Checks GitHub for new patch data and new versions. That's the only place it connects to.", "Opens a picture only when you choose one to scan. The picture stays on this computer.", ref.live.on ? "Reads League's game feed on this computer while you're in a match. You can turn this off below." : "Doesn't read your game. You can turn that on below.", "Never uses your camera, microphone, location, passwords or Riot account."]
-      : ["Keeps a copy of itself on this device, so it works with no internet.", "Opens a picture only when you choose one to scan. The picture stays on this device.", "Has no account and sends nothing about you anywhere."];
-    d.innerHTML = `<h2 class="inf-s">About Rift</h2><p class="inf-d">Version ${esc(CFG.version)}, patch ${esc(META.patch)}. An unofficial League of Legends companion made by a player.</p>
-      ${ref.up ? `<p class="inf-d abt-up">${esc(ref.up.text)} <button type="button" class="icon-btn gold" data-abt="${ref.up.act}">${esc(ref.up.btn)}</button></p>` : ""}
-      <details class="fold"><summary><span>What Rift can do on this ${HOST ? "computer" : "device"}</span><small></small></summary><div class="fold-b"><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></details>
-      ${HOST ? `<h2 class="inf-s">Your live game</h2><div class="seg" role="group" aria-label="Fill in my game from League"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 18px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>` : ""}
-      <div class="setrow"><button type="button" class="icon-btn" data-abt="issue">Report a problem</button><button type="button" class="icon-btn" data-abt="diag">Copy details for a report</button>${HOST ? `<button type="button" class="icon-btn" data-abt="web">Open Rift in your browser</button><button type="button" class="icon-btn" data-abt="check">Check for updates</button>` : ""}</div>
-      <p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`;
-    box.append(d);
+    /* the order people expect from a settings screen: Updates first, then how it looks, your game, your data, help, and the fine print folded away */
+    const pick = name => { const h = [...box.querySelectorAll("h2.inf-s")].find(x => x.textContent === name); if (!h) return []; const out = [h]; let n = h.nextElementSibling; while (n && !n.matches("h2.inf-s")) { out.push(n); n = n.nextElementSibling; } return out; };
+    const motion = pick("Motion"), reading = pick("Reading"), data = pick("Your data"), numbers = pick("What the numbers are");
+    const intro = [...box.children].slice(1).filter(n => ![...motion, ...reading, ...data, ...numbers].includes(n)), help = intro.find(n => n.matches(".setrow"));
+    box.querySelector("#inf-h").textContent = "Settings";
+    const can = HOST ? ["Shows builds, runes and lessons that are stored inside the app. It works with no internet.", "Checks GitHub for new patch data and new versions each time it opens, and installs them by itself. That's the only place it connects to.", "Opens a picture only when you choose one to scan. The picture stays on this computer.", ref.live.on ? "Reads League's game feed on this computer while you're in a match. You can turn this off above." : "Doesn't read your game. You can turn that on above.", "Never uses your camera, microphone, location, passwords or Riot account."]
+      : ["Keeps a copy of itself on this device, so it works with no internet, and updates itself when a new version is out.", "Opens a picture only when you choose one to scan. The picture stays on this device.", "Has no account and sends nothing about you anywhere."];
+    const d0 = daysOld(), age = d0 == null ? "" : d0 === 0 ? " (today)" : d0 === 1 ? " (yesterday)" : ` (${d0} days ago)`, u = ref.up;
+    const upd = document.createElement("section"); upd.className = "upd" + (u ? " has" : ""); upd.setAttribute("aria-label", "Updates");
+    upd.innerHTML = `<span class="ui" aria-hidden="true">${u ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span>
+      <strong>${u ? esc(u.text) : ref.checked ? "You have the newest version" : "Rift is up to date"}</strong>
+      <small>Version ${esc(CFG.version)} · Patch ${esc(META.patch)} · data from ${esc(META.updated)}${age}${ref.checked && !u ? " · checked just now" : ""}</small>
+      ${u && u.btn ? `<button type="button" class="icon-btn gold" data-abt="${u.act}">${esc(u.btn)}</button>` : u ? "" : `<button type="button" class="icon-btn" data-abt="check">Check for updates</button>`}`;
+    const live = document.createElement("div");
+    live.innerHTML = HOST ? `<h2 class="inf-s">Auto-record games</h2><div class="seg" role="group" aria-label="Auto-record games"><button type="button" data-abt="liveon" aria-pressed="${ref.live.on}">On</button><button type="button" data-abt="liveoff" aria-pressed="${!ref.live.on}">Off</button></div><p class="note" style="margin:0 0 18px">${esc(LIVE_SAY[ref.live.on ? ref.live.state : "off"])}</p>` : "";
+    const hh = document.createElement("h2"); hh.className = "inf-s"; hh.textContent = "Help";
+    if (help) help.insertAdjacentHTML("beforeend", `<button type="button" class="icon-btn" data-abt="issue">Report a problem</button><button type="button" class="icon-btn" data-abt="diag">Copy details for a report</button>${HOST ? `<button type="button" class="icon-btn" data-abt="web">Open Rift in your browser</button>` : ""}`);
+    const fold = document.createElement("details"); fold.className = "fold abt-more";
+    fold.innerHTML = `<summary><span>About Rift and where the numbers come from</span><small></small></summary><div class="fold-b"><p class="inf-d">Version ${esc(CFG.version)}, patch ${esc(META.patch)}. An unofficial League of Legends companion made by a player.</p></div>`;
+    const fb = fold.querySelector(".fold-b");
+    for (const n of intro) if (n !== help) fb.append(n);
+    for (const n of numbers) fb.append(n);
+    fb.insertAdjacentHTML("beforeend", `<h2 class="inf-s">What Rift can do on this ${HOST ? "computer" : "device"}</h2><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`);
+    const top = box.querySelector(".sc-top"); top.after(upd);
+    upd.after(...motion, ...reading, ...[...live.childNodes], ...data, hh, ...(help ? [help] : []), fold);
   };
   const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
     if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
+    else if (a === "check" && !HOST) { if (webCheck) webCheck(); else location.reload(); }
     else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
     else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "restart" && HOST && HOST.restart) { say("Installing the update…"); HOST.restart(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
     else if (a === "install" && HOST && HOST.install) { say("Downloading the update…"); HOST.install().then(r => { if (r && r.ok) { ref.up = null; say(r.os === "darwin" ? "The update is open: drag Rift into Applications, replace the old one, then open Rift again." : "Installing the update. Rift closes now and the installer finishes it."); } else say("The update didn't download. You can get it from GitHub instead.", "Get it", "getapp"); }); }
   }, true);
 
   /* the data can be newer than the app, so the patch and date come from the data itself */
-  fetch("data-manifest.json").then(r => r.ok ? r.json() : null).then(m => { if (!m || !/^\d+\.\d+$/.test(m.patch)) return; ref.data = m.n; if (m.patch === META.patch && m.updated === META.updated) return; META.patch = m.patch; META.updated = m.updated; const p = document.getElementById("patch"); if (p) p.textContent = `Patch ${META.patch}`; }).catch(() => {});
+  fetch("data-manifest.json").then(r => r.ok ? r.json() : null).then(m => { if (!m || !/^\d+\.\d+$/.test(m.patch)) return; ref.data = m.n; if (m.patch === META.patch && m.updated === META.updated) return; META.patch = m.patch; META.updated = m.updated; pill(); }).catch(() => {});
 
   /* ----- what to say when something isn't there ----- */
-  let bar = null; const say = (t, btn, act) => { if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
+  /* the header pill: "Patch 26.24" with a green dot when all is well, gold "Update ready" when there's something to do; the gear gets a dot too */
+  const pill = () => { const p = document.getElementById("patch"), g = document.querySelector(".bar .gear"), u = ref.up; if (!p) return;
+    p.innerHTML = `<span class="pt">${esc(u ? (u.act === "restart" ? "Restart to update" : u.btn ? "Update ready" : "Updating…") : `Patch ${META.patch}`)}</span>`;
+    p.classList.toggle("up", !!(u && u.btn)); p.classList.toggle("busy", !!(u && !u.btn)); p.title = u ? u.text : `Patch ${META.patch}. Rift is up to date. Open Settings and updates`; p.setAttribute("aria-label", u ? `${u.text} Open Settings` : `Patch ${META.patch}, up to date. Open Settings and updates`); if (g) g.classList.toggle("up", !!u); };
+  let bar = null; const say = (t, btn, act) => { pill(); if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
+  pill();
   addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => ref.up ? say(ref.up.text, ref.up.btn, ref.up.act) : say(), 6000); }); /* the update offer comes back after the notice */
   setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
   const took = r => { if (!r) return; if (r.data) ref.data = r.data;
@@ -68,6 +89,10 @@
       /* asked again while the old version finishes what it was doing; if it's still busy after a while, the offer shows and the next open or switch-away tries again */
       let n = 0; const ask = () => { const x = SWR.waiting; if (!x || !SWITCHING) return; if (n++ > 6) { SWITCHING = false; if (document.visibilityState === "visible") offer(); return; } x.postMessage("switch"); setTimeout(ask, 1200); }; ask(); return true; };
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") swap(); });
+    /* Check for updates on the website: ask for the newest version, wait for it to download, and switch to it straight away */
+    webCheck = async () => { toast("Checking…"); try { if (SWR) { await SWR.update(); for (let i = 0; i < 120 && SWR.installing; i++) await new Promise(r => setTimeout(r, 250)); } } catch {}
+      if (SWR && SWR.waiting) { ref.up = { text: "Installing the newest Rift…", btn: "", act: "" }; pill(); if (!swap()) offer(); return; }
+      ref.checked = Date.now(); toast(navigator.onLine ? "You have the newest version" : "You're offline. Rift will check when you're back online."); if (infoOpen) renderInfo(); };
     navigator.serviceWorker.register("sw.js").then(r => { SWR = r; const look = w => w && w.addEventListener("statechange", () => { if (w.state === "installed" && had) offer(); }); if (r.waiting && had && !(!touched && swap())) offer(); look(r.installing); r.addEventListener("updatefound", () => look(r.installing)); }).catch(() => {});
   }
 
