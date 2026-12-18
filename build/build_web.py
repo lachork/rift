@@ -56,4 +56,9 @@ artmap = json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':')
 allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]
 open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', artmap))
 open(W + '.nojekyll', 'w').close(); open(W + 'version.json', 'w').write(json.dumps({'version': cfg['version'], 'patch': patch}))
+# every script must at least parse: one clashing name in the combined app.js stops the whole page, so the build stops instead
+import shutil
+if shutil.which('node'):
+    for js in ('app.js', 'shell.js', 'boot.js', 'intro.js', 'sw.js'):
+        if os.path.exists(W + js): subprocess.run(['node', '--check', W + js], check=True)
 print(f"Rift {cfg['version']}, patch {patch}, data {n}, {len(L)} data files, {sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(W) for f in fs) / 1e6:.1f} MB")

@@ -83,7 +83,7 @@ function scUse(){
   game.team = us.filter(x => x !== me).map(x => x.id).slice(0, me ? 4 : 5); us.forEach(x => { if (x !== me) { game.apos[x.id] = x.role; game.apin[x.id] = 1; } });
   if (!me && game.team.length > 4) { SC.need = true; toast("Tap which champion is you first."); renderScan(); return; }
   saveGame(); SC.open = false; renderScan(); gameTab = "build"; store.set("rcs.gtab", gameTab); gameSheet = !!me; go("game"); if (mode === "game") { renderRoles(); renderAll(); } document.getElementById("panelWrap").scrollTop = 0; if (me) FX.match(() => {});
-  toast(me ? `${byId[me.id].n} against ${them.length} enemies. Your plan is ready.` : "Teams added. Tap your lane to pick your champion.");
+  toast(me ? `${byId[me.id].n} against ${them.length} ${them.length === 1 ? "enemy" : "enemies"}. Your plan is ready.` : "Teams added. Tap your lane to pick your champion.");
 }
 /* the viewer's own Claude reads the picture. It also copes with loading screens and skins. Claude asks for permission the first time.
    It gets the whole picture and close-ups of it, because small portraits are lost when a big photo is shrunk */

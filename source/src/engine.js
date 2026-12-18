@@ -178,13 +178,14 @@ let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" &
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
+  if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
     : done.ok == null ? `<p class="lvh">Saved as a ${done.win ? "win" : "loss"}. Was ${esc(me.blabel)} the right build?</p><div class="log-q"><button type="button" class="lg g" data-logok="1">${ICON.check}Good fit</button><button type="button" class="lg b" data-logok="0">${ICON.x}Wrong build</button></div>`
     : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
 }
 function addLog(win){
-  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null };
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey() };
   glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
 }
 function logFor(c){

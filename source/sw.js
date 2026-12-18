@@ -7,7 +7,8 @@ const V = "rift-__V__", CORE = __CORE__, ART = __ART__ /* { "assets/splash/Ahri.
 const GEN = "riftgen-2";
 self.addEventListener("install", e => e.waitUntil((async () => {
   const had = await caches.has(V);
-  try { await (await caches.open(V)).addAll(CORE.map(u => new Request(u, { cache: "reload" }))); }
+  const fill = async () => (await caches.open(V)).addAll(CORE.map(u => new Request(u, { cache: "no-cache" }))); /* unchanged files come back as "not modified", not downloaded again */
+  try { await fill(); }
   catch (err) { if (!had) await caches.delete(V); throw err; } /* only a box this install made is removed, never one in use */
   if (!(await caches.has(GEN))) self.skipWaiting();
 })()));
@@ -26,6 +27,7 @@ async function art() { const c = await caches.open(A);
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url); if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith((async () => {
+    if (e.request.mode === "navigate" && u.pathname !== SCOPE && u.pathname !== SCOPE + "index.html") return Response.redirect(SCOPE + u.search, 302); /* /rift/anything/ goes to the app itself */
     const q = e.request.mode === "navigate" ? "./" : e.request, o = { ignoreSearch: true }, hit = await (await caches.open(V)).match(q, o) || await (await caches.open(A)).match(q, o); if (hit) return hit;
     const r = await fetch(e.request), v = ART[key(u.pathname)];
     if (r.ok && v) { const copy = r.clone(); e.waitUntil(copy.arrayBuffer().then(async b => (await caches.open(A)).put(e.request, tagged(b, copy.headers, v))).catch(() => {})); } /* stored in the background; the picture is shown at once */

@@ -1857,6 +1857,9 @@ html{overflow-x:clip}
 .list-top{flex-wrap:wrap}#random{flex:none}
 /* breathing room above each Settings heading */
 .sc-box :is(p,div,ul,ol) + h2.inf-s{margin-top:20px}
+/* while Settings or Scan is open, scrolling stays inside it */
+.modal .sc-box{overscroll-behavior:contain}
+body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role="dialog"]){overflow:hidden}
 /* ===== One look everywhere: the same headings, numbers, tags and lane colours on every screen ===== */
 :root{--f-mono:var(--f-body)}
 body{font-variant-numeric:tabular-nums lining-nums}

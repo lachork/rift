@@ -72,7 +72,7 @@ function renderInfo(){
   </div>`;
 }
 /* your data as one small file, so a new phone or computer can pick up where this one stopped */
-const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/i, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
+const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
 function backupData(){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); } return { rift: 1, saved: new Date().toISOString(), data: d }; }
 async function saveBackup(){
   let txt; try { txt = JSON.stringify(backupData()); } catch { toast("This browser doesn't let Rift keep data"); return; }
@@ -83,10 +83,11 @@ async function saveBackup(){
 function loadBackup(txt){
   let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
   const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 4e5) return false; try { JSON.parse(v); return true; } catch { return false; } });
-  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { return 0; } return ok.length;
+  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was */
+  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k, v] of before) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } return -1; } return ok.length;
 }
 function pickBackup(){
-  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
+  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
 }
 /* builds a single file: this page's own source with the data and icons written into it */
 async function saveOffline(){

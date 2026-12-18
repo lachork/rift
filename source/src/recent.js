@@ -9,4 +9,4 @@ function renderRecent(){
   document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
   } catch { sec.hidden = true; }
 }
-document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); if (e.detail === 0) { const c = document.querySelector("#favs [data-pick],#grid [data-pick]"); if (c) c.focus(); } }); /* Clear disappears with the row: the keyboard moves on to the first champion */

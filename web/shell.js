@@ -39,7 +39,7 @@
 
   /* ----- what to say when something isn't there ----- */
   let bar = null; const say = (t, btn, act) => { if (!t) { if (bar) bar.remove(); bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
-  addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => say(), 6000); });
+  addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => ref.up ? say(ref.up.text, ref.up.btn, ref.up.act) : say(), 6000); }); /* the update offer comes back after the notice */
   setTimeout(() => { if (!CHAMPS.length) say("Rift's champion data didn't load.", "Try again", "reload"); }, 12000);
   const took = r => { if (!r) return; if (r.data) ref.data = r.data; if (r.app) ref.up = { text: `Rift ${r.app} is out. You have ${CFG.version}.`, btn: "Get it", act: "getapp" }; else if (r.fresh) ref.up = { text: `New data for patch ${r.fresh} is ready.`, btn: "Use it now", act: "reload" }; else if (r.needsApp) ref.up = { text: `New patch data needs Rift ${r.needsApp} or newer.`, btn: "Get it", act: "getapp" }; else return; if (infoOpen) renderInfo(); say(ref.up.text, ref.up.btn, ref.up.act); };
 

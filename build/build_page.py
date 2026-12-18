@@ -235,11 +235,16 @@ rep('<style>\n/* VOICE','<style data-rift-css>\n/* VOICE')
 k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.css')+rd('calm.css')+rd('art.css')+rd('touch.css')+rd('motion.css')+h[k:]
 # ---- motion hooks
 rep('''  const h = decodeURIComponent(location.hash.slice(1));
-  if (h.startsWith("vs-")''','''  const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
+  if (h.startsWith("vs-")''','''  hideGloss(); histDepth(); let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {} /* a broken address (#%) is just the list */
+  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || {}).id || id)); /* #ahri works too */
+  const was = FX.snap();
   if (h.startsWith("vs-")''')
 rep('document.getElementById("panelWrap").scrollTop = 0;\n}\nfunction closePanel(){','document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was); keyFocus(was.current);\n}\nfunction closePanel(){')
 rep('function closePanel(){ if (mode === "game") { gameSheet = false; renderPanel(); return; }','function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }')
-rep('else { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); } }','else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }')
+rep('else { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); } }','else if (cameIn()) history.back(); else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }')
+# Back and × go back where you came from (Rift made that step, so the browser's own Back stays in step); otherwise they close in place as before
+rep('if (mode === "duo") { if (duoId) go("duo"); else','if (mode === "duo") { if (duoId) { if (cameIn()) history.back(); else { history.replaceState(history.state, "", "#duo"); route(); } } else')
+rep('if (mode === "counter") { enemy = null; go("counter"); }','if (mode === "counter") { if (cameIn()) history.back(); else { history.replaceState(history.state, "", "#counter"); route(); } }')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderChampion(byId[current]);','wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current);')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]);','wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy);')
 rep('wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame();','wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
@@ -317,6 +322,17 @@ rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set(store.g
 # ---- win rates name the patch they come from, in the official numbering, instead of saying "this patch"
 rep('patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+','patch ${esc(pfix(w0[1]))} → ${esc(pfix(c.wr[5]))}, Emerald+')
 rep('Win rate this patch: <strong class="${wrCls(c.wr[0])}">','Win rate, patch ${esc(pfix(c.wr[5]))}: <strong class="${wrCls(c.wr[0])}">')
+# ---- timers: a screen reader hears whose spell it is and the time left as it changes (the fixed label hid both)
+rep('''  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span>''','''  const who = (byId[String(key).split(":")[0]] || {}).n; return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}"><span class="tl">${who ? `<span class="sr">${esc(who)} </span>` : ""}${icon}${esc(label)}<span class="sr"> timer</span></span>''')
+# ---- small things the testers found: Random says when nothing matches and plays the entrance like any pick; a name already in the game isn't silently removed by search
+rep('document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) return; const c = l[Math.floor(Math.random() * l.length)]; go(mode === "counter" ? "vs-" + c.id : mode === "duo" ? "duo-" + c.id : c.id); });','document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") FX.open(c.id); else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });')
+rep('  if (mode === "game") { pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }','  if (mode === "game") { if (game.me === f.id || game.foes.includes(f.id) || (game.team || []).includes(f.id)) toast(`${f.n} is already in this game`); else pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }')
+rep('aria-label="Back to the champion list"','aria-label="Back"')
+# ---- data the testers broke: champion lookups have no built-in object names; damaged timers are dropped; a full device says so once
+rep('byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]))','byId = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.id, c])))')
+rep('byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]))','byName = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.n, c])))')
+rep('let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};','let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));')
+rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); }, 0); } return false; } }')
 # ---- recently viewed: a compact row under your mains
 rep('''      <div id="favs"></div>
     </section>''','''      <div id="favs"></div>

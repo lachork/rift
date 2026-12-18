@@ -106,7 +106,7 @@ const R_AT_ONE = new Set(["Jayce","Elise","Nidalee","Karma"]);
 
 const store = {
   get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\'t be kept"); }, 0); } return false; } }
 };
 let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));
 let sortWR = store.get("rcs.sort", false) === true;
@@ -1865,13 +1865,14 @@ let savedB = store.get("rcs.saved", []).filter(s => s && typeof s === "object" &
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
+  if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
     : done.ok == null ? `<p class="lvh">Saved as a ${done.win ? "win" : "loss"}. Was ${esc(me.blabel)} the right build?</p><div class="log-q"><button type="button" class="lg g" data-logok="1">${ICON.check}Good fit</button><button type="button" class="lg b" data-logok="0">${ICON.x}Wrong build</button></div>`
     : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
 }
 function addLog(win){
-  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null };
+  const me = gameView(); if (!me) return; const e = { bl: me.blabel, bt: me.btype, t: Date.now(), me: me.id, pos: myPos(me), bld: me.bid, foes: [...game.foes], team: [...(game.team || [])], win: !!win, ok: null, k: gameKey() };
   glog.unshift(e); glog = glog.slice(0, 300); store.set("rcs.log", glog); logStep = { key: gameKey(), win: !!win, ok: null };
 }
 function logFor(c){
@@ -1904,7 +1905,7 @@ function saveGameBuild(){
 
 /* Game clock and timers. Everything is stored as wall-clock timestamps, so timers keep counting if you close the page. */
 let clock = store.get("rcs.clock", null); if (!clock || typeof clock.start !== "number") clock = null;
-let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};
+let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));
 let gameTab = store.get("rcs.gtab", "build"); if (!["build","runes","lane","timers"].includes(gameTab)) gameTab = "build";
 const saveTimers = () => store.set("rcs.timers", timers);
 const gameSecs = () => clock ? Math.max(0, Math.floor((Date.now() - clock.start) / 1000)) : null;
@@ -1919,7 +1920,7 @@ function leftText(key, secs){
 }
 function timerState(key){ const tm = timers[key]; return !tm ? "idle" : tm.end <= Date.now() ? "up" : "run"; }
 function timerBtn(key, label, secs, icon = ""){
-  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span><span class="tleft" data-left="${esc(key)}" data-secs="${secs}">${esc(leftText(key, secs))}</span></button>`;
+  const who = (byId[String(key).split(":")[0]] || {}).n; return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}"><span class="tl">${who ? `<span class="sr">${esc(who)} </span>` : ""}${icon}${esc(label)}<span class="sr"> timer</span></span><span class="tleft" data-left="${esc(key)}" data-secs="${secs}">${esc(leftText(key, secs))}</span></button>`;
 }
 function csGoal(me, t){
   if (t == null || me.r === "Support" || me.r === "Jungle") return "";
@@ -2366,12 +2367,28 @@ document.addEventListener("keydown", e => {
   const l = [...d.querySelectorAll('button,a[href],input,summary,[tabindex="0"]')].filter(x => x.offsetParent && !x.disabled); if (!l.length) return; const f = l[0], z = l[l.length - 1];
   if (!d.contains(document.activeElement)) { e.preventDefault(); f.focus(); } else if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); }
 });
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-info],[data-scan]"); if (b) dlgFrom = b.matches("[data-info]") ? "[data-info]" : "[data-scan]"; }, true);
+/* the control focused before a dialog opened, remembered by something that survives a redraw (its id or its first data- attribute) */
+const keyOf = el => { if (!el || el === document.body) return null; if (el.id) return "#" + CSS.escape(el.id); const a = [...el.attributes].find(x => x.name.startsWith("data-")); return a ? `[${a.name}="${CSS.escape(a.value)}"]` : null; };
+const DLGS = () => [...document.querySelectorAll("#info,#scan,#picker")], inDlg = el => DLGS().some(d => d.contains(el));
+document.addEventListener("focusin", e => { if (!inDlg(e.target)) dlgFrom = keyOf(e.target); });
+new MutationObserver(ms => { for (const m of ms) if (m.target.hidden && m.oldValue === null && DLGS().includes(m.target)) { const a = document.activeElement; if (a && a !== document.body && a.isConnected && !m.target.contains(a)) continue;
+    setTimeout(() => { const b = dlgFrom && [...document.querySelectorAll(dlgFrom)].find(x => x.offsetParent && !inDlg(x)); if (b) b.focus({ preventScroll: true }); else if (Date.now() - lastKey < 3000) landing(); }, 30); } })
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
 /* after a redraw, keep the keyboard on the control that was just used */
-const KEEP_FOCUS = ["data-gitem", "data-gbuild", "data-bt", "data-gtab", "data-stab", "data-lane", "data-lvs", "data-timer", "data-clk", "data-lsn", "data-pinb"];
+const KEEP_FOCUS = ["data-gitem", "data-gbuild", "data-bt", "data-gtab", "data-stab", "data-lane", "data-lvs", "data-timer", "data-clk", "data-lsn", "data-pinb", "data-role", "data-sortwr", "data-star", "data-fxset", "data-themeset", "data-log", "data-logok", "data-bkstep", "data-bkgold", "data-queue", "data-scpick"];
 let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true); document.addEventListener("pointerdown", () => { lastKey = 0; }, true);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || Date.now() - lastKey > 800) return; const a = KEEP_FOCUS.find(k => b.hasAttribute(k)); if (!a) return; const q = `[${a}="${CSS.escape(b.getAttribute(a))}"]`;
-  setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const n = document.querySelector("#panel " + q) || document.querySelector(q); if (n) n.focus({ preventScroll: true }); } }, 60); }, true);
+  setTimeout(() => { if (lost(document.activeElement)) { const n = document.querySelector("#panel " + q) || document.querySelector(q) || kbFirst(`#panel [${a}]`) || kbFirst(`[${a}]`); if (n) n.focus({ preventScroll: true }); /* a control that changed (Start became Stop): the same kind of control */ } }, 60); }, true);
+/* and when the control used is gone (a choice that closes its picker, Remove, Clear, Got it), the keyboard lands somewhere sensible, never on the page itself */
+const kbVisible = e => e.getClientRects().length > 0 && !e.closest("[inert],[hidden]"), kbFirst = q => [...document.querySelectorAll(q)].find(kbVisible);
+const landing = () => { const d = [...document.querySelectorAll("#info,#scan,#picker")].find(x => !x.hidden && x.querySelector('[role="dialog"]'));
+  const t = d ? kbFirst('#info [role="dialog"] :is(button,input),#scan [role="dialog"] :is(button,input),#picker [role="dialog"] :is(button,input)') : document.getElementById("panelWrap").dataset.open === "true" && kbFirst("#panel h2, #panel h3") || kbFirst(".game h2, .game h3, #favs [data-pick], #grid [data-pick], .wrap > .col h2, .wrap > .col button");
+  if (t) { if (!t.matches("button,input,a,[tabindex]")) t.tabIndex = -1; t.focus({ preventScroll: true }); } };
+/* lost = on the page itself, on something removed, hidden, or now behind a full-screen page */
+const lost = a => !a || a === document.body || !a.isConnected || !!a.closest("[inert]") || a.getClientRects().length === 0;
+const rescue = () => setTimeout(() => { if (lost(document.activeElement)) landing(); }, 160);
+document.addEventListener("click", () => { if (Date.now() - lastKey <= 800) rescue(); }, true);
+document.addEventListener("keydown", e => { if (["Enter", "Escape", " "].includes(e.key)) rescue(); }, true);
 /* keyboard only: opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
 let keyFrom = null, keyRow = null; /* the row (#recent, #favs or #grid) the keyboard opened a champion from, noted when the key is pressed, before the list redraws */
 document.addEventListener("keydown", () => { const a = document.activeElement, r = a && a.closest && a.closest("#recent,#favs,#grid"); keyRow = r ? r.id : null; }, true);
@@ -2380,8 +2397,24 @@ function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; const row = ke
   else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, rows = [keyFrom, "favs", "grid"].filter(Boolean), c = rows.map(r => document.querySelector(`#${r} ${q}`)).find(e => e && e.offsetParent); if (c) c.focus(); } }, 80); }
 /* the first Tab offers a jump past the header and filters, straight to the champions */
 { const k = document.createElement("button"); k.type = "button"; k.className = "skiplink"; k.textContent = "Skip to the champions";
-  k.addEventListener("click", () => { if (mode !== "champ" || current) go(""); setTimeout(() => { const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].find(e => e.offsetParent); if (c) c.focus(); }, 60); });
+  k.addEventListener("click", () => { const open = document.getElementById("panelWrap").dataset.open === "true", h = open && document.querySelector("#panel .hero h2, #panel h2, #panel h3");
+    if (h && (document.body.dataset.view === "sheet" || innerWidth < 900)) { h.tabIndex = -1; h.focus(); return; } /* a page is open on top: go to it */
+    const c = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick],.wrap > .col:not(.panel-wrap) button")].find(e => e.offsetParent); if (c) c.focus(); });
   document.body.prepend(k); }
+
+/* a full-screen page (a champion, or any panel on a phone) hides what's behind it from the keyboard and screen readers too */
+{ const wrapEl = document.getElementById("panelWrap"), behind = () => [document.querySelector("header.bar"), ...document.querySelectorAll(".wrap > .col:not(.panel-wrap)"), document.getElementById("foot")].filter(Boolean);
+  const cover = () => { const on = wrapEl.dataset.open === "true" && (document.body.dataset.view === "sheet" || innerWidth < 900); for (const el of behind()) el.inert = on; };
+  new MutationObserver(cover).observe(wrapEl, { attributes: true, attributeFilter: ["data-open"] }); new MutationObserver(cover).observe(document.body, { attributes: true, attributeFilter: ["data-view"] }); addEventListener("resize", cover); cover(); }
+/* screen readers: one region that's always there announces messages and result counts (a toast appears and fills in one step, which readers often miss) */
+{ const live = document.createElement("div"); live.className = "sr"; live.setAttribute("aria-live", "polite"); document.body.append(live);
+  const say = m => { live.textContent = ""; setTimeout(() => { live.textContent = m; }, 80); }; window.announce = say;
+  const t0 = toast; toast = (m, ...a) => { say(m); return t0(m, ...a); }; const t = document.getElementById("toast"); if (t) t.removeAttribute("role");
+  const n = document.getElementById("count"); if (n) n.setAttribute("aria-live", "polite"); const k = document.querySelector(".search kbd"); if (k) k.setAttribute("aria-hidden", "true"); }
+/* explanation hotspots (items, runes, spells, power spikes) open with Enter or Space too, not only a tap */
+{ const fix = () => { for (const e of document.querySelectorAll("[data-gx]:not(button):not(a):not([tabindex])")) { e.tabIndex = 0; e.setAttribute("role", "button"); if (!e.textContent.trim() && !e.getAttribute("aria-label")) { const i = e.querySelector("[aria-label],img[alt],[title]"); const n = i && (i.getAttribute("aria-label") || i.getAttribute("alt") || i.getAttribute("title")); if (n) e.setAttribute("aria-label", n); } } };
+  let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; fix(); }); }).observe(document.body, { childList: true, subtree: true }); fix();
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-gx]:not(button):not(a)")) { e.preventDefault(); e.target.click(); } }); }
 /* ===== Practice plan: five small goals for a champion you want to learn =====
    Ticks live in this browser (rcs.plan). "Log three games" ticks itself from your own results. */
 let planDone = store.get("rcs.plan", {}); if (!planDone || typeof planDone !== "object" || Array.isArray(planDone)) planDone = {};
@@ -2491,7 +2524,7 @@ function scUse(){
   game.team = us.filter(x => x !== me).map(x => x.id).slice(0, me ? 4 : 5); us.forEach(x => { if (x !== me) { game.apos[x.id] = x.role; game.apin[x.id] = 1; } });
   if (!me && game.team.length > 4) { SC.need = true; toast("Tap which champion is you first."); renderScan(); return; }
   saveGame(); SC.open = false; renderScan(); gameTab = "build"; store.set("rcs.gtab", gameTab); gameSheet = !!me; go("game"); if (mode === "game") { renderRoles(); renderAll(); } document.getElementById("panelWrap").scrollTop = 0; if (me) FX.match(() => {});
-  toast(me ? `${byId[me.id].n} against ${them.length} enemies. Your plan is ready.` : "Teams added. Tap your lane to pick your champion.");
+  toast(me ? `${byId[me.id].n} against ${them.length} ${them.length === 1 ? "enemy" : "enemies"}. Your plan is ready.` : "Teams added. Tap your lane to pick your champion.");
 }
 /* the viewer's own Claude reads the picture. It also copes with loading screens and skins. Claude asks for permission the first time.
    It gets the whole picture and close-ups of it, because small portraits are lost when a big photo is shrunk */
@@ -2698,7 +2731,7 @@ function renderInfo(){
   </div>`;
 }
 /* your data as one small file, so a new phone or computer can pick up where this one stopped */
-const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/i, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
+const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
 function backupData(){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); } return { rift: 1, saved: new Date().toISOString(), data: d }; }
 async function saveBackup(){
   let txt; try { txt = JSON.stringify(backupData()); } catch { toast("This browser doesn't let Rift keep data"); return; }
@@ -2709,10 +2742,11 @@ async function saveBackup(){
 function loadBackup(txt){
   let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
   const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 4e5) return false; try { JSON.parse(v); return true; } catch { return false; } });
-  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { return 0; } return ok.length;
+  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was */
+  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k, v] of before) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } return -1; } return ok.length;
 }
 function pickBackup(){
-  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
+  const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
 }
 /* builds a single file: this page's own source with the data and icons written into it */
 async function saveOffline(){
@@ -2968,7 +3002,8 @@ const COMBO = (() => {
     el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { if (e.target === cv && !bar.hidden) P.on ? P.stop() : P.play(); return; } if (b.matches("[data-cvp]")) P.on ? P.stop() : P.play(); else if (b.matches("[data-cvs]")) { P.half = !P.half; b.setAttribute("aria-pressed", P.half); if (!P.on) P.play(); } else if (b.matches("[data-cvf]")) { picked[c.id] = el.dataset.foe = b.dataset.cvf; el.querySelectorAll("[data-cvf]").forEach(x => x.setAttribute("aria-pressed", x === b)); P.stop(); if (P.S) P.make(); P.t = 0; P.step = -2; if (bar.hidden) P.paint(); else P.play(0); } else if (b.matches("[data-cvd]")) save(P, c, foe(), b); });
     rng.addEventListener("input", () => { P.stop(); P.t = rng.value / 1000 * P.F.dur; P.paint(); line(); icon(); });
     chips().forEach((e, i) => { e.classList.add("cs-tap"); e.tabIndex = 0; e.setAttribute("role", "button"); e.setAttribute("aria-label", `Show step ${i + 1}: ${e.textContent.trim()}`); const go = () => { if (P.size()) P.jump(i); }; e.addEventListener("click", go); e.addEventListener("keydown", k => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); go(); } }); });
-    players.add(P); new ResizeObserver(() => { if (P.ready && st.clientWidth && (!P.S || P.S.w !== st.clientWidth)) P.paint(); }).observe(st); new IntersectionObserver(l => { seen2 = l[l.length - 1].isIntersecting; if (!seen2 && P.on && !P.rec) P.stop(); }).observe(cv); /* the picture is set up after the page has finished sliding in, so it never holds a tab change up */ P.soon = setTimeout(() => { P.ready = true; const go = () => P.paint(); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 500 }) : go(); }, FX.level ? 420 : 0); if (canRec() && DL) bar.querySelector("[data-cvd]").hidden = false;
+    for (const q of players) if (!q.el.isConnected) { q.stop(); if (q.ro) q.ro.disconnect(); if (q.io) q.io.disconnect(); clearTimeout(q.soon); players.delete(q); } /* players from pages that are gone let go of everything */
+    players.add(P); (P.ro = new ResizeObserver(() => { if (P.ready && st.clientWidth && (!P.S || P.S.w !== st.clientWidth)) P.paint(); })).observe(st); (P.io = new IntersectionObserver(l => { seen2 = l[l.length - 1].isIntersecting; if (!seen2 && P.on && !P.rec) P.stop(); })).observe(cv); /* the picture is set up after the page has finished sliding in, so it never holds a tab change up */ P.soon = setTimeout(() => { P.ready = true; const go = () => P.paint(); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 500 }) : go(); }, FX.level ? 420 : 0); if (canRec() && DL) bar.querySelector("[data-cvd]").hidden = false;
   }
   addEventListener("visibilitychange", () => { if (document.hidden) players.forEach(p => p.stop()); });
 
@@ -3373,7 +3408,7 @@ function renderRecent(){
   document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
   } catch { sec.hidden = true; }
 }
-document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); });
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); if (e.detail === 0) { const c = document.querySelector("#favs [data-pick],#grid [data-pick]"); if (c) c.focus(); } }); /* Clear disappears with the row: the keyboard moves on to the first champion */
 /* ===== The champion tabs stay at the top while you read a long page. Once they're stuck there they make room for the Back button beside them ===== */
 { let raf = 0;
   const look = () => { raf = 0; const t = document.querySelector("#panel .stabs"); if (!t || !t.offsetParent) return; const top = parseFloat(getComputedStyle(t).top) || 0, w = document.getElementById("panelWrap");
@@ -3383,6 +3418,10 @@ document.addEventListener("click", e => { if (!e.target.closest || !e.target.clo
   new MutationObserver(on).observe(document.getElementById("panel"), { childList: true }); }
 /* a picture that can't load (offline before it was saved) disappears instead of showing the browser's broken-image icon */
 addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG") t.style.visibility = "hidden"; }, true);
+/* each step through Rift's addresses is numbered in the browser history (0 = the page you arrived on), so Back knows whether Rift made the step it would undo */
+let histAt = -1;
+function histDepth(){ const st = history.state; if (st && Number.isInteger(st.d)) histAt = st.d; else { histAt += 1; try { history.replaceState({ ...(st && typeof st === "object" ? st : {}), d: histAt }, ""); } catch {} } }
+const cameIn = () => !!(history.state && history.state.d > 0);
 
 /* ===== Phones: how much room is really there =====
    1. some phones don't tell a page inside an app about the swipe-up bar, so keep a little space for it anyway;
@@ -3404,7 +3443,9 @@ const ROOM = (() => {
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else route(); }
 function route(){
-  const h = decodeURIComponent(location.hash.slice(1)), was = FX.snap();
+  hideGloss(); histDepth(); let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {} /* a broken address (#%) is just the list */
+  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || {}).id || id)); /* #ahri works too */
+  const was = FX.snap();
   if (h.startsWith("vs-") && isChamp(h.slice(3))) { mode = "counter"; enemy = h.slice(3); }
   else if (isChamp(h)) { mode = "champ"; current = h; markSeen(byId[h]); noteRecent(h); }
   else if (h === "counter") { mode = "counter"; enemy = null; }
@@ -3418,7 +3459,7 @@ function route(){
   FX.nav(was); keyFocus(was.current);
 }
 function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false; renderPanel(); }); return; }
-  if (mode === "duo") { if (duoId) go("duo"); else { duoSheet = false; renderPanel(); } return; } if (mode === "counter") { enemy = null; go("counter"); } else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }
+  if (mode === "duo") { if (duoId) { if (cameIn()) history.back(); else { history.replaceState(history.state, "", "#duo"); route(); } } else { duoSheet = false; renderPanel(); } return; } if (mode === "counter") { if (cameIn()) history.back(); else { history.replaceState(history.state, "", "#counter"); route(); } } else if (cameIn()) history.back(); else { const was = current; FX.leave(() => { current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }); } }
 function toggleFav(id){
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id); store.set("rcs.favs", [...favs]);
   const sr = FX.src && FX.src.el.dataset.star === id && FX.rect(FX.src.el); justStarred = add ? id : null; renderAll(); justStarred = null; if (add) FX.star(id, sr);
@@ -3515,7 +3556,7 @@ document.addEventListener("click", e => {
     if (current) go(current); else { history.replaceState(null, "", location.pathname + location.search); route(); }
   });
 });
-document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) return; const c = l[Math.floor(Math.random() * l.length)]; go(mode === "counter" ? "vs-" + c.id : mode === "duo" ? "duo-" + c.id : c.id); });
+document.getElementById("random").addEventListener("click", () => { const l = filtered(); if (!l.length) { toast("No champions match these filters"); return; } const c = l[Math.floor(Math.random() * l.length)]; if (mode === "champ") FX.open(c.id); else go(mode === "counter" ? "vs-" + c.id : "duo-" + c.id); });
 const qEl = document.getElementById("q");
 qEl.addEventListener("input", e => { query = e.target.value; renderGrid(); });
 qEl.addEventListener("keydown", e => {
@@ -3529,7 +3570,7 @@ qEl.addEventListener("keydown", e => {
     return;
   }
   const f = (query && ALIAS[norm(query)] && byName[ALIAS[norm(query)]]) || pickList()[0]; if (!f) return;
-  if (mode === "game") { pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
+  if (mode === "game") { if (game.me === f.id || game.foes.includes(f.id) || (game.team || []).includes(f.id)) toast(`${f.n} is already in this game`); else pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
   if (mode === "champ") FX.open(f.id); else go(mode === "counter" ? "vs-" + f.id : "duo-" + f.id); qEl.blur();
 });
 document.getElementById("back").addEventListener("click", closePanel);
@@ -3611,8 +3652,8 @@ const load = f => OFF ? Promise.resolve(OFF.json[f] || null) : fetch(f).then(r =
   const useAssets = a => { A = a; if (A) { A.idx = Object.fromEntries(A.ids.map((id, i) => [id, i])); A.splashSet = new Set(A.splash); VIEWS.clear(); for (const [k, s] of Object.entries(A.sprites)) { document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); const i = new Image(); i.src = assetURL(s.file); i.decode().catch(() => {}); (useAssets.warm = useAssets.warm || []).push(i); } } };
   CHAMPS = champs; useAssets(assets);
   if (!assetsDone) metaP.then(a => { if (a) { useAssets(a); renderAll(); } });
-  byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]));
-  byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]));
+  byId = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.id, c])));
+  byName = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.n, c])));
   favs = new Set([...favs].filter(id => byId[id]));
   if (location.hash.length > 1) route();
   else { syncModes(); renderAll(); }
