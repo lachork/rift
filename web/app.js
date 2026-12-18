@@ -563,7 +563,7 @@ function itemChip(n, cls = ""){
   return `<span class="item ${cls}" title="${esc(itemTip(n))}" data-gx="${esc(itemTip(n) + (cs.length ? ` · Built from ${cs.join(" + ")}` : ""))}">${itemIco(n)}<span class="in">${esc(n)}${g ? `<span class="ig">${g.toLocaleString()}g</span>` : ""}</span></span>`;
 }
 function muBtn(n){ const o = byName[n]; return o ? `<button type="button" data-open="${o.id}">${champPic(o, 30)}${esc(n)}</button>` : ""; }
-const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` : "") : "";
+const splashImg = id => A && A.splashSet.has(id) ? ((!OFF || OFF.files[`splash/${id}.webp`]) ? (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? `<picture><source media="(min-width:900px)" srcset="assets/hd/${encodeURIComponent(id)}.webp">` : "") + `<img src="${OFF ? OFF.files[`splash/${id}.webp`] : `assets/splash/${encodeURIComponent(id)}.webp`}" alt="" decoding="async">` + (!OFF && typeof HDSET !== "undefined" && HDSET.has(id) ? "</picture>" : "") : "") : "";
 
 
 /* Lane matchup data: each champion's most-played lane opponents with its win rate and games (lolalytics, Emerald+). */
@@ -3440,8 +3440,8 @@ const FX = (() => {
   /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
   let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = `assets/cine/${encodeURIComponent(id)}.webp`; m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
-  const artURL = id => `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
+  const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
     const s = { el, flat, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], at: (ms, f) => T.push(setTimeout(() => over || f(), ms)), show, end(fast){ if (over) return; over = true; T.forEach(clearTimeout); removeEventListener("keydown", key, true); if (cur === s) cur = null; show(true); if (fast) { el.style.pointerEvents = "none"; run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "both" }).finished.catch(() => {}).then(() => el.remove()); } else el.remove(); } };
@@ -3746,6 +3746,10 @@ const ROOM = (() => {
   return { set, sheet, get cut(){ return cut; } };
 })();
 
+/* HD champion art (1920x1080) for big screens: the intro scene and the champion banner use it when this screen is wide and sharp enough.
+   Phones and small windows keep the small copies, so they never download it */
+const HDSET = new Set(); fetch("assets/hd.json").then(r => r.ok ? r.json() : []).then(l => { if (Array.isArray(l)) l.forEach(x => typeof x === "string" && HDSET.add(x)); }).catch(() => {});
+const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1) >= 1700;
 /* ===== Layout (Dec 18 review) =====
    The champion tabs fade at the right edge only when they don't all fit (Larger text, very narrow phones, or pinned beside Back),
    so a tab that's off the edge is never a surprise. */
