@@ -4,9 +4,13 @@
 const https = require("https"), fs = require("fs");
 /* where League keeps its lock file while the client is open */
 function places(){
-  if (process.platform === "darwin") return ["/Applications/League of Legends.app/Contents/LoL/lockfile"];
+  const home = require("os").homedir();
+  if (process.platform === "darwin") return ["/Applications/League of Legends.app/Contents/LoL/lockfile", home + "/Applications/League of Legends.app/Contents/LoL/lockfile"];
   if (process.platform !== "win32") return [];
-  const out = []; for (const d of "CDEFG") for (const p of ["Riot Games/League of Legends", "Program Files/Riot Games/League of Legends", "Program Files (x86)/Riot Games/League of Legends", "Games/Riot Games/League of Legends", "Games/League of Legends"]) out.push(`${d}:/${p}/lockfile`);
+  const out = [];
+  /* where the Riot Client says League is installed (a custom folder included) */
+  try { const y = fs.readFileSync("C:/ProgramData/Riot Games/Metadata/league_of_legends.live/league_of_legends.live.product_settings.yaml", "utf8"), m = y.match(/product_install_full_path:\s*"?([^"\r\n]+)"?/); if (m) out.push(m[1].trim().replace(/[\\/]+$/, "") + "/lockfile"); } catch {}
+  for (const d of "CDEFG") for (const p of ["Riot Games/League of Legends", "Program Files/Riot Games/League of Legends", "Program Files (x86)/Riot Games/League of Legends", "Games/Riot Games/League of Legends", "Games/League of Legends"]) out.push(`${d}:/${p}/lockfile`);
   return out;
 }
 /* LeagueClient:pid:port:password:https */
@@ -21,21 +25,24 @@ function get(l, p){
   });
 }
 /* the end-of-game block, cut down to your own numbers and your share of your team's damage. null if it isn't this match */
-function pick(j, len){
+function pick(j, len, kda){
   const L = j && j.localPlayer, S = L && L.stats; if (!S || typeof S !== "object") return null;
   const gl = Number(j.gameLength) || 0; if (len && gl && Math.abs(gl - len) > 150) return null; /* an older match's screen */
+  /* the screen has to show the same kills, deaths and assists as the match that just ended */
+  if (kda && ["CHAMPIONS_KILLED", "NUM_DEATHS", "ASSISTS"].every(k => k in S) && (Number(S.CHAMPIONS_KILLED) !== kda.k || Number(S.NUM_DEATHS) !== kda.d || Number(S.ASSISTS) !== kda.a)) return null;
   const n = k => { const v = Number(S[k]); return Number.isFinite(v) && v >= 0 ? Math.round(Math.min(v, 1e7)) : 0; };
   const out = { dmg: n("TOTAL_DAMAGE_DEALT_TO_CHAMPIONS"), dmgP: n("PHYSICAL_DAMAGE_DEALT_TO_CHAMPIONS"), dmgM: n("MAGIC_DAMAGE_DEALT_TO_CHAMPIONS"), dmgT: n("TOTAL_DAMAGE_TAKEN"), mit: n("TOTAL_DAMAGE_SELF_MITIGATED"), heal: n("TOTAL_HEAL"), gold: n("GOLD_EARNED"), vis: n("VISION_SCORE"), cc: n("TIME_CCING_OTHERS"), obj: n("TOTAL_DAMAGE_DEALT_TO_OBJECTIVES"), len: Math.round(gl) };
-  if (!out.dmg && !out.gold) return null;
+  if (!out.dmg && !out.gold) return null; const gid = Number(j.gameId); if (Number.isFinite(gid) && gid > 0) out.gid = gid;
   const team = (Array.isArray(j.teams) ? j.teams : []).find(t => t && t.isPlayerTeam), sum = team && Array.isArray(team.players) ? team.players.reduce((t, p) => t + (Number(p && p.stats && p.stats.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS) || 0), 0) : 0;
   if (sum >= out.dmg && out.dmg) out.share = Math.round(out.dmg / sum * 100);
   return out;
 }
-/* keeps looking for a few minutes: the screen appears once the game window closes */
-async function eog({ len = 0, files = places(), tries = 36, every = 5000 } = {}){
+/* keeps looking: the screen appears once the game window closes */
+const used = new Set(); /* an end-of-game screen belongs to one match */
+async function eog({ len = 0, kda = null, files = places(), tries = 120, every = 5000 } = {}){ /* about 10 minutes: staying on the victory screen still gets its numbers */
   for (let i = 0; i < tries; i++) {
     const l = lock(files);
-    if (l) { try { const s = pick(JSON.parse(await get(l, "/lol-end-of-game/v1/eog-stats-block")), len); if (s) return s; } catch {} }
+    if (l) { try { const s = pick(JSON.parse(await get(l, "/lol-end-of-game/v1/eog-stats-block")), len, kda); if (s && !(s.gid && used.has(s.gid))) { if (s.gid) used.add(s.gid); return s; } } catch {} }
     await new Promise(r => setTimeout(r, every));
   }
   return null;

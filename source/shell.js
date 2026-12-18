@@ -84,9 +84,9 @@
     if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0];
     /* the teams as League saw them, not as the In game tab shows them */
     const LN = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" }, ids = (t, x) => g.players.filter(p => !p.me && (p.team === me.team) === t).map(champOf).filter(Boolean).map(x => x.id);
-    e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane];
+    e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane]; { const o = g.players.find(p => p.team !== me.team && p.lane && p.lane === me.lane), oc = o && champOf(o); if (oc) e.opp = oc.id; } /* your lane opponent */
     e.it = items; e.auto = 1; e.pick = pick; e.p = String(META.patch).slice(0, 10); e.lk = String(g.key).slice(0, 200); if (g.bots) e.bot = 1;
-    if (buys.k === g.key && buys.o.length) { const keep = buys.o.map((n, i) => (buys.ls[i] || 0) - buys.at[i] >= 15 || items.includes(n)); e.ord = buys.o.filter((n, i) => keep[i]).slice(0, 12); e.at = buys.at.filter((n, i) => keep[i]).slice(0, 12); } /* bought and sold within 15 seconds: an undo, not a purchase */
+    if (buys.k === g.key && buys.o.length) { const keep = buys.o.map((n, i) => (buys.ls[i] || 0) - buys.at[i] >= 15 || items.includes(n)); e.ord = buys.o.filter((n, i) => keep[i]).slice(0, 12); e.at = buys.at.filter((n, i) => keep[i]).slice(0, 12); } if (buys.k === g.key && buys.t10) e.t10 = cleanSt(buys.t10); /* bought and sold within 15 seconds: an undo, not a purchase */
     if (items.filter(n => !BOOTSN.test(n)).length >= 2) e.bt = typeOfSet(c, items.filter(n => !BOOTSN.test(n)));
     e.sw = (e.sw || []).filter(([, t]) => items.includes(t)); if (!e.sw.length) delete e.sw; /* a swap counts only if you really bought that item */
     if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
@@ -95,11 +95,11 @@
     toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Your stats.`);
   }
   /* numbers from the desktop app, kept only if they look like numbers */
-  const ST_OK = { k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
+  const ST_OK = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
   const cleanSt = o => { const r = {}; for (const [k, mx] of Object.entries(ST_OK)) { const v = Number(o && o[k]); if (Number.isFinite(v) && v >= 0 && v <= mx) r[k] = Math.round(v * 10) / 10; } return r; };
   /* the end-of-game screen's damage: added to the match it belongs to. It can arrive before or after Rift saves the match */
   let pendEog = null;
-  function addEog(x) { const e = glog.find(g => g.lk === x.key); if (!e) { pendEog = x; return; } pendEog = null; e.st = { ...(e.st || {}), ...cleanSt(x), len: (e.st && e.st.len) || cleanSt(x).len }; store.set("rcs.log", glog); if (current === e.me && sheetTab === "stats") keepScroll(); toast(`Damage added to your last ${byId[e.me] ? byId[e.me].n : ""} game: ${Math.round(e.st.dmg || 0).toLocaleString()}.`); }
+  function addEog(x) { if (x.gid && glog.some(g => g.st && g.st.gid === x.gid)) return; /* that end-of-game screen is already on another game */ const e = glog.find(g => g.lk === x.key); if (!e) { pendEog = x; return; } pendEog = null; e.st = { ...(e.st || {}), ...cleanSt(x), len: (e.st && e.st.len) || cleanSt(x).len }; store.set("rcs.log", glog); if (current === e.me && sheetTab === "stats") keepScroll(); toast(`Damage added to your last ${byId[e.me] ? byId[e.me].n : ""} game: ${Math.round(e.st.dmg || 0).toLocaleString()}.`); }
   /* the order you finished your items in, from what you own at each look (kept through a reload of the page) */
   let buys = store.get("rcs.buys", null); if (!buys || typeof buys !== "object" || typeof buys.k !== "string" || !Array.isArray(buys.o) || !Array.isArray(buys.at)) buys = { k: "", o: [], at: [], ls: [] }; if (!Array.isArray(buys.ls)) buys.ls = buys.at.slice();
   function noteBuys(key, ids, time) {
@@ -113,7 +113,7 @@
     if (!g.rift) { ref.live.state = "other"; ref.live.mode = g.mode; if (infoOpen && was !== "other") renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     /* a new match fills in the teams. The same match coming back (a reconnect, a reload) leaves your choices alone */
     if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && game.lk !== g.key && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
-    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
+    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && buys.k === g.key && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
     if (g.result) finish(g);
   }
   function setLive(on) { ref.live.on = on; store.set("rcs.live", on); ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (infoOpen) renderInfo(); cta(); }

@@ -98,15 +98,29 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("record, KDA, CS and damage are averaged from recorded games", /67%/.test(txt) && /2–1/.test(txt) && /3\.5/.test(txt) && /7\.6/.test(txt) && /1,000/.test(txt), txt.slice(0, 400));
     ok("a game logged by hand counts for wins only, and says so", /logged by hand/.test(txt));
     ok("records and usual swaps are shown", /Triple kill/.test(txt) && /Yun Tal Wildarrows → Statikk Shiv/.test(txt));
-    ok("every game is listed", await q.$$eval(".sttab tbody tr", r => r.length) === 3);
-    await q.click(".sttab tbody tr:nth-child(2) [data-statdel]"); await wait(300); ok("a game can be deleted", await q.$$eval(".sttab tbody tr", r => r.length) === 2 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 2));
+    ok("every game is listed", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 3);
+    await q.click(".sttab:not(.sti) tbody tr:nth-child(2) [data-statdel]"); await wait(300); ok("a game can be deleted", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 2 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 2));
+    await q.click("[data-statundo]"); await wait(300); ok("and Undo brings it back", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 3 && await q.evaluate(() => JSON.parse(localStorage.getItem("rcs.log")).length === 3));
+    await q.click(".sttab:not(.sti) tbody tr:nth-child(2) [data-statdel]"); await wait(300);
     await q.evaluate(() => { location.hash = "mains"; }); await wait(500); await q.evaluate(() => { const m = document.querySelector('[data-mode="mains"]'); if (m) m.click(); }); await wait(400);
     ok("a main's card shows your record", await q.evaluate(() => /You: 2–0/.test((document.querySelector('#grid .card.big') || document.body).textContent)));
 
     await q.close(); const q2 = await b.newPage({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" }); q2.on("pageerror", e => errs.push(String(e)));
     await q2.addInitScript(() => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.log", JSON.stringify([{ me: "Jinx", t: "1700000000000", win: true, st: { k: 5 } }, { me: "Jinx", t: 2, win: false, st: { k: 1, d: 2, a: 3, len: 900 } }, { me: "Jinx", t: 3, win: true, st: { k: 1, d: 2, a: 3, mk: 9, dmg: 1e12 } }])); });
     await q2.goto(U + "#Jinx"); await up(q2); await wait(300); await q2.click('[data-stab="stats"]'); await wait(300);
-    const T2 = await q2.textContent("#panel"); ok("damaged stats don't break the page", /Your stats on Jinx/.test(T2) && !/undefined|NaN/.test(T2) && await q2.$$eval(".sttab tbody tr", r => r.length) === 3, JSON.stringify(T2.match(/[\s\S]{60}(undefined|NaN)[\s\S]{30}/)) + " rows " + await q2.$$eval(".sttab tbody tr", r => r.length)); await q2.close(); }
+    const T2 = await q2.textContent("#panel"); ok("damaged stats don't break the page", /Your stats on Jinx/.test(T2) && !/undefined|NaN/.test(T2) && await q2.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 3, JSON.stringify(T2.match(/[\s\S]{60}(undefined|NaN)[\s\S]{30}/)) + " rows " + await q2.$$eval(".sttab tbody tr", r => r.length)); await q2.close(); }
+  /* a fuller history: trends, items, lane opponents, numbers at 10 minutes */
+  { const t0 = Date.now(), log = []; for (let i = 0; i < 24; i++) { const recent = i < 10; log.push({ me: "Jinx", t: t0 - i * 36e5, win: recent ? i % 4 !== 3 : i % 2 === 0, bl: "Crit", bld: "crit", pos: "Bot", foes: ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"], team: [], opp: i % 3 ? "Caitlyn" : "Ezreal", auto: 1,
+      ord: ["Berserker's Greaves", i % 2 ? "Kraken Slayer" : "Statikk Shiv", "Infinity Edge"], at: [400, 720 + i * 5, 1100], t10: { cs: 75 + (recent ? 8 : 0), k: 1, d: 1, a: 2 }, st: { k: recent ? 9 : 4, d: recent ? 2 : 5, a: 7, cs: 230, len: 1800, tk: 24, dmg: recent ? 32000 : 21000, share: 30, gold: 12500, vis: 22 } }); }
+    const q = await b.newPage({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" }); q.on("pageerror", e => errs.push(String(e)));
+    await q.addInitScript(l => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.log", JSON.stringify(l)); }, log); await q.goto(U + "#Jinx"); await up(q); await wait(300); await q.click('[data-stab="stats"]'); await wait(400);
+    const tx = await q.textContent("#panel");
+    ok("kill participation, gold, CS at 10 and first-item time are shown", /Kill participation/.test(tx) && /Gold a minute/.test(tx) && /at 10 minutes/.test(tx) && /First item done/.test(tx), tx.replace(/\s+/g, " ").slice(0, 700));
+    ok("a real change in your last 10 games gets an arrow", await q.$$eval(".trd.g", l => l.length) >= 2);
+    ok("small charts of KDA and damage over your last games", await q.$$eval(".spk polyline", l => l.length) === 2);
+    ok("your best items, with record and damage", await q.$$eval(".sti tbody tr", r => r.length) >= 2 && /Statikk Shiv/.test(tx));
+    ok("lane opponents, hardest first", /Your lane opponents/.test(tx) && /Caitlyn/.test(tx) && /Ezreal/.test(tx));
+    await q.screenshot({ path: path.join(require("os").tmpdir(), "rift-stats.png"), fullPage: false }); await q.close(); }
   /* phone */
   const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
   ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
