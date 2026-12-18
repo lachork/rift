@@ -37,7 +37,7 @@ async function check() { const r = await up.check(); r.self = !!(r.app && r.auto
 /* a newer version: downloaded and checked in the background, then installed when Rift closes (or right away with Restart) */
 let next = null, lastCheck = 0, fetching = null, leaving = false;
 const autoOk = () => !T("RIFT_TEST") && app.isPackaged && canAuto(process.platform, process.execPath);
-function fetchNext() { if (!autoOk() || next || fetching) return; fetching = up.prepare(PEND()).then(p => { if (!p) return; if (process.platform === "darwin") p.app = unpackMac(p); next = p; send("update", { ready: p.v }); })
+function fetchNext() { if (!autoOk() || next || fetching) return; fetching = up.prepare(PEND()).then(async p => { if (!p) return; if (process.platform === "darwin") p.app = await unpackMac(p); next = p; send("update", { ready: p.v }); })
   .catch(e => { lastErr = "update: " + e.message; }).finally(() => { fetching = null; }); }
 function installNext(again) { if (!next || leaving) return false; leaving = true; try { if (!apply(next, { again })) { leaving = false; return false; } } catch (e) { lastErr = "update: " + e.message; leaving = false; return false; } return true; }
 function menu() {
@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
   /* a version downloaded last time that never got installed (Rift was force-quit, or the computer restarted): install it now, before the window opens.
      Tried twice at most, so a package that won't install can never stop Rift from opening */
   if (autoOk()) { const p = await up.pending(PEND()).catch(() => null);
-    if (p && newer(p.v, cfg.version) && (p.tries || 0) < 2) { try { fs.writeFileSync(path.join(PEND(), "pending.json"), JSON.stringify({ ...p, tries: (p.tries || 0) + 1 })); next = p; if (process.platform === "darwin") next.app = unpackMac(p); if (installNext(true)) return app.exit(0); } catch (e) { lastErr = "update: " + e.message; next = null; } }
+    if (p && newer(p.v, cfg.version) && (p.tries || 0) < 2) { try { fs.writeFileSync(path.join(PEND(), "pending.json"), JSON.stringify({ ...p, tries: (p.tries || 0) + 1 })); if (process.platform === "darwin") p.app = await unpackMac(p); next = p; if (installNext(true)) return app.exit(0); } catch (e) { lastErr = "update: " + e.message; next = null; } }
     else if (p) fs.rmSync(PEND(), { recursive: true, force: true }); }
   menu(); open(); app.on("activate", () => { if (!win) open(); });
   /* Rift left open for hours checks again when you come back to it */

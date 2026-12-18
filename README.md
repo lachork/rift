@@ -11,7 +11,7 @@ Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of R
 
 The site is published by GitHub Actions every time `main` changes: it rebuilds `web/` from `source/`, runs every test below, and publishes exactly the folder it tested. If a build or test fails, nothing is published and the live site stays as it was. Pull requests get the same checks without publishing. If the GitHub name or repo name changes, update `config.json` and `package.json`, then run `python3 build/build_web.py`.
 
-When a new version is published, an installed copy says "A newer Rift is ready" and switches when you tap Use it now (or the next time you open it). If the download fails partway, the old copy keeps working.
+When a new version is published, an installed copy downloads it in the background and switches to it by itself the next time you open Rift or switch away from it, so nothing you're doing gets interrupted (the champion you had open stays open). Settings > Updates has a Check for updates button that fetches and switches right away. If the download fails partway, the old copy keeps working.
 
 ## Make the desktop apps
 On GitHub, open Actions > Apps and press Run workflow (or push a version tag). GitHub builds the Mac and Windows apps and saves them as a draft under Releases. Nothing is public until you press Publish.
@@ -37,7 +37,8 @@ The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.j
 
 ## What the desktop app may do
 - Show the files inside it. Every outside address is blocked for the page.
-- Ask GitHub for new patch data and whether a newer version exists. Data files are checked against a fingerprint. When a newer version exists, Rift offers **Update now**: only when you tap it does it download that release's installer for your computer, check it against the fingerprint GitHub publishes for it, and open it (Windows closes Rift so the installer can replace it; on a Mac you drag the new Rift into Applications). Code is never downloaded and run by itself.
+- Each time it opens, ask GitHub for new patch data and whether a newer version exists. New patch data is checked against a fingerprint and used straight away.
+- When a newer version exists, download this computer's package from that GitHub release in the background (Windows: the installer; Mac: the zipped app), check it against the fingerprint GitHub publishes for it, and install it when you close Rift, or at once with **Restart now**. Windows runs the release's installer silently; a Mac swaps the new Rift.app in after Rift has quit (Rift has to be in a folder you can write to, like Applications; otherwise it offers **Update now**, which opens the installer). A version that won't install is tried twice at most, so it can never stop Rift from opening. Only the main app process does this; the page can't ask for code to be run.
 - If you turn on **Auto-record games**, read League's own feed at `127.0.0.1:2999` during a match. It keeps the champions, lanes, your items (and the order you finished them), your scoreboard (K/D/A, CS, vision, level) and the result. Other players' names are dropped straight away.
 - With Auto-record on, also read two things from the League client on this computer, using the port and password in its own lock file: both teams' champions during champion select (`/lol-champ-select/v1/session`), and your end-of-game numbers (damage, gold, vision) right after a match (`/lol-end-of-game/v1/eog-stats-block`). Only reading, only `127.0.0.1`, and the password never reaches the page.
 - Save each match as a line of numbers in your stats on this computer. No video, no screenshots, nothing uploaded.
