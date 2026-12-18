@@ -391,6 +391,9 @@ function shopHTML(me, steps){
   const parts = bkParts(item, own), L = backLadder(line[0]);
   const needBoots = !bk.boots && !!me.b && bk.k === 0;
   const res = bkGold != null ? bkShop(bkGold, item, own, needBoots) : null; bkLast = res;
+  const lv = liveShop(me.id); if (lv) return `<section class="sec shop"><h3><span class="h3t">What to buy${q("shop")}</span><span class="aside">${lv.done ? "all done" : `${lv.k + 1} of ${lv.n}`}</span></h3>
+    ${queueSwitch()}${backAlertHTML()}<div class="bk-live" data-bklive>${liveShopHTML(me.id)}</div>
+    <p class="note">Read from your game: what you own and your gold, updated as you play.${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
   return `<section class="sec shop"><h3><span class="h3t">When to back${q("shop")}</span><span class="aside">${bk.k + 1} of ${line.length}</span></h3>
     ${queueSwitch()}${backAlertHTML()}
     <div class="bk-now"><button type="button" class="icon-btn" data-bkstep="-1" aria-label="Previous item"${bk.k ? "" : " disabled"}>‹</button>
@@ -1856,6 +1859,7 @@ function renderBuild(me, foes){
   const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${itemIco(x.n, 24)}${esc(x.n)}</span>`;
   const spare = me.sit.filter(([, n]) => !names.includes(n)), hot = steps.danger.slice(0, 2).map(x => x.f.n);
   const on = Math.max(0, Math.min(line.length - 1, gItem == null ? Math.max(0, line.findIndex(x => x.items[0].game)) : gItem)), sel = line[on];
+  buyLineNow = { id: me.id, names };
   return `${verdictHTML(c, foes)}
     <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
       <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
@@ -2470,6 +2474,41 @@ function setLiveInv(c, ids){
   if (!A || !A.itemMeta) return false; const byNum = {}; for (const n of Object.keys(A.itemMeta)) byNum[A.itemMeta[n].id] = n;
   const names = ids.map(i => byNum[String(i)]).filter(Boolean), k = c + ":" + names.join(); if (liveInv && liveInv.k === k) return false; liveInv = { c, names, k }; return true;
 }
+/* ===== Next buy, from your real game (desktop app) =====
+   The desktop app sees what you own and how much gold you have. The next item is the first one in your build you haven't finished; the parts
+   you already carry count toward it (a B. F. Sword toward Infinity Edge), so what's left is the real price. Then: finish it now, or which part to
+   buy with the gold you have. Boots count as done once you own any finished boots. */
+let buyLineNow = { id: null, names: [] }; /* the build's buy order as the In game tab last showed it */
+const liveR = () => window.RIFT_SHELL && RIFT_SHELL.ref && RIFT_SHELL.ref.live;
+function liveShop(id){
+  const R = liveR(); if (!R || R.state !== "game" || !liveInv || liveInv.c !== id || !A || !A.itemMeta) return null;
+  let line = buyLineNow.id === id ? buyLineNow.names : []; if (!line.length) { const v = gameView(); if (!v || v.id !== id) return null; line = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean); }
+  const owned = liveInv.names, fin = new Set(owned.filter(finished)), bootsDone = owned.some(n => BOOTSN.test(n) && finished(n));
+  const item = line.find(n => n && A.itemMeta[n] && !(BOOTSN.test(n) ? bootsDone : fin.has(n))), money = Math.max(0, Math.floor(Number(R.gold) || 0));
+  if (!item) return { done: true, money };
+  const comps = owned.filter(n => !finished(n)), needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
+  const res = bkShop(money, item, comps, needBoots), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
+  return { item, k: line.indexOf(item), n: line.length, money, left: res.finish, paid, parts, buys: res.buys, can: money >= res.finish };
+}
+/* in words: one line for the auto-record switch and the small window, more for the shopping section */
+function liveShopSay(x, short){
+  if (!x) return ""; if (x.done) return "Every item in your build is done";
+  const g = n => n.toLocaleString() + "g", main = x.buys.filter(b => !b.ward && !b.boots);
+  if (x.can) return `Finish ${x.item} now (${g(x.left)}${x.paid ? ", your parts paid the rest" : ""})`;
+  const part = main.find(b => b.part || b.sub);
+  if (part) return `Buy ${part.n} now (${g(part.cost)}). ${x.item}: ${g(x.left)} to go${short ? "" : `, you have ${g(x.money)}`}`;
+  return `${x.item}: ${g(x.left)} to go, you have ${g(x.money)}`;
+}
+function liveShopHTML(id){
+  const x = liveShop(id); if (!x) return "";
+  if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
+  const buys = x.buys.filter(b => b.done || b.part || b.sub || b.boots || b.ward);
+  return `<div class="bk-live-l"><div class="bk-it">${itemIco(x.item, 40)}<div><small>Next item, from your game</small><strong>${esc(x.item)}</strong><span>${x.paid ? `${gp(x.left)} left (your parts paid ${gp(x.paid)})` : gp(x.left)}</span></div></div>
+    <p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>${x.parts.length ? `<div class="bk-parts">${x.parts.map(p => `<span class="bk-part${p.have ? " on" : ""}">${itemIco(p.n, 22)}${esc(p.n)}<small>${p.have ? "you have it" : p.paid ? `${gp(gold(p.n) - p.paid)} left` : gp(gold(p.n))}</small></span>`).join("")}</div>` : ""}
+    ${buys.length ? `<div class="bk-buys">${buys.map(b => `<span class="mi${b.done ? " game" : ""}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>` : `<p class="note">Not enough for any part yet. Farm a little longer before you back.</p>`}</div>`;
+}
+/* gold changes every second: only the small live parts are redrawn, not the whole page */
+function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } }
 function swapHint(me, names){
   if (!liveInv || liveInv.c !== me.id) return ""; const own = new Set(liveInv.names), used = new Set(), out = [];
   for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n) && !names.some(h => h !== x && EXCL.some(g => g.includes(n) && g.includes(h)))); if (from) { used.add(from); used.add(n); out.push([from, n]); } }

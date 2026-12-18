@@ -1779,6 +1779,9 @@ function shopHTML(me, steps){
   const parts = bkParts(item, own), L = backLadder(line[0]);
   const needBoots = !bk.boots && !!me.b && bk.k === 0;
   const res = bkGold != null ? bkShop(bkGold, item, own, needBoots) : null; bkLast = res;
+  const lv = liveShop(me.id); if (lv) return `<section class="sec shop"><h3><span class="h3t">What to buy${q("shop")}</span><span class="aside">${lv.done ? "all done" : `${lv.k + 1} of ${lv.n}`}</span></h3>
+    ${queueSwitch()}${backAlertHTML()}<div class="bk-live" data-bklive>${liveShopHTML(me.id)}</div>
+    <p class="note">Read from your game: what you own and your gold, updated as you play.${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
   return `<section class="sec shop"><h3><span class="h3t">When to back${q("shop")}</span><span class="aside">${bk.k + 1} of ${line.length}</span></h3>
     ${queueSwitch()}${backAlertHTML()}
     <div class="bk-now"><button type="button" class="icon-btn" data-bkstep="-1" aria-label="Previous item"${bk.k ? "" : " disabled"}>‹</button>

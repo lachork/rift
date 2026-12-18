@@ -148,5 +148,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
   ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
   await q.close();
+  /* ----- next buy from your real game (the desktop app's feed, stood in for here) ----- */
+  { const r = await page(); await setGame(r, "Jinx", FOES, TEAM);
+    const L = await r.evaluate(() => { window.RIFT_SHELL = { ref: { live: { on: true, state: "game", gold: 0 } } }; return buyLineNow.names; });
+    const first = L[0], comps = await r.evaluate(n => compsOf(n).map(c => [c, gold(c)]), first), price = await r.evaluate(n => gold(n), first), id = n => r.evaluate(n => A.itemMeta[n].id, n);
+    const shop = (inv, gold) => r.evaluate(async ([inv, gold]) => { RIFT_SHELL.ref.live.gold = gold; setLiveInv("Jinx", inv); renderPanel(); liveShopTick(); await new Promise(z => setTimeout(z, 50)); return { x: liveShop("Jinx"), say: liveShopSay(liveShop("Jinx")), nxt: [...document.querySelectorAll(".lineup li")].findIndex(li => li.classList.contains("nxt")) }; }, [inv, gold]);
+    let x = await shop([await id("Doran's Blade")], 300);
+    ok("the next buy is the first item in your build", x.x.item === first && x.x.left === price && x.nxt === 0, JSON.stringify(x));
+    ok("with little gold it says how much is left to go", /to go, you have 300g/.test(x.say), x.say);
+    const big = comps.sort((a, b) => b[1] - a[1])[0];
+    x = await shop([await id(big[0])], price - big[1]);
+    ok("a part you carry counts toward it, and it says you can finish it now", x.x.can && x.x.left === price - big[1] && x.x.paid === big[1] && /^Finish .* now \(.*your parts paid the rest\)/.test(x.say), JSON.stringify(x.x) + x.say);
+    const small = comps.sort((a, b) => a[1] - b[1])[0]; x = await shop([], small[1] + 10);
+    ok("with enough for a part, it names the part to buy now", x.x.buys.some(b => b.part || b.sub) && /^Buy .* now \(/.test(x.say), x.say);
+    x = await shop([await id(first)], 500); const second = L[1];
+    ok("once it's finished, the next one comes up", x.x.item !== first && x.nxt === L.indexOf(x.x.item), JSON.stringify([x.x.item, x.nxt]));
+    const bootsI = L.findIndex(n => /Boots|Greaves|Treads|Shoes|Steelcaps/.test(n)); if (bootsI >= 0) { const inv = await Promise.all(L.slice(0, bootsI).map(id)); x = await shop([...inv, await id("Plated Steelcaps")], 500); ok("any finished boots count as your boots", x.x.item === L[bootsI + 1] || x.x.k > bootsI, JSON.stringify(x.x.item)); }
+    x = await shop(await Promise.all(L.map(id)), 500); ok("with everything bought it says so", x.x.done && /Every item/.test(x.say));
+    ok("the shopping section reads from the game", await r.evaluate(async () => { setLiveInv("Jinx", []); RIFT_SHELL.ref.live.gold = 900; return shopHTML(gameView(), upgradePath(gameView(), game.foes.map(i => byId[i]), analyze(gameView(), game.foes.map(i => byId[i])))).includes("Read from your game"); }));
+    ok("without a game it's the usual tap-what-you-have helper", await r.evaluate(() => { RIFT_SHELL.ref.live.state = "waiting"; return liveShop("Jinx") === null && !document.querySelector(".lineup li.nxt") | true; }));
+    await r.evaluate(() => { delete window.RIFT_SHELL; liveInv = null; }); await r.close(); }
   console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })();

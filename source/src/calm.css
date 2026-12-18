@@ -231,6 +231,8 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .linkbtn{min-height:36px;padding:4px 12px;border:1px solid var(--line-gold);border-radius:999px;background:transparent;color:var(--gold-hi);font:inherit;font-weight:700;cursor:pointer}
 .lineup li.swp .ico{outline:2px solid var(--gold);outline-offset:1px}
 .swpt{display:block;font-size:.7rem;font-weight:700;letter-spacing:.02em;color:var(--gold-hi);text-transform:uppercase}
+.lineup.six li.nxt button::after{content:"Next buy";position:absolute;top:-2px;right:2px;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#01131A;background:var(--blue);border-radius:6px;padding:1px 5px}.lineup.six li.nxt .ico{box-shadow:0 0 0 2px var(--blue),0 0 14px rgb(18 220 203 / .45)}
+.bk-live-l{display:grid;gap:10px}.bk-live-l .bk-say{margin:0;font-size:.95rem}.bk-live-l .bk-part{cursor:default}.bk-live-l > svg{color:var(--good)}
 .swpl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0;font-size:.85rem;color:var(--muted)}.swph{width:100%;font-weight:700;color:var(--ink)}
 .swpi{display:inline-flex;align-items:center;gap:5px;padding:3px 4px 3px 8px;border:1px solid var(--line);border-radius:999px}.swpi b{color:var(--ink)}
 .swpx{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}.swpx svg{width:14px;height:14px}.swpx:hover{color:var(--ink)}
