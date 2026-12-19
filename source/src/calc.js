@@ -311,6 +311,6 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
+  return { posAdj, staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }

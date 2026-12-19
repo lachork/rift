@@ -509,6 +509,7 @@ function renderGrid(){
 function levelPlan(c){
   const order = c.s.split(">").map(s => s.trim()[0]);
   const rBasic = order.includes("R");
+  if (Array.isArray(c.lvx) && c.lvx.length === 18) return { lv: c.lvx, rBasic };
   const rLv = rBasic ? [] : R_AT_ONE.has(c.n) ? [1, 6, 11, 16] : [6, 11, 16];
   const pri = rBasic ? order.concat(["Q","W","E","R"].filter(k => !order.includes(k))) : order;
   const cap = k => (k === "R" && !rBasic ? 3 + (R_AT_ONE.has(c.n) ? 1 : 0) : 5);
@@ -1636,7 +1637,8 @@ function upgradePath(me, foes, a){
   steps.push({ stage:"Item 1", items:[{ n: me.core[0], core:true, game: !!flipped }], why: flipped ? `Instead of ${flipped}: ${flip === "Hollow Radiance" ? "most of their damage is magic, and this gives magic resist" : "most of their damage is physical, and this gives armor"} with the same burn.` : me.fixed ? `Your first buy. ${calcWhy(byId[me.id], foes, me.core[0])}` : `${me.n}'s first power spike. Finish it before anything else.` });
   if (a.boots) steps.push({ stage:"Boots", items:[{ n: a.boots, game: a.boots !== me.b }], why: a.boots !== me.b ? a.bootsWhy : me.fixed && BOOT_WHY[me.b] ? BOOT_WHY[me.b] + " Finish them after your first item." : "Finish your boots after your first item." });
   pl.picks.forEach((x, i) => steps.push({ stage:`Item ${i + 2}`, items:[x], why: x.why }));
-  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp;
+  if (me.moved) for (const s of steps) { const m = /^Item/.test(s.stage) && s.items[0] && me.moved.find(x => x.n === s.items[0].n); if (m) { s.why = m.why + " " + s.why; s.items[0].game = true; s.moved = m; } }
+  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp; steps.threat = me.threat || null;
   return steps;
 }
 function pathText(me, foes, steps){
@@ -1847,7 +1849,7 @@ function threatsHTML(me, foes, steps){
     const heat = x.w / mx * .75 + (x.f.wr && x.f.wr[0] >= 52 ? .12 : 0) + (mu && mu.wr < 48 ? .18 : mu && mu.wr > 52 ? -.15 : 0) + (an.lane ? .08 : 0);
     return { ...x, an, mu, heat };
   }).sort((a, b) => b.heat - a.heat).map((x, i) => ({ ...x, lv: i === 0 && x.heat > .55 || x.heat >= .82 ? 3 : x.heat >= .5 ? 2 : 1 }));
-  return `<section class="sec"><h3><span class="h3t">Who to watch${q("threats")}</span><span class="aside">most dangerous first</span></h3><div class="ebe">${rows.map(x => `<div class="eb lv${x.lv}"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s page">${champPic(x.f, 42)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.an.lane ? " · your lane" : ""}</small><span class="tlv" aria-label="${["", "Low", "Medium", "High"][x.lv]} threat"><i></i><i></i><i></i><em>${["", "Low", "Medium", "High"][x.lv]}</em></span></span></button><div class="eba">${x.an.item ? `<span class="ebi" data-gx="${esc(itemTip(x.an.item))}">${itemIco(x.an.item, 26)}${esc(x.an.item)}</span>` : `<span class="ebi none">No special item needed</span>`}<p>${esc(fitNote(x.an.note, steps.map(s => s.items[0].n)) || x.f.vs || "")}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p></div></div>`).join("")}</div></section>`;
+  return `<section class="sec"><h3><span class="h3t">Who to watch${q("threats")}</span><span class="aside">most dangerous first</span></h3>${threatHTML(me.threat)}<div class="ebe">${rows.map(x => `<div class="eb lv${x.lv}"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s page">${champPic(x.f, 42)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.an.lane ? " · your lane" : ""}</small><span class="tlv" aria-label="${["", "Low", "Medium", "High"][x.lv]} threat"><i></i><i></i><i></i><em>${["", "Low", "Medium", "High"][x.lv]}</em></span></span></button><div class="eba">${x.an.item ? `<span class="ebi" data-gx="${esc(itemTip(x.an.item))}">${itemIco(x.an.item, 26)}${esc(x.an.item)}</span>` : `<span class="ebi none">No special item needed</span>`}<p>${esc(fitNote(x.an.note, steps.map(s => s.items[0].n)) || x.f.vs || "")}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p></div></div>`).join("")}</div></section>`;
 }
 /* the runes tab: everything to set before the game loads */
 function renderSetup(me, foes){
@@ -1855,7 +1857,7 @@ function renderSetup(me, foes){
   return `<section class="sec verdict"><p class="rfor">Runes: <strong>${esc(cur.b.label)}</strong><button type="button" data-gtab="build">Change build</button></p>${sw ? `<p class="pwhy"><strong>For this enemy team:</strong> ${esc(sw)}</p>` : ""}</section>
     <section class="sec plainr">${runePage(me)}</section>
     <section class="sec row-sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(me)}</section>
-    ${fold("g-skill", "Skill order", me.s && /^[QWE] >/.test(me.s) ? me.s : "", `<section class="sec">${levelGrid(me, true)}</section>`)}
+    ${(() => { const sp = SKILL.plan(me, foes); return fold("g-skill", "Skill order", sp.adapted ? `Adapted: ${sp.adapted.s}` : me.s && /^[QWE] >/.test(me.s) ? me.s : "", `<section class="sec">${skillGameHTML(me, foes)}</section>`); })()}
     ${fold("g-combo", "Main combo", "", `<section class="sec">${COMBO.html(me, [laneOpp(me, foes), ...foes])}<div class="combo">${comboHTML(me)}</div></section>`)}
     ${fold("g-copyr", "Copy runes or the whole build", "", `<section class="sec">${copyRow(me, foes.length ? "1" : "")}</section>`)}`;
 }
@@ -2414,7 +2416,7 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
+  return { posAdj, staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
 /* ===== The item gate =====
@@ -2578,7 +2580,7 @@ function bestFor(me, foes){
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
       if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.staged(X, r.order, r.boots), top = sc(R); let alt = null, av = -1e9, af = null;
         for (const f of firsts) { const Ra0 = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra0) continue; const Ra = { ...Ra0, order: [f, ...Ra0.order.filter(n => n !== f)] }, v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
-        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
+        if (alt && top - av < .15) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
     if (R && !E) {
       /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
       const rab = CALC.kitOf(me).k === "G" && buildsOf(me).some(b => b.n && b.core.slice(0, 3).includes("Rabadon's Deathcap")) ? ["Rabadon's Deathcap"] : [];
@@ -2609,7 +2611,7 @@ function pureView(me, foes, b){
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => withSwaps(gameViewRaw(me, foes, b));
+const gameViewOf = (me, foes, b) => withSwaps(threatView(me, foes, gameViewRaw(me, foes, b))); /* threat.js: later items reordered for what their team brings */
 /* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against */
 function tailorView(me, foes, b){
   me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
@@ -2659,6 +2661,137 @@ function bestLine0(me, foes){
   const wb = winB(byId[me.id]), wr = wb && wb.n ? ` (${wb.n[0].toFixed(1)}% wins in ranked)` : "";
   if (!p.length) return `About as strong as Most winning${wr}, so either one is right here.`;
   return `Rift's math for this game, against Most winning${wr}: ${p.join(" and ")}${less.length ? `, but you ${less.join(" and ")}` : ""}. <small>An estimate from item stats; Most winning is what wins in real games.</small>`;
+}
+/* ===== Threat model: what the enemy team throws at you, scored 0 to 1 =====
+   tank   armor and tankiness (magic resist when you deal magic damage): their tanks and fighters, and the armor they'll have late
+   magic  magic damage and ability-power burst: their share of magic damage, plus burst mages and assassins
+   heal   healing and shielding: champions who heal or shield, plus healing items they've actually bought (desktop)
+   dive   dive, engage and assassins: who jumps on you, and who starts fights with crowd control
+   poke   poke and siege: long-range damage that wears you down before a fight
+   The scores reorder the middle and late part of a build (THREAT.apply): the item that answers a big threat moves up to item 2 or 3.
+   Your first item, the early spike, stays unless a threat is extreme. Every move carries a one-line reason. */
+const THREAT = (() => {
+  const POKE = new Set(["Xerath","Ziggs","Jayce","Ezreal","Varus","Caitlyn","Lux","Zoe","Vel'Koz","Hwei","Nidalee","Jhin","Kog'Maw","Senna","Karma","Zyra","Brand","Corki","Mel","Smolder","Syndra","Viktor","Orianna","Anivia","Seraphine","Heimerdinger","Azir","Lissandra","Taliyah"]);
+  const has = (f, t) => (f.f || []).includes(t), cl = x => Math.max(0, Math.min(1, x)), r2 = x => Math.round(x * 100) / 100;
+  const KEYS = ["tank", "magic", "heal", "dive", "poke"];
+  const LABEL = { tank: "Tanky", magic: "Magic burst", heal: "Healing", dive: "Dive", poke: "Poke" };
+  function of(X){
+    const foes = X.foes, late = X.st[2].foes, live = (X.opt && X.opt.live) || {}, ap = X.me.dt === "AP", S = { tank: [], magic: [], heal: [], dive: [], poke: [] }, sum = { tank: 0, magic: 0, heal: 0, dive: 0, poke: 0 };
+    const add = (t, f, w) => { if (w <= 0) return; sum[t] += w; S[t].push([f, w]); };
+    foes.forEach((f, i) => { const s = late[i] || {}, kd = kindOf(f);
+      add("tank", f, (has(f, "tank") ? 1 : kd === "fighter" || kd === "apfighter" ? .45 : 0) + cl(((ap ? s.MR : s.AR) - 110) / 140) * .6);
+      add("magic", f, (f.dt === "AP" ? .7 : f.dt === "Mix" ? .35 : 0) + (f.dt !== "AD" && has(f, "burst") ? .45 : 0));
+      const an = ((f.an || []).find(x => x[0] === "antiheal") || [0, 0])[1], items = (live[f.id] || []).filter(n => ["Bloodthirster","Spirit Visage","Sundered Sky","Ravenous Hydra","Riftmaker","Immortal Shieldbow","Death's Dance","Warmog's Armor","Moonstone Renewer","Redemption","Echoes of Helia"].includes(n)).length;
+      add("heal", f, (has(f, "heal") ? .8 : 0) + an * .4 + (has(f, "shield") ? .35 : 0) + items * .3);
+      add("dive", f, (has(f, "dive") ? .8 : 0) + (has(f, "burst") && has(f, "stealth") ? .7 : 0) + (has(f, "cc") && (has(f, "tank") || has(f, "dive")) ? .25 : 0));
+      add("poke", f, (POKE.has(f.n) ? .9 : 0) + (has(f, "ranged") && !has(f, "dive") && ["G", "A"].includes((KIT && KIT[f.n] || {}).k) ? .3 : 0)); });
+    const T = { tank: cl(sum.tank / 2.6), magic: cl((sum.magic - .6) / 2.2), heal: cl(sum.heal / 2.4), dive: cl(sum.dive / 2.6), poke: cl(sum.poke / 2.2) };
+    for (const k of KEYS) { T[k] = r2(T[k]); S[k] = S[k].filter(x => x[1] >= .4).sort((a, b) => b[1] - a[1]).map(x => x[0]); } /* only the ones that really bring it are named */
+    return { ...T, src: S };
+  }
+  /* how well an item answers each threat, 0 to 1 */
+  function answers(n, me){
+    const o = CALC.item(n), x = (typeof ITEMX !== "undefined" && ITEMX[n]) || {}, ap = me.dt === "AP";
+    return {
+      tank: Math.max(ap ? (x.mpen || 0) / 1.2 : (x.apen || 0) / 1.2, (x.vsTank || 0), o.cur || o.burn ? .7 : 0, n === "Black Cleaver" || n === "Bloodletter's Curse" ? .8 : 0),
+      magic: Math.max((x.mr || 0) / 1.1, x.spellshield ? .7 : 0),
+      heal: Math.max((x.antiheal || 0) / 1.2, (x.antiShield || 0) * .6),
+      dive: Math.max((x.stasis || 0) / 1.2, (x.antiDive || 0)),
+      poke: Math.max(o.ls ? .6 : 0, ["Bloodthirster","Spirit Visage","Maw of Malmortius","Warmog's Armor","Dead Man's Plate","Sterak's Gage","Death's Dance","Riftmaker","Kaenic Rookern"].includes(n) ? .7 : 0, (x.antiKite || 0) * .6)
+    };
+  }
+  const why = (t, T, n, from, to, ap) => { const who = nameList(T.src[t].slice(0, 3).map(f => f.n)); const what = { tank: `${who} ${T.src[t].length > 1 ? "are" : "is"} tanky, so cutting through ${ap ? "magic resist" : "armor"} matters sooner`, magic: `${who} deal${T.src[t].length > 1 ? "" : "s"} heavy magic damage`, heal: `${who} heal${T.src[t].length > 1 ? "" : "s"} or shield${T.src[t].length > 1 ? "" : "s"} a lot, so anti-heal comes early`, dive: `${who} will jump on you, so you need to survive the dive sooner`, poke: `${who} poke${T.src[t].length > 1 ? "" : "s"} from range, so sustain matters sooner` }[t];
+    return `Moved up from item ${from + 1} to item ${to + 1}: ${what}.`; };
+  /* how much each threat matters to you: a dive hurts a carry most, a tank barely notices it; poke hurts melee more */
+  const FEEL = { tank: { T: 0, E: 0 }, heal: { E: .4 }, dive: { F: .6, B: .6, T: .3, E: .8 }, poke: { M: .7, G: .7, A: .7 } };
+  /* reorder a build for the threats. lock: how many items at the front are already bought and stay put */
+  function apply(X, me, order, lock = 0){
+    const T = of(X), o = [...order], moved = [], kk = (X.me && CALC.kitOf(X.me).k) || "", feel = t => T[t] * ((FEEL[t] || {})[kk] ?? 1);
+    const big = KEYS.filter(t => feel(t) >= .5).sort((a, b) => feel(b) - feel(a));
+    for (const t of big) {
+      if (moved.length >= 2) break;
+      const f = feel(t), to = Math.max(lock, f >= .95 ? 0 : f >= .7 ? 1 : 2); /* extreme: even the first item; big: item 2; otherwise item 3 */
+      let best = -1, bv = .45; o.forEach((n, j) => { if (j <= to || j < lock || moved.some(m => m.n === n)) return; const v = answers(n, me)[t]; if (v > bv) { bv = v; best = j; } });
+      if (best < 0) continue;
+      /* already answered in time: something earlier covers it */
+      if (o.slice(0, to + 1).some(n => answers(n, me)[t] >= .6)) continue;
+      /* the first slot is the early spike: only an item that is fine as a first buy can take it, and then only for an extreme threat */
+      let at = to; const n = o[best]; if (at === 0 && CALC.posAdj(X, n, 0) < -.15) at = Math.max(lock, 1); if (best <= at) continue;
+      o.splice(best, 1); o.splice(at, 0, n); moved.push({ n, t, from: best, to: at, why: why(t, T, n, best, at, me.dt === "AP") });
+    }
+    return { order: CALC.tidyOrder(X, o, lock), moved, T };
+  }
+  return { of, answers, apply, KEYS, LABEL };
+})();
+/* a game view with its later items reordered for the enemy team's threats */
+function threatView(me, foes, v){
+  if (!v || !foes.length || !v.fixed || v.pure || !KIT || !A || !A.base) return v;
+  const k = bestKey(me, foes) + "|th|" + v.bid + "|" + v.core.join() + v.lt.join(); if (bestCache.has(k)) return bestCache.get(k);
+  let out = v;
+  try { const X = gameCtx(inSeat(me), foes), own = mineNow(me) || [], o = [...v.core, ...v.lt], lock = o.findIndex(n => !own.includes(n)), R = THREAT.apply(X, v, o, lock < 0 ? o.length : lock);
+    out = { ...v, core: R.order.slice(0, 3), lt: R.order.slice(3), fixed: R.order.slice(1), moved: R.moved.filter(m => R.order.indexOf(m.n) === m.to), threat: R.T }; } catch (e) { out = v; }
+  bestCache.set(k, out); return out;
+}
+/* five small meters: what their team brings */
+function threatHTML(T){
+  if (!T) return ""; const dots = x => { const n = Math.round(x * 5); return `<span class="thd" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`; };
+  return `<div class="thr" role="list" aria-label="Their team's threats">${THREAT.KEYS.map(t => `<span class="thc${T[t] >= .55 ? " hi" : ""}" role="listitem" aria-label="${THREAT.LABEL[t]}: ${Math.round(T[t] * 5)} of 5"${T.src[t].length ? ` title="${esc(nameList(T.src[t].slice(0, 3).map(f => f.n)))}"` : ""}><span class="thl">${THREAT.LABEL[t]}</span>${dots(T[t])}</span>`).join("")}</div>`;
+}
+/* ===== Skill order for this game =====
+   Starts from the path's standard max order (ranked data, builds.json "s"), then adapts it to the game:
+     - a dangerous lane (they win early trades, the matchup loses in ranked, or an assassin is in your lane): your escape or
+       defensive ability comes at level 2 instead of 3
+     - a lane partner who can all-in at level 2 (an engage support or carry): your crowd control comes at level 2 to follow up
+     - a team that pokes from range: an ability that shields or heals you is maxed second instead of last
+   It shows both: the max order and the level 1-6 points, each labelled Standard or Adapted, with a one-line reason.
+   Ability roles come from Riot's ability descriptions (escape, defence, crowd control), so this needs no hand-made list. */
+const SKILL = (() => {
+  const MOB = /\b(dash(es)?|blinks?|leaps?|lunges?|untargetable|jumps?|teleports?|vaults?|rolls?|tumbles?)\b|knocks? (Caitlyn|her|him|them)(self)? back|recoil|(gains?|grants?|bonus|burst of)[^.]{0,30}Move Speed/i;
+  const DEF = /(gains? (a )?shield|shield(s|ing)? (her|him|an ally|allies|friendly|itself|themselves)|protecting|Damage Reduction|heals? (her|him|them|it)self|restores? (her|his) Health|invulnerab|spell shield)/i;
+  const CC = /(stun|root|immobiliz|knocks? (up|aside)|airborne|charm|fear|taunt|suppress|silence|binds?|snare|slow|pull|sleep|polymorph|ground)/i;
+  function roles(c){
+    const a = typeof A !== "undefined" && A && A.abil && A.abil[c.id]; if (!a) return null; const out = {};
+    for (const x of a.a.slice(1, 4)) out[x.k] = { n: x.n, mob: MOB.test(x.d), def: DEF.test(x.d), cc: CC.test(x.d) };
+    return out;
+  }
+  const maxOf = s => String(s || "").split(">").map(x => x.trim()[0]).filter(k => "QWER".includes(k));
+  /* levels for a max order, with one ability pulled forward to level 2 (or the first basic point after level 1) */
+  const lvOf = (c, s, early) => { const lv = levelPlan({ ...c, s, lvx: null }).lv.slice(); if (early) { const i = lv.indexOf(early), k = lv.findIndex((x, j) => j >= 1 && x !== "R"); if (k >= 0 && i > k) [lv[i], lv[k]] = [lv[k], lv[i]]; } return lv; };
+  /* the plan for you in this game. me: the view (its s is the path's max order), foes: enemy seats */
+  function plan(me, foes){
+    const std = { s: me.s, lv: levelPlan(me).lv }, M = maxOf(me.s); if (M.length < 3 || M.includes("R")) return { std, adapted: null };
+    const R = roles(me); if (!R) return { std, adapted: null };
+    let max = M.slice(), early = null, why = [];
+    const opp = foes.length ? realOpp(me, foes) : null, P = myPos(me);
+    /* the poke rule: a shield or heal on yourself, maxed last, moves to second against a team that wears you down from range */
+    const X = foes.length >= 3 ? (() => { try { return THREAT.of(gameCtx(inSeat(me), foes)); } catch (e) { return null; } })() : null;
+    const last = M[2], second = M[1];
+    if (X && X.poke >= .7 && R[last] && R[last].def && !(R[second] && R[second].def)) { max = [M[0], last, second]; why.push(`${nameList(X.src.poke.slice(0, 2).map(f => f.n))} poke${X.src.poke.length > 1 ? "" : "s"} from range: max ${R[last].n} second for its ${/heal/i.test(R[last].n + " ") ? "heal" : "protection"}`); }
+    /* the danger rule: escape or defence at level 2 when your lane is dangerous */
+    if (opp && P !== "Jungle") {
+      const mu = muWR(me, opp), early0 = opp.pw && me.pw ? opp.pw.c[0] - me.pw.c[0] : 0, assassin = (opp.f || []).includes("burst") && ((opp.f || []).includes("dive") || (opp.f || []).includes("stealth"));
+      const danger = (mu && mu.wr < 48.5) || early0 >= 1 || assassin, third = max[2], safe = R[third] && (R[third].mob || R[third].def);
+      if (danger && safe) { early = third; why.push(`${opp.n} ${assassin ? "can burst you" : "wins early trades"}: ${R[third].n} at level 2 keeps you safe`); }
+    }
+    /* the duo rule: your lane partner can start a fight at level 2, so your crowd control comes at 2 */
+    if (!early && (P === "Bot" || P === "Support")) {
+      const ally = game.ally && byId[game.ally], third = max[2], eng = ally && (ally.f || []).includes("cc") && ((ally.f || []).includes("tank") || (ally.f || []).includes("dive"));
+      if (eng && R[third] && R[third].cc && !R[third].mob) { early = third; why.push(`${ally.n} can all-in at level 2: take ${R[third].n} at 2 to follow up`); }
+    }
+    if (!why.length) return { std, adapted: null };
+    const s = max.join(" > "), lv = lvOf(me, s, early);
+    if (s === me.s && lv.slice(0, 6).join() === std.lv.slice(0, 6).join()) return { std, adapted: null };
+    return { std, adapted: { s, lv, maxChanged: s !== me.s, earlyChanged: lv.slice(0, 6).join() !== std.lv.slice(0, 6).join(), why: why.join(". ") + "." } };
+  }
+  return { plan, roles };
+})();
+/* the skill section in a game: the adapted plan when this game calls for one, with the standard one beside it */
+function skillGameHTML(me, foes){
+  const P = SKILL.plan(me, foes), a = P.adapted;
+  const six = lv => `<span class="sk6">${lv.slice(0, 6).map((k, i) => `<b class="${k === "R" ? "r" : ""}" title="Level ${i + 1}">${k}</b>`).join("")}</span>`;
+  if (!a) return `<p class="skl"><span class="skt std">Standard</span>Max ${esc(me.s)} · levels 1–6 ${six(P.std.lv)}</p>${levelGrid(me, true)}`;
+  return `<p class="skl"><span class="skt ad">Adapted</span>${a.maxChanged ? `Max ${esc(a.s)}` : `Max ${esc(me.s)} (unchanged)`} · levels 1–6 ${six(a.lv)}</p><p class="note skw">${esc(a.why)}</p>
+    <p class="skl sko"><span class="skt std">Standard</span>Max ${esc(me.s)} · levels 1–6 ${six(P.std.lv)}</p>${levelGrid({ ...me, s: a.s, lvx: a.lv }, true)}`;
 }
 /* ===== Your swaps: "I bought something else" =====
    On the In game tab you can tell Rift you bought a different item than the one it showed. Rift remembers it for that champion (rcs.swaps,

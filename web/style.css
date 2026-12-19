@@ -1963,6 +1963,19 @@ html[data-big]{font-size:112.5%}
 @keyframes tickIn{from{opacity:0;transform:scale(.5)}}
 /* during a match nothing waits for an animation: the Live tab answers at once */
 html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
+/* ---- 1.6 smart builds: threat meters, skill order labels, shopping list, locks, patch stamp ---- */
+.thr{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 10px}
+.thc{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+.thc.hi{color:var(--ink)}
+.thd{display:inline-flex;gap:2px}.thd i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.thd i.on{background:var(--muted)}.thc.hi .thd i.on{background:var(--gold)}
+.skl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px;font-size:.85rem}
+.skl.sko{color:var(--muted);font-size:.8rem}
+.skt{font-size:.76rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;border:1px solid var(--line);color:var(--muted)}
+.skt.ad{border-color:var(--gold);color:var(--gold)}
+.sk6{display:inline-flex;gap:3px}.sk6 b{font-family:var(--f-mono);font-size:.76rem;width:18px;height:18px;display:inline-grid;place-items:center;border-radius:4px;background:var(--surface2)}
+.sk6 b.r{color:var(--gold)}
+.skw{margin:0 0 8px}
 /* ===== Phones, rebuilt: shorter, one hand, and clear of the swipe-up bar =====
    --sab is the space to keep free at the bottom. It starts from what the phone reports and phone.js raises it when the phone reports nothing or part of the page is cut off. */
 :root{--sat:env(safe-area-inset-top,0px);--sab:max(env(safe-area-inset-bottom,0px),var(--sab-min,0px))}

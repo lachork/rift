@@ -68,7 +68,7 @@ function bestFor(me, foes){
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
       if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.staged(X, r.order, r.boots), top = sc(R); let alt = null, av = -1e9, af = null;
         for (const f of firsts) { const Ra0 = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra0) continue; const Ra = { ...Ra0, order: [f, ...Ra0.order.filter(n => n !== f)] }, v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
-        if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
+        if (alt && top - av < .15) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
     if (R && !E) {
       /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
       const rab = CALC.kitOf(me).k === "G" && buildsOf(me).some(b => b.n && b.core.slice(0, 3).includes("Rabadon's Deathcap")) ? ["Rabadon's Deathcap"] : [];
@@ -99,7 +99,7 @@ function pureView(me, foes, b){
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => withSwaps(gameViewRaw(me, foes, b));
+const gameViewOf = (me, foes, b) => withSwaps(threatView(me, foes, gameViewRaw(me, foes, b))); /* threat.js: later items reordered for what their team brings */
 /* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against */
 function tailorView(me, foes, b){
   me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);

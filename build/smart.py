@@ -36,3 +36,15 @@ rep('''.filter(n => n !== me.core[0] && n !== a.boots && n !== me.b && (!A || A.
     '''.filter(n => n !== me.core[0] && n !== a.boots && n !== me.b && (!A || A.itemMeta[n]) && GATE.ok(me, [], n, { pure: !!me.pure }))''')
 rep('''best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.includes(n) &&''',
     '''best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.includes(n) && GATE.ok(me, [...have2, a.boots].filter(Boolean), n, { pure: !!me.pure }) &&''')
+
+# ===== Phase 4: an item moved up for the enemy team's threats says why, and counts as picked for this game =====
+rep('''  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp;
+  return steps;''','''  if (me.moved) for (const s of steps) { const m = /^Item/.test(s.stage) && s.items[0] && me.moved.find(x => x.n === s.items[0].n); if (m) { s.why = m.why + " " + s.why; s.items[0].game = true; s.moved = m; } }
+  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp; steps.threat = me.threat || null;
+  return steps;''')
+
+# ===== Phase 5: a skill plan worked out for this game (skills.js) can hand levelGrid its own levels =====
+rep('''  const rBasic = order.includes("R");
+  const rLv''','''  const rBasic = order.includes("R");
+  if (Array.isArray(c.lvx) && c.lvx.length === 18) return { lv: c.lvx, rBasic };
+  const rLv''')

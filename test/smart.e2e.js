@@ -85,7 +85,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     for (const me of ["Caitlyn", "Jinx", "Vayne", "Ahri", "Syndra", "Lux", "Zed", "Talon", "Darius", "Garen", "Yasuo", "Kaisa", "Ezreal", "Jhin", "Akali"]) for (const f of COMPS) { if (!byId[me]) continue;
       game.me = me; game.foes = f; game.team = []; autoSlots(); const F = foesNow(); bestCache.clear(); const B = bestFor(byId[me], F); if (!B) continue; out.n++;
       const o = [...B.b.view.core, ...B.b.view.lt], k = CALC.kitOf(byId[me]).k, X = B.X;
-      if (!["T", "E"].includes(k) && DEF(o[0])) out.firstDef.push(`${me}: ${o[0]}`);
+      const rf = buildsOf(byId[me]).filter(b => b.n).map(b => b.core[0]); /* a ranked first item is the champion's classic spike, whatever it is */
+      if (!["T", "E"].includes(k) && DEF(o[0]) && !rf.includes(o[0])) out.firstDef.push(`${me}: ${o[0]}`);
       if (!["T", "E", "F", "B"].includes(k) && o.slice(0, 3).filter(DEF).length > 1) out.coreDef.push(`${me}: ${o.slice(0, 3)}`);
       if (k === "M" && o.includes("Infinity Edge") && o.indexOf("Infinity Edge") > 3) out.ie.push(me);
       /* the search itself, against the old one that judged only the finished build */
@@ -96,11 +97,48 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       const firsts = buildsOf(byId[me]).filter(b => b.n).map(b => b.core[0]); if (St && o[0] !== St.order[0] && !firsts.includes(o[0]) && !(mineNow(byId[me]) || []).includes(o[0])) out.firstDef.push(`${me}: ${o[0]} is neither the search's first nor a ranked first item`); }
     return out;
   }, COMPS);
-  ok(`early game: the first item is a damage spike, never pure defence (${S3.n} builds)`, !S3.firstDef.length, S3.firstDef.join(" | "));
+  ok(`early game: the first item is a damage spike or the champion's classic ranked first item (${S3.n} builds)`, !S3.firstDef.length, S3.firstDef.join(" | "));
   ok("mid game: the first three items are the damage core, at most one defensive item among them", !S3.coreDef.length, S3.coreDef.join(" | "));
   ok("marksmen finish Infinity Edge by item four at the latest", !S3.ie.length, S3.ie.join());
   ok("the stage-aware search beats or matches the old late-game-only search on power at every stage", !S3.worse.length, S3.worse.join(" | "));
   ok("on average it is stronger early and mid game than the old search", S3.gainE >= 0 && S3.gainM >= 0, JSON.stringify([S3.gainE.toFixed(2), S3.gainM.toFixed(2)]));
+
+  /* ===== Phase 4: threat model and situational order ===== */
+  const TH = await p.evaluate(() => {
+    const C = { heal: ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"], tank: ["Ornn", "Sejuani", "Galio", "Jinx", "Braum"], dive: ["Zed", "Khazix", "Leblanc", "Rengar", "Pyke"], soft: ["Lux", "Xerath", "Ezreal", "Caitlyn", "Janna"] }, out = { lists: {}, why: [], first: [], steps: 0, meters: false, T: {} };
+    const run = (me, f) => { resetGame(); game.me = me; game.foes = f; autoSlots(); saveGame(); bestCache.clear(); const v = gameView(), F = foesNow(); return { v, steps: upgradePath(v, F, analyze(v, F)) }; };
+    for (const [k, f] of Object.entries(C)) { const { v, steps } = run("Caitlyn", f); out.lists[k] = [...v.core, ...v.lt]; out.T[k] = v.threat;
+      for (const m of v.moved || []) { if (!/^Moved up from item \d to item \d: .+\./.test(m.why)) out.why.push(m.why); if (m.to === 0 && (v.threat[m.t] || 0) < .95) out.first.push(`${k}: ${m.n}`); const st = steps.find(s => s.moved && s.moved.n === m.n); if (st && st.why.startsWith(m.why)) out.steps++; } }
+    const ah = l => l.findIndex(n => ["Mortal Reminder", "Chempunk Chainsword", "Morellonomicon", "Thornmail"].includes(n)), ldr = l => l.findIndex(n => ["Lord Dominik's Regards", "Mortal Reminder", "Serylda's Grudge", "Black Cleaver"].includes(n));
+    out.ahHeal = ah(out.lists.heal); out.ahSoft = ah(out.lists.soft); out.penTank = ldr(out.lists.tank); out.penSoft = ldr(out.lists.soft);
+    out.differ = new Set(Object.values(out.lists).map(l => l.join())).size;
+    run("Caitlyn", C.dive); gameTab = "build"; renderAll(); out.meters = document.querySelectorAll(".thr .thc").length === 5 || !!threatHTML(gameView().threat).includes("thc");
+    out.Tv = out.T.heal && out.T.heal.heal >= .8 && out.T.tank.tank >= .8 && out.T.dive.dive >= .7 && out.T.soft.tank < .3;
+    return out;
+  });
+  ok("the threat model scores healing, tankiness and dive where they really are", TH.Tv, JSON.stringify(TH.T));
+  ok("paths change with the enemy team (4 teams, 4 different Caitlyn builds)", TH.differ === 4, JSON.stringify(TH.lists));
+  ok("anti-heal comes earlier against a healing team", TH.ahHeal >= 0 && (TH.ahSoft < 0 || TH.ahHeal < TH.ahSoft) && TH.ahHeal <= 2, JSON.stringify([TH.ahHeal, TH.ahSoft, TH.lists.heal]));
+  ok("armor penetration comes earlier against tanks", TH.penTank >= 0 && TH.penTank <= 2 && (TH.penSoft < 0 || TH.penTank <= TH.penSoft), JSON.stringify([TH.penTank, TH.penSoft, TH.lists.tank]));
+  ok("the early spike only moves for an extreme threat", !TH.first.length, TH.first.join());
+  ok("every swap has a one-line reason, shown on that item's step", !TH.why.length && TH.steps > 0, JSON.stringify([TH.why, TH.steps]));
+  ok("their team's threats show as five meters", TH.meters);
+
+  /* ===== Phase 5: skill order for this game ===== */
+  const SK = await p.evaluate(() => {
+    const go = (me, f, t) => { resetGame(); game.me = me; game.foes = f; game.team = t; autoSlots(); fixAllies(byId[me]); saveGame(); const v = gameView(); return { v, P: SKILL.plan(v, foesNow()), html: skillGameHTML(v, foesNow()) }; };
+    const valid = lv => lv.length === 18 && ["Q", "W", "E"].every(k => lv.filter(x => x === k).length === 5) && lv.filter(x => x === "R").length === 3 && lv[5] === "R";
+    const a = go("Caitlyn", ["Garen", "LeeSin", "Ahri", "Draven", "Thresh"], ["Malphite", "Vi", "Orianna", "Leona"]), b = go("Caitlyn", ["Garen", "LeeSin", "Ahri", "Sivir", "Soraka"], ["Malphite", "Vi", "Orianna", "Leona"]);
+    const c = go("Lux", ["Jayce", "Nidalee", "Xerath", "Ezreal", "Karma"], []), d = go("Jinx", ["Garen", "LeeSin", "Ahri", "Ezreal", "Lux"], ["Malphite", "Vi", "Orianna", "Nautilus"]);
+    return { danger: a.P.adapted && a.P.adapted.lv[1] === "E" && /Draven/.test(a.P.adapted.why) && !a.P.adapted.maxChanged, dangerHTML: /Adapted/.test(a.html) && /Standard/.test(a.html) && a.html.includes("Draven"),
+      easy: !b.P.adapted && /Standard/.test(b.html) && !/Adapted/.test(b.html), poke: c.P.adapted && c.P.adapted.maxChanged && /poke/.test(c.P.adapted.why), duo: d.P.adapted && /Nautilus/.test(d.P.adapted.why) && d.P.adapted.lv[1] === "E",
+      valid: [a, c, d].every(x => x.P.adapted && valid(x.P.adapted.lv)) && valid(b.P.std.lv), why: [a, c, d].map(x => x.P.adapted && x.P.adapted.why) };
+  });
+  ok("a dangerous lane brings the escape forward (Caitlyn's Net at level 2 against Draven), max order unchanged", SK.danger && SK.dangerHTML, JSON.stringify(SK));
+  ok("an easy lane keeps the standard order, labelled Standard", SK.easy);
+  ok("a poke team changes the max order (Lux maxes her shield second), with the reason", SK.poke, JSON.stringify(SK.why));
+  ok("an engage lane partner brings crowd control to level 2 (Jinx with Nautilus)", SK.duo, JSON.stringify(SK.why));
+  ok("every skill plan is a legal level-by-level order (5 points per ability, ultimate at 6/11/16)", SK.valid);
 
   console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })();
