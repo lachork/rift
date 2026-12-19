@@ -167,6 +167,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok("Vladimir keeps Rabadon's and gets no tank items", R.vlad.includes("Rabadon's Deathcap") && !R.vlad.some(n => ["Unending Despair","Warmog's Armor","Thornmail","Sunfire Aegis"].includes(n)), R.vlad.join(", "));
     ok("Soraka doesn't rush Locket", R.soraka[0] !== "Locket of the Iron Solari", R.soraka.join(", "));
     ok("each item's reason matches what it does (Force of Nature talks about magic damage)", !/escape|gap closer/i.test(R.fon), R.fon); }
+  /* mirror matches: Blind Pick and Swift Play let both teams have the same champion (never twice on one team) */
+  { const M = await p.evaluate(() => { const r = {};
+      mode = "game"; resetGame(); saveGame(); activeSide = "me"; setMe("Ahri"); activeSide = "foe"; toggleFoe("Ahri"); r.meVsSelf = game.me === "Ahri" && game.foes.includes("Ahri");
+      activeSide = "ally"; toggleAlly("Zed"); activeSide = "foe"; toggleFoe("Zed"); r.bothZed = game.team.includes("Zed") && game.foes.includes("Zed");
+      activeSide = "foe"; toggleFoe("Lux"); addFoe("Lux"); r.twiceOneTeam = game.foes.filter(x => x === "Lux").length === 1; /* tapping again removes it; adding it again does nothing */
+      fixAllies(byId.Ahri); r.allyKept = game.team.includes("Zed") && teamOf(byId.Ahri).some(c => c.id === "Zed");
+      activeSide = "ally"; activeSlot = "Top"; renderPicker(); const ids = [...document.querySelectorAll("#gpgrid [data-pick]")].map(b => b.dataset.pick); r.pickerAlly = ids.includes("Lux") && !ids.includes("Zed") && !ids.includes("Ahri");
+      activeSide = "foe"; activeSlot = "Mid"; renderPicker(); const ids2 = [...document.querySelectorAll("#gpgrid [data-pick]")].map(b => b.dataset.pick); r.pickerFoe = !ids2.includes("Lux") && !ids2.includes("Zed") && !ids2.includes("Ahri") && ids2.includes("Yasuo");
+      closePicker(); const b = bestFor(byId.Ahri, game.foes.map(i => byId[i])); r.build = !!(b && b.set && b.set.length);
+      queue = "ranked"; r.rankedAdvisor = !bestPicks("Mid", game.foes.map(i => byId[i])).some(x => x.c.id === "Ahri"); queue = "swift"; r.swiftAdvisor = bestPicks("Mid", game.foes.map(i => byId[i])).some(x => x.c.id === "Ahri"); queue = "ranked";
+      resetGame(); saveGame(); renderAll(); return r; });
+    ok("you can face your own champion (Ahri against Ahri)", M.meVsSelf);
+    ok("the same champion can be on both teams", M.bothZed);
+    ok("but never twice on one team", M.twiceOneTeam);
+    ok("a teammate who is also on the enemy team stays your teammate", M.allyKept);
+    ok("picking a teammate offers the enemy's champions, not your own team's", M.pickerAlly);
+    ok("picking an enemy offers your team's champions, not theirs", M.pickerFoe);
+    ok("Best for this game works in a mirror match", M.build);
+    ok("the pick advisor follows draft rules in ranked (an enemy's champion isn't offered) and allows mirrors in Swift Play", M.rankedAdvisor && M.swiftAdvisor); }
   const q = await page([390, 844]); await setGame(q, "Jinx", FOES, TEAM);
   ok("the picks fit on a phone", await q.evaluate(() => { const g = document.querySelector(".gpicks"); return g && g.scrollWidth <= g.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
   await q.close();

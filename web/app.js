@@ -1124,7 +1124,7 @@ if (!game.apos || typeof game.apos !== "object") game.apos = {};
 if (!game.apin || typeof game.apin !== "object") game.apin = {};
 if (game.ally && !game.team.includes(game.ally)) game.team.push(game.ally);
 /* Your teammates this game (not counting you). game.apos maps each one to the lane square it sits in. */
-const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me && !game.foes.includes(c.id)).slice(0, 4);
+const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me).slice(0, 4);
 /* which team the next tapped champion goes to */
 let activeSide = "foe";
 let gameRole = "All", activeSlot = null;
@@ -1225,7 +1225,7 @@ function renderGameSetup(){
   fixAllies(meC);
   const tm = teamOf(meC);
   const emptyT = (r, side) => { const on = activeSlot === r && activeSide === side; return `<button class="foe empty ${side === "ally" ? "mine" : "theirs"}${on ? " on" : ""}" type="button" data-slot="${r}" data-side="${side}" aria-pressed="${on}" aria-label="Pick ${side === "ally" ? "your" : "the enemy"} ${r}: show ${r} champions first"><span class="fr" data-r="${r}">${ROLE_SVG[r]}${r}</span><span class="fadd">${on ? "Picking" : "+ Pick"}</span></button>`; };
-  const fullT = (c, r, side, you) => `<button class="foe filled ${side === "ally" ? "mine" : "theirs"}${you ? " you" + (activeSide === "me" ? " on" : "") : ""}${c.id === justPlaced ? " lock" : ""}" type="button" ${you ? "data-you" : side === "ally" ? `data-unally="${c.id}"` : `data-unfoe="${c.id}"`} data-r="${r}" data-n="${esc(c.n)}" title="${esc(c.n)} · ${r}${you ? " · you · tap to change your champion or lane" : " · tap to remove"}" aria-label="${you ? `You are playing ${esc(c.n)}, ${r}. Change your champion or lane` : `Remove ${esc(c.n)}, ${side === "ally" ? "your" : "enemy"} ${r}`}">${fillPic(c)}<span class="fbadge" aria-hidden="true">${ROLE_SVG[r]}</span></button>`;
+  const fullT = (c, r, side, you) => `<button class="foe filled ${side === "ally" ? "mine" : "theirs"}${you ? " you" + (activeSide === "me" ? " on" : "") : ""}${c.id === justPlaced && (side === "foe") === (justSide === "foe") ? " lock" : ""}" type="button" ${you ? "data-you" : side === "ally" ? `data-unally="${c.id}"` : `data-unfoe="${c.id}"`} data-r="${r}" data-n="${esc(c.n)}" title="${esc(c.n)} · ${r}${you ? " · you · tap to change your champion or lane" : " · tap to remove"}" aria-label="${you ? `You are playing ${esc(c.n)}, ${r}. Change your champion or lane` : `Remove ${esc(c.n)}, ${side === "ally" ? "your" : "enemy"} ${r}`}">${fillPic(c)}<span class="fbadge" aria-hidden="true">${ROLE_SVG[r]}</span></button>`;
   document.getElementById("gfoes").innerHTML = SLOTS.map(r => { const c = foes.find(f => game.pos[f.id] === r); return c ? fullT(c, r, "foe") : emptyT(r, "foe"); }).join("");
   document.getElementById("gcount").textContent = `${foes.length}/5`;
   document.getElementById("gteam").innerHTML = SLOTS.map(r => { if (meC && r === myPos(meC)) return fullT(meC, r, "ally", true); const c = tm.find(a => game.apos[a.id] === r); return c ? fullT(c, r, "ally") : emptyT(r, "ally"); }).join("");
@@ -1236,7 +1236,7 @@ function renderGameSetup(){
 }
 function bestPicks(role, foes){
   const lane = r => foes.find(f => game.pos[f.id] === r);
-  return CHAMPS.filter(c => c.r === role && !game.foes.includes(c.id)).map(c => {
+  return CHAMPS.filter(c => c.r === role && (queue === "swift" || !game.foes.includes(c.id))).map(c => {
     const opp = lane(role) || (role === "Bot" ? lane("Support") : role === "Support" ? lane("Bot") : null);
     const x = opp && muWR(c, opp);
     const base = c.wr ? wrAdj(c) : 50;
@@ -1273,15 +1273,14 @@ const allySlots = me => SLOTS.filter(r => !me || r !== myPos(me));
 /* Choose (or change) the champion you are playing; pos is the lane square it was dropped on, if any */
 function setMe(id, pos){
   const c = byId[id]; if (!c) return;
-  if (game.foes.includes(id)) { toast(`${c.n} is on the enemy team.`); return; }
-  game.me = id; game.mePos = pos && SLOTS.includes(pos) ? pos : null; game.bld = null; justPlaced = id;
+  game.me = id; game.mePos = pos && SLOTS.includes(pos) ? pos : null; game.bld = null; justPlaced = id; justSide = "ally";
   game.team = (game.team || []).filter(x => x !== id);
   advManual = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); saveGame(); renderAll(); FX.placed(id, "me");
 }
 function fixAllies(me){
   if (!game.apos || typeof game.apos !== "object") game.apos = {};
   if (!game.apin || typeof game.apin !== "object") game.apin = {};
-  game.team = [...new Set(game.team || [])].filter(id => byId[id] && id !== game.me && !game.foes.includes(id)).slice(0, 4);
+  game.team = [...new Set(game.team || [])].filter(id => byId[id] && id !== game.me).slice(0, 4);
   for (const id of Object.keys(game.apos)) if (!game.team.includes(id)) { delete game.apos[id]; delete game.apin[id]; }
   const sl = allySlots(me);
   for (const id of game.team) if (!sl.includes(game.apos[id]) || game.team.some(o => o !== id && game.apos[o] === game.apos[id])) { delete game.apos[id]; delete game.apin[id]; }
@@ -1296,18 +1295,17 @@ function toggleAlly(id){
   if (!me) { setMe(id, activeSide === "ally" ? activeSlot : null); return; }
   if (i >= 0) { game.team.splice(i, 1); delete game.apos[id]; delete game.apin[id]; }
   else if (id === game.me) { toast("That's the champion you're playing."); return; }
-  else if (game.foes.includes(id)) { toast(`${byId[id].n} is on the enemy team.`); return; }
   else if (game.team.length >= 4) { toast("Your team is full. Tap a teammate to remove one."); return; }
   else {
     const explicit = activeSide === "ally" && activeSlot && free(activeSlot) ? activeSlot : null;
-    game.team.push(id); justPlaced = id;
+    game.team.push(id); justPlaced = id; justSide = "ally";
     if (explicit) { game.apos[id] = explicit; game.apin[id] = 1; } else arrange(game.team, game.apos, game.apin, allySlots(me));
     activeSlot = null; activeSide = "foe"; if (gameRole !== "All") { gameRole = "All"; renderRoles(); }
   }
   saveGame(); renderAll(); if (i < 0) FX.placed(id, "ally");
 }
-/* The picker under a team row: that lane's champions first, then everyone else A to Z; champions already in the game are left out */
-let pq = "", pickKey = "", justPlaced = null;
+/* The picker under a team row: that lane's champions first, then everyone else A to Z; champions already on that team are left out */
+let pq = "", pickKey = "", justPlaced = null, justSide = null;
 function renderPicker(){
   const pk = document.getElementById("gpick"); if (!pk) return;
   const me = byId[game.me], open = mode === "game" && (activeSide === "me" || !!activeSlot);
@@ -1320,7 +1318,7 @@ function renderPicker(){
   pk.classList.toggle("mine", activeSide !== "foe"); pk.classList.toggle("theirs", activeSide === "foe");
   document.getElementById("gpick-h").textContent = activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${R}` : `Pick the enemy ${R}`;
   const k = norm(pq), al = k && ALIAS[k];
-  const taken = new Set([...game.foes, ...(game.team || []), ...(game.me ? [game.me] : [])]);
+  const taken = new Set(activeSide === "foe" ? game.foes : [...(game.team || []), ...(game.me ? [game.me] : [])]); /* only the team you're picking for: the other team can have the same champion */
   const list = CHAMPS.filter(c => !taken.has(c.id) && (!k || c.n === al || norm(c.n).includes(k)));
   const a = R ? list.filter(c => c.r === R) : list, rest = R ? list.filter(c => c.r !== R) : [];
   document.getElementById("gpgrid").innerHTML = list.length
@@ -1348,7 +1346,7 @@ function advise(lane, me){
   const opp = foes.find(f => game.pos[f.id] === lane) || null;
   /* pairing only counts with the lanes you actually play around: your lane partner or jungler first, the next closest lane at half weight */
   const near = (PARTNER_ORDER[lane] || []).slice(0, 2), duo = al.filter(c => near.includes(laneOf(c)));
-  const taken = new Set([...game.foes, ...al.map(c => c.id)]);
+  const taken = new Set([...(queue === "swift" ? [] : game.foes), ...al.map(c => c.id)]);
   const apShare = al.length ? al.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / al.length : .5;
   const needAP = al.length >= 2 && apShare <= .25, needAD = al.length >= 2 && apShare >= .75;
   const needTank = al.length >= 3 && !al.some(c => has(c, "tank")), needEngage = al.length >= 3 && !al.some(c => has(c, "cc") && (has(c, "tank") || has(c, "dive")));
@@ -1398,14 +1396,13 @@ function fillPic(c){
 function placeFoe(id){
   const explicit = activeSide === "foe" && activeSlot && slotFree(activeSlot) ? activeSlot : null;
   if (!game.pin || typeof game.pin !== "object") game.pin = {};
-  game.foes.push(id); justPlaced = id;
+  game.foes.push(id); justPlaced = id; justSide = "foe";
   if (explicit) { game.pos[id] = explicit; game.pin[id] = 1; } else { delete game.pos[id]; autoSlots(); }
   return game.pos[id];
 }
 function toggleFoe(id){
   const i = game.foes.indexOf(id);
   if (i >= 0) { game.foes.splice(i, 1); delete game.pos[id]; if (game.pin) delete game.pin[id]; if (game.lane === id) game.lane = null; }
-  else if ((game.team || []).includes(id)) { toast(`${byId[id].n} is on your team.`); return; }
   else if (game.foes.length >= 5) { toast("Enemy team is full. Tap a champion in it to remove one."); return; }
   else {
     placeFoe(id);
@@ -4262,13 +4259,13 @@ qEl.addEventListener("keydown", e => {
   /* B. In game: "zed, ahri, malph, jinx, thresh" adds the whole enemy team at once */
   if (mode === "game" && /[,;]/.test(qEl.value)) {
     const got = [], miss = [], had = [], full = [], toAlly = activeSide === "ally";
-    for (const t of qEl.value.split(/[,;]/)) { if (!t.trim()) continue; const c = findChamp(t); if (!c) { miss.push(t.trim()); continue; } if (game.foes.includes(c.id) || game.team.includes(c.id) || (toAlly && c.id === game.me)) { had.push(c.n); continue; } if (toAlly ? game.team.length >= 4 : game.foes.length >= 5) { full.push(c.n); continue; } activeSlot = null; if (toAlly) { game.team.push(c.id); arrange(game.team, game.apos, game.apin, allySlots(byId[game.me])); } else addFoe(c.id); got.push(c.n); }
+    for (const t of qEl.value.split(/[,;]/)) { if (!t.trim()) continue; const c = findChamp(t); if (!c) { miss.push(t.trim()); continue; } if (toAlly ? game.team.includes(c.id) || c.id === game.me : game.foes.includes(c.id)) { had.push(c.n); continue; } if (toAlly ? game.team.length >= 4 : game.foes.length >= 5) { full.push(c.n); continue; } activeSlot = null; if (toAlly) { game.team.push(c.id); arrange(game.team, game.apos, game.apin, allySlots(byId[game.me])); } else addFoe(c.id); got.push(c.n); }
     qEl.value = ""; query = ""; gameRole = "All"; activeSlot = null; activeSide = "foe"; renderRoles(); saveGame(); renderAll();
     toast([got.length ? `Added ${got.join(", ")}` : "", had.length ? `${had.join(", ")} already in` : "", full.length ? `team full, skipped ${full.join(", ")}` : "", miss.length ? `didn't find ${miss.join(", ")}` : ""].filter(Boolean).join(" · ") || "Nothing to add");
     return;
   }
   const f = (query && ALIAS[norm(query)] && byName[ALIAS[norm(query)]]) || pickList()[0]; if (!f) return;
-  if (mode === "game") { if (game.me === f.id || game.foes.includes(f.id) || (game.team || []).includes(f.id)) toast(`${f.n} is already in this game`); else pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
+  if (mode === "game") { if (activeSide === "foe" ? game.foes.includes(f.id) : game.me === f.id || (game.team || []).includes(f.id)) toast(`${f.n} is already on ${activeSide === "foe" ? "the enemy team" : "your team"}`); else pickGame(f.id); qEl.value = ""; query = ""; renderGrid(); return; }
   if (mode === "champ") FX.open(f.id); else go(mode === "counter" ? "vs-" + f.id : "duo-" + f.id); qEl.blur();
 });
 document.getElementById("back").addEventListener("click", closePanel);

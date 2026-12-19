@@ -115,7 +115,7 @@
     const all = g.players.map(p => ({ ...p, c: champOf(p), r: LANE[p.lane] || null })), me = all.find(p => p.me); if (!me || !me.c) return false;
     const keep = game.dk && game.bld && game.bld.c === me.c.id ? game.bld : null; /* the pick you chose in champion select stays */
     resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = []; if (keep) game.bld = keep;
-    for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (!mine && p.c.id === game.me)) continue; L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
+    for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (mine && p.c.id === game.me)) continue; /* a mirror match (the same champion on the other team) is kept */ L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
     if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); game.lk = g.key; saveGame(); return true;
   }
   /* which of your paths did you actually build? the one that shares the most finished items with your inventory, when at least two match */
@@ -183,7 +183,7 @@
     const byKey = onDraft.m || (onDraft.m = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [k, id]))), id = n => byKey[n] && byId[byKey[n]] ? byKey[n] : null, list = l => (Array.isArray(l) ? l : []).map(id).filter(Boolean);
     const me = id(d.me), mine = list(d.mine).filter(x => x !== me).slice(0, 4), theirs = list(d.theirs).slice(0, 5), sig = JSON.stringify([me, mine, theirs, d.lane]); if (sig === game.dk) return;
     const fresh = !game.dk || !!game.lk; if (fresh) resetGame(); /* a new champion select after a match: start clean */
-    if (me) game.me = me; if (LANE_D[d.lane]) game.mePos = LANE_D[d.lane]; game.team = mine; game.foes = theirs.filter(x => x !== game.me);
+    if (me) game.me = me; if (LANE_D[d.lane]) game.mePos = LANE_D[d.lane]; game.team = mine; game.foes = [...new Set(theirs)];
     arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]); game.dk = sig; saveGame();
     if (fresh) { toast("Champion select: Rift is filling in both teams as they're picked."); if (mode !== "game") go("game"); else renderAll(); } else if (mode === "game") renderAll();
   }
