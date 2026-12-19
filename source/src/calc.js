@@ -162,19 +162,19 @@ const CALC = (() => {
   const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => Math.min(.3, .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive), "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
   /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
   const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
-  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Edge of Night","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
+  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
   const ANTIHEAL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder"];
-  const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
+  const legal = (set, n) => !set.includes(n) && !GATE.unique(set, n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
   const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
   const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
-  const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar","Edge of Night"];
+  const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar"]; /* no Edge of Night: it is lethality, an assassin's defence, not a marksman's */
   const SITU = ["Winter's Approach","Actualizer","Serpent's Fang","Umbral Glaive","Protoplasm Harness","Youmuu's Ghostblade"];
   function pool(me, style, wide, X){
-    if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
+    if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && GATE.available(n) && !GATE.fits(me, n, { pure: 1 }) && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
     const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
     /* on-hit and attack-speed items only for champions who live on their basic attacks, unless ranked players build them on this champion anyway */
     const lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
-    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
+    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n] || !GATE.available(n) || GATE.fits(me, n)) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
       const magesup = me.r === "Support" && !sup && n === "Imperial Mandate" && me.dt === "AP"; /* a mage support can still help the team with its marks */
       if (!sup && SUP.includes(n) && !magesup) return false; if (SITU.includes(n) && !me.core.includes(n) && !(n === "Serpent's Fang" && X && (X.tags.antiShield || 0) >= 2.5 && me.core.some(x => item(x).leth))) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
       if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
@@ -193,7 +193,19 @@ const CALC = (() => {
       if (apC && !adC && kAP < 60) return false; if (adC && !apC && kAD < 70) return false;
       return style ? style(n, o) : true; });
   }
-  /* search: grow the best partial sets one item at a time, then put the winner in buying order */
+  /* power at each stage of the game, for a list in buying order: your first item at level 8 against their first items, your first
+     three at level 12, everything at level 17. A first item that costs a lot comes late, so its early score pays for the wait, and
+     so does a heavy first three. Weights: early .2, mid .35, late .45 (the late game still decides most fights, but a build that
+     is weak until item four loses the games it should win) */
+  const STW = [.2, .35, .45];
+  function staged(X, ord, boots){
+    const g3 = ord.slice(0, 3).reduce((t, n) => t + gold(n), 0);
+    const s0 = score(X, ord.slice(0, 1), 0) - Math.max(0, gold(ord[0]) - 3000) / 6000;
+    const s1 = score(X, [...ord.slice(0, 3), boots].filter(Boolean), 1) - Math.max(0, g3 - 9000) / 15000;
+    let adj = 0; for (let i = 0; i < Math.min(3, ord.length); i++) adj += posAdj(X, ord[i], i); /* the slot rules: damage spike first, defence and penetration later */
+    return STW[0] * s0 + STW[1] * s1 + STW[2] * score(X, [...ord, boots].filter(Boolean), 2) + .5 * adj;
+  }
+  /* search: grow the best builds one item at a time, in buying order, each judged at the stage it is bought in (staged) */
   function solve(X, opt = {}){
     const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide, X), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
     const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
@@ -208,6 +220,8 @@ const CALC = (() => {
     /* three or more divers or assassins: a carry keeps one item that keeps them alive */
     const life = !opt.wide && X.dive >= 3 && LIFE[k.k], lifeOK = set => !life || set.some(n => life.includes(n));
     /* no magic resist against a team with almost no magic damage, and no armor against one with almost no physical */
+    /* the set rules, as one penalty on a finished set (also used to compare finalists) */
+    const rulePen = set => (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) + (lethOK(set) ? 0 : .22) + (ahOK(set) ? 0 : .25) + (lifeOK(set) ? 0 : .2);
     const inc = incoming(X.st[2].foes), waste = n => { const o = item(n); if (o.ad || o.ap || o.as || o.crit || o.leth) return false; return o.mr && !o.ar && inc.M < .2 || o.ar && !o.mr && inc.P < .2; };
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
@@ -215,13 +229,27 @@ const CALC = (() => {
       const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
       for (let i = keep.length; i < slots; i++) {
         const next = new Map();
-        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0) }); }
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set) || GATE.setFits(me, set, keep)) continue; /* the kept items (a path's core, what you own) set the profile */
+          const key = set[0] + "|" + set.slice(1, 3).sort().join() + "|" + set.slice(3).sort().join(); /* order matters for the first three items, not after */
+          const v = (sup || opt.flat ? val(set, b) : staged(X, set, b) + (poor ? val(set, b) - score(X, [...set, b].filter(Boolean), 2) : 0)) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0); const o = next.get(key); if (!o || o.v < v) next.set(key, { set, v }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
       }
-      for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); }
+      for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); } /* boots: judged late, where they matter */
     }
     all.sort((p, q) => q.v - p.v); best = all[0]; if (!best) return null;
-    return { ...best, order: order(X, best.set, best.boots, sup), all };
+    if (!sup && !opt.flat && !opt.wide) {
+      /* the step-by-step search can commit to a first item too soon: the old whole-build search gets a say, and each finalist is
+         tried with every first item and every second and third, keeping the order with the most power across the stages */
+      const flat = solve(X, { ...opt, flat: 1, beam: 6 }), kk = Math.min(3, (opt.keep || []).length), fin = [...all.slice(0, 4), ...(flat ? flat.all.slice(0, 3) : [])];
+      let top = null;
+      for (const x of fin) { const head = x.set.slice(0, kk), rest = x.set.slice(kk), P2 = rulePen(x.set);
+        const tries = kk >= 3 ? [x.set] : []; if (kk < 3) for (const a of rest) for (const b2 of rest) for (const c of rest) { if (a === b2 || a === c || b2 === c) continue; const h = [...head, a, b2, c].slice(0, 3); tries.push([...h, ...x.set.filter(n => !h.includes(n))]); }
+        for (const t of tries) { const v = staged(X, t, x.boots) - P2; if (!top || v > top.v) top = { set: t, boots: x.boots, v }; } }
+      if (top) best = { ...best, set: top.set, boots: top.boots, v: top.v };
+    }
+    /* the first three stay in the order the search found best for early and mid game; the finishers are ordered for the late game */
+    best.judge = (o, b) => staged(X, o, b) - rulePen(o); /* power across the stages, minus the set rules: how finalists are compared */
+    return { ...best, order: sup || opt.flat ? order(X, best.set, best.boots, sup) : order(X, best.set, best.boots, sup, best.set.slice(0, Math.max(3, (opt.keep || []).length))), all };
   }
   /* the third path: attack speed and damage, or for spell champions ability power and magic pen. Nothing that makes you tougher */
   const PURE = { speed: ["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],
@@ -246,16 +274,25 @@ const CALC = (() => {
     return [...o].filter(n => A.itemMeta[n]);
   }
   /* buying order: the item that helps most right now comes first. Defence waits unless you are the front line */
-  function order(X, set, boots, sup){
-    const left = [...set], out = [], k = kitOf(X.me);
+  /* the slot rules: what a slot in the buying order wants, on top of the raw numbers. Used by order() and by the staged search */
+  const manaUser = me => [...GATE.rankedOf(me).all].some(n => A.itemMeta[n] && (item(n).mana || 0) >= 300);
+  function posAdj(X, n, i, sup){
+    const o = item(n), k = kitOf(X.me); let v = 0;
+    /* against a team built on healing, anti-heal is finished as your second or third item, not your fifth */
+    const ahNow = (X.tags.antiheal || 0) >= 2 && ANTIHEAL.includes(n) && (i === 1 || i === 2); if (ahNow) v += .15;
+    const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus" && !ahNow) v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1 && manaUser(X.me)) v += .2; /* a mana item first, for champions whose ranked builds rush one (Ezreal's Manamune) */
+    /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
+    if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 && !ahNow ? .12 : 0; }
+    /* the early spike is a damage item: a first item that only keeps you alive waits until the core is online */
+    if (i < 1 && k.k !== "T" && k.k !== "E" && !sup && (o.notDmg || o.panic || ["Immortal Shieldbow","Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Edge of Night","Maw of Malmortius","Death's Dance","Sterak's Gage"].includes(n))) v -= .2;
+    return v;
+  }
+  function order(X, set, boots, sup, head = []){
+    const out = head.filter(n => set.includes(n)), left = set.filter(n => !out.includes(n)), k = kitOf(X.me);
     while (left.length) {
       const i = out.length, stage = i < 1 ? 0 : i < 3 ? 1 : 2; let best = null, bs = -1e9;
       for (const n of left) { const o = item(n); let v = sup && AURA[n] ? AURA[n](X) * (n === "Moonstone Renewer" || n === "Echoes of Helia" ? 1.4 : 1) : score(X, i ? [...out, n, boots].filter(Boolean) : [n], stage) * (3000 / gold(n)) ** .0; v -= (gold(n) - 2900) / 9000;
-        /* against a team built on healing, anti-heal is finished as your second or third item, not your fifth */
-        const ahNow = (X.tags.antiheal || 0) >= 2 && ANTIHEAL.includes(n) && (i === 1 || i === 2); if (ahNow) v += .15;
-        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus" && !ahNow) v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
-        /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
-        if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 && !ahNow ? .12 : 0; }
+        v += posAdj(X, n, i, sup);
         if (v > bs) { bs = v; best = n; } }
       out.push(best); left.splice(left.indexOf(best), 1);
     }
@@ -274,6 +311,6 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
+  return { staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }

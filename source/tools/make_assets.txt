@@ -83,6 +83,7 @@ for i, name in enumerate(sorted(best)):
     item_meta[name] = {'i': i, 'id': iid, 'g': it['gold']['total'], 's': stats, 't': strip(it.get('plaintext', ''), 120)}
     cs = [items[c]['name'] for c in it.get('from', []) if c in items]
     if cs: item_meta[name]['c'] = cs
+    if not sr_ok(it): item_meta[name]['o'] = 0  # not buyable on Summoner's Rift this patch: the item gate (gate.js) never recommends it
     item_paths.append(os.path.join(L, 'img', 'item', iid + '.png'))
 
 rune_meta, rune_paths = {}, []

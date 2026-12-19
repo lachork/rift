@@ -59,6 +59,7 @@ function mineB(c){
     if (r) lock.push(r[0]);
     if (l.length >= MINE_FULL) for (const [n] of Object.entries(item).filter(([n, x]) => x.n >= 3 && est(x, n) - se(x) >= mean - .05).sort((a, b) => a[1].pos / a[1].w - b[1].pos / b[1].w)) { if (lock.length >= 3) break; if (!lock.includes(n) && !lock.some(h => EXCL.some(gp => gp.includes(n) && gp.includes(h)))) lock.push(n); }
   }
+  lock = GATE.check(me, lock).list; /* your habits still go through the item gate: what fails it isn't recommended back to you */
   /* Rift fills the rest for this game, around your items */
   let chosen = [...lock];
   const poor = n => item[n] && item[n].n >= 2 && est(item[n], n) < mean - .15; /* you keep losing with it: not even as filler */
@@ -69,8 +70,8 @@ function mineB(c){
         const o = CALC.order(X, set, b0); chosen = [...lock, ...o.filter(n => !lock.includes(n))]; } }
   } catch (e) {}
   const fill = best ? [...best.b.core, ...best.b.lt] : [...src.core, ...src.lt];
-  for (const n of fill) { if (chosen.length >= room) break; if (!chosen.includes(n) && !BOOTSN.test(n) && !poor(n) && !EXCL.some(gp => gp.includes(n) && chosen.some(h => gp.includes(h)))) chosen.push(n); }
-  chosen = chosen.slice(0, room);
+  for (const n of fill) { if (chosen.length >= room) break; if (!chosen.includes(n) && !BOOTSN.test(n) && !poor(n) && GATE.ok(me, chosen, n)) chosen.push(n); }
+  chosen = GATE.check(me, chosen).list.slice(0, room);
   /* one honest line about why */
   const wins = l.filter(g => g.win).length, r0 = lock[0] && rush[lock[0]], same = best && chosen.every(n => [...best.b.core, ...best.b.lt].includes(n)) && b0 === best.b.b;
   const why = l.length < MINE_TRUST ? `Learning your build: ${l.length} of ${MINE_TRUST} games. Until then it's Rift's pick for this game.`

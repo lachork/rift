@@ -133,7 +133,7 @@
     const me = g.players.find(p => p.me), c = me && champOf(me); if (!c) return;
     if (game.me !== c.id && !fill(g)) return;
     const byNum = noteBuys.m || (noteBuys.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))), items = me.items.map(id => byNum[String(id)]).filter(n => n && finished(n));
-    const pick = game.bld && game.bld.c === c.id ? game.bld.b : bestFor(c, game.foes.map(i => byId[i]).filter(Boolean)) ? "best" : winB(c).id, b = pathBuilt(c, items, pick);
+    const pick = game.bld && game.bld.c === c.id ? game.bld.b : bestFor(c, foesNow()) ? "best" : winB(c).id, b = pathBuilt(c, items, pick);
     /* a game you already logged by hand in the last 15 minutes becomes this one, so it isn't counted twice */
     if (glog[0] && !glog[0].auto && glog[0].me === c.id && Date.now() - glog[0].t < 9e5) { forgetGame(glog[0]); glog.shift(); }
     if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0];

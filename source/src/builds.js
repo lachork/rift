@@ -34,8 +34,15 @@ function savedNews(v){
 function viewOf(c, b){
   if (b.view) return b.view;
   const k = c.id + ":" + b.id; let v = VIEWS.get(k);
-  if (!v) { v = { ...c, pure: b.pure, core: b.core, lt: b.lt, or: b.or, k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || c.q, bid: b.id, blabel: b.label, btype: b.type, bown: !!b.own }; if (A) { v.sit = sitFor(c, v); VIEWS.set(k, v); } }
+  if (!v) { v = { ...c, pure: b.pure, core: b.core, lt: b.lt, or: b.or, k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || c.q, bid: b.id, blabel: b.label, btype: b.type, bown: !!b.own }; if (A) { gateView(c, v); v.sit = sitFor(c, v); VIEWS.set(k, v); } }
   return v;
+}
+/* the item gate on a ready-made path: an item that fails (not in this patch, can't be owned with another, doesn't fit the champion)
+   is taken out and the next "also good" item that passes takes its place, so the path keeps its slots */
+function gateView(c, v){
+  const n = v.core.length + v.lt.length, g = GATE.check(c, [...v.core, ...v.lt], { have: v.b ? [v.b] : [], anchor: v.core, pure: !!v.pure }); if (!g.dropped.length) return v;
+  const l = g.list; for (const x of [...(v.or || []), ...((FILL || {})[kindOf(c)] || [])]) { if (l.length >= n) break; if (GATE.ok(c, [...l, v.b].filter(Boolean), x, { pure: !!v.pure })) l.push(x); }
+  const k = Math.min(3, l.length); v.core = l.slice(0, k); v.lt = l.slice(k); v.or = (v.or || []).filter(x => !l.includes(x)); v.gated = g.dropped; return v;
 }
 const SIT_LABEL = { AP: "heavy magic damage", AD: "heavy physical damage", HEAL: "lots of healing", TANK: "tanks", BURST: "burst damage", CC: "lots of crowd control", DIVE: "divers", CRIT: "crit carries", AA: "auto-attackers" };
 /* situational swaps: the champion's own list, or, for a build of a different kind, the swaps that kind of build uses */
@@ -46,7 +53,7 @@ function sitFor(c, v){
   const seen = new Set(own.map(x => x[1])), ts = new Set(own.map(([w]) => SIT_T[w.toLowerCase()]));
   for (const t of ["TANK", "HEAL", "AP", "BURST", "AD", "CC"]) { if (own.length >= 4) break; const n = (GEN[kd] || {})[t];
     if (!n || ts.has(t) || seen.has(n) || v.core.includes(n)) continue; own.push([SIT_LABEL[t], n]); seen.add(n); ts.add(t); }
-  return own.slice(0, 4);
+  return own.filter(([, n]) => GATE.ok(v, [], n)).slice(0, 4); /* a swap replaces an item, so only its own checks apply */
 }
 const TYPE_ICO = { crit: "Infinity Edge", lethality: "Youmuu's Ghostblade", onhit: "Guinsoo's Rageblade", bruiser: "Black Cleaver", ap: "Rabadon's Deathcap", tank: "Sunfire Aegis", enchanter: "Moonstone Renewer" };
 const bStat = b => b.n ? `<b class="${b.n[1] < 300 ? "few" : ""}">${b.n[0].toFixed(1)}%</b> wins` : b.fun ? "For fun" : b.pure ? "Damage only" : b.own ? (b.off ? "Experimental" : "Rift's own") : "Estimate";

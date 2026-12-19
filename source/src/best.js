@@ -43,6 +43,17 @@ function typeOfSet(me, set){
   for (const n of set) { const o = CALC.item(n); if (o.crit) c.crit++; if (o.leth) c.lethality++; if (["Blade of The Ruined King","Guinsoo's Rageblade","Terminus","Kraken Slayer","Wit's End"].includes(n)) c.onhit++; if (o.ad && o.hp) c.bruiser++; if (o.ap) c.ap++; if (!o.ad && !o.ap && !o.as && o.hp) c.tank++; if (o.hsp) c.enchanter += 1.2; }
   return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
 }
+/* the item gate on a finished pick: anything that fails is taken out and the slot is filled again by the same search, without it */
+function gateR(me, X, R, keep = []){
+  for (let i = 0; i < 3 && R; i++) {
+    const g = GATE.check(me, R.order, { keep, X, boots: R.boots }); if (!g.dropped.length) return { ...R, dropped: [...(R.dropped || [])] };
+    const ban = [...new Set([...(R.ban || []), ...g.dropped.map(d => d.n)])], Rn = CALC.solve(X, { keep: g.list, ban, boots: R.boots || undefined });
+    const dropped = [...(R.dropped || []), ...g.dropped];
+    if (!Rn) return { ...R, set: g.list, order: g.list, ban, dropped };
+    R = { ...Rn, order: [...g.list, ...CALC.order(X, Rn.set, Rn.boots).filter(n => !g.list.includes(n))], ban, dropped };
+  }
+  return R;
+}
 function bestFor(me, foes){
   if (!KIT || !A || !A.base || !foes.length || [me, ...foes].some(c => !A.base[c.id])) return null; me = inSeat(me); needKit([me, ...foes, ...teamOf(me)]);
   const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k);
@@ -50,12 +61,13 @@ function bestFor(me, foes){
   try {
     const X = gameCtx(me, foes); let R = CALC.solve(X);
     /* the search can miss a set the champion's own paths already have, so those get a say too */
-    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
+    /* compared on power at every stage (CALC.staged), in the order each would be bought */
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
     const E = CALC.kitOf(me).k === "E";
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
-      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
-        for (const f of firsts) { const Ra = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
+      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.staged(X, r.order, r.boots), top = sc(R); let alt = null, av = -1e9, af = null;
+        for (const f of firsts) { const Ra0 = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra0) continue; const Ra = { ...Ra0, order: [f, ...Ra0.order.filter(n => n !== f)] }, v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
         if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
     if (R && !E) {
       /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
@@ -68,7 +80,7 @@ function bestFor(me, foes){
     { const own = mineNow(me), have = own ? own.filter(n => !BOOTSN.test(n)) : [], hb = own ? own.find(n => BOOTSN.test(n)) : null;
       if (R && (have.length || hb) && (have.some(n => !R.set.includes(n)) || hb && hb !== R.boots)) { const Rk = CALC.solve(X, { keep: have, ...(hb ? { boots: hb } : {}) }); if (Rk) R = { ...Rk, order: [...have, ...CALC.order(X, Rk.set, Rk.boots).filter(n => !have.includes(n))] }; }
       else if (R && have.length) R = { ...R, order: [...have.filter(n => R.set.includes(n)), ...R.order.filter(n => !have.includes(n))] }; }
-    if (R) { const own = mineNow(me) || []; R = { ...R, order: CALC.tidyOrder(X, R.order, R.order.filter(n => own.includes(n)).length) }; }
+    if (R) { const own = mineNow(me) || []; R = gateR(me, X, R, own); R = { ...R, order: CALC.tidyOrder(X, R.order, R.order.filter(n => own.includes(n)).length) }; }
     if (R) {
       const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
       const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
@@ -94,7 +106,8 @@ function tailorView(me, foes, b){
   let v = seatView(me, viewOf(byId[me.id], b));
   try {
     const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
-    if (R && R.set.length > keep.length) { const all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+    if (R && R.set.length > keep.length) { let all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+      { const Rg = gateR(me, X, { ...R, order: o }, keep); o = [...keep, ...Rg.order.filter(n => !keep.includes(n))]; }
       v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }
   } catch (e) {}
   if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, v); return v;

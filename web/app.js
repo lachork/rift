@@ -747,8 +747,15 @@ function savedNews(v){
 function viewOf(c, b){
   if (b.view) return b.view;
   const k = c.id + ":" + b.id; let v = VIEWS.get(k);
-  if (!v) { v = { ...c, pure: b.pure, core: b.core, lt: b.lt, or: b.or, k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || c.q, bid: b.id, blabel: b.label, btype: b.type, bown: !!b.own }; if (A) { v.sit = sitFor(c, v); VIEWS.set(k, v); } }
+  if (!v) { v = { ...c, pure: b.pure, core: b.core, lt: b.lt, or: b.or, k: b.k, p: b.p, t: b.t, sp: b.sp, sh: b.sh, s: b.s, ss: b.ss, st: b.st, b: b.b, q: b.q || c.q, bid: b.id, blabel: b.label, btype: b.type, bown: !!b.own }; if (A) { gateView(c, v); v.sit = sitFor(c, v); VIEWS.set(k, v); } }
   return v;
+}
+/* the item gate on a ready-made path: an item that fails (not in this patch, can't be owned with another, doesn't fit the champion)
+   is taken out and the next "also good" item that passes takes its place, so the path keeps its slots */
+function gateView(c, v){
+  const n = v.core.length + v.lt.length, g = GATE.check(c, [...v.core, ...v.lt], { have: v.b ? [v.b] : [], anchor: v.core, pure: !!v.pure }); if (!g.dropped.length) return v;
+  const l = g.list; for (const x of [...(v.or || []), ...((FILL || {})[kindOf(c)] || [])]) { if (l.length >= n) break; if (GATE.ok(c, [...l, v.b].filter(Boolean), x, { pure: !!v.pure })) l.push(x); }
+  const k = Math.min(3, l.length); v.core = l.slice(0, k); v.lt = l.slice(k); v.or = (v.or || []).filter(x => !l.includes(x)); v.gated = g.dropped; return v;
 }
 const SIT_LABEL = { AP: "heavy magic damage", AD: "heavy physical damage", HEAL: "lots of healing", TANK: "tanks", BURST: "burst damage", CC: "lots of crowd control", DIVE: "divers", CRIT: "crit carries", AA: "auto-attackers" };
 /* situational swaps: the champion's own list, or, for a build of a different kind, the swaps that kind of build uses */
@@ -759,7 +766,7 @@ function sitFor(c, v){
   const seen = new Set(own.map(x => x[1])), ts = new Set(own.map(([w]) => SIT_T[w.toLowerCase()]));
   for (const t of ["TANK", "HEAL", "AP", "BURST", "AD", "CC"]) { if (own.length >= 4) break; const n = (GEN[kd] || {})[t];
     if (!n || ts.has(t) || seen.has(n) || v.core.includes(n)) continue; own.push([SIT_LABEL[t], n]); seen.add(n); ts.add(t); }
-  return own.slice(0, 4);
+  return own.filter(([, n]) => GATE.ok(v, [], n)).slice(0, 4); /* a swap replaces an item, so only its own checks apply */
 }
 const TYPE_ICO = { crit: "Infinity Edge", lethality: "Youmuu's Ghostblade", onhit: "Guinsoo's Rageblade", bruiser: "Black Cleaver", ap: "Rabadon's Deathcap", tank: "Sunfire Aegis", enchanter: "Moonstone Renewer" };
 const bStat = b => b.n ? `<b class="${b.n[1] < 300 ? "few" : ""}">${b.n[0].toFixed(1)}%</b> wins` : b.fun ? "For fun" : b.pure ? "Damage only" : b.own ? (b.off ? "Experimental" : "Rift's own") : "Estimate";
@@ -828,9 +835,9 @@ const copyRow = (v, g) => `<div class="copyrow"><span>Copy</span><button type="b
 function doCopy(kind, cid, g){
   const [c0, b0] = cid.split(":"), c = byId[c0]; if (!c) return; const v = g && gameView() || viewOf(c, b0 === "odd" && oddOf(c) || buildsOf(c).find(b => b.id === b0) || defB(c));
   let extra = null;
-  if (g) { const foes = game.foes.map(id => byId[id]).filter(Boolean); if (foes.length) extra = upgradePath(v, foes, analyze(v, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); }
+  if (g) { const foes = foesNow(); if (foes.length) extra = upgradePath(v, foes, analyze(v, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); }
   if (kind === "runes") copyText(runesText(v), "Runes copied, perks included");
-  else if (kind === "items") copyText(extra ? pathText(v, game.foes.map(id => byId[id]).filter(Boolean), upgradePath(v, game.foes.map(id => byId[id]).filter(Boolean), analyze(v, game.foes.map(id => byId[id]).filter(Boolean)))) : itemsText(v), "Items copied");
+  else if (kind === "items") copyText(extra ? pathText(v, foesNow(), upgradePath(v, foesNow(), analyze(v, foesNow()))) : itemsText(v), "Items copied");
   else if (kind === "set") copyText(itemSet(v, extra), "Item set copied. In League: Collection, Items, Import item sets.");
   else copyText(buildText(v), "Build copied");
 }
@@ -1124,7 +1131,7 @@ if (!game.apos || typeof game.apos !== "object") game.apos = {};
 if (!game.apin || typeof game.apin !== "object") game.apin = {};
 if (game.ally && !game.team.includes(game.ally)) game.team.push(game.ally);
 /* Your teammates this game (not counting you). game.apos maps each one to the lane square it sits in. */
-const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me).slice(0, 4);
+const teamOf = me => (game.team || []).filter(id => !me || id !== me.id).map(allySeat).filter(Boolean).slice(0, 4);
 /* which team the next tapped champion goes to */
 let activeSide = "foe";
 let gameRole = "All", activeSlot = null;
@@ -1141,7 +1148,7 @@ function fixSlots(){
 function pickSlot(r){ activeSlot = r; gameRole = r; renderRoles(); renderAll(); }
 let gameSheet = matchMedia("(min-width:900px)").matches;
 /* work out the best build in a quiet moment, so it is ready before you look */
-const warmBest = () => { clearTimeout(warmBest.t); warmBest.t = setTimeout(() => { const me = byId[game.me], f = game.foes.map(id => byId[id]).filter(Boolean); if (me && f.length >= 3 && !document.hidden) bestFor(me, f); }, 260); };
+const warmBest = () => { clearTimeout(warmBest.t); warmBest.t = setTimeout(() => { const me = byId[game.me], f = foesNow(); if (me && f.length >= 3 && !document.hidden) bestFor(me, f); }, 260); };
 const saveGame = () => { game.t = Date.now(); store.set("rcs.game", game); warmBest(); };
 const SIT_T = {"heavy ap":"AP","lots of healing":"HEAL","burst damage":"BURST","heavy burst":"BURST","assassins on you":"BURST","fed assassin":"BURST","tanks":"TANK","tanky team":"TANK","tanky front line":"TANK","magic resist":"TANK","armor stackers":"TANK","stacking armor":"TANK","pick comps":"CC","hard cc on carry":"CC","divers":"DIVE","dashers":"DIVE","crit carries":"CRIT","auto-attackers":"AA","long fights":"AA","kiting":"RANGED","kiting ranged":"RANGED"};
 const GEN = {
@@ -1213,14 +1220,14 @@ function renderGameSetup(){
   document.getElementById("gmains").innerHTML = favList.length
     ? favList.map(c => {
         /* During champ select: this main's real win rate against the enemy already in its lane */
-        const opp = game.foes.map(id => byId[id]).find(f => f && game.pos[f.id] === c.r);
+        const opp = foesNow().find(f => f && game.pos[f.id] === c.r);
         const x = opp && muWR(c, opp);
         return `<button class="gm" type="button" data-gme="${c.id}" aria-pressed="${c.id === game.me}"${x ? ` title="${esc(c.n)} wins ${x.wr}% of ${x.g.toLocaleString()} games vs ${esc(opp.n)}"` : ""}>${champPic(c, 36)}<span class="gmn">${esc(c.n)}${x ? `<span class="gmw ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}% vs ${esc(opp.n)}</span>` : ""}</span></button>`;
       }).join("")
     : `<span class="gm-empty">${ICON.star}Star your mains on the Champions tab for one-tap picking here. For now, tap a square in Your team and pick your champion.</span>`;
   { const show = !game.me || activeSide === "me"; document.getElementById("gmh").hidden = !show; document.getElementById("gmains").hidden = !show; }
   fixSlots();
-  const foes = game.foes.map(id => byId[id]).filter(Boolean);
+  const foes = foesNow();
   const meC = byId[game.me];
   fixAllies(meC);
   const tm = teamOf(meC);
@@ -1236,7 +1243,7 @@ function renderGameSetup(){
 }
 function bestPicks(role, foes){
   const lane = r => foes.find(f => game.pos[f.id] === r);
-  return CHAMPS.filter(c => c.r === role && (queue === "swift" || !game.foes.includes(c.id))).map(c => {
+  return CHAMPS.filter(c => c.r === role && (queue === "swift" && RIFT_RULES.allowMirrorChampions || !game.foes.includes(c.id))).map(c => {
     const opp = lane(role) || (role === "Bot" ? lane("Support") : role === "Support" ? lane("Bot") : null);
     const x = opp && muWR(c, opp);
     const base = c.wr ? wrAdj(c) : 50;
@@ -1247,6 +1254,7 @@ function bestPicks(role, foes){
 function resetGame(){ game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; delete game.lk; delete game.dk; saveGame(); }
 function addFoe(id){
   const c = byId[id]; if (!c || game.foes.includes(id) || game.foes.length >= 5) return;
+  if (mirrorBlocked(id, "foe")) { toast(mirrorNote(c, "foe")); return; }
   placeFoe(id);
 }
 /* Put the enemy team in lanes. A champion dropped on a slot you picked stays there; everyone else is arranged so as many as
@@ -1272,7 +1280,7 @@ const myPos = me => me ? (SLOTS.includes(game.mePos) ? game.mePos : me.r) : null
 const allySlots = me => SLOTS.filter(r => !me || r !== myPos(me));
 /* Choose (or change) the champion you are playing; pos is the lane square it was dropped on, if any */
 function setMe(id, pos){
-  const c = byId[id]; if (!c) return;
+  const c = byId[id]; if (!c) return; if (mirrorBlocked(id, "ally")) { toast(mirrorNote(c, "ally")); return; }
   game.me = id; game.mePos = pos && SLOTS.includes(pos) ? pos : null; game.bld = null; justPlaced = id; justSide = "ally";
   game.team = (game.team || []).filter(x => x !== id);
   advManual = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); saveGame(); renderAll(); FX.placed(id, "me");
@@ -1295,6 +1303,7 @@ function toggleAlly(id){
   if (!me) { setMe(id, activeSide === "ally" ? activeSlot : null); return; }
   if (i >= 0) { game.team.splice(i, 1); delete game.apos[id]; delete game.apin[id]; }
   else if (id === game.me) { toast("That's the champion you're playing."); return; }
+  else if (mirrorBlocked(id, "ally")) { toast(mirrorNote(byId[id], "ally")); return; }
   else if (game.team.length >= 4) { toast("Your team is full. Tap a teammate to remove one."); return; }
   else {
     const explicit = activeSide === "ally" && activeSlot && free(activeSlot) ? activeSlot : null;
@@ -1318,7 +1327,7 @@ function renderPicker(){
   pk.classList.toggle("mine", activeSide !== "foe"); pk.classList.toggle("theirs", activeSide === "foe");
   document.getElementById("gpick-h").textContent = activeSide === "me" ? "Pick your champion" : activeSide === "ally" ? `Pick your ${R}` : `Pick the enemy ${R}`;
   const k = norm(pq), al = k && ALIAS[k];
-  const taken = new Set(activeSide === "foe" ? game.foes : [...(game.team || []), ...(game.me ? [game.me] : [])]); /* only the team you're picking for: the other team can have the same champion */
+  const taken = new Set(activeSide === "foe" && RIFT_RULES.allowMirrorChampions ? game.foes : activeSide !== "foe" && RIFT_RULES.allowMirrorChampions ? [...(game.team || []), ...(game.me ? [game.me] : [])] : [...game.foes, ...(game.team || []), ...(game.me ? [game.me] : [])]); /* only the team you're picking for: the other team can have the same champion */
   const list = CHAMPS.filter(c => !taken.has(c.id) && (!k || c.n === al || norm(c.n).includes(k)));
   const a = R ? list.filter(c => c.r === R) : list, rest = R ? list.filter(c => c.r !== R) : [];
   document.getElementById("gpgrid").innerHTML = list.length
@@ -1342,11 +1351,11 @@ function advLaneNow(me){
 function advise(lane, me){
   if (!PAIRS) buildPairs();
   const has = (c, t) => (c.f || []).includes(t), laneOf = c => game.apos[c.id] || c.r;
-  const foes = game.foes.map(id => byId[id]).filter(Boolean), al = teamOf(me).filter(c => laneOf(c) !== lane);
+  const foes = foesNow(), al = teamOf(me).filter(c => laneOf(c) !== lane);
   const opp = foes.find(f => game.pos[f.id] === lane) || null;
   /* pairing only counts with the lanes you actually play around: your lane partner or jungler first, the next closest lane at half weight */
   const near = (PARTNER_ORDER[lane] || []).slice(0, 2), duo = al.filter(c => near.includes(laneOf(c)));
-  const taken = new Set([...(queue === "swift" ? [] : game.foes), ...al.map(c => c.id)]);
+  const taken = new Set([...(queue === "swift" && RIFT_RULES.allowMirrorChampions ? [] : game.foes), ...al.map(c => c.id)]);
   const apShare = al.length ? al.reduce((t, c) => t + (c.dt === "AP" ? 1 : c.dt === "AD" ? 0 : .5), 0) / al.length : .5;
   const needAP = al.length >= 2 && apShare <= .25, needAD = al.length >= 2 && apShare >= .75;
   const needTank = al.length >= 3 && !al.some(c => has(c, "tank")), needEngage = al.length >= 3 && !al.some(c => has(c, "cc") && (has(c, "tank") || has(c, "dive")));
@@ -1414,7 +1423,7 @@ function toggleFoe(id){
 function renderGame(){
   const base = byId[game.me];
   if (!base) return `<div class="empty-panel">Pick your champion to see your build.</div>`;
-  const foes = game.foes.map(id => byId[id]).filter(Boolean), me = gameViewOf(base, foes, gamePick(base, foes).cur.b);
+  const foes = foesNow(), me = gameViewOf(base, foes, gamePick(base, foes).cur.b);
   const plainHead = `<header class="hero" style="min-height:180px">${splashImg(me.id)}<div class="hero-in">${champPic(me, 64)}<div><div class="title" style="text-transform:none">Your game</div><h2>${esc(me.n)}</h2><div class="chips"><span class="chip" data-r="${esc(myPos(me))}">${ROLE_SVG[myPos(me)]}${esc(myPos(me))}</span>${foes.length ? `<span class="chip">vs ${foes.length} enem${foes.length === 1 ? "y" : "ies"}</span>` : ""}</div></div></div></header>`;
   /* with a lane opponent known, the banner becomes a face-off: you, your win rate against them, and them */
   const vo = foes.length ? laneOpp(me, foes) : null, vx = vo && muWR(me, vo);
@@ -1506,7 +1515,7 @@ function planBuild(me, foes, a){
   /* a tank's later core items give way when the enemy team has almost none of the damage they block */
   if (kd === "tank" && foes.length >= 3) me.core.slice(1).forEach(n => { const x = ITEMX[n]; if (!x) return;
     if ((x.armor >= .8 && !x.mr && adN0 < 1.5) || (x.mr >= .8 && !x.armor && apN0 < 1.5) || (n === "Thornmail" && (!need.antiheal || adN0 < 2))) base[n] = .1; });
-  const pool = [...new Set([...Object.keys(base), ...poolFor(me, kd)])].filter(n => n !== me.core[0] && n !== a.boots && n !== me.b && (!A || A.itemMeta[n]))
+  const pool = [...new Set([...Object.keys(base), ...poolFor(me, kd)])].filter(n => n !== me.core[0] && n !== a.boots && n !== me.b && (!A || A.itemMeta[n]) && GATE.ok(me, [], n, { pure: !!me.pure }))
     /* supports play on little gold: no expensive resist items unless they are that champion's own core */
     .filter(n => !(me.r === "Support" && (kd === "tank" || kd === "enchanter") && !!ITEMX[n] && gold(n) >= 2800 && !((base[n] || 0) >= 1)))
     /* class locks: armor anti-heal and mana tank items only on real tanks, team shields only on true enchanters */
@@ -1556,7 +1565,7 @@ function planBuild(me, foes, a){
       if (sc > bs) { bs = sc; best = n; bt = th; }
     }
     /* nothing left fits the rules: finish with a solid item of the same kind rather than leave a slot empty */
-    if (!best) { const have2 = [me.core[0], ...picks.map(p => p.n)]; best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.includes(n) && !EXCL.some(g => g.includes(n) && have2.some(h => g.includes(h))) && !(LIFELINE.includes(n) && have2.some(h => LIFELINE.includes(h)))); if (!best) break; }
+    if (!best) { const have2 = [me.core[0], ...picks.map(p => p.n)]; best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.includes(n) && GATE.ok(me, [...have2, a.boots].filter(Boolean), n, { pure: !!me.pure }) && !EXCL.some(g => g.includes(n) && have2.some(h => g.includes(h))) && !(LIFELINE.includes(n) && have2.some(h => LIFELINE.includes(h)))); if (!best) break; }
     /* who this item is for: the enemies whose needs it covers most */
     const x = ITEMX[best] || {}, who = [];
     for (const t in x) for (const sr of (need[t] ? need[t].src : [])) if (left[t] > 0) who.push({ ...sr, tag: t, k: sr.w * x[t] });
@@ -1773,7 +1782,7 @@ function gamePick(me, foes){
   const id = game.bld && game.bld.c === me.id && game.bld.b, mb = id === "mine" && mineB(me), lock = id && (R.find(x => x.b.id === id) || (mb && { b: mb, s: 0, why: [] }));
   return { R, best, cur: lock || top, locked: !!lock };
 }
-const gameView = () => { const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
+const gameView = () => { const me = byId[game.me], foes = foesNow(); return me ? gameViewOf(me, foes, gamePick(me, foes).cur.b) : null; };
 /* how well each path suits this game, in one short word: the calculator decides, and falls back to the fit rules without it */
 function pathNote(me, foes, R){
   const S = pathScores(me, foes), top = R[0];
@@ -1943,7 +1952,7 @@ function profileHTML(){
   return `${plansHTML()}<p class="label">Your games</p>${games}${sv}${odd}`;
 }
 function saveGameBuild(){
-  const me = gameView(); if (!me) return; const foes = game.foes.map(id => byId[id]).filter(Boolean);
+  const me = gameView(); if (!me) return; const foes = foesNow();
   const items = foes.length ? upgradePath(me, foes, analyze(me, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n) : [me.core[0], me.b, ...me.core.slice(1), ...me.lt].filter(Boolean);
   savedB.unshift({ t: Date.now(), c: me.id, l: me.blabel, b: me.bid, i: items, f: [...game.foes], p: META.patch }); savedB = savedB.slice(0, 30); store.set("rcs.saved", savedB); toast("Saved. Find it under My mains.");
 }
@@ -2066,6 +2075,32 @@ function tick(){
 }
 setInterval(() => { tick(); if (mode !== "game") tlNowUpdate(); }, 1000);
 
+/* ===== Seats: every champion in a game, keyed by team + slot =====
+   Blind Pick and Swift Play allow the same champion on both teams (never twice on one team). So a champion in a game is a seat:
+   its own copy of the champion with side ("me", "ally" or "foe"), slot (its lane) and key ("foe:Bot"). Your Caitlyn and their
+   Caitlyn are two objects, and nothing worked out for one (lane, items, matchup, threat) can land on the other.
+   game.foes / game.team still store champion ids per team (a team never has the same champion twice), with game.pos / game.apos
+   giving each id its slot; the seat objects are made from those.
+   RIFT_RULES.allowMirrorChampions (default true): false brings back the old rule, one copy of a champion per game, for manual picks.
+   What the live feed or champion select reports is always shown as it is, because that is the real game. */
+const RIFT_RULES = { allowMirrorChampions: true };
+const seatCache = new Map();
+function seatFor(side, id, slot){
+  const c = byId[id]; if (!c) return null; slot = slot || c.r;
+  const k = side + ":" + id + ":" + slot; let s = seatCache.get(k);
+  if (!s || s.base !== c) { s = { ...c, side, slot, key: side + ":" + slot, base: c }; seatCache.set(k, s); if (seatCache.size > 120) seatCache.clear(); }
+  return s;
+}
+const foeSeat = id => seatFor("foe", id, game.pos && game.pos[id]);
+const allySeat = id => seatFor("ally", id, game.apos && game.apos[id]);
+/* the enemy team as seats, in the order they were added */
+const foesNow = () => (game.foes || []).map(foeSeat).filter(Boolean);
+/* a stable key for any champion in this game: a seat's own key, or yours */
+const seatKeyOf = c => c ? c.key || (c.id === game.me ? "me:" + (myPos(c) || c.r) : "ally:" + c.r) : "";
+/* is this champion already on the other team, and does that stop it being picked here? */
+const onOtherTeam = (id, side) => side === "foe" ? id === game.me || (game.team || []).includes(id) : (game.foes || []).includes(id);
+const mirrorBlocked = (id, side) => !RIFT_RULES.allowMirrorChampions && onOtherTeam(id, side);
+const mirrorNote = (c, side) => `${c.n} is on ${side === "foe" ? "your team" : "the enemy team"}, and mirror matches are off.`;
 /* ===== Rift's calculator =====
    Scores item sets for one champion against the five champions actually in the game. Nothing here looks at popularity or win rates.
    Base stats per level (A.base) and item stats (A.itemMeta) come from Riot's data files. What an item's effect is worth (FXI) and how a champion
@@ -2230,19 +2265,19 @@ const CALC = (() => {
   const AURA = { "Ardent Censer": X => X.need.pro ? .34 : .08, "Staff of Flowing Water": X => .08 + .1 * Math.min(3, X.need.apA), "Moonstone Renewer": X => .2, "Echoes of Helia": X => .18, "Redemption": X => .15 + .015 * X.foes.filter(f => (f.f || []).includes("ranged")).length, "Dawncore": X => .17, "Mikael's Blessing": X => .06 + .075 * Math.min(4, X.tags.antiCC || 0), "Locket of the Iron Solari": X => Math.min(.3, .14 + .05 * Math.min(4, X.tags.stasis || 0) + .02 * X.dive), "Knight's Vow": X => (X.need.pro ? .12 : .04) + .035 * X.dive, "Shurelya's Battlesong": X => .14 + .03 * Math.min(3, X.tags.antiKite || 0) + .02 * X.dive, "Imperial Mandate": X => (X.me.f || []).includes("cc") ? .16 : .04, "Whispering Circlet": X => .15, "Zeke's Convergence": X => .08, "Bandlepipes": X => (X.me.f || []).includes("cc") ? .12 : .02 };
   /* an enchanter outside the support role has nobody to shield all game, so they're judged as the mage they are there */
   const asMage = new Map(), kitOf = me => { const k = KIT[me.n]; if (k.k !== "E" || !me.home || me.r === "Support") return k; if (!asMage.has(me.n)) asMage.set(me.n, { ...k, k: "G" }); return asMage.get(me.n); };
-  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Edge of Night","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
+  const ONHIT = ["Statikk Shiv","Kraken Slayer","Guinsoo's Rageblade","Runaan's Hurricane","Wit's End","Blade of The Ruined King","Terminus"], LIFE = { M: ["Immortal Shieldbow","Guardian Angel","Bloodthirster","Maw of Malmortius","Mercurial Scimitar"], G: ["Zhonya's Hourglass","Banshee's Veil","Rod of Ages","Seraph's Embrace"] };
   const ANTIHEAL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder"];
-  const legal = (set, n) => !set.includes(n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
+  const legal = (set, n) => !set.includes(n) && !GATE.unique(set, n) && !EXCL.some(g => g.includes(n) && set.some(h => g.includes(h))) && !(LIFELINE.includes(n) && set.some(h => LIFELINE.includes(h)));
   const RANGED_NO = ["Stridebreaker","Titanic Hydra","Ravenous Hydra","Sundered Sky","Heartsteel","Profane Hydra","Iceborn Gauntlet"], MELEE_NO = ["Runaan's Hurricane","Hexoptics C44","Horizon Focus"];
   const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
-  const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar","Edge of Night"];
+  const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar"]; /* no Edge of Night: it is lethality, an assassin's defence, not a marksman's */
   const SITU = ["Winter's Approach","Actualizer","Serpent's Fang","Umbral Glaive","Protoplasm Harness","Youmuu's Ghostblade"];
   function pool(me, style, wide, X){
-    if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
+    if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && GATE.available(n) && !GATE.fits(me, n, { pure: 1 }) && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
     const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
     /* on-hit and attack-speed items only for champions who live on their basic attacks, unless ranked players build them on this champion anyway */
     const lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
-    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n]) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
+    return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n] || !GATE.available(n) || GATE.fits(me, n)) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
       const magesup = me.r === "Support" && !sup && n === "Imperial Mandate" && me.dt === "AP"; /* a mage support can still help the team with its marks */
       if (!sup && SUP.includes(n) && !magesup) return false; if (SITU.includes(n) && !me.core.includes(n) && !(n === "Serpent's Fang" && X && (X.tags.antiShield || 0) >= 2.5 && me.core.some(x => item(x).leth))) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
       if (!FXI[n] && !AURA[n]) return false; if (n === "Riftmaker" && k.k === "G" && !me.core.includes(n) && !me.lt.includes(n)) return false; if (me.r === "Support" && !sup && g > 3300) return false;
@@ -2261,7 +2296,19 @@ const CALC = (() => {
       if (apC && !adC && kAP < 60) return false; if (adC && !apC && kAD < 70) return false;
       return style ? style(n, o) : true; });
   }
-  /* search: grow the best partial sets one item at a time, then put the winner in buying order */
+  /* power at each stage of the game, for a list in buying order: your first item at level 8 against their first items, your first
+     three at level 12, everything at level 17. A first item that costs a lot comes late, so its early score pays for the wait, and
+     so does a heavy first three. Weights: early .2, mid .35, late .45 (the late game still decides most fights, but a build that
+     is weak until item four loses the games it should win) */
+  const STW = [.2, .35, .45];
+  function staged(X, ord, boots){
+    const g3 = ord.slice(0, 3).reduce((t, n) => t + gold(n), 0);
+    const s0 = score(X, ord.slice(0, 1), 0) - Math.max(0, gold(ord[0]) - 3000) / 6000;
+    const s1 = score(X, [...ord.slice(0, 3), boots].filter(Boolean), 1) - Math.max(0, g3 - 9000) / 15000;
+    let adj = 0; for (let i = 0; i < Math.min(3, ord.length); i++) adj += posAdj(X, ord[i], i); /* the slot rules: damage spike first, defence and penetration later */
+    return STW[0] * s0 + STW[1] * s1 + STW[2] * score(X, [...ord, boots].filter(Boolean), 2) + .5 * adj;
+  }
+  /* search: grow the best builds one item at a time, in buying order, each judged at the stage it is bought in (staged) */
   function solve(X, opt = {}){
     const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide, X), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
     const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
@@ -2276,6 +2323,8 @@ const CALC = (() => {
     /* three or more divers or assassins: a carry keeps one item that keeps them alive */
     const life = !opt.wide && X.dive >= 3 && LIFE[k.k], lifeOK = set => !life || set.some(n => life.includes(n));
     /* no magic resist against a team with almost no magic damage, and no armor against one with almost no physical */
+    /* the set rules, as one penalty on a finished set (also used to compare finalists) */
+    const rulePen = set => (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) + (lethOK(set) ? 0 : .22) + (ahOK(set) ? 0 : .25) + (lifeOK(set) ? 0 : .2);
     const inc = incoming(X.st[2].foes), waste = n => { const o = item(n); if (o.ad || o.ap || o.as || o.crit || o.leth) return false; return o.mr && !o.ar && inc.M < .2 || o.ar && !o.mr && inc.P < .2; };
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
@@ -2283,13 +2332,27 @@ const CALC = (() => {
       const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
       for (let i = keep.length; i < slots; i++) {
         const next = new Map();
-        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set)) continue; let key = 0; for (const q of set) key += item(q).id; if (!next.has(key)) next.set(key, { set, v: val(set, b) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0) }); }
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set) || GATE.setFits(me, set, keep)) continue; /* the kept items (a path's core, what you own) set the profile */
+          const key = set[0] + "|" + set.slice(1, 3).sort().join() + "|" + set.slice(3).sort().join(); /* order matters for the first three items, not after */
+          const v = (sup || opt.flat ? val(set, b) : staged(X, set, b) + (poor ? val(set, b) - score(X, [...set, b].filter(Boolean), 2) : 0)) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0); const o = next.get(key); if (!o || o.v < v) next.set(key, { set, v }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
       }
-      for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); }
+      for (const x of beam) { const v0 = tr.length > 1 ? val(x.set, b) : 0; for (const b2 of tr) all.push(b2 === b ? { ...x, boots: b } : { set: x.set, v: x.v - v0 + val(x.set, b2), boots: b2 }); } /* boots: judged late, where they matter */
     }
     all.sort((p, q) => q.v - p.v); best = all[0]; if (!best) return null;
-    return { ...best, order: order(X, best.set, best.boots, sup), all };
+    if (!sup && !opt.flat && !opt.wide) {
+      /* the step-by-step search can commit to a first item too soon: the old whole-build search gets a say, and each finalist is
+         tried with every first item and every second and third, keeping the order with the most power across the stages */
+      const flat = solve(X, { ...opt, flat: 1, beam: 6 }), kk = Math.min(3, (opt.keep || []).length), fin = [...all.slice(0, 4), ...(flat ? flat.all.slice(0, 3) : [])];
+      let top = null;
+      for (const x of fin) { const head = x.set.slice(0, kk), rest = x.set.slice(kk), P2 = rulePen(x.set);
+        const tries = kk >= 3 ? [x.set] : []; if (kk < 3) for (const a of rest) for (const b2 of rest) for (const c of rest) { if (a === b2 || a === c || b2 === c) continue; const h = [...head, a, b2, c].slice(0, 3); tries.push([...h, ...x.set.filter(n => !h.includes(n))]); }
+        for (const t of tries) { const v = staged(X, t, x.boots) - P2; if (!top || v > top.v) top = { set: t, boots: x.boots, v }; } }
+      if (top) best = { ...best, set: top.set, boots: top.boots, v: top.v };
+    }
+    /* the first three stay in the order the search found best for early and mid game; the finishers are ordered for the late game */
+    best.judge = (o, b) => staged(X, o, b) - rulePen(o); /* power across the stages, minus the set rules: how finalists are compared */
+    return { ...best, order: sup || opt.flat ? order(X, best.set, best.boots, sup) : order(X, best.set, best.boots, sup, best.set.slice(0, Math.max(3, (opt.keep || []).length))), all };
   }
   /* the third path: attack speed and damage, or for spell champions ability power and magic pen. Nothing that makes you tougher */
   const PURE = { speed: ["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],
@@ -2314,16 +2377,25 @@ const CALC = (() => {
     return [...o].filter(n => A.itemMeta[n]);
   }
   /* buying order: the item that helps most right now comes first. Defence waits unless you are the front line */
-  function order(X, set, boots, sup){
-    const left = [...set], out = [], k = kitOf(X.me);
+  /* the slot rules: what a slot in the buying order wants, on top of the raw numbers. Used by order() and by the staged search */
+  const manaUser = me => [...GATE.rankedOf(me).all].some(n => A.itemMeta[n] && (item(n).mana || 0) >= 300);
+  function posAdj(X, n, i, sup){
+    const o = item(n), k = kitOf(X.me); let v = 0;
+    /* against a team built on healing, anti-heal is finished as your second or third item, not your fifth */
+    const ahNow = (X.tags.antiheal || 0) >= 2 && ANTIHEAL.includes(n) && (i === 1 || i === 2); if (ahNow) v += .15;
+    const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus" && !ahNow) v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1 && manaUser(X.me)) v += .2; /* a mana item first, for champions whose ranked builds rush one (Ezreal's Manamune) */
+    /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
+    if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 && !ahNow ? .12 : 0; }
+    /* the early spike is a damage item: a first item that only keeps you alive waits until the core is online */
+    if (i < 1 && k.k !== "T" && k.k !== "E" && !sup && (o.notDmg || o.panic || ["Immortal Shieldbow","Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Edge of Night","Maw of Malmortius","Death's Dance","Sterak's Gage"].includes(n))) v -= .2;
+    return v;
+  }
+  function order(X, set, boots, sup, head = []){
+    const out = head.filter(n => set.includes(n)), left = set.filter(n => !out.includes(n)), k = kitOf(X.me);
     while (left.length) {
       const i = out.length, stage = i < 1 ? 0 : i < 3 ? 1 : 2; let best = null, bs = -1e9;
       for (const n of left) { const o = item(n); let v = sup && AURA[n] ? AURA[n](X) * (n === "Moonstone Renewer" || n === "Echoes of Helia" ? 1.4 : 1) : score(X, i ? [...out, n, boots].filter(Boolean) : [n], stage) * (3000 / gold(n)) ** .0; v -= (gold(n) - 2900) / 9000;
-        /* against a team built on healing, anti-heal is finished as your second or third item, not your fifth */
-        const ahNow = (X.tags.antiheal || 0) >= 2 && ANTIHEAL.includes(n) && (i === 1 || i === 2); if (ahNow) v += .15;
-        const pen = o.apen || o.mpen || n === "Black Cleaver"; if (pen && i < 1 && n !== "Black Cleaver" && n !== "Terminus") v -= .25; else if (pen && i < 3 && n !== "Black Cleaver" && n !== "Terminus" && !ahNow) v -= .09; if (["Infinity Edge","Rabadon's Deathcap","Lord Dominik's Regards","Mortal Reminder"].includes(n) && i < 1) v -= .3; if (["Guardian Angel","Zhonya's Hourglass","Banshee's Veil","Mercurial Scimitar"].includes(n) && i < 2) v -= .2; if (["Edge of Night","Immortal Shieldbow","Maw of Malmortius","Death's Dance"].includes(n) && i < 1) v -= k.k === "F" ? .12 : .15; if ((o.mana || 0) >= 300 && i < 1) v += .2;
-        /* your first item is a damage item unless you're the tank or the enchanter: pure defence and anti-heal wait (anti-heal's cheap part comes at the first back) */
-        if (k.k !== "T" && k.k !== "E" && !sup) { const dmg = o.ad || o.ap || o.as || o.crit || o.leth; if (!dmg || ANTIHEAL.includes(n) || ["Frozen Heart","Kaenic Rookern","Force of Nature","Heartsteel","Warmog's Armor","Randuin's Omen","Spirit Visage"].includes(n)) v -= i < 1 ? .35 : i < 2 && !ahNow ? .12 : 0; }
+        v += posAdj(X, n, i, sup);
         if (v > bs) { bs = v; best = n; } }
       out.push(best); left.splice(left.indexOf(best), 1);
     }
@@ -2342,9 +2414,100 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
+  return { staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }
+/* ===== The item gate =====
+   Every item Rift recommends passes the same five checks, whichever list it lands in (Best for this game, Most winning, the
+   champion page, swaps, the next buy):
+     1. it exists in this patch's item data (assets/meta.json, read from Riot's Data Dragon for the patch Rift shows)
+     2. it can be bought on Summoner's Rift this patch (meta o:0 marks an item Riot removed or took out of the store)
+     3. it's a real upgrade on what is already chosen: not owned, not the same item grown (Muramana is Manamune), and, when the game
+        is known, it adds damage, survival or a counter you need
+     4. it doesn't break a uniqueness rule (one Last Whisper item, one Blight, one Hydra, one Spellblade, one Lifeline, one spell
+        shield, one pair of boots...)
+     5. it fits the champion's damage profile and role. Extreme mismatches are hard no's: ability power on an attack-damage
+        champion and the reverse, ranged-only items on melee champions, support items off support, tank items with no damage on
+        a carry, crit or lethality on a tank or enchanter, and lethality on a crit build (Edge of Night on a standard crit
+        Caitlyn). The champion's own ranked builds are proof an item fits, so those are always allowed. The damage-only path
+        (Logan's third path) is damage on purpose, so the class rules don't apply to it; damage type and range still do.
+   Each check answers with a reason in plain words, or "" when the item passes. */
+const GATE = (() => {
+  const meta = n => (typeof A !== "undefined" && A && A.itemMeta && A.itemMeta[n]) || null;
+  const exists = n => !!meta(n);
+  const available = n => { const m = meta(n); return !!m && m.g > 0 && m.o !== 0; };
+  const GROWN = { "Muramana": "Manamune", "Seraph's Embrace": "Archangel's Staff", "Fimbulwinter": "Winter's Approach" };
+  const root = n => GROWN[n] || n, isBoots = n => /Boots|Greaves|Treads|Shoes|Steelcaps/.test(n);
+  /* Riot's unique groups (EXCL holds the build engine's list), plus lifelines and the spell shields */
+  const groups = () => [...EXCL, LIFELINE, ["Banshee's Veil","Edge of Night"], ["Mercurial Scimitar","Quicksilver Sash"], ["Archangel's Staff","Manamune","Winter's Approach"]];
+  function unique(have, n){
+    const r = root(n); if (have.some(h => root(h) === r)) return `${n} is already in the build`;
+    if (isBoots(n) && have.some(h => h !== n && isBoots(h))) return "only one pair of boots";
+    for (const g of groups()) if (g.includes(r)) { const h = have.find(x => root(x) !== r && g.includes(root(x))); if (h) return `can't be owned with ${h}`; }
+    return "";
+  }
+  const st = n => CALC.item(n), crit = n => !!st(n).crit, lethOnly = n => { const o = st(n); return (o.leth || 0) >= 10 && !o.crit; };
+  const dmg = o => !!(o.ad || o.ap || o.as || o.crit || o.leth);
+  /* what ranked players build on this champion (any path with a ranked number), and which lethality items they mix into crit */
+  const rk = new Map();
+  function rankedOf(me){
+    const c = byId[me.id] || me, k = c.n + "|" + (BLD ? BLD.p : ""); let x = rk.get(k); if (x) return x;
+    const l = typeof buildsOf === "function" ? buildsOf(c).filter(b => b.n) : [], all = new Set(), mix = new Set();
+    for (const b of l) { const s = [...b.core, ...(b.lt || [])]; s.forEach(n => all.add(n)); if (s.filter(crit).length >= 2) s.filter(lethOnly).forEach(n => mix.add(n)); }
+    const paths = new Set(typeof buildsOf === "function" ? buildsOf(c).flatMap(b => [...b.core, ...(b.lt || [])]) : []); /* Rift's own paths too: a tanky Graves is a plan, not a mistake */
+    x = { all, mix, paths }; rk.set(k, x); return x;
+  }
+  const kitK = me => { try { return CALC.kitOf(me).k; } catch (e) { return ({ marksman: "M", mage: "G", assassin: "S", fighter: "F", apfighter: "B", tank: "T", enchanter: "E" })[kindOf(me)] || "F"; } };
+  const isMix = me => me.dt === "Mix" || me.n === "Katarina" || (KIT && KIT[me.n] && KIT[me.n].t === "x");
+  const melee = me => !!(A && A.base && A.base[me.id] && A.base[me.id][9] < 350);
+  /* check 5, one item on its own */
+  /* only the real game rules on range: Runaan's bolts are ranged-only, and Hexoptics does nothing up close */
+  const MELEE_HARD = ["Runaan's Hurricane","Hexoptics C44"], RANGED_HARD = [];
+  function fits(me, n, opt = {}){
+    if (isBoots(n)) return "";
+    const o = st(n), R = rankedOf(me), k = kitK(me), sup = (me.r === "Support");
+    if (R.all.has(n)) return ""; /* ranked players build it on this champion: it fits */
+    if (!sup && CALC.SUP.includes(n) && !(n === "Imperial Mandate" && me.dt === "AP")) return `${n} is a support item`;
+    if (melee(me) && MELEE_HARD.includes(n)) return `${n} only works for ranged champions`;
+    if (!melee(me) && RANGED_HARD.includes(n)) return `${n} only works for melee champions`;
+    if (!isMix(me) && me.dt === "AP" && !o.ap && (o.ad || o.crit || o.leth)) return `${n} is attack damage, and ${me.n} deals magic damage`;
+    if (!isMix(me) && me.dt === "AD" && o.ap && !(o.ad && o.as)) return `${n} is ability power, and ${me.n} deals physical damage`;
+    if (opt.pure) return ""; /* the damage-only path is damage on purpose, whoever plays it */
+    if (["M","G","S","A"].includes(k) && !dmg(o) && !CALC.AURA[n] && !R.paths.has(n)) return `${n} is a tank item, and ${me.n} is a damage dealer`;
+    if ((k === "T" || k === "E") && (o.crit || lethOnly(n)) && !(me.core || []).includes(n)) return `${n} is a carry item, and ${me.n} is a ${k === "T" ? "tank" : "support"}`;
+    return "";
+  }
+
+  /* check 5, the whole set: a crit build keeps to crit. Lethality only joins it when ranked players mix it in on this champion */
+  function setFits(me, set, anchor = []){
+    const R = rankedOf(me), L = set.filter(lethOnly), anc = new Set(anchor), free = n => !anc.has(n) && !R.all.has(n);
+    /* a lethality path (its first items are lethality) stays lethality: no crit stack on top of it */
+    if (anchor.some(lethOnly) && anchor.filter(crit).length < 2 || L.length >= 2 && set.filter(crit).length < 2) { const C = set.filter(n => crit(n) && !(st(n).leth >= 10)); const bad = C.length >= 2 && C.find(free); return bad ? `${bad} is crit, and this is a lethality build` : ""; }
+    /* a crit build keeps to crit: lethality only joins when ranked players mix it in on this champion */
+    if (set.filter(crit).length >= 2) { const bad = L.find(n => !anc.has(n) && !R.mix.has(n)); return bad ? `${bad} is lethality, and this is a crit build` : ""; }
+    /* a marksman with one stray lethality item */
+    if (kitK(me) === "M" && L.length === 1 && free(L[0])) return `${L[0]} is lethality on a marksman build that isn't built around lethality`;
+    return "";
+  }
+
+  /* checks 1-4 for one item against what's already chosen; check 5 for the item */
+  function why(me, have, n, opt = {}){
+    if (!exists(n)) return `${n} isn't in patch ${META.patch}'s items`;
+    if (!available(n)) return `${n} can't be bought on Summoner's Rift in patch ${META.patch}`;
+    return unique(have, n) || fits(me, n, opt);
+  }
+  const ok = (me, have, n, opt) => !why(me, have, n, opt);
+  /* the whole list, in order. keep: items that stay whatever (you own them). X: the game, for the "adds something" check.
+     Returns the list that passes and what was taken out, each with its reason */
+  function check(me, list, opt = {}){
+    const keep = new Set(opt.keep || []), out = [], dropped = [], have = [...(opt.have || [])].filter(Boolean);
+    for (const n of list) { if (!n) continue; const w = keep.has(n) ? (exists(n) ? "" : why(me, [], n)) : why(me, [...have, ...out], n, opt); if (w) dropped.push({ n, why: w }); else out.push(n); }
+    let bad = setFits(me, out, [...keep, ...(opt.anchor || [])]); while (bad) { const n = out.slice().reverse().find(x => !keep.has(x) && bad.startsWith(x)); if (!n) break; out.splice(out.indexOf(n), 1); dropped.push({ n, why: bad }); bad = setFits(me, out, [...keep, ...(opt.anchor || [])]); }
+    if (opt.X && out.length >= 3) for (const n of out.slice()) { if (keep.has(n) || isBoots(n) || CALC.AURA[n] || st(n).ut.length) continue; const w = CALC.worth(opt.X, out, opt.boots || "", n); if (w.dmg <= 0 && w.live <= 0) { out.splice(out.indexOf(n), 1); dropped.push({ n, why: `${n} adds nothing to this build in this game` }); } }
+    return { list: out, dropped };
+  }
+  return { exists, available, unique, fits, setFits, why, ok, check, root, rankedOf, clear: () => rk.clear() };
+})();
 /* ===== Best for this game =====
    A build worked out by CALC for the champion you play and the five you face. It ignores what's popular. It behaves like any other build
    (viewOf, upgradePath, copy, save, log), under the id "best". Runes come from the champion's closest ready-made path. */
@@ -2390,6 +2553,17 @@ function typeOfSet(me, set){
   for (const n of set) { const o = CALC.item(n); if (o.crit) c.crit++; if (o.leth) c.lethality++; if (["Blade of The Ruined King","Guinsoo's Rageblade","Terminus","Kraken Slayer","Wit's End"].includes(n)) c.onhit++; if (o.ad && o.hp) c.bruiser++; if (o.ap) c.ap++; if (!o.ad && !o.ap && !o.as && o.hp) c.tank++; if (o.hsp) c.enchanter += 1.2; }
   return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
 }
+/* the item gate on a finished pick: anything that fails is taken out and the slot is filled again by the same search, without it */
+function gateR(me, X, R, keep = []){
+  for (let i = 0; i < 3 && R; i++) {
+    const g = GATE.check(me, R.order, { keep, X, boots: R.boots }); if (!g.dropped.length) return { ...R, dropped: [...(R.dropped || [])] };
+    const ban = [...new Set([...(R.ban || []), ...g.dropped.map(d => d.n)])], Rn = CALC.solve(X, { keep: g.list, ban, boots: R.boots || undefined });
+    const dropped = [...(R.dropped || []), ...g.dropped];
+    if (!Rn) return { ...R, set: g.list, order: g.list, ban, dropped };
+    R = { ...Rn, order: [...g.list, ...CALC.order(X, Rn.set, Rn.boots).filter(n => !g.list.includes(n))], ban, dropped };
+  }
+  return R;
+}
 function bestFor(me, foes){
   if (!KIT || !A || !A.base || !foes.length || [me, ...foes].some(c => !A.base[c.id])) return null; me = inSeat(me); needKit([me, ...foes, ...teamOf(me)]);
   const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k);
@@ -2397,12 +2571,13 @@ function bestFor(me, foes){
   try {
     const X = gameCtx(me, foes); let R = CALC.solve(X);
     /* the search can miss a set the champion's own paths already have, so those get a say too */
-    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.score(X, [...R.set, R.boots].filter(Boolean), 2); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length) continue; const v = CALC.score(X, [...set, b.b].filter(Boolean), 2); if (v > top + .02) { top = v; R = { set, boots: b.b, order: CALC.order(X, set, b.b) }; } } }
+    /* compared on power at every stage (CALC.staged), in the order each would be bought */
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
     const E = CALC.kitOf(me).k === "E";
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
-      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.score(X, [...r.set, r.boots].filter(Boolean), 2), top = sc(R); let alt = null, av = -1e9, af = null;
-        for (const f of firsts) { const Ra = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra) continue; const v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
+      if (firsts.length && !firsts.includes(R.order[0])) { const sc = r => E ? r.v : CALC.staged(X, r.order, r.boots), top = sc(R); let alt = null, av = -1e9, af = null;
+        for (const f of firsts) { const Ra0 = R.set.includes(f) && !E ? R : CALC.solve(X, { keep: [f] }); if (!Ra0) continue; const Ra = { ...Ra0, order: [f, ...Ra0.order.filter(n => n !== f)] }, v = sc(Ra); if (v > av) { av = v; alt = Ra; af = f; } }
         if (alt && top - av < .08) R = { ...alt, order: [af, ...CALC.order(X, alt.set, alt.boots).filter(n => n !== af)] }; } }
     if (R && !E) {
       /* a few champions are built around one item whatever the game: it stays. So does Rabadon's for a mage whose ranked build has it early */
@@ -2415,7 +2590,7 @@ function bestFor(me, foes){
     { const own = mineNow(me), have = own ? own.filter(n => !BOOTSN.test(n)) : [], hb = own ? own.find(n => BOOTSN.test(n)) : null;
       if (R && (have.length || hb) && (have.some(n => !R.set.includes(n)) || hb && hb !== R.boots)) { const Rk = CALC.solve(X, { keep: have, ...(hb ? { boots: hb } : {}) }); if (Rk) R = { ...Rk, order: [...have, ...CALC.order(X, Rk.set, Rk.boots).filter(n => !have.includes(n))] }; }
       else if (R && have.length) R = { ...R, order: [...have.filter(n => R.set.includes(n)), ...R.order.filter(n => !have.includes(n))] }; }
-    if (R) { const own = mineNow(me) || []; R = { ...R, order: CALC.tidyOrder(X, R.order, R.order.filter(n => own.includes(n)).length) }; }
+    if (R) { const own = mineNow(me) || []; R = gateR(me, X, R, own); R = { ...R, order: CALC.tidyOrder(X, R.order, R.order.filter(n => own.includes(n)).length) }; }
     if (R) {
       const l = buildsOf(me), ty = CALC.kitOf(me).k === "E" ? "enchanter" : typeOfSet(me, R.set), near = l.filter(b => !b.pure || b.pure === "burst").map(b => ({ b, s: [...b.core, ...b.lt].filter(n => R.set.includes(n)).length + (b.type === ty ? 1.6 : 0) + (b.n ? .3 : 0) })).sort((p, q) => q.s - p.s)[0].b;
       const b = { ...near, id: "best", label: "Best for this game", type: ty, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], b: R.boots || "", calc: 1, from: near.label, own: 0, n: undefined, pure: undefined, fun: undefined };
@@ -2441,7 +2616,8 @@ function tailorView(me, foes, b){
   let v = seatView(me, viewOf(byId[me.id], b));
   try {
     const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
-    if (R && R.set.length > keep.length) { const all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+    if (R && R.set.length > keep.length) { let all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
+      { const Rg = gateR(me, X, { ...R, order: o }, keep); o = [...keep, ...Rg.order.filter(n => !keep.includes(n))]; }
       v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }
   } catch (e) {}
   if (bestCache.size > 40) bestCache.clear(); bestCache.set(k, v); return v;
@@ -2563,7 +2739,7 @@ const firstBackOf = steps => { const s = (steps || []).find(x => x.stage === "Fi
 function buyLine(id){
   if (buyLineNow.id === id && buyLineNow.key === buyKey()) return buyLineNow;
   const v = gameView(); if (!v || v.id !== id) return { id, names: [], watch: [] };
-  const foes = game.foes.map(i => byId[i]).filter(Boolean); let names, watch = [];
+  const foes = foesNow(); let names, watch = [];
   let fb = null;
   if (foes.length) { const steps = upgradePath(v, foes, analyze(v, foes)); names = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); watch = watchOf(steps); fb = firstBackOf(steps); } else names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean);
   return (buyLineNow = { id, key: buyKey(), names, watch, fb });
@@ -2933,7 +3109,7 @@ function itemRec(cid, n){ const l = glog.filter(g => g.me === cid && g.auto && !
 const mineCache = new Map();
 function mineB(c){
   const l = mineGames(c); if (l.length < MINE_MIN) return null;
-  const foes = c.id === game.me ? game.foes.map(i => byId[i]).filter(Boolean) : [], best = foes.length ? bestFor(c, foes) : null, me = inSeat(c);
+  const foes = c.id === game.me ? foesNow() : [], best = foes.length ? bestFor(c, foes) : null, me = inSeat(c);
   const key = c.id + "|" + l.length + "|" + l[0].t + "|" + (best ? bestKey(me, foes) : "") + "|" + myPos(c) + "|" + META.patch; if (mineCache.has(key)) return mineCache.get(key);
   const own = ownBase(l), now = foes.length ? teamFacts(foes.map(f => f.id)) : null, P = l.map(g => gameScore(g, own)), mean = P.reduce((t, x) => t + x, 0) / P.length;
   const item = {}, boots = {}, rush = {};
@@ -2956,6 +3132,7 @@ function mineB(c){
     if (r) lock.push(r[0]);
     if (l.length >= MINE_FULL) for (const [n] of Object.entries(item).filter(([n, x]) => x.n >= 3 && est(x, n) - se(x) >= mean - .05).sort((a, b) => a[1].pos / a[1].w - b[1].pos / b[1].w)) { if (lock.length >= 3) break; if (!lock.includes(n) && !lock.some(h => EXCL.some(gp => gp.includes(n) && gp.includes(h)))) lock.push(n); }
   }
+  lock = GATE.check(me, lock).list; /* your habits still go through the item gate: what fails it isn't recommended back to you */
   /* Rift fills the rest for this game, around your items */
   let chosen = [...lock];
   const poor = n => item[n] && item[n].n >= 2 && est(item[n], n) < mean - .15; /* you keep losing with it: not even as filler */
@@ -2966,8 +3143,8 @@ function mineB(c){
         const o = CALC.order(X, set, b0); chosen = [...lock, ...o.filter(n => !lock.includes(n))]; } }
   } catch (e) {}
   const fill = best ? [...best.b.core, ...best.b.lt] : [...src.core, ...src.lt];
-  for (const n of fill) { if (chosen.length >= room) break; if (!chosen.includes(n) && !BOOTSN.test(n) && !poor(n) && !EXCL.some(gp => gp.includes(n) && chosen.some(h => gp.includes(h)))) chosen.push(n); }
-  chosen = chosen.slice(0, room);
+  for (const n of fill) { if (chosen.length >= room) break; if (!chosen.includes(n) && !BOOTSN.test(n) && !poor(n) && GATE.ok(me, chosen, n)) chosen.push(n); }
+  chosen = GATE.check(me, chosen).list.slice(0, room);
   /* one honest line about why */
   const wins = l.filter(g => g.win).length, r0 = lock[0] && rush[lock[0]], same = best && chosen.every(n => [...best.b.core, ...best.b.lt].includes(n)) && b0 === best.b.b;
   const why = l.length < MINE_TRUST ? `Learning your build: ${l.length} of ${MINE_TRUST} games. Until then it's Rift's pick for this game.`
@@ -3297,7 +3474,7 @@ function buildClick(e){
   if (t("[data-fs]")) { document.getElementById("fsb").click(); infoOpen = false; renderInfo(); return true; }
   if (t("#info [data-welcome]")) { infoOpen = false; renderInfo(); }
   if ((x = t("[data-gitem]"))) { gItem = +x.dataset.gitem; keepScroll(); return true; }
-  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; if (x.getAttribute("aria-disabled") === "true") { if (x.dataset.gbuild === "best") { toast("Add the enemy team first: tap a square under Enemy team."); const f = document.querySelector("#gamesec .foe:not(.filled), #gamesec .foe"); if (f) { f.scrollIntoView({ block: "center", behavior: FX.level ? "smooth" : "auto" }); f.focus(); } } else toast(window.riftHost ? `Your build appears after your first recorded ${me.n} game.` : "Your build is learned by the desktop app from the games it records."); return true; } const fs = game.foes.map(id => byId[id]).filter(Boolean), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
+  if ((x = t("[data-gbuild]"))) { const me = byId[game.me]; if (!me) return true; if (x.getAttribute("aria-disabled") === "true") { if (x.dataset.gbuild === "best") { toast("Add the enemy team first: tap a square under Enemy team."); const f = document.querySelector("#gamesec .foe:not(.filled), #gamesec .foe"); if (f) { f.scrollIntoView({ block: "center", behavior: FX.level ? "smooth" : "auto" }); f.focus(); } } else toast(window.riftHost ? `Your build appears after your first recorded ${me.n} game.` : "Your build is learned by the desktop app from the games it records."); return true; } const fs = foesNow(), top = bestFor(me, fs) ? "best" : winB(me).id; game.bld = x.dataset.gbuild === top ? null : { c: me.id, b: x.dataset.gbuild }; gItem = null; bkReset(); saveGame(); FX.gl(keepScroll); return true; }
   if (t("[data-savegame]")) { saveGameBuild(); return true; }
   if ((x = t("[data-log]"))) { const win = x.dataset.log === "win", me = gameView(); addLog(win); keepScroll(); FX.result(win, me, me && me.blabel); return true; }
   if ((x = t("[data-logok]"))) { if (logStep && glog[0] && glog[0].k === logStep.key) { logStep.ok = glog[0].ok = x.dataset.logok === "1"; store.set("rcs.log", glog); } keepScroll(); return true; }
@@ -3930,7 +4107,7 @@ const FX = (() => {
   /* ----- the loading screen: ten champions, VS, and the cut that opens onto your plan. Once per game ----- */
   const shown = new Set();
   async function match(reveal){
-    const me = byId[game.me], foes = SLOTS.map(r => game.foes.map(id => byId[id]).find(c => c && game.pos[c.id] === r)).filter(Boolean), key = game.me + "|" + [...game.foes].sort().join(); const L = lv();
+    const me = byId[game.me], foes = SLOTS.map(r => foesNow().find(c => c && game.pos[c.id] === r)).filter(Boolean), key = game.me + "|" + [...game.foes].sort().join(); const L = lv();
     if (!L || !me || foes.length < 3 || shown.has(key) || !A) { reveal(); sheetIn(); return; } shown.add(key);
     const al = teamOf(me), ally = SLOTS.map(r => r === myPos(me) ? me : al.find(c => game.apos[c.id] === r)).filter(Boolean); if (!ally.includes(me)) ally.unshift(me);
     const cardH = (c, s) => `<div class="mx-c${c === me ? " you" : ""}" style="--rc:${roleCol({ r: s === "f" ? game.pos[c.id] : c === me ? myPos(me) : game.apos[c.id] })}">${A.splashSet.has(c.id) && !OFF ? `<img src="assets/splash/${encodeURIComponent(c.id)}.webp" alt="">` : fillPic(c)}<span>${c === me ? "<b>You</b>" : ""}${esc(c.n)}</span></div>`;
@@ -4219,7 +4396,7 @@ document.addEventListener("click", e => {
   const tb = e.target.closest("[data-timer]"); if (tb) { const k = tb.dataset.timer; if (timers[k]) delete timers[k]; else timers[k] = { end: Date.now() + (+tb.dataset.secs) * 1000, label: !k.startsWith("obj:") && byId[k.split(":")[0]] ? byId[k.split(":")[0]].n + " " + tb.dataset.label : tb.dataset.label }; saveTimers(); renderPanel(); return; }
   const ck = e.target.closest("[data-clk]"); if (ck) { const v = ck.dataset.clk; if (v === "start") clock = { start: Date.now() }; else if (v === "stop") clock = null; else if (clock) clock.start = Math.min(Date.now(), clock.start - (+v) * 1000); store.set("rcs.clock", clock); renderPanel(); return; }
   const ln = e.target.closest("[data-lane]"); if (ln) { game.lane = ln.dataset.lane; saveGame(); renderPanel(); return; }
-  if (e.target.closest("[data-copypath]")) { const me = gameView(), foes = game.foes.map(id => byId[id]).filter(Boolean); if (me && foes.length) copyText(pathText(me, foes, upgradePath(me, foes, analyze(me, foes))), "Buy order copied"); return; }
+  if (e.target.closest("[data-copypath]")) { const me = gameView(), foes = foesNow(); if (me && foes.length) copyText(pathText(me, foes, upgradePath(me, foes, analyze(me, foes))), "Buy order copied"); return; }
   if (e.target.closest("[data-copytimers]")) { const t = timersText(); if (t) copyText(t, "Timers copied"); else toast("No timers running"); return; }
   const pl = e.target.closest("[data-play]"); if (pl) { game.me = pl.dataset.play; game.mePos = null; { const b = shownB(byId[game.me]); game.bld = b === defB(byId[game.me]) ? null : { c: game.me, b: b.id }; } saveGame(); gameSheet = true; go("game"); return; }
   const ua = e.target.closest("[data-unally]"); if (ua) { const id = ua.dataset.unally; game.team = (game.team || []).filter(x => x !== id); delete game.apos[id]; delete game.apin[id]; saveGame(); renderAll(); return; }
@@ -4259,7 +4436,7 @@ qEl.addEventListener("keydown", e => {
   /* B. In game: "zed, ahri, malph, jinx, thresh" adds the whole enemy team at once */
   if (mode === "game" && /[,;]/.test(qEl.value)) {
     const got = [], miss = [], had = [], full = [], toAlly = activeSide === "ally";
-    for (const t of qEl.value.split(/[,;]/)) { if (!t.trim()) continue; const c = findChamp(t); if (!c) { miss.push(t.trim()); continue; } if (toAlly ? game.team.includes(c.id) || c.id === game.me : game.foes.includes(c.id)) { had.push(c.n); continue; } if (toAlly ? game.team.length >= 4 : game.foes.length >= 5) { full.push(c.n); continue; } activeSlot = null; if (toAlly) { game.team.push(c.id); arrange(game.team, game.apos, game.apin, allySlots(byId[game.me])); } else addFoe(c.id); got.push(c.n); }
+    for (const t of qEl.value.split(/[,;]/)) { if (!t.trim()) continue; const c = findChamp(t); if (!c) { miss.push(t.trim()); continue; } if (toAlly ? game.team.includes(c.id) || c.id === game.me : game.foes.includes(c.id)) { had.push(c.n); continue; } if (mirrorBlocked(c.id, toAlly ? "ally" : "foe")) { had.push(c.n); continue; } if (toAlly ? game.team.length >= 4 : game.foes.length >= 5) { full.push(c.n); continue; } activeSlot = null; if (toAlly) { game.team.push(c.id); arrange(game.team, game.apos, game.apin, allySlots(byId[game.me])); } else addFoe(c.id); got.push(c.n); }
     qEl.value = ""; query = ""; gameRole = "All"; activeSlot = null; activeSide = "foe"; renderRoles(); saveGame(); renderAll();
     toast([got.length ? `Added ${got.join(", ")}` : "", had.length ? `${had.join(", ")} already in` : "", full.length ? `team full, skipped ${full.join(", ")}` : "", miss.length ? `didn't find ${miss.join(", ")}` : ""].filter(Boolean).join(" · ") || "Nothing to add");
     return;
