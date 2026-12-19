@@ -108,7 +108,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const C = { heal: ["Aatrox", "Warwick", "Vladimir", "Samira", "Soraka"], tank: ["Ornn", "Sejuani", "Galio", "Jinx", "Braum"], dive: ["Zed", "Khazix", "Leblanc", "Rengar", "Pyke"], soft: ["Lux", "Xerath", "Ezreal", "Caitlyn", "Janna"] }, out = { lists: {}, why: [], first: [], steps: 0, meters: false, T: {} };
     const run = (me, f) => { resetGame(); game.me = me; game.foes = f; autoSlots(); saveGame(); bestCache.clear(); const v = gameView(), F = foesNow(); return { v, steps: upgradePath(v, F, analyze(v, F)) }; };
     for (const [k, f] of Object.entries(C)) { const { v, steps } = run("Caitlyn", f); out.lists[k] = [...v.core, ...v.lt]; out.T[k] = v.threat;
-      for (const m of v.moved || []) { if (!/^Moved up from item \d to item \d: .+\./.test(m.why)) out.why.push(m.why); if (m.to === 0 && (v.threat[m.t] || 0) < .95) out.first.push(`${k}: ${m.n}`); const st = steps.find(s => s.moved && s.moved.n === m.n); if (st && st.why.startsWith(m.why)) out.steps++; } }
+      for (const m of v.moved || []) { if (!/^Moved up (one place|\d places): .+\./.test(m.why)) out.why.push(m.why); if (m.to === 0 && (v.threat[m.t] || 0) < .95) out.first.push(`${k}: ${m.n}`); const st = steps.find(s => s.moved && s.moved.n === m.n); if (st && st.why.startsWith(m.why)) out.steps++; } }
     const ah = l => l.findIndex(n => ["Mortal Reminder", "Chempunk Chainsword", "Morellonomicon", "Thornmail"].includes(n)), ldr = l => l.findIndex(n => ["Lord Dominik's Regards", "Mortal Reminder", "Serylda's Grudge", "Black Cleaver"].includes(n));
     out.ahHeal = ah(out.lists.heal); out.ahSoft = ah(out.lists.soft); out.penTank = ldr(out.lists.tank); out.penSoft = ldr(out.lists.soft);
     out.differ = new Set(Object.values(out.lists).map(l => l.join())).size;
@@ -139,6 +139,44 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok("a poke team changes the max order (Lux maxes her shield second), with the reason", SK.poke, JSON.stringify(SK.why));
   ok("an engage lane partner brings crowd control to level 2 (Jinx with Nautilus)", SK.duo, JSON.stringify(SK.why));
   ok("every skill plan is a legal level-by-level order (5 points per ability, ultimate at 6/11/16)", SK.valid);
+
+  /* ===== Phase 6: shopping list ===== */
+  const SH = await p.evaluate(async () => {
+    resetGame(); game.me = "Caitlyn"; game.foes = ["Garen", "LeeSin", "Ahri", "Draven", "Thresh"]; autoSlots(); saveGame(); mode = "game"; gameTab = "build"; renderAll(); await new Promise(r => setTimeout(r, 300));
+    const v = gameView(), B = bestFor(byId.Caitlyn, foesNow()), names = [v.core[0], v.b, ...v.core.slice(1), ...v.lt], P = SHOP.plan(names, B.X), bad = [], fin = [];
+    for (const r of P) { const parts = new Set([...compsOf(r.n), ...compsOf(r.n).flatMap(compsOf)]);
+      for (const t of r.tiers) { if (t.cost > t.g) bad.push(`${r.n} ${t.g}: spends ${t.cost}`); if (!t.buys.length) bad.push(`${r.n} ${t.g}: nothing`);
+        for (const b of t.buys) if (!b.done && !b.next && !parts.has(b.n)) bad.push(`${r.n} ${t.g}: ${b.n} isn't part of it`);
+        if (t.g >= r.cost && !t.finish) fin.push(`${r.n} ${t.g}`); if (t.finish && t.buys[0].n !== r.n) fin.push(`${r.n} ${t.g}: finish isn't first`); } }
+    const ie = SHOP.buy("Infinity Edge", 1300, [], B.X, ["The Collector"], 1, null), own = SHOP.buy("Infinity Edge", 2300, ["B. F. Sword", "Cloak of Agility"], B.X, [], 1, "Lord Dominik's Regards");
+    const html = document.querySelector('[data-fold="g-shop"]'), page = shopListHTML(viewOf(byId.Jinx, buildsOf(byId.Jinx)[0]), ["Infinity Edge", "Berserker's Greaves"], null);
+    return { rows: P.length, items: names.filter(n => compsOf(n).length).length, bad, fin, ie: ie.buys.map(b => b.n), own: own.buys.map(b => (b.done ? "finish " : "") + b.n + (b.next ? ">" : "")), html: !!html && /800g/.test(html.textContent) && /2,100g/.test(html.textContent), page: /B\. F\. Sword|Pickaxe|Cloak/.test(page) };
+  });
+  ok("a shopping list for every item in the path, at 800g, 1,300g and 2,100g (the next three shown)", SH.rows === SH.items && SH.html, JSON.stringify(SH));
+  ok("every buy fits the gold and is a part of the item it builds", !SH.bad.length, SH.bad.join(" | "));
+  ok("enough gold to finish means finish it first, then the next item's part", !SH.fin.length && SH.own[0] === "finish Infinity Edge" && SH.own.slice(1).every(x => x.endsWith(">")), JSON.stringify([SH.fin, SH.own]));
+  ok("1,300g toward Infinity Edge buys B. F. Sword: stats now and the biggest step to the spike", SH.ie.join() === "B. F. Sword", SH.ie.join());
+  ok("the champion page has the shopping list too (no game needed)", SH.page);
+
+  /* ===== Phase 7: locks, reasons, patch stamp ===== */
+  const L7 = await p.evaluate(async () => {
+    resetGame(); game.me = "Caitlyn"; game.foes = ["Garen", "LeeSin", "Ahri", "Draven", "Thresh"]; game.team = ["Malphite", "Vi", "Orianna", "Leona"]; autoSlots(); saveGame(); mode = "game"; gameTab = "build"; renderAll(); await new Promise(r => setTimeout(r, 300));
+    const line = () => { const v = gameView(); return [...v.core, ...v.lt]; }, before = line();
+    toggleBought("Infinity Edge"); const after = line(), win = (() => { const c = byId.Caitlyn, F = foesNow(), v = gameViewOf(c, F, winB(c)); return [...v.core, ...v.lt]; })();
+    const btn = !!document.querySelector('[data-havebuy="Infinity Edge"][aria-pressed="true"]') || !!document.querySelector(".lineup li.own"), stamp = (document.querySelector(".pstamp") || {}).textContent || "";
+    toggleBought("Edge of Night"); const odd = line(); toggleBought("Edge of Night"); toggleBought("Infinity Edge"); const back = line();
+    const v = gameView(), steps = upgradePath(v, foesNow(), analyze(v, foesNow())), noWhy = steps.filter(s => !String(s.why || "").trim()).map(s => s.stage);
+    const txt = itemsText(viewOf(byId.Caitlyn, buildsOf(byId.Caitlyn)[0]));
+    toggleBought("Infinity Edge"); resetGame(); game.me = "Caitlyn"; saveGame(); const fresh = boughtNow().length === 0;
+    return { before, after, win, btn, stamp, odd, back, noWhy, txt, patch: META.patch, fresh };
+  });
+  ok("marking Infinity Edge as bought puts it first and re-plans the rest around it", L7.after[0] === "Infinity Edge" && L7.after.join() !== L7.before.join() && L7.after.filter(n => n === "Infinity Edge").length === 1, JSON.stringify([L7.before, L7.after]));
+  ok("Most winning adapts to what you bought too", L7.win[0] === "Infinity Edge", JSON.stringify(L7.win));
+  ok("a bought item that breaks the rules stays (it's yours), and nothing else breaks them", L7.odd.includes("Edge of Night") && L7.odd.filter(n => ["Youmuu's Ghostblade", "Serpent's Fang", "Opportunity", "Hubris", "Axiom Arc", "Umbral Glaive"].includes(n)).length === 0, JSON.stringify(L7.odd));
+  ok("undo brings the original path back", L7.back.join() === L7.before.join(), JSON.stringify([L7.before, L7.back]));
+  ok("the bought state shows on the item, and a new game starts with nothing bought", L7.btn && L7.fresh);
+  ok("recommendations carry the patch number", L7.stamp.includes(L7.patch) && L7.txt.includes("patch " + L7.patch), JSON.stringify([L7.stamp, L7.txt.split("\n")[0]]));
+  ok("every step of the path has a reason", !L7.noWhy.length, L7.noWhy.join());
 
   console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })();

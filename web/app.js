@@ -822,7 +822,7 @@ function runePage(v){
     <p class="note">${kr ? `${esc(v.k)} with ${esc(v.t)} is taken in ${Math.round(kr[2])}% of games and wins ${kr[4].toFixed(1)}% of ${kr[3].toLocaleString()} (op.gg, patch ${esc(st.kp || META.patch)}).` : "Ranked sites don't split runes by build, so this page is matched to the build by Rift."}</p>`;
 }
 const runesText = v => `${v.n} runes (${v.blabel})\n${TREE_OF[v.k]}: ${v.k}, ${v.p.join(", ")}\n${v.t}: ${v.sp.join(", ")}${v.sh ? `\nPerks: ${v.sh.join(", ")}` : ""}`;
-const itemsText = v => `${v.n} items (${v.blabel})\nStart: ${v.st.join(", ")}${v.q ? `\nSupport item: ${v.q} (free)` : ""}\nBuild: ${[v.core[0], v.b, ...v.core.slice(1)].filter(Boolean).join(" > ")}\nThen: ${v.lt.join(", ")}\nSituational: ${v.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`;
+const itemsText = v => `${v.n} items (${v.blabel}, patch ${META.patch})\nStart: ${v.st.join(", ")}${v.q ? `\nSupport item: ${v.q} (free)` : ""}\nBuild: ${[v.core[0], v.b, ...v.core.slice(1)].filter(Boolean).join(" > ")}\nThen: ${v.lt.join(", ")}\nSituational: ${v.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`;
 function buildText(v){
   return [`${v.n} ${v.r} · ${v.blabel} · patch ${META.patch}`, itemsText(v).split("\n").slice(1).join("\n"), runesText(v).split("\n").slice(1).join("\n"), `Spells: ${v.ss.join(" + ")}`, `Skills: max ${v.s}`, `Combo: ${v.c}`].join("\n");
 }
@@ -896,6 +896,7 @@ function renderChampion(c){
       ${multi ? fold("cmpp", "Compare the paths", "", folds.cmpp ? pathsHTML(c) : `<div data-lazy="cmpp"></div>`) : ""}
       ${oddOf(c) ? fold("odd", "Off the beaten path", oddOf(c).label, oddHTML(c)) : ""}
       ${fold("back", "When to go back to base", `toward ${v.core[0]}`, backHTML(v))}
+      ${fold("shop", "Shopping list", "what to buy with 800g, 1,300g or 2,100g", shopListHTML(v, [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), null))}
       ${fold("copy", "Copy this build", "", copyRow(v))}</div>
     </div>
     <div class="sg" data-g="runes">
@@ -1252,7 +1253,7 @@ function bestPicks(role, foes){
     return { c, opp: x ? opp : null, show: x ? x.wr : (c.wr ? c.wr[0] : 50), score };
   }).sort((a, b) => b.score - a.score);
 }
-function resetGame(){ game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; delete game.lk; delete game.dk; saveGame(); }
+function resetGame(){ game.have = []; game.haveFor = null; game.me = null; game.foes = []; game.pos = {}; game.pin = {}; game.lane = null; game.ally = null; game.team = []; game.apos = {}; game.apin = {}; game.mePos = null; advManual = null; advSet = null; gItem = null; activeSide = "foe"; activeSlot = null; gameRole = "All"; timers = {}; clock = null; bkReset(); saveGame(); saveTimers(); store.set("rcs.clock", null); game.bld = null; logStep = null; delete game.lk; delete game.dk; saveGame(); }
 function addFoe(id){
   const c = byId[id]; if (!c || game.foes.includes(id) || game.foes.length >= 5) return;
   if (mirrorBlocked(id, "foe")) { toast(mirrorNote(c, "foe")); return; }
@@ -1875,13 +1876,15 @@ function renderBuild(me, foes){
   if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps) };
   const nxt = me.id === game.me ? liveShop(me.id) : null;
   return `${verdictHTML(c, foes)}
-    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
-      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
+    <section class="sec buy">${swapHint(me, names)}<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}. Show why">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 52)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : ""}</button></li>`; }).join("")}</ol>
+      <div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(oneWhy(sel.why))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>
       ${swapList(me)}
+      <p class="note pstamp">Recommended for patch ${esc(META.patch)}${boughtNow().length ? ` · built around what you've bought: ${esc(boughtNow().join(", "))}` : ""}.</p>
       ${pathStats(names, me.btype)}
       ${quest ? `<p class="note slotn sqst">${itemIco(quest.items[0].n, 22)}<span>Your support item turns into <b>${esc(quest.items[0].n)}</b> by itself when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[me.r] ? `<p class="note slotn">${SLOT_NOTE[me.r]}</p>` : ""}
     </section>
     ${fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
+    ${fold("g-shop", "Shopping list", "what to buy with 800g, 1,300g or 2,100g", shopListHTML(me, names, (bestFor(c, foes) || {}).X || null))}
     ${fold("g-watch", "Who to watch", nameList(hot), threatsHTML(me, foes, steps))}
     ${fold("g-win", "How to win", ((keys.find(k => /how you win/i.test(k.h)) || {}).t || "").split(/(?<=[.!?])\s/)[0], `<section class="sec"><ol class="kl">${keys.map(k => `<li class="${k.cls}"><strong>${esc(k.h)}</strong><span>${esc(k.t)}</span></li>`).join("")}</ol>
       <div class="dmgbar" role="img" aria-label="Their damage: ${100 - ap}% physical, ${ap}% magic"><span class="ad" style="width:${100 - ap}%"></span><span class="ap" style="width:${ap}%"></span></div>
@@ -2536,7 +2539,9 @@ const liveMap = () => typeof liveFoes !== "undefined" && liveFoes ? liveFoes.m :
 const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes), live: liveMap() || undefined });
 const bestKey = (me, foes) => { const o = realOpp(me, foes); return me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join() + "|" + (o ? o.id : "") + "|" + (typeof liveFoes !== "undefined" && liveFoes ? liveFoes.k : "") + "|" + (mineNow(me) || []).join(); };
 /* during a match (desktop): the finished items you already own stay in the build, and the rest is picked around them */
-const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter(n => finished(n) && A.itemMeta[n]) : null;
+/* or, on any device, the items you've marked as bought in this game (game.have, kept with the game until it's cleared) */
+const boughtNow = () => game.me && game.haveFor === game.me && Array.isArray(game.have) ? game.have.filter(n => typeof n === "string" && A && A.itemMeta[n]) : [];
+const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter(n => finished(n) && A.itemMeta[n]) : me && me.id === game.me && boughtNow().length ? boughtNow() : null;
 /* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
 const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
 function inSeat(c){
@@ -2617,7 +2622,8 @@ function tailorView(me, foes, b){
   me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
   let v = seatView(me, viewOf(byId[me.id], b));
   try {
-    const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
+    /* items you marked as bought lead (live-feed items on a ready-made path go through the swap question instead, as before) */
+    const own = boughtNow().filter(n => !BOOTSN.test(n) && me.id === game.me), keep = [...own, ...v.core.slice(0, 3).filter(n => !own.includes(n) && GATE.ok(me, own, n))].slice(0, Math.max(3, own.length)), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined }); /* what you've bought comes first, then the path's own core */
     if (R && R.set.length > keep.length) { let all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
       { const Rg = gateR(me, X, { ...R, order: o }, keep); o = [...keep, ...Rg.order.filter(n => !keep.includes(n))]; }
       v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }
@@ -2701,7 +2707,7 @@ const THREAT = (() => {
     };
   }
   const why = (t, T, n, from, to, ap) => { const who = nameList(T.src[t].slice(0, 3).map(f => f.n)); const what = { tank: `${who} ${T.src[t].length > 1 ? "are" : "is"} tanky, so cutting through ${ap ? "magic resist" : "armor"} matters sooner`, magic: `${who} deal${T.src[t].length > 1 ? "" : "s"} heavy magic damage`, heal: `${who} heal${T.src[t].length > 1 ? "" : "s"} or shield${T.src[t].length > 1 ? "" : "s"} a lot, so anti-heal comes early`, dive: `${who} will jump on you, so you need to survive the dive sooner`, poke: `${who} poke${T.src[t].length > 1 ? "" : "s"} from range, so sustain matters sooner` }[t];
-    return `Moved up from item ${from + 1} to item ${to + 1}: ${what}.`; };
+    return `Moved up ${from - to > 1 ? `${from - to} places` : "one place"}: ${what}.`; };
   /* how much each threat matters to you: a dive hurts a carry most, a tank barely notices it; poke hurts melee more */
   const FEEL = { tank: { T: 0, E: 0 }, heal: { E: .4 }, dive: { F: .6, B: .6, T: .3, E: .8 }, poke: { M: .7, G: .7, A: .7 } };
   /* reorder a build for the threats. lock: how many items at the front are already bought and stay put */
@@ -2793,6 +2799,70 @@ function skillGameHTML(me, foes){
   return `<p class="skl"><span class="skt ad">Adapted</span>${a.maxChanged ? `Max ${esc(a.s)}` : `Max ${esc(me.s)} (unchanged)`} · levels 1–6 ${six(a.lv)}</p><p class="note skw">${esc(a.why)}</p>
     <p class="skl sko"><span class="skt std">Standard</span>Max ${esc(me.s)} · levels 1–6 ${six(P.std.lv)}</p>${levelGrid({ ...me, s: a.s, lvx: a.lv }, true)}`;
 }
+/* ===== Shopping list: the parts to buy with the gold you'll have, at every stage =====
+   The finished items are the plan; this is what you actually buy when you back. For each item in the build, Rift picks the parts
+   to buy with 800g, 1,300g and 2,100g (the usual early, mid and late backs):
+     - the parts that make you strongest right now, judged with the same maths as the build (CALC.score at that item's stage),
+       plus a little for the gold they put toward the item, so they build toward the next spike and give stats today
+     - a whole part beats the pieces of a bigger one only when it's worth more right now
+     - enough to finish the item: finish it. Gold left over after finishing goes to the next item's best part (finishing a strong
+       item always comes before starting an expensive new one)
+   Without an enemy team there is no game to judge by, so parts are ranked by Rift's back table (BACK_PRI) and their size. */
+const SHOP = (() => {
+  const TIERS = [800, 1300, 2100];
+  const stageOf = i => i < 1 ? 0 : i < 3 ? 1 : 2;
+  function value(X, prev, n, st){
+    if (X) { try { return CALC.score(X, [...prev, n], st) - CALC.score(X, prev, st) + gold(n) * .00006; } catch (e) {} }
+    return bpri(n) * .05 + gold(n) * .0001;
+  }
+  /* the best parts toward `item` for `money`, given the parts you own and the items already finished (prev) */
+  function buy(item, money, own, X, prev, st, next){
+    const parts = bkParts(item, own || []), paid = parts.reduce((t, p) => t + p.paid, 0), finish = gold(item) - paid;
+    if (money >= finish) { const left = money - finish, out = { item, finish: true, buys: [{ n: item, cost: finish, done: true }], cost: finish, left };
+      if (next && left >= 300) { const nx = buy(next, left, [], X, [...prev, item], st, null); if (!nx.finish && nx.buys.length) { out.buys.push(...nx.buys.map(b => ({ ...b, next }))); out.cost += nx.cost; out.left -= nx.cost; } }
+      return out; }
+    /* each missing part: skip it, buy it whole, or buy some of its own parts */
+    const opts = parts.filter(p => !p.have).map(p => { const subs = compsOf(p.n).filter(s => !p.subs.includes(s)), o = [[], [{ n: p.n, cost: gold(p.n) - p.paid }]];
+      const k = subs.length; for (let m = 1; m < 1 << k; m++) o.push(subs.filter((_, i) => m >> i & 1).map(s => ({ n: s, cost: gold(s), sub: p.n }))); return o; });
+    let best = { v: 0, buys: [], cost: 0 }; const vc = new Map(), V = n => { if (!vc.has(n)) vc.set(n, value(X, prev, n, st)); return vc.get(n); };
+    const rec = (i, buys, cost, v) => { if (cost > money) return; if (v > best.v) best = { v, buys, cost }; if (i === opts.length) return; for (const o of opts[i]) { const c = o.reduce((t, b) => t + b.cost, 0); rec(i + 1, o.length ? [...buys, ...o] : buys, cost + c, v + o.reduce((t, b) => t + V(b.n), 0)); } };
+    rec(0, [], 0, 0);
+    return { item, finish: false, buys: best.buys, cost: best.cost, left: money - best.cost, toGo: finish - best.cost };
+  }
+  /* every finished item in buying order, with what to buy at each gold amount */
+  function plan(line, X){
+    const out = []; const its = line.filter(n => n && gold(n) && compsOf(n).length);
+    its.forEach((n, i) => { const prev = its.slice(0, i), st = stageOf(i); out.push({ n, cost: gold(n), tiers: TIERS.map(g => ({ g, ...buy(n, g, [], X, prev, st, its[i + 1]) })) }); });
+    return out;
+  }
+  return { TIERS, buy, plan };
+})();
+/* what one buy says, in a few words */
+function shopCell(t){
+  if (!t.buys.length) return `<span class="sh0">Not enough for a part</span>`;
+  const now = t.buys.filter(b => !b.next), nx = t.buys.filter(b => b.next);
+  const chip = b => `<span class="mi" data-gx="${esc(itemTip(b.n))}">${itemIco(b.n, 18)}${b.done ? `Finish ${esc(b.n)}` : esc(b.n)}</span>`;
+  return now.map(chip).join('<span class="gt" aria-hidden="true">+</span>') + (nx.length ? `<span class="shn">then ${nx.map(chip).join(" + ")} toward ${esc(nx[0].next)}</span>` : "") + (!t.finish && t.toGo > 0 ? `<small class="shg">${gp(t.toGo)} to go</small>` : "");
+}
+function shopListHTML(me, names, X){
+  /* the next three items you haven't bought: that's what your next backs are for, and a short list stays readable on a phone */
+  const own = me && me.id === game.me ? boughtNow() : [], all = SHOP.plan(names, X), P = all.filter(r => !own.includes(r.n)).slice(0, 3); if (!P.length) return "";
+  return `<section class="sec shl"><p class="note" style="margin-top:0">What to buy when you back with about this much gold. Parts that make you strongest now and build toward the next item come first; enough to finish means finish it before starting the next.</p>
+    <div class="shrows">${P.map(r => `<div class="shr"><div class="shi">${itemIco(r.n, 28)}<span><strong>${all.indexOf(r) + 1}. ${esc(r.n)}</strong><small>${gp(r.cost)}</small></span></div><dl class="sht">${r.tiers.map(t => `<div><dt>${gp(t.g)}</dt><dd>${shopCell(t)}</dd></div>`).join("")}</dl></div>`).join("")}</div>
+    <p class="note pstamp-n">${all.length > P.length ? `Showing your next ${P.length} items; the rest work the same way. ` : ""}Patch ${esc(META.patch)} item costs.</p></section>`;
+}
+/* ===== Items you've bought (any device): lock them, and the rest of the path is worked out around them ===== */
+function boughtBtn(me, n){
+  if (!A || !A.itemMeta[n] || BOOTSN.test(n) && !finished(n)) return "";
+  const on = boughtNow().includes(n);
+  return `<button type="button" class="icon-btn bgt${on ? " on" : ""}" data-havebuy="${esc(n)}" aria-pressed="${on}">${on ? `${ICON.check}Bought · tap to undo` : "I bought this"}</button>`;
+}
+function toggleBought(n){
+  if (!game.me || !A.itemMeta[n]) return; if (game.haveFor !== game.me || !Array.isArray(game.have)) { game.have = []; game.haveFor = game.me; }
+  const i = game.have.indexOf(n); if (i >= 0) game.have.splice(i, 1); else game.have.push(n);
+  saveGame(); renderAll(); toast(i >= 0 ? `${n} unmarked. The path is back to normal.` : `${n} locked in. The rest of the path is built around it.`);
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-havebuy]"); if (!b) return; e.preventDefault(); toggleBought(b.dataset.havebuy); });
 /* ===== Your swaps: "I bought something else" =====
    On the In game tab you can tell Rift you bought a different item than the one it showed. Rift remembers it for that champion (rcs.swaps,
    { champion: { item it showed: item you bought } }), puts your item in its place in every pick, and keeps the rest of the order.
@@ -3265,7 +3335,7 @@ function mineB(c){
     if (r) lock.push(r[0]);
     if (l.length >= MINE_FULL) for (const [n] of Object.entries(item).filter(([n, x]) => x.n >= 3 && est(x, n) - se(x) >= mean - .05).sort((a, b) => a[1].pos / a[1].w - b[1].pos / b[1].w)) { if (lock.length >= 3) break; if (!lock.includes(n) && !lock.some(h => EXCL.some(gp => gp.includes(n) && gp.includes(h)))) lock.push(n); }
   }
-  lock = GATE.check(me, lock).list; /* your habits still go through the item gate: what fails it isn't recommended back to you */
+  { const own = (mineNow(me) || []).filter(n => !BOOTSN.test(n)); lock = GATE.check(me, [...own, ...lock.filter(n => !own.includes(n))], { keep: own }).list; } /* what you've bought this game leads */ /* your habits still go through the item gate: what fails it isn't recommended back to you */
   /* Rift fills the rest for this game, around your items */
   let chosen = [...lock];
   const poor = n => item[n] && item[n].n >= 2 && est(item[n], n) < mean - .15; /* you keep losing with it: not even as filler */

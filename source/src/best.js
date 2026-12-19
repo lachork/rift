@@ -24,7 +24,9 @@ const liveMap = () => typeof liveFoes !== "undefined" && liveFoes ? liveFoes.m :
 const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes), live: liveMap() || undefined });
 const bestKey = (me, foes) => { const o = realOpp(me, foes); return me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join() + "|" + (o ? o.id : "") + "|" + (typeof liveFoes !== "undefined" && liveFoes ? liveFoes.k : "") + "|" + (mineNow(me) || []).join(); };
 /* during a match (desktop): the finished items you already own stay in the build, and the rest is picked around them */
-const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter(n => finished(n) && A.itemMeta[n]) : null;
+/* or, on any device, the items you've marked as bought in this game (game.have, kept with the game until it's cleared) */
+const boughtNow = () => game.me && game.haveFor === game.me && Array.isArray(game.have) ? game.have.filter(n => typeof n === "string" && A && A.itemMeta[n]) : [];
+const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter(n => finished(n) && A.itemMeta[n]) : me && me.id === game.me && boughtNow().length ? boughtNow() : null;
 /* ----- playing a champion away from their usual lane: the lane decides the slots, the starting items and the spells ----- */
 const seats = new Map(), SUPQ = { tank: "Celestial Opposition", enchanter: "Dream Maker", mage: "Zaz'Zak's Realmspike", apfighter: "Zaz'Zak's Realmspike" };
 function inSeat(c){
@@ -105,7 +107,8 @@ function tailorView(me, foes, b){
   me = inSeat(me); const k = bestKey(me, foes) + "|t|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
   let v = seatView(me, viewOf(byId[me.id], b));
   try {
-    const keep = v.core.slice(0, 3), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined });
+    /* items you marked as bought lead (live-feed items on a ready-made path go through the swap question instead, as before) */
+    const own = boughtNow().filter(n => !BOOTSN.test(n) && me.id === game.me), keep = [...own, ...v.core.slice(0, 3).filter(n => !own.includes(n) && GATE.ok(me, own, n))].slice(0, Math.max(3, own.length)), X = CALC.ctx({ ...me, core: v.core, lt: v.lt, b: v.b }, foes, { team: teamOf(me) }), R = CALC.solve(X, { keep, boots: v.b || undefined }); /* what you've bought comes first, then the path's own core */
     if (R && R.set.length > keep.length) { let all = CALC.order(X, R.set, R.boots), o = [...keep, ...all.filter(n => !keep.includes(n))]; const was = new Set([...v.core, ...v.lt]);
       { const Rg = gateR(me, X, { ...R, order: o }, keep); o = [...keep, ...Rg.order.filter(n => !keep.includes(n))]; }
       v = { ...v, core: o.slice(0, 3), lt: o.slice(3), or: [...v.lt, ...(v.or || [])].filter(n => !o.includes(n)).slice(0, 3), b: R.boots || v.b, fixed: o.slice(1), sit: (v.sit || []).filter(([, n]) => !o.includes(n)), tailored: o.filter(n => !was.has(n)) }; }

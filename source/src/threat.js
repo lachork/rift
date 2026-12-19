@@ -37,7 +37,7 @@ const THREAT = (() => {
     };
   }
   const why = (t, T, n, from, to, ap) => { const who = nameList(T.src[t].slice(0, 3).map(f => f.n)); const what = { tank: `${who} ${T.src[t].length > 1 ? "are" : "is"} tanky, so cutting through ${ap ? "magic resist" : "armor"} matters sooner`, magic: `${who} deal${T.src[t].length > 1 ? "" : "s"} heavy magic damage`, heal: `${who} heal${T.src[t].length > 1 ? "" : "s"} or shield${T.src[t].length > 1 ? "" : "s"} a lot, so anti-heal comes early`, dive: `${who} will jump on you, so you need to survive the dive sooner`, poke: `${who} poke${T.src[t].length > 1 ? "" : "s"} from range, so sustain matters sooner` }[t];
-    return `Moved up from item ${from + 1} to item ${to + 1}: ${what}.`; };
+    return `Moved up ${from - to > 1 ? `${from - to} places` : "one place"}: ${what}.`; };
   /* how much each threat matters to you: a dive hurts a carry most, a tank barely notices it; poke hurts melee more */
   const FEEL = { tank: { T: 0, E: 0 }, heal: { E: .4 }, dive: { F: .6, B: .6, T: .3, E: .8 }, poke: { M: .7, G: .7, A: .7 } };
   /* reorder a build for the threats. lock: how many items at the front are already bought and stay put */

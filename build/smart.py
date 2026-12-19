@@ -48,3 +48,6 @@ rep('''  const rBasic = order.includes("R");
   const rLv''','''  const rBasic = order.includes("R");
   if (Array.isArray(c.lvx) && c.lvx.length === 18) return { lv: c.lvx, rBasic };
   const rLv''')
+
+# ===== Phase 7: a new game forgets the items you marked as bought =====
+rep('function resetGame(){ ', 'function resetGame(){ game.have = []; game.haveFor = null; ')

@@ -33,6 +33,8 @@ jobs:
         run: node test/round2.e2e.js
       - name: In game picks and swaps end-to-end
         run: node test/picks.e2e.js
+      - name: Smart builds end-to-end (mirror seats, item gate, stage order, threats, skills, shopping list, locks)
+        run: node test/smart.e2e.js
       - name: Desktop app end-to-end
         run: xvfb-run -a node test/app.e2e.js
       - name: The tests didn't change what gets published
