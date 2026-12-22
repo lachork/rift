@@ -15,10 +15,8 @@ const MICRO = (() => {
   /* one thing changed: it turns over once, quietly */
   const flip = el => { if (!el || !lv() || !vis(el)) return; run(el, lv() === 2 ? [{ transform: "perspective(260px) rotateY(-88deg)", opacity: .2 }, { transform: "perspective(260px) rotateY(12deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }] : [{ opacity: .2 }, { opacity: 1 }], { duration: lv() === 2 ? 320 : 180, easing: OUT }); };
   const turn = (el, deg, ms = 260) => el && lv() === 2 && run(el, [{ transform: `rotate(${deg}deg)` }, { transform: "none" }], { duration: ms, easing: OUT });
-  /* a whole number runs up to its new value. The real one is always what's left, whatever interrupts it */
-  const nums = new WeakMap();
-  function count(el, from, to, ms = 480){ if (!el) return; const me = {}, end = String(to); nums.set(el, me); el.textContent = end; if (lv() < 2 || !(Math.abs(to - from) > 0) || !vis(el)) return; let now = end; const t0 = performance.now(), mine = () => nums.get(el) === me && el.isConnected && el.textContent === now, set = v => { el.textContent = now = v; };
-    const f = t => { if (!mine()) return; const k = Math.min(1, Math.max(0, (t - t0) / ms)); set(k < 1 ? String(Math.round(from + (to - from) * (1 - (1 - k) ** 3))) : end); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { if (mine()) set(end); }, ms + 80); }
+  /* a number turns to its new value (flow-nums.js) */
+  const count = (el, from, to) => NUMS.roll(el, to, { from });
 
   /* ----- a button's other face ("Copied", a ring of light while it waits): see flow-act.js ----- */
   const done = (b, label, ms) => ACT.done(b, label, ms), loading = (b, label) => ACT.loading(b, label);
@@ -49,9 +47,6 @@ const MICRO = (() => {
   /* what you pressed last, or what took its place (within ms, and only if it matches q). keyOf remembers a button, find gets it back after a redraw */
   const keyOf = b => ({ b, k: key(b), r: rect(b), box: (b.closest("#grid,#favs,#recent,#roles,#panel,#info,#gamessec") || {}).id }), find = x => x ? again(x) : null, pressed = (q, ms = 1500) => last && performance.now() - last.t < ms && (!q || last.b.matches(q)) ? again(last) : null;
 
-  /* the games tab: when games are added while you look at it, the total runs up to its new value */
-  { let saved = null; const draw = renderGames, box = () => { const s = [...document.querySelectorAll("#gamessec .gm-sum .stt")].find(e => (e.querySelector("span") || {}).textContent === "Games saved"); return s && s.querySelector("b"); };
-    renderGames = function () { draw(); if (mode !== "games") { saved = null; return; } const b = box(), n = b ? +b.textContent : 0, was = saved; saved = n; if (b && was != null && n > was) { count(b, was, n); pop(b, .6); } }; }
   /* the very first load on a slow connection */
   setTimeout(() => { const c = document.getElementById("count"); if (c && !CHAMPS.length && /^Loading/.test(c.textContent)) c.insertAdjacentHTML("afterbegin", WAIT.mark("trace", 18)); });
   return { done, loading, keyOf, find, pressed, flip, pop, tick, count, copied, get MARK(){ return WAIT.mark("trace", 18); } };

@@ -210,7 +210,7 @@ const REC = (() => {
   function box(){ if (dl) return dl; dl = document.createElement("dialog"); dl.className = "rk-dlg"; dl.id = "rkdlg"; dl.setAttribute("aria-labelledby", "rkdt"); document.body.append(dl);
     dl.addEventListener("cancel", e => { e.preventDefault(); shut(); }); dl.addEventListener("click", e => { if (e.target === dl || e.target.closest("[data-rkclose]")) { e.stopPropagation(); shut(); } else if (e.target.closest("[data-gmchamp]")) shut(true); }); return dl; }
   function shut(now){ if (!dl || !dl.open || dl.dataset.out) return; const done = () => { delete dl.dataset.out; if (dl.open) dl.close(); dl.innerHTML = ""; }; const a = now ? null : FX.lv() && FX.run(dl, innerWidth < 900 ? [{ transform: "none" }, { transform: "translateY(100%)" }] : [{ opacity: 1 }, { opacity: 0, transform: "translateY(8px)" }], { duration: 170, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }); if (!a) return done(); dl.dataset.out = 1; a.finished.catch(() => {}).then(() => { done(); a.cancel(); }); }
-  function pop(html){ const d = box(), was = d.open; d.innerHTML = html; if (!was) d.showModal(); d.scrollTop = 0; const h = d.querySelector("#rkdt"); if (h) h.focus({ preventScroll: true }); if (FX.lv()) d.querySelectorAll(".rk-race i i").forEach((e, n) => FX.run(e, [{ transform: "scaleX(0)" }, { transform: e.style.transform }], { duration: 420, delay: 60 + n * 40 })); }
+  function pop(html){ const d = box(), was = d.open; d.innerHTML = html; if (!was) d.showModal(); d.scrollTop = 0; const h = d.querySelector("#rkdt"); if (h) h.focus({ preventScroll: true }); if (FX.lv()) { NUMS.bars(d, { delay: 90 }); NUMS.arrive(d.querySelectorAll(".rk-dn b,.rk-tot b"), { delay: 90 }); } }
   const top = (id, ic, h, sub, ck) => `<div class="rk-dh${id ? "" : " no"}" style="${id ? `--rc:${roleC(id)};` : ""}${ck ? `--ck:${ck}` : ""}">${id ? art(id, false) : ""}<button type="button" class="pk-x" data-rkclose aria-label="Close">${ICON.x}</button><div>${ic ? `<span class="rkb-e">${ic}</span>` : ""}<span><h2 id="rkdt" tabindex="-1">${esc(h)}</h2><p>${sub}</p></span></div></div>`;
   const items = g => (Array.isArray(g.ord) && g.ord.length ? g.ord : Array.isArray(g.it) ? g.it : []).filter(n => typeof n === "string" && A && has(A.itemMeta, n)).slice(0, 6);
   /* the number in other words, worked out from Rift's own champion and item numbers. Level 18 health is the champion's own, with no items */
@@ -253,10 +253,9 @@ const REC = (() => {
      lands with a hit, once. Reduced motion or motion off: nothing moves ----- */
   let drew = "", shown = false, opened = false, wasBare = false, ios = [], backY = 0;
   const onScreen = e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-  function roll(el, ms = 760, delay = 0){ const v = Number(el.dataset.rkn), k = el.dataset.rkk; if (FX.lv() < 2 || !(v > 0) || k === "mk") return; const say = x => k === "n" ? full(x) : fmt(k, el.dataset.rkb, x), end = say(v), t0 = performance.now() + delay; el.textContent = say(0);
-    const f = t => { if (!el.isConnected) return; const q = Math.max(0, Math.min(1, (t - t0) / ms)); el.textContent = q < 1 ? say(v * (1 - (1 - q) ** 4)) : end; if (q < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  const roll = (el, delay = 0) => { if (el.dataset.rkk !== "mk") NUMS.arrive([el], { delay }); }; /* flow-nums.js */
   function drop(li, delay = 0, ms = 640){ const L = FX.lv(), c = li.querySelector(".rkb-c"); if (!L || !c) return; if (L < 2) { FX.run(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; }
-    FX.run(c, [{ transform: "translateY(-101%)" }, { transform: "none" }], { duration: ms, delay, easing: "cubic-bezier(.22,1.12,.36,1)" }); const n = li.querySelector(".rkb-v"); if (n) roll(n, ms, delay + 120); }
+    FX.run(c, [{ transform: "translateY(-101%)" }, { transform: "none" }], { duration: ms, delay, easing: "cubic-bezier(.22,1.12,.36,1)" }); const n = li.querySelector(".rkb-v"); if (n) roll(n, delay + ms * .4); }
   /* a banner below the fold waits until you scroll to it */
   const later = (l, fn, at = 0) => { if (!l.length || !("IntersectionObserver" in window)) return; const o = new IntersectionObserver(es => { let j = 0; for (const e of es) if (e.isIntersecting) { o.unobserve(e.target); fn(e.target, j++); } }, { threshold: at }); l.forEach(e => o.observe(e)); ios.push(o); }, calm = () => { ios.forEach(o => o.disconnect()); ios = []; };
   function hang(quick){ calm(); if (!FX.lv()) return; const l = [...document.querySelectorAll("#gamessec .rkb")], on = l.filter(onScreen); on.forEach((li, i) => drop(li, (quick ? 0 : 140) + i * (quick ? 22 : 55), quick ? 420 : 640)); if (!quick) later(l.filter(x => !on.includes(x)), (li, j) => drop(li, j * 55)); }
@@ -273,7 +272,7 @@ const REC = (() => {
     const f = document.activeElement && s.contains(document.activeElement) ? keyOf(document.activeElement) : null; drew = html; s.innerHTML = html; if (f) { const e = s.querySelector(f); if (e) e.focus({ preventScroll: true }); }
     if (view !== "records") return; calm(); const first = !opened && !document.hidden; if (first) opened = true;
     /* one frame later, still before anything is painted: moving to this tab stops whatever was playing, and that comes after this */
-    if (first || hit) requestAnimationFrame(() => { if (!shown || view !== "records") return; if (first) { hang(); s.querySelectorAll(".rk-h3 b").forEach(e => roll(e, 900, 120)); } if (hit) crownIt(); });
+    if (first || hit) requestAnimationFrame(() => { if (!shown || view !== "records") return; if (first) { hang(); s.querySelectorAll(".rk-h3 b").forEach((e, i) => roll(e, 120 + i * 70)); NUMS.bars(s); } if (hit) crownIt(); });
     if (came && backY) { const y = backY; backY = 0; requestAnimationFrame(() => scrollTo(0, y)); }
   }
   const redraw = () => { const s = document.getElementById("gamessec"); if (s && mode === "games") page(s, false); };

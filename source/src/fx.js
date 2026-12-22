@@ -66,11 +66,8 @@ const FX = (() => {
     for (const [e, r] of rs) { if (!seen(r)) continue; if (n >= max) break; const dl = o.from ? Math.min(220, Math.hypot(r.x - o.from.x, r.y - o.from.y) * .2) : n * (o.step || 34);
       run(e, [{ transform: `translate(${o.x || 0}px,${o.y == null ? 18 : o.y}px) scale(${o.s || 1})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: o.ms || 420, delay: (o.delay || 0) + (L === 2 ? dl : dl * .4) }); n++; }
   }
-  /* a number counts up to its value. told() puts the real number back at once: before the page is redrawn and before another count starts, so a half-way
-     number is never taken for the real one, and an old count never writes over a new number */
-  let num = null; const told = () => { if (num) { num.el.textContent = num.txt; num = null; } };
-  function count(el, ms = 620){ told(); if (!el || lv() < 2) return; const m = el.textContent.match(/^(\d+\.\d)%$/); if (!m) return; const v = +m[1], t0 = performance.now(), from = v > 50 ? v - 9 : v + 9, me = num = { el, txt: m[0] }; const f = t => { if (num !== me) return; const k = Math.min(1, (t - t0) / ms), q = 1 - (1 - k) ** 4; if (k === 1 || !el.isConnected) { told(); return; } el.textContent = (from + (v - from) * q).toFixed(1) + "%"; requestAnimationFrame(f); }; requestAnimationFrame(f); }
-  const bars = root => { if (lv()) root.querySelectorAll(".cmp-b i,.dmgbar,.recb i,.tlv i,.tl-bar").forEach((b, i) => { if (seen(rect(b))) run(b, [{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 560, delay: 160 + Math.min(i, 14) * 24 }); }); };
+  /* numbers that arrive and bars that grow: flow-nums.js */
+  const count = el => NUMS.arrive([el], { delay: 200 }), bars = root => NUMS.bars(root);
 
   /* the highlight that slides from the old choice to the new one is in flow-slide.js */
 
@@ -85,7 +82,6 @@ const FX = (() => {
   function kids(a, b){ const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => { if (x[i]) morph(x[i], n); else a.appendChild(n); }); for (let i = y.length; i < x.length; i++) x[i].remove(); }
   const names = p => [...p.querySelectorAll(".lineup li .lnm")].map(e => e.textContent), lit = p => new Set([...p.querySelectorAll(".rp-i.on")].map(e => e.dataset.gx));
   function paint(p, html, key, sub = ""){
-    told();
     const same = p.dataset.k === key, n0 = same && names(p), r0 = same && lit(p), sub0 = p.dataset.sub; p.dataset.k = key; p.dataset.sub = sub;
     if (!same) { p.innerHTML = html; return; }
     const t = document.createElement("template"); t.innerHTML = html;
