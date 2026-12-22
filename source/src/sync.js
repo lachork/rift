@@ -85,7 +85,7 @@ const mergeSay = r => !r ? "That isn't a Rift stats file." : !r.changed ? "Nothi
 /* save to a file: the share sheet on phones (Save to Files, AirDrop), a save dialog in the desktop app, a download otherwise */
 async function statsSave(){
   const text = JSON.stringify({ ...statsPack(), all: backupData().data }), name = `rift-stats-${new Date().toISOString().slice(0, 10)}.json`, H = window.riftHost;
-  if (H && H.sync) { const r = await H.sync("saveAs", text).catch(() => null); if (r && r.ok) toast(`Saved ${r.name}. Open it in Rift on your other device.`); return; }
+  if (H && H.sync) { const r = await H.sync("saveAs", text).catch(() => ({ error: true })); if (r && r.ok) toast(`Saved ${r.name}. Open it in Rift on your other device.`); else if (r && r.error) toast("Rift couldn't write that file, so nothing was saved. Try another folder."); return; }
   try { const f = new File([text], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia("(pointer:coarse)").matches) { await navigator.share({ files: [f], title: "Rift stats" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   const u = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   toast("Saved. Open the file in Rift on your other device.");
@@ -102,45 +102,93 @@ function asStats(o){
 function readFile(f, then){ if (!f) return; if (f.size > SYNC_MAX) { toast("That file is too big to be a Rift file."); return; } f.text().then(t => { let o = null; try { o = JSON.parse(t); } catch {} then(o); }).catch(() => toast("Rift couldn't read that file.")); }
 /* Add games from a file: joins it with what's here */
 function statsOpen(f){ readFile(f, o => { if (o && o.rift === "stats" && o.v > 1) { toast("That file is from a newer Rift. Update Rift on this device, then add it again."); return; } const r = statsMerge(asStats(o)); toast(r ? mergeSay(r) : "That isn't a Rift file."); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }); }
-/* Restore everything from a file: replaces this device's mains, builds, games and settings with the file's (asked twice) */
-function statsRestore(f){ readFile(f, o => { const all = o && o.rift === "stats" && o.all && typeof o.all === "object" ? { rift: 1, data: o.all } : o && o.rift === 1 ? o : null; const n = all ? loadBackup(JSON.stringify(all)) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That file can't restore everything. Use Add games from a file instead."); return; } toast("Restored. Opening Rift with that file's data."); setTimeout(() => location.reload(), 900); }); }
+/* Restore everything from a file: replaces this device's mains, builds, games and settings with the file's. The file is read first, then Settings
+   asks with both numbers in front of you. What was here is kept in this window's own memory, so Undo restore works until Rift closes */
+const UNDO_KEY = "rift.undo"; let restoreAsk = null; /* the file waiting for your answer: { data, n: its games, keep: is there room for an undo copy } */
+const undoText = () => { try { return sessionStorage.getItem(UNDO_KEY); } catch { return null; } }, undoSet = t => { try { t == null ? sessionStorage.removeItem(UNDO_KEY) : sessionStorage.setItem(UNDO_KEY, t); return true; } catch { return false; } };
+/* is there room to keep what's here now? Tried for real, then put back as it was */
+const undoFits = () => { const was = undoText(), fits = undoSet(JSON.stringify(backupData())); undoSet(was); return fits; };
+const showAsk = () => { infoOpen = true; renderInfo(); const b = document.querySelector('#info [data-sync="no"]'); if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } };
+function statsRestore(f){ readFile(f, o => {
+  const all = o && o.rift === "stats" && o.all && typeof o.all === "object" ? o.all : o && o.rift === 1 && o.data && typeof o.data === "object" ? o.data : null;
+  if (!all || !Object.entries(all).some(([k, v]) => BK_KEY.test(k) && !BK_SKIP.includes(k) && typeof v === "string")) { toast("That file can't restore everything. Use Add games from a file instead."); return; }
+  let l = []; try { l = cleanLog(JSON.parse(all["rcs.log"])); } catch {} restoreAsk = { data: all, n: l.length, keep: undoFits() }; showAsk(); }); }
+const gamesN = n => n === 1 ? "1 game" : `${n} games`;
+/* puts a file's data in place of what's here. exact: also removes everything the file doesn't have (used by Undo); otherwise only the games, mains, builds and swaps it lacks */
+function putData(data, exact){
+  const n = loadBackup(JSON.stringify({ rift: 1, data })); if (n < 1) return n;
+  try { for (const k of Object.keys(localStorage)) if (!has(data, k) && (exact ? BK_KEY.test(k) && !BK_SKIP.includes(k) : SYNC_KEYS.has(k))) localStorage.removeItem(k); } catch {} return n;
+}
+function restoreYes(){
+  const r = restoreAsk; if (!r) return; const was = undoText(), kept = undoSet(JSON.stringify(backupData()));
+  if (!kept && r.keep) { r.keep = false; showAsk(); return; } /* the room went away since the question was asked: ask again, saying so */
+  if (!kept) undoSet(null); const n = putData(r.data); restoreAsk = null;
+  if (n < 1) { undoSet(was); toast(n === -1 ? "There isn't enough space on this device to load it. Nothing was changed." : "That file can't restore everything. Use Add games from a file instead."); renderInfo(); return; }
+  toast("Restored. Opening Rift with that file's data."); setTimeout(() => location.reload(), 900);
+}
+function restoreUndo(){
+  let o = null; try { o = JSON.parse(undoText()); } catch {} const n = o && o.data ? putData(o.data, true) : 0;
+  if (n < 1) { toast(n === -1 ? "There isn't enough space on this device to put it back. Nothing was changed." : "Rift couldn't read the copy it kept. Nothing was changed."); return; }
+  undoSet(null); toast("Your old data is back. Opening Rift with it."); setTimeout(() => location.reload(), 900);
+}
+/* the question itself, or Undo restore after one, for the settings section */
+const restoreHTML = () => restoreAsk ? `<div class="sync-ask" role="group" aria-labelledby="syncask"><p class="inf-d" id="syncask"><b>This file has ${gamesN(restoreAsk.n)}. This device has ${glog.length}. Replace them?</b> ${restoreAsk.keep ? "Your mains, saved builds and settings here are replaced too. You can undo it here in Settings until Rift closes." : "Your mains, saved builds and settings here are replaced too. There is no room to keep a copy of what is here now, so this can't be undone. Choose Save to a file first if you want to keep it."}</p><div class="setrow"><button type="button" class="icon-btn gold" data-sync="yes">Replace</button><button type="button" class="icon-btn" data-sync="no" aria-describedby="syncask">Cancel</button></div></div>`
+  : undoText() ? `<div class="sync-ask"><p class="inf-d">You restored this device from a file. What was here before is kept until Rift closes. Undo also drops anything saved since.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="undo">Undo restore</button></div></div>` : "";
 document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; if (i.dataset.syncfile === "all") statsRestore(f); else statsOpen(f); });
-/* Restore asks first: the first tap turns the button into the question */
-let restoreArm = 0;
-document.addEventListener("click", e => { const l = e.target.closest && e.target.closest("label.sync-all"); if (!l) return; if (Date.now() - restoreArm < 6000) return; e.preventDefault(); restoreArm = Date.now(); const sp = l.querySelector("span"); if (sp) sp.textContent = "Tap again: this replaces everything on this device"; l.classList.add("armed"); setTimeout(() => { if (sp && document.contains(sp)) { sp.textContent = "Restore everything from a file"; l.classList.remove("armed"); } }, 6000); }, true);
 /* desktop: a folder you sync. Rift reads it when it starts, when another computer changes it, and writes it when your stats change */
-let syncInfo = { on: false }, syncT = null, syncBusy = false, syncAgain = false, syncLast = 0;
+let syncInfo = { on: false }, syncT = null, syncBusy = false, syncAgain = false, syncLast = 0, syncBad = false, syncRetry = null;
+const SYNC_RETRY = 60e3;
+/* the folder couldn't be read or written: say so once (and again if you press Sync now), show it in Settings, and try again in a minute */
+function syncFail(byHand){ const first = !syncBad; syncBad = true; clearTimeout(syncRetry); syncRetry = setTimeout(() => syncNow(false), SYNC_RETRY); if (first || byHand) toast("Rift couldn't save to that folder. It tries again by itself."); if (infoOpen) renderInfo(); }
+const syncFine = () => { syncBad = false; clearTimeout(syncRetry); };
 async function syncNow(byHand){
   const H = window.riftHost; if (!H || !H.sync || !syncInfo.on || !CHAMPS.length || !A) return; if (syncBusy) { syncAgain = true; return; } syncBusy = true;
   try {
     const t = await H.sync("read").catch(() => ({ error: true }));
     /* locked, still downloading, or unreadable: leave the file alone and try again later */
-    if (!t || t.error) { if (byHand) toast("Rift couldn't read your sync folder just now. It tries again by itself."); return; }
+    if (!t || t.error) { syncFail(byHand); return; }
     let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
     if (o && o.rift === "stats" && o.v !== 1) { if (byHand || !syncNow.newer) toast("Your sync folder was written by a newer Rift. Update Rift on this computer to keep syncing."); syncNow.newer = true; return; }
     if (o && o.kind === "stats" && o.rift === 2) o = asStats(o); /* written by Rift 1.3.0 on another computer: read it, then write the new kind */
     const r = isStats(o) ? statsMerge(o) : null; syncForeign = r ? r.foreign.slice(0, 2000) : []; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
-    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok && byHand) toast("Rift couldn't write to your sync folder."); }
-    syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();
+    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok) { syncFail(byHand); return; } }
+    syncFine(); syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(); } }
 }
 const syncSoon = () => { clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 3000); };
 /* after a merge from a file, the desktop folder gets the joined stats too */
 const statsChanged = () => { if (syncInfo.on) syncSoon(); };
-store.hook = k => { if (syncQuiet) return; if (k === "rcs.favs") { favsAt = Date.now(); syncQuiet = true; store.set("rcs.favsAt", favsAt); syncQuiet = false; } if (k === "rcs.swaps") { swapsAt = Date.now(); syncQuiet = true; store.set("rcs.swapsAt", swapsAt); syncQuiet = false; } if (SYNC_KEYS.has(k)) statsChanged(); };
-async function syncPick(){ const H = window.riftHost; if (!H || !H.sync) return; const r = await H.sync("pick").catch(() => null); if (r) syncInfo = r; if (syncInfo.on) await syncNow(true); if (infoOpen) renderInfo(); }
-async function syncOff(){ const H = window.riftHost; if (!H || !H.sync) return; syncInfo = (await H.sync("off").catch(() => null)) || { on: false }; toast("Rift stopped using the sync folder. Your stats stay on this computer and in the folder."); if (infoOpen) renderInfo(); }
+/* your first saved game or main: ask the browser not to clear Rift's data when the device runs low. Asked once each time Rift is open, and only if it hasn't agreed yet */
+let keepAsked = false;
+function keepData(){ if (keepAsked) return; keepAsked = true; try { const s = navigator.storage; if (s && s.persist) Promise.resolve(s.persisted ? s.persisted() : false).then(y => y || s.persist()).catch(() => {}); } catch {} }
+/* the device ran out of room (store.full, set when a save fails): a line that stays on Stats until a game can be saved again */
+const roomHTML = () => store.full ? `<div class="sync-ask room" role="status"><p class="inf-d"><b>This device has no room left for Rift, so new games and changes are not kept.</b> Save your games to a file first. Then free up space on this device, or delete some old games here.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save to a file</button></div></div>` : "";
+store.hook = k => { if (k === "rcs.log") store.full = false; if (k === "rcs.log" && glog.length || k === "rcs.favs" && favs.size) keepData(); if (syncQuiet) return; if (k === "rcs.favs") { favsAt = Date.now(); syncQuiet = true; store.set("rcs.favsAt", favsAt); syncQuiet = false; } if (k === "rcs.swaps") { swapsAt = Date.now(); syncQuiet = true; store.set("rcs.swapsAt", swapsAt); syncQuiet = false; } if (SYNC_KEYS.has(k)) statsChanged(); };
+async function syncPick(){ const H = window.riftHost; if (!H || !H.sync) return; const r = await H.sync("pick").catch(() => null); if (r) syncInfo = r; syncFine(); if (syncInfo.on) await syncNow(true); if (infoOpen) renderInfo(); }
+async function syncOff(){ const H = window.riftHost; if (!H || !H.sync) return; syncInfo = (await H.sync("off").catch(() => null)) || { on: false }; syncFine(); toast("Rift stopped using the sync folder. Your stats stay on this computer and in the folder."); if (infoOpen) renderInfo(); }
 /* the settings section: every device can save and open a file; the desktop app can also keep a sync folder */
 function syncHTML(){
   const H = window.riftHost, ago = syncLast ? Math.round((Date.now() - syncLast) / 6e4) : null;
   return `<h2 class="inf-s">Your games on other devices</h2><p class="note" style="margin:0 0 10px">Your games, mains, saved builds and swaps are kept on this ${H ? "computer" : "device"} only. To have them on your phone or another computer too:</p>
-    ${H && H.sync ? (syncInfo.on ? `<p class="inf-d sync-on">Syncing with the folder <b>${esc(syncInfo.name || "")}</b>${ago != null ? `, last synced ${ago < 1 ? "just now" : ago === 1 ? "a minute ago" : `${ago} minutes ago`}` : ""}.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="now">Sync now</button><button type="button" class="icon-btn" data-sync="pick">Use another folder</button><button type="button" class="icon-btn" data-sync="off">Stop syncing</button></div>`
+    ${H && H.sync ? (syncInfo.on ? `<p class="inf-d sync-on">Syncing with the folder <b>${esc(syncInfo.name || "")}</b>${syncBad ? `. <b class="sync-bad">Rift couldn't save to that folder.</b> It tries again by itself. Check that the folder still exists and has room` : ago != null ? `, last synced ${ago < 1 ? "just now" : ago === 1 ? "a minute ago" : `${ago} minutes ago`}` : ""}.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="now">Sync now</button><button type="button" class="icon-btn" data-sync="pick">Use another folder</button><button type="button" class="icon-btn" data-sync="off">Stop syncing</button></div>`
       : `<div class="setrow"><button type="button" class="icon-btn gold" data-sync="pick">Keep my games in a sync folder</button></div><p class="note" style="margin:0 0 10px">Choose a folder that OneDrive, Dropbox, iCloud Drive or Google Drive already syncs. Every computer with Rift pointed at that folder shares the same games, and new ones join in by themselves.</p>`) : ""}
-    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save to a file</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label><label class="icon-btn sync-file sync-all"><span>Restore everything from a file</span><input type="file" accept="application/json,.json" data-syncfile="all"></label></div>
+    <div class="setrow"><button type="button" class="icon-btn" data-sync="save">Save to a file</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label><label class="icon-btn sync-file sync-all"><span>Restore everything from a file</span><input type="file" accept="application/json,.json" data-syncfile="all"></label></div>${restoreHTML()}
     <p class="note" style="margin:0 0 18px">Open the saved file in Rift on your other device. <b>Add games from a file</b> keeps what's there: games from both devices are kept and the same match counts once, a game you delete on one device is deleted on all of them, and mains and item swaps follow the device you changed them on last. <b>Restore everything</b> replaces that device's mains, builds, games and settings with the file's.</p>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sync]"); if (!b) return; e.preventDefault(); const a = b.dataset.sync;
-  if (a === "save") statsSave(); else if (a === "pick") syncPick(); else if (a === "off") syncOff(); else if (a === "now") syncNow(true); });
+  if (a === "save") statsSave(); else if (a === "pick") syncPick(); else if (a === "off") syncOff(); else if (a === "now") syncNow(true); else if (a === "yes") restoreYes(); else if (a === "no") { restoreAsk = null; renderInfo(); const x = document.querySelector("#info .sync-all input"); if (x) x.focus({ preventScroll: true }); } else if (a === "undo") restoreUndo(); });
+/* Rift open in two tabs: when the other one saves, this one reads the change straight away (each list through its own clean function), so its next
+   save doesn't write old data over it. Only reads here, never saves, so two tabs can't answer each other forever */
+const RELOAD = {
+  "rcs.log": () => { glog = cleanLog(store.get("rcs.log", [])); }, "rcs.gone": () => { goneLog = cleanGone(store.get("rcs.gone", {})); }, "rcs.saved": () => { savedB = cleanSaved(store.get("rcs.saved", [])); },
+  "rcs.favs": () => { favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string" && (!CHAMPS.length || byId[x]))); }, "rcs.swaps": () => { mySwaps = CHAMPS.length && A && A.itemMeta ? cleanSwaps(store.get("rcs.swaps", {})) : store.get("rcs.swaps", {}); },
+  "rcs.favsAt": () => { favsAt = Number(store.get("rcs.favsAt", 0)) || 0; }, "rcs.swapsAt": () => { swapsAt = Number(store.get("rcs.swapsAt", 0)) || 0; } };
+let tabT = null;
+addEventListener("storage", e => {
+  if (e.storageArea && e.storageArea !== localStorage || e.key !== null && !has(RELOAD, e.key)) return; for (const k of e.key === null ? Object.keys(RELOAD) : [e.key]) RELOAD[k](); /* no key: everything was cleared */
+  /* one redraw for everything that came in together, with the open champion kept at its place */
+  clearTimeout(tabT); tabT = setTimeout(() => { if (!CHAMPS.length) return; bestCache.clear(); const w = document.getElementById("panelWrap"), y = w ? w.scrollTop : 0; renderAll(); if (w) w.scrollTop = y; if (infoOpen) renderInfo(); }, 60);
+});
 /* desktop: start syncing once the data is in, and again whenever another computer changes the file */
 if (window.riftHost && window.riftHost.sync) {
   const H = window.riftHost; H.onSync && H.onSync(m => { if (m && m.changed) syncNow(false); });

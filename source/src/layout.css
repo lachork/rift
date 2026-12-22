@@ -9,6 +9,7 @@
 .bar .patch::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgb(63 208 138 / .16);flex:none}
 .bar .patch:hover{background:rgb(200 170 110 / .16);color:#fff;border-color:var(--gold)}
 .bar .patch.up,.bar #patch.up{background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#B8924F);color:#1A1205;border-color:#F6ECD4}
+.bar .patch.old::before,.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
 .bar .patch.up::before{background:#1A1205;box-shadow:none;animation:upPulse 1.8s ease-in-out infinite}
 .bar .patch.busy::before{background:var(--gold);box-shadow:0 0 0 3px rgb(200 170 110 / .18);animation:upPulse 1.2s ease-in-out infinite}
 @keyframes upPulse{50%{opacity:.35}}

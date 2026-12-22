@@ -264,7 +264,7 @@ const REC = (() => {
   const land = (li, d) => { drop(li, d, 560); setTimeout(() => { const r = li.isConnected && FX.rect(li.querySelector(".rkb-w")); if (r) FX.burst(r.x, r.y + r.height * .1, r.width * .55, "#E9D29B", .8); }, d + 260); };
   function crownIt(){ if (FX.lv() < 2) return; FX.deal(document.querySelectorAll("#gamessec .rk-news li"), { x: -24, y: 0, step: 90, ms: 420, delay: 160 }); const l = [...document.querySelectorAll("#gamessec .rkb.new")], on = l.filter(onScreen); on.forEach((li, i) => land(li, 320 + i * 240)); later(l.filter(x => !on.includes(x)), (li, j) => land(li, j * 200), .3); }
   /* ----- drawing ----- */
-  const whole = () => tabs() + (view === "games" ? `<div class="rk-old">${gamesHTML()}</div>` : `<div class="rk">${recordsHTML()}</div>`);
+  const whole = () => tabs() + roomHTML() + (view === "games" ? `<div class="rk-old">${gamesHTML()}</div>` : `<div class="rk">${recordsHTML()}</div>`);
   function page(s, gone){
     if (gone) { if (s.firstChild) s.innerHTML = ""; drew = ""; if (shown) { shown = false; news = []; calm(); shut(true); } return; }
     if (!CHAMPS.length) return; if (!check().n) wasBare = true; else if (wasBare) { wasBare = false; opened = false; } /* the first game unrolls the wall */ const came = !shown; shown = true; let hit = false;

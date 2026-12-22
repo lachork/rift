@@ -352,7 +352,7 @@ rep('aria-label="Back to the champion list"','aria-label="Back"')
 rep('byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]))','byId = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.id, c])))')
 rep('byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]))','byName = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.n, c])))')
 rep('let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};','let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));')
-rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); }, 0); } return false; } }')
+rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); if (typeof mode !== "undefined" && mode === "games") renderGames(); }, 0); } return false; } }')
 # ---- recently viewed: a compact row under your mains
 rep('''      <div id="favs"></div>
     </section>''','''      <div id="favs"></div>

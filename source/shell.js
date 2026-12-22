@@ -29,9 +29,9 @@
     const can = HOST ? ["Shows builds, runes and lessons that are stored inside the app. It works with no internet.", "Checks GitHub for new patch data and new versions each time it opens, and installs them by itself. That's the only place it connects to.", "Opens a picture only when you choose one to scan. The picture stays on this computer.", ref.live.on ? "Reads the League client and game on this computer: your lobby picks, champion select, and your match. It only reads. You can turn this off above." : "Doesn't read your game. You can turn that on above.", "Never uses your camera, microphone, location, passwords or Riot account."]
       : ["Keeps a copy of itself on this device, so it works with no internet, and updates itself when a new version is out.", "Opens a picture only when you choose one to scan. The picture stays on this device.", "Has no account and sends nothing about you anywhere."];
     const d0 = daysOld(), age = d0 == null ? "" : d0 === 0 ? " (today)" : d0 === 1 ? " (yesterday)" : ` (${d0} days ago)`, u = ref.up;
-    const upd = document.createElement("section"); upd.className = "upd" + (u ? " has" : ""); upd.setAttribute("aria-label", "Updates");
+    const upd = document.createElement("section"); upd.className = "upd" + (u || oldSay() ? " has" : ""); upd.setAttribute("aria-label", "Updates");
     upd.innerHTML = `<span class="ui" aria-hidden="true">${u ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span>
-      <strong>${u ? esc(u.text) : ref.checked ? "You have the newest version" : "Rift keeps itself up to date"}</strong>
+      <strong>${u ? esc(u.text) : oldSay() ? esc(oldSay()) : ref.checked ? "You have the newest version" : "Rift keeps itself up to date"}</strong>
       <small>Version ${esc(CFG.version)} · Patch ${esc(META.patch)} · data from ${esc(META.updated)}${age}${ref.checked && !u ? " · checked just now" : ""}</small>
       ${u && u.btn ? `<button type="button" class="icon-btn gold" data-abt="${u.act}">${esc(u.btn)}</button>` : u ? "" : `<button type="button" class="icon-btn" data-abt="check">Check for updates</button>`}`;
     const live = document.createElement("div");
@@ -67,9 +67,11 @@
 
   /* ----- what to say when something isn't there ----- */
   /* the header pill: "Patch 26.24" with a green dot when all is well, gold "Update ready" when there's something to do; the gear gets a dot too */
-  const pill = () => { const p = document.getElementById("patch"), g = document.querySelector(".bar .gear"), u = ref.up; if (!p) return;
+  /* patches come every two weeks: past 16 days the builds are behind, and Rift says so instead of "up to date" */
+  const oldSay = () => { const d = daysOld(); return d != null && d > 16 ? `Builds are from patch ${META.patch}, ${d} days ago.` : ""; }, OLD_DO = "Open Settings and press Check for updates.";
+  const pill = () => { const p = document.getElementById("patch"), g = document.querySelector(".bar .gear"), u = ref.up, old = u ? "" : oldSay(); if (!p) return;
     p.innerHTML = `<span class="pt">${esc(u ? (u.act === "restart" ? "Restart to update" : u.btn ? "Update ready" : "Updating…") : `Patch ${META.patch}`)}</span>`;
-    p.classList.toggle("up", !!(u && u.btn)); p.classList.toggle("busy", !!(u && !u.btn)); p.title = u ? u.text : `Patch ${META.patch}. Rift is up to date. Open Settings and updates`; p.setAttribute("aria-label", u ? `${u.text} Open Settings` : `Patch ${META.patch}, up to date. Open Settings and updates`); if (g) g.classList.toggle("up", !!u); };
+    p.classList.toggle("up", !!(u && u.btn)); p.classList.toggle("busy", !!(u && !u.btn)); p.classList.toggle("old", !!old); p.title = u ? u.text : old ? `${old} ${OLD_DO}` : `Patch ${META.patch}. Rift is up to date. Open Settings and updates`; p.setAttribute("aria-label", u ? `${u.text} Open Settings` : old ? `${old} ${OLD_DO}` : `Patch ${META.patch}, up to date. Open Settings and updates`); if (g) { g.classList.toggle("up", !!u); g.classList.toggle("old", !!old); } };
   let bar = null; const say = (t, btn, act) => { pill(); if (!t) { if (bar) { const b = bar; b.classList.add("bye"); setTimeout(() => b.remove(), 220); } bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
   pill();
   addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => ref.up ? say(ref.up.text, ref.up.btn, ref.up.act) : say(), 6000); }); /* the update offer comes back after the notice */
