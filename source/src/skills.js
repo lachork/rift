@@ -151,13 +151,11 @@ const COMBO_WHEN = {
 function skillComboHTML(v, foes){
   const g = !!foes, open = skcOpen === v.id, L = g ? [laneOpp(v, foes), ...foes].filter(Boolean) : undefined;
   return `<section class="sec skc" data-skc="${v.id}"><div class="skc-in"><div class="skc-s"${g ? " data-skl" : ""}>${skillGameHTML(v, foes || [], g)}</div>
-    <div class="skc-c"><h3><span class="h3t">Combo${q("combo")}</span><button type="button" class="pinb skc-w" data-skcv="${v.id}" aria-expanded="${open}">${open ? `${ICON.x}Close` : `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>Watch it`}</button></h3>
+    <div class="skc-c"><h3><span class="h3t">Combo${q("combo")}</span><button type="button" class="pinb skc-w" data-skcv="${v.id}" aria-expanded="${open}">${PLAY.mark(open ? "close" : "play")}${open ? "Close" : "Watch it"}</button></h3>
       <div class="combo">${comboHTML(v, 36)}</div><p class="skc-say">${esc(comboWhen(v))}</p></div>${open ? COMBO.html(v, L) : ""}</div></section>`;
 }
-/* Watch it: the replay opens under the keys and starts by itself (with motion off it waits for you) */
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-skcv]"); if (!b) return;
-  const id = b.dataset.skcv; skcOpen = skcOpen === id ? null : id; keepScroll(); if (!skcOpen) return;
-  let n = 0; const go = () => { const el = document.querySelector(`.skc .cv[data-cv="${CSS.escape(id)}"]`); if (!el) return; if (!el.P) { if (++n < 40) setTimeout(go, 50); return; } el.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); if (FX.level) { el.P.play(0); setTimeout(() => el.isConnected && el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120); } }; go(); }); /* once it plays it has a caption, so it is taller: the second look brings that and the buttons into view on a phone */
+/* Watch it: the button grows into the replay under the keys and it starts by itself (with motion off it waits for you); Close folds it back (flow-play.js) */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-skcv]"); if (!b) return; const id = b.dataset.skcv, shut = skcOpen === id; PLAY[shut ? "fold" : "grow"](b, id, () => { skcOpen = shut ? null : id; keepScroll(); }); });
 /* the level you're on, from the same game feed that fills in your teams. Only the level line is redrawn, so a replay that's playing isn't disturbed */
 function setLiveLv(c, lv){
   const was = liveLv; liveLv = c && lv >= 1 ? { c, lv: Math.min(18, Math.round(lv)) } : null; if ((was && was.lv) === (liveLv && liveLv.lv) && (was && was.c) === (liveLv && liveLv.c)) return;

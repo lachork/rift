@@ -1,0 +1,48 @@
+/* ===== How screens flow, and the light (flow-page.js) ===== */
+/* the lamp: rims of light in a layer of their own */
+.pg-lamp{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.pg-rim{position:absolute;left:0;top:0;opacity:0;transition:opacity .16s ease-out}.pg-rim.lead.on{opacity:1}
+.pg-rim:not(.lead),.pg-rim b{-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:2px;box-sizing:border-box}
+.pg-rim:not(.lead){background:linear-gradient(var(--a,0deg),#A9FFF6,rgb(18 220 203 / .55) 30%,transparent 62%)}
+.pg-rim b,.pg-rim u{position:absolute;inset:0;border-radius:inherit;overflow:hidden}.pg-rim b{inset:-1px}
+.pg-rim s{position:absolute;left:-75px;top:-75px;width:150px;height:150px;background:radial-gradient(closest-side,#F4FFFE 22%,#7FF5EA 48%,rgb(18 220 203 / .28) 76%,transparent)}
+.pg-rim u s{left:-70px;top:-70px;width:140px;height:140px;background:radial-gradient(closest-side,rgb(200 255 250 / .2),rgb(127 245 234 / .07) 55%,transparent)}
+/* the leaning card and its deeper portrait */
+.card-btn .pic.pg-lean{transition:none!important;will-change:transform}
+.card-btn .pic{position:relative;overflow:hidden}.pg-ring{position:absolute;inset:0;border-radius:inherit;opacity:0;box-shadow:inset 0 0 0 2px #E9FFFC,inset 0 0 14px 2px rgb(127 245 234 / .8)}
+:root[data-fx="2"] .card-btn .pic::after{content:none}:root[data-fx="2"] .card-btn .pic.pg-lean:not(.fallback)::after{content:"";inset:0;background:inherit;opacity:1;transition:none;transform:var(--pd,none)} /* one light: the lamp replaces the shine that used to cross the portrait */
+/* the portrait that travels */
+.pg-up{position:absolute;z-index:3;will-change:transform}.pg-up .pic{box-shadow:0 0 0 2px #E9D29B,0 14px 34px rgb(0 0 0 / .55)}
+.pg-dim{position:fixed;left:0;right:0;bottom:0;z-index:39;pointer-events:none;background:#020812;opacity:0}
+.pg-go,.pg-go *{pointer-events:none!important}.pg-go .back{visibility:hidden}.pg-go,.pg-hold{will-change:transform;scrollbar-width:none}.pg-hold{border-radius:26px;box-shadow:0 0 0 1px rgb(127 245 234 / .22)}
+/* the list keeps one layout whether or not a champion lies over it, so nothing shifts when the page above it goes */
+@media (min-width:1200px) and (pointer:fine){body[data-view="sheet"][data-tab="champ"] .list-top{width:max-content;margin:-56px 0 18px auto!important;position:sticky;top:calc(var(--sat,0px) + var(--bar-h,64px) + 10px);z-index:16}body[data-view="sheet"][data-tab="champ"] .list-top .count{margin-right:10px}}
+/* dialogs: flow-page.js moves them */
+:root[data-fx="2"] .modal{animation-duration:.11s}:root[data-fx="2"] .modal .sc-box,:root[data-fx="2"] .rk-dlg[open]{animation:none}
+:root[data-fx="2"] body :is(.wrap > .col:first-child,#panel){transition:transform var(--soft-t) var(--soft);transform-origin:50% var(--pg-y,50vh)}:root[data-fx="2"] body.pg-back .wrap > .col:first-child{transform:scale(.97)}
+/* scrolling, drawn by the browser itself */
+.stabs::before{display:none}
+.panel-wrap{scroll-timeline:--pg block}
+@supports (animation-timeline:scroll()){
+  :root[data-fx="2"] .hero img{animation:kb2 12s ease-out both,pgpar linear both!important;animation-timeline:auto,--pg!important;animation-range:normal,0 260px!important}
+  :root[data-fx="2"] .hero.versus .vs-op img{animation-name:kbr2,pgpar!important}
+  @keyframes pgpar{to{translate:0 88px}}
+}
+@media (min-width:1200px){
+  body[data-view="sheet"] .stabs.stuck{padding-left:20px} /* the tabs are centred and clear of Back here, so they no longer jump sideways when they pin */
+  .stabs[data-nm]::before{content:attr(data-nm);content:attr(data-nm) / "";display:block;position:absolute;left:134px;top:0;bottom:0;margin-block:auto;height:1.05em;max-width:none;white-space:nowrap;font:800 21px/1.05 var(--f-display);background:linear-gradient(180deg,#FFFFFF 15%,#F3E3BC 60%,#D9B972);-webkit-background-clip:text;background-clip:text;color:transparent;transform-origin:0 50%;opacity:0;pointer-events:none}
+  .stabs.stuck[data-nm]::before{opacity:1}
+  @supports (animation-timeline:scroll()){
+    :root[data-fx="2"] .stabs[data-nm]::before{animation:pgname linear both,pgon linear both;animation-timeline:--pg;animation-range:0 var(--nm-h,118px),0 2px}
+    @keyframes pgname{from{transform:translate(var(--nm-x,86px),var(--nm-y,-116px)) scale(var(--nm-s,2.2))}42%{transform:translate(var(--nm-x,86px),calc(var(--nm-y,-116px) * .58)) scale(calc(1 + (var(--nm-s,2.2) - 1) * .58))}to{transform:none}}@keyframes pgon{from{opacity:0}to{opacity:1}}
+    :root[data-fx="2"] body[data-view="sheet"] .hero h2{animation:pgoff linear both;animation-timeline:--pg;animation-range:0 2px}@keyframes pgoff{to{opacity:0}}
+    :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in :is(.title,.chips){animation:pgfade linear both;animation-timeline:--pg;animation-range:0 34px}:root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in .title{animation-range:0 14px}
+    :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in > .pic{animation:pgpic linear both;animation-timeline:--pg;animation-range:0 56px;transform-origin:0 50%}
+    @keyframes pgfade{to{opacity:0}}@keyframes pgpic{to{opacity:0;transform:scale(.62)}}
+  }
+}
+/* phones: sections used to fade with your thumb both ways; now they settle in once (flow-page.js) */
+@media (max-width:899.98px){:root[data-fx="2"] .sheet-cols .sg > .sec:nth-child(n+2),:root[data-fx="2"] #panel > .sec:nth-of-type(n+3),:root[data-fx="2"] .ebe > .eb{animation:none}}
+/* the opening: the sigil stays lit until the screen parts, then flies into the logo's place */
+#intro.pg .in-c{animation:none}#intro.pg .in-word{animation:in-out .26s ease-in 2.02s forwards}#intro.pg .in-tag{animation:in-show .4s ease 1.58s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg .in-line{animation:in-grow .5s ease-out 1.42s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg.skip :is(.in-word,.in-line,.in-tag){animation:in-fade .15s ease-in forwards}
+#intro .pg-sig{position:fixed;z-index:4;margin:0;transform:none;opacity:1;animation:none}#intro .pg-sig *{opacity:1;animation:none}

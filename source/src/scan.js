@@ -25,7 +25,7 @@ async function scRun(file){
   Object.assign(SC, { open: true, busy: true, err: "", res: null, file, url: null, pic: null, p: 0, pick: null, me: null, by: "", tip: "" }); renderScan();
   let pic; try { pic = await scOpen(file); } catch { SC.busy = false; SC.err = "This phone can't open that kind of picture here. Take a screenshot of it and use that instead."; renderScan(); return; }
   if (SC.file !== file) return; SC.url = pic.u; SC.pic = pic.c; renderScan(); let t = null;
-  try { t = await scRead(pic.c, p => { if (SC.file !== file) return; SC.p = p; const b = document.getElementById("scbar"); if (b) b.style.width = Math.round(p * 100) + "%"; }); } catch (e) { console.warn("reader", e); }
+  try { t = await scRead(pic.c, p => { if (SC.file !== file) return; SC.p = p; const b = document.getElementById("scbar"); if (b) b.style.width = Math.round(p * 100) + "%"; WAIT.to(document.querySelector("#scan .sc-top"), null, (p * 6).toFixed(2)); }); } catch (e) { console.warn("reader", e); }
   if (SC.file !== file || !SC.open) return; if (t && t.sure < 4) { const keep = l => l.map(x => x && x.sure === 2 ? x : null); t.L = keep(t.L); t.R = keep(t.R); t.all = t.sure; } /* mostly guesses means there are no teams in the picture: keep only what is certain */
   const n = t ? t.all : 0;
   /* at least seven players: show them. Fewer: let Claude have a look as well, if this viewer can use it */
@@ -37,7 +37,7 @@ async function scRun(file){
 /* the moment it finds them: brackets snap onto each portrait in your picture, then the portraits fly out into two teams */
 async function scReveal(t){
   const box = document.querySelector("#scan .sc-img"); if (!box) return; box.classList.remove("busy"); box.classList.add("found"); const ln = box.querySelector(".sc-line"); if (ln) ln.remove(); const im = box.querySelector("img"); if (!box.querySelector(".sc-shot")) { const w = document.createElement("span"); w.className = "sc-shot"; im.replaceWith(w); w.appendChild(im); }
-  const shot = box.querySelector(".sc-shot"), h = document.getElementById("sc-h"); if (h) h.textContent = "Got them"; const all = [...t.L.map(a => [a, "us"]), ...t.R.map(a => [a, "them"])].filter(x => x[0]), ar = im.naturalWidth / im.naturalHeight;
+  const shot = box.querySelector(".sc-shot"), h = document.getElementById("sc-h"); if (h) h.textContent = "Got them"; WAIT.to(document.querySelector("#scan .sc-top"), "tick"); const all = [...t.L.map(a => [a, "us"]), ...t.R.map(a => [a, "them"])].filter(x => x[0]), ar = im.naturalWidth / im.naturalHeight;
   SC.pos = {}; all.forEach(([a, side], i) => { const s = a.s * 1.35, x = a.x * 100 - a.s * .175 * 100 / ar, y = (a.y - a.s * .175) * 100, b = document.createElement("i"); b.className = "sc-b " + side; b.style.cssText = `left:${x}%;top:${y}%;width:${s * 100 / ar}%;height:${s * 100}%`; shot.appendChild(b); FX.run(b, [{ transform: "scale(3) rotate(45deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, delay: 60 + i * 55 }); SC.pos[a.id] = b; });
   await new Promise(r => setTimeout(r, 480 + all.length * 55)); for (const id in SC.pos) SC.pos[id] = FX.rect(SC.pos[id]);
 }
@@ -57,7 +57,7 @@ function renderScan(){
   const el = document.getElementById("scan"); if (!el) return; document.body.classList.toggle("scanning", SC.open); if (!SC.open) { FX.shut(el, () => { if (!SC.open) { el.hidden = true; el.innerHTML = ""; } }); return; } el.classList.toggle("still", !el.hidden); /* already open: this is a redraw, so it doesn't slide in again */ el.hidden = false;
   const r = SC.res, n = r ? [...r.us, ...r.them].filter(x => x.id).length : 0, low = r ? [...r.us, ...r.them].filter(x => !x.id || x.sure < 2).length : 10;
   const ai = SC.ai ? `<button type="button" class="icon-btn" data-scai${SC.aiBusy ? " disabled" : ""}>${ICON.eye}${SC.aiBusy ? "Claude is reading it…" : "Ask Claude to read it"}</button>` : "";
-  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="sc-h"><div class="sc-top"><strong id="sc-h">${r ? (n === 10 ? "All ten found" : `Found ${n} of 10`) : SC.busy || SC.aiBusy ? "Reading your picture" : "Scan your game"}</strong><button class="pk-x" type="button" data-scclose aria-label="Close the scanner">${ICON.x}</button></div>
+  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="sc-h"><div class="sc-top">${WAIT.scan(SC)}<strong id="sc-h">${r ? (n === 10 ? "All ten found" : `Found ${n} of 10`) : SC.busy || SC.aiBusy ? "Reading your picture" : "Scan your game"}</strong><button class="pk-x" type="button" data-scclose aria-label="Close the scanner">${ICON.x}</button></div>
     ${SC.url ? `<div class="sc-img${SC.busy || SC.aiBusy && !r ? " busy" : r ? " done" : ""}"><img src="${SC.url}" alt="Your screenshot">${SC.busy || SC.aiBusy && !r ? `<span class="sc-line"></span>` : ""}</div>` : ""}
     ${SC.busy ? `<div class="sc-bar"><i id="scbar" style="width:${Math.round((SC.p || 0) * 100)}%"></i></div><p class="note">Rift is looking for all ten champions. The picture stays on this device.</p>` : SC.aiBusy && !r ? `<div class="sc-bar wait"><i></i></div><p class="note">This one is hard to read, so Claude is taking a closer look. It can take up to a minute.</p>` : ""}
     ${SC.err ? `<p class="sc-err">${ICON.warn}<span>${esc(SC.err)}</span></p>` : ""}

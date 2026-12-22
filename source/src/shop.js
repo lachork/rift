@@ -37,7 +37,7 @@ function shopListHTML(me, names, X){
 function boughtBtn(me, n){
   if (!A || !A.itemMeta[n] || BOOTSN.test(n) && !finished(n)) return "";
   const on = boughtNow().includes(n);
-  return `<button type="button" class="icon-btn bgt${on ? " on" : ""}" data-havebuy="${esc(n)}" aria-pressed="${on}">${on ? `${ICON.check}Bought · tap to undo` : "I bought this"}</button>`;
+  return `<button type="button" class="icon-btn bgt${on ? " on" : ""}" data-havebuy="${esc(n)}" aria-pressed="${on}">${SWITCHES.BOX}${on ? "Bought · tap to undo" : "I bought this"}</button>`;
 }
 function toggleBought(n){
   if (!game.me || !A.itemMeta[n]) return; if (game.haveFor !== game.me || !Array.isArray(game.have)) { game.have = []; game.haveFor = game.me; }

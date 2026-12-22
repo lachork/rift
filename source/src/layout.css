@@ -5,19 +5,11 @@
 
 /* ----- header ----- */
 .bar-end{display:flex;align-items:center;gap:6px;justify-self:end;margin-left:auto}
-.bar .patch{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-gold);background:rgb(200 170 110 / .08);color:var(--gold-hi);font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;cursor:pointer}
-.bar .patch::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgb(63 208 138 / .16);flex:none}
-.bar .patch:hover{background:rgb(200 170 110 / .16);color:#fff;border-color:var(--gold)}
-.bar .patch.up,.bar #patch.up{background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#B8924F);color:#1A1205;border-color:#F6ECD4}
-.bar .patch.old::before,.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
-.bar .patch.up::before{background:#1A1205;box-shadow:none;animation:upPulse 1.8s ease-in-out infinite}
-.bar .patch.busy::before{background:var(--gold);box-shadow:0 0 0 3px rgb(200 170 110 / .18);animation:upPulse 1.2s ease-in-out infinite}
-@keyframes upPulse{50%{opacity:.35}}
+.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
 .bar .icon-btn.gear{position:relative;width:40px;height:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);box-shadow:none}
 .bar .icon-btn.gear:hover{color:var(--gold-hi);border-color:var(--line-gold);background:rgb(200 170 110 / .08)}
 .bar .icon-btn.gear .dot{display:none;position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #0B172A}
 .bar .icon-btn.gear.up .dot{display:block}
-@media (prefers-reduced-motion:reduce){.bar .patch::before{animation:none!important}}
 @media (min-width:900px){
   .bar-in{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center;gap:10px 18px!important}
   .bar-in > .brand{justify-self:start;margin-right:0!important}
@@ -56,8 +48,6 @@
 .list-top #random svg{width:19px;height:19px}
 .easybar{display:none!important}
 
-/* ----- the update notice: top right under the header, never over the cards or the bottom tabs ----- */
-@media (min-width:900px){.sh-bar{top:calc(var(--sat,0px) + var(--bar-h,64px) + 12px)!important;bottom:auto!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;transform:none!important}}
 
 /* ----- champion page: Back is calm (dark glass), so the champion is the loudest thing ----- */
 .back{background:rgb(8 16 30 / .66)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#F2F5F8!important;border:1px solid rgb(255 255 255 / .16)!important;box-shadow:0 4px 18px rgb(0 0 0 / .35)!important;font-weight:700}
@@ -250,8 +240,6 @@ body[data-tab="game"]:not([data-q="1"]) #list-h{display:none!important}
 .tgrid + .qsw{margin-top:12px}
 /* touch: the last few controls that were 36 to 41 px tall */
 @media (max-width:899.98px),(pointer:coarse){.sec .icon-btn,.copyrow button:not(.gq),.swpq select,.list-top #random{min-height:44px}.list-top #random{width:44px;min-width:44px;height:44px}.pk-search,.pk-search input{min-height:44px}.cv-ft a{display:inline-block;padding:12px 0;margin:-12px 0}.gq::after{inset:-14px}}
-/* phones: a short message sits above the update notice, not under it */
-@media (max-width:899.98px){body:has(.sh-bar:not(.bye)) .toast:not(.ann){bottom:calc(var(--sab) + 146px)!important}}
 /* phones: "few games" is left to the tooltip, so the ban chip isn't cut off at the edge */
 @media (max-width:480px){.hero .fewg{display:none}}
 /* tablets and up: an item's number sits on its picture's corner, not at the edge of its column */

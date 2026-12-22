@@ -142,7 +142,7 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
 
   /* the button that says an update is ready: dark words need its gold background (a leftover style made it see-through) */
   for (const [w, h] of [[1366, 768], [390, 844]]) { const p = await b.newPage({ viewport: { width: w, height: h }, serviceWorkers: "block" }); await p.addInitScript(() => { localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.fx", '"off"'); }); await p.goto(U); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && window.RIFT_SHELL); await p.evaluate(() => RIFT_SHELL.took({ ready: "9.9.9" })); await p.waitForTimeout(400);
-    ok(`the update button in the top bar is gold and readable at ${w} px`, await p.evaluate(() => { const e = document.getElementById("patch"), c = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 40 && /gradient/.test(c.backgroundImage) && c.color === "rgb(26, 18, 5)" && r.right <= innerWidth; })); await p.close(); }
+    ok(`the update button in the top bar is gold and readable at ${w} px`, await p.evaluate(() => { const e = document.getElementById("patch"), c = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 40 && +getComputedStyle(e.querySelector(".g-u")).opacity > .9 && /isGold/.test(getComputedStyle(e.querySelector(".g-u")).fill) && c.color === "rgb(26, 18, 5)" && r.right <= innerWidth; })); await p.close(); }
 
   const bad = errs; console.log("errors", bad); if (bad.length) fails++;
   await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);

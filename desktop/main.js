@@ -124,6 +124,7 @@ app.whenReady().then(async () => { if (!LOCK) return;
     try {
       auto = require("electron-updater").autoUpdater; auto.logger = null; auto.autoDownload = true; auto.autoInstallOnAppQuit = true; auto.allowPrerelease = false; auto.allowDowngrade = false;
       auto.on("update-available", i => send("update", { auto: { state: "downloading", v: String(i.version).slice(0, 20) } }));
+      let far = -1; auto.on("download-progress", p => { const n = Math.floor(p && p.percent); if (n >= far + 2 || n < far) { far = n; send("update", { auto: { state: "downloading", pct: n } }); } }); /* for the ring that fills in the top bar */
       auto.on("update-downloaded", i => send("update", { auto: { state: "ready", v: String(i.version).slice(0, 20) } }));
       auto.on("error", x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });
       const look = () => auto.checkForUpdates().catch(x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });

@@ -1,0 +1,44 @@
+/* ===== The capsule (see flow-isle.js): the pill in the top bar, and the same shape grown to say something ===== */
+/* the shape is drawn: dark glass (or gold), a fine edge, the lit part of the edge, and the sparks that light it */
+.is-g{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.is-g path{fill:none}.is-defs{position:absolute;width:0;height:0}
+.is-g .g-f{fill:url(#isGlass)}.is-g .g-u{fill:url(#isGold);opacity:0;transition:opacity .18s}.is-g .g-h{stroke:rgb(127 245 234 / .26);stroke-width:1;transition:stroke .2s}
+.is-g .g-l path{stroke:var(--teal);stroke-width:1.5;stroke-dasharray:0 300;opacity:.85}.is-g .g-s{opacity:0}.is-g.spark .g-s{opacity:1}.is-g .g-s path{stroke:var(--lt-hot);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:12 300;stroke-dashoffset:12}
+.is-g .g-r,.is-g .g-t{opacity:0;stroke-linecap:round;transition:opacity .35s}.is-g .g-r{stroke:var(--teal);stroke-width:1.6;stroke-dasharray:17 83}.is-g .g-t{stroke:var(--lt-hot);stroke-width:2;stroke-dasharray:4 96}.is-g.run .g-r{opacity:.8}.is-g.run .g-t{opacity:1}.is-g.hush .g-r,.is-g.hush .g-t{opacity:0}
+:is(html[data-fx="0"],html[data-fx="1"]) .is-g :is(.g-r,.g-t,.g-s){display:none}
+
+/* the pill */
+.bar .patch{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;min-height:34px;height:34px;padding:0;border:0;border-radius:0;background:none!important;color:var(--gold-hi);font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;cursor:pointer;overflow:visible;contain:layout;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bar .patch .is-c{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:100%;padding:0 17px;flex:none;box-sizing:border-box}.bar .patch .is-c.is-old{position:absolute;inset:0 0 0 auto}
+.bar .patch .g-h{stroke:rgb(217 185 114 / .5)}.bar .patch:hover{color:#fff}.bar .patch:hover .g-h{stroke:var(--gold)}.bar .patch.lit .g-h{stroke:rgb(127 245 234 / .34)}.bar .patch.lit:hover .g-h{stroke:var(--lt)}
+.bar .patch.up{color:#1A1205}.bar .patch.up:hover{color:#1A1205}.bar .patch.up .g-u{opacity:1}.bar .patch.up .g-h{stroke:#F6ECD4}
+.bar .patch.is-away{opacity:0;pointer-events:none;transition:none!important}
+.bar .patch:focus-visible{outline-offset:3px}
+.is-c .is-d,.is-ph .is-d{flex:none;width:8px;height:9px;background:var(--good);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.bar .patch.old .is-d{background:#F0A02E}.patch[data-kind="off"] .is-d{background:#7C8A9E}.patch.lit .is-d{background:var(--teal)}
+.is-c .dn{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.is-c .is-m{width:15px;height:15px;margin-left:-3px}.is-c .is-m .x{stroke-width:2.2}.is-c .is-m .y{stroke-width:2.8}
+/* in a match: the next buy, what's missing, and the next objective */
+.is-c .lv{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;color:#DCE6F2}.is-c .lv .ico{width:20px;height:20px;border-radius:4px;margin-left:-4px}.is-c .lv .can .gl,.is-c .lv.can .gl{color:var(--gd)}.is-c .gl{display:inline-block;min-width:2.2em;text-align:left}
+.is-c .sp{width:1px;height:14px;margin:0 3px;background:rgb(174 185 201 / .3);transform:rotate(24deg)}.is-c .ob{display:inline-flex;align-items:center;gap:5px;color:var(--muted);transition:color .3s}.is-c .ob svg{width:12px;height:12px;fill:none;stroke:rgb(127 245 234 / .25);stroke-width:3;overflow:visible}.is-c .ob .y{stroke:var(--teal);stroke-dasharray:100}.is-c .ob.near{color:var(--lt-hot)}
+@media (min-width:600px) and (max-width:899.98px){.bar .patch.lit{display:inline-flex!important}}
+@media (min-width:900px) and (max-width:1023.98px){.bar .patch.lit{display:inline-flex!important}}
+@media (max-width:899.98px),(pointer:coarse){.bar .patch{min-height:36px;height:36px}.bar .patch::after{content:"";position:absolute;inset:-5px 0}}
+.bar .search input{text-overflow:ellipsis}
+
+/* the same shape above the page */
+.isle{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;padding:0;border:0;z-index:190;box-sizing:border-box;width:0;height:0;max-width:none;max-height:none;overflow:visible;background:none;color:var(--ink);font:600 .93rem/1.34 var(--f-body,inherit);box-shadow:none;border-radius:0;text-align:left;contain:layout style;will-change:transform;cursor:default;transform-origin:50% 50%}
+#isle2{z-index:189}.isle::before{content:"";position:absolute;inset:14px 14px 4px;border-radius:12px;box-shadow:0 10px 34px 10px rgb(0 4 12 / .62)}
+.isle .is-g .g-h{stroke:rgb(127 245 234 / .3)}.isle[data-tone="gold"] .g-h{stroke:rgb(217 185 114 / .55)}.isle[data-tone="gold"] .g-l path{stroke:var(--gd)}.isle[data-tone="bad"] .g-h{stroke:rgb(255 170 90 / .4)}.isle[data-tone="bad"] .g-l path{stroke:#FFB267}
+.is-v{position:absolute;inset:0;overflow:hidden;overflow:clip;overflow-clip-margin:0px}
+.is-in{position:absolute;top:0;right:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:0 10px!important;box-sizing:border-box;min-height:42px;padding:6px 20px;white-space:nowrap}.mid > .is-v > .is-in{right:auto;left:50%}
+.is-in > .is-t{grid-column:2;color:#F2F6FB}.is-p{display:grid}.is-in > :is(.is-m,.is-p,.pic,.ico){grid-column:1;flex:none;margin-left:-4px}.is-in > .is-b{grid-column:3}.is-in > .sh-x{grid-column:4}
+.is-in.two{white-space:normal;padding:10px 22px}.is-in.two > .is-t{text-wrap:balance}.is-in.tall > .is-b{grid-column:2;grid-row:2;justify-self:start;margin:8px 0 2px}.is-in.tall > .sh-x{grid-column:4;grid-row:1;align-self:start}
+.is-in :is(.pic,.ico){border-radius:6px!important}
+.isle .is-b{position:relative;min-height:30px;padding:0 13px;border:0;border-radius:0;background:none;color:var(--lt);font:inherit;font-size:.88rem;font-weight:800;white-space:nowrap;cursor:pointer;isolation:isolate;margin-right:-6px}.isle .is-b::before{content:"";position:absolute;inset:0;z-index:-1;background:rgb(18 220 203 / .16);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);transition:background-color .15s}.isle .is-b:hover::before{background:rgb(18 220 203 / .32)}
+.isle .is-b::after,.isle .sh-x::after{content:"";position:absolute;inset:-7px -4px}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b{color:#1A1205}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b::before{background:linear-gradient(180deg,#F1DCA4,#D9B972 60%,#C29C58)}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b:hover::before{background:#F6E6BC}
+.isle .sh-x{position:relative;display:grid;place-items:center;width:30px;height:30px;margin-right:-10px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}.isle .sh-x svg{width:16px;height:16px}.isle .sh-x:hover{color:#fff}
+:root:not([data-fx="0"]) .isle :is(.is-b,.sh-x){transition:transform .12s ease-out}:root:not([data-fx="0"]) .isle :is(.is-b,.sh-x):active{transform:scale(.94)}
+/* the marks */
+.is-m{display:inline-grid;width:22px;height:22px}.is-m svg{width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}.is-m .x{stroke:rgb(127 245 234 / .45);stroke-width:1.6}.is-m .y{stroke:var(--lt);stroke-width:2.2}.is-m.ok .x{fill:rgb(18 220 203 / .16)}.is-m.bad .x{stroke:#FFB267}.is-m.bad .y{stroke:#FFD2A3}.is-m.work .x{stroke:rgb(127 245 234 / .2)}.is-m.work .y{stroke:var(--lt);stroke-dasharray:26 74}[data-tone="gold"] .is-m.ok .x{stroke:var(--gd);fill:rgb(217 185 114 / .16)}[data-tone="gold"] .is-m.ok .y{stroke:var(--gd)}
+/* two lines during a match */
+.is-in.pk{grid-template-columns:auto auto;padding:9px 20px 9px 18px;column-gap:11px;cursor:pointer}.pk .pk-l{display:grid;gap:1px}.pk b{font-weight:800;color:#F2F6FB}.pk small{font-size:.86rem;color:var(--gd);font-weight:700}.pk .l2{font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}.pk .l2 b{color:var(--lt)}
+/* the pill's own words while the capsule grows out of it or folds back in */
+.is-ph{position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;letter-spacing:.02em;line-height:normal;color:var(--gold-hi);white-space:nowrap}.is-ph .is-c{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 17px;flex:none}.is-ph.up{color:#1A1205}.isle[data-tone="up"] .g-u{opacity:1}.isle[data-tone="up"] .g-h{stroke:#F6ECD4}

@@ -9,24 +9,13 @@
 @keyframes sheetup{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media (max-width:899.98px){:root:not([data-fx="0"]) .modal .sc-box{animation:sheetup2 var(--d-3) var(--e-out)}@keyframes sheetup2{from{transform:translateY(100%)}}}
 
-/* the toast rises a little and fades, and leaves the same way (no bounce) */
-:root:not([data-fx="0"]) .toast:not([hidden]){animation:toastin2 var(--d-2) var(--e-out)}
-@keyframes toastin2{from{opacity:0;transform:translate(-50%,10px)}}
-:root:not([data-fx="0"]) .toast.ann:not([hidden]){animation:toastin2 var(--d-3) var(--e-out)}
 
-/* the update notice slides in instead of popping */
-:root:not([data-fx="0"]) .sh-bar{animation:shin var(--d-3) var(--e-out)}
-@keyframes shin{from{opacity:0;translate:0 10px}}
-.sh-bar.bye{animation:shout var(--d-2) var(--e-exit) forwards!important}
-@keyframes shout{to{opacity:0;translate:0 6px}}
 
 /* champion cards: one hover, and only the lift animates (the glow ring switches on at once instead of being repainted every frame) */
 :root:not([data-fx="0"]) .card-btn .pic{transition:transform var(--d-1) var(--e-out)!important}
 :root:not([data-fx="0"]) .card-btn:hover .pic{transform:translateY(-3px) scale(1.05)}
-:root:not([data-fx="0"]) .card-btn:active .pic{transform:scale(.97)}
 
-/* one press feel everywhere */
-:root:not([data-fx="0"]) :is(.icon-btn,.role-btn,.ezmode,.sortbtn,.btabs button,.vd-alt button,.nav button,.gtabs button,.stabs button,.modes button,.bar .patch,.lg,.sct,.mur,.cf-row,.dr):active{transform:scale(.97)}
+/* one press feel everywhere: flow-act.js */
 :root:not([data-fx="0"]) :is(.role-btn,.ezmode,.sortbtn,.bar .patch,.bar .gear){transition:transform var(--d-1) var(--e-out),background-color var(--d-1),border-color var(--d-1),color var(--d-1)}
 
 /* champion tabs: when they pin to the top, the room for Back opens smoothly instead of jumping, and Back turns into its round arrow with a fade */

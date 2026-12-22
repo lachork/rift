@@ -172,7 +172,6 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   .panel-wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
   .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   .gs-show{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;min-height:46px}.gs-show:disabled{display:none}
-  .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:max-content;max-width:calc(100vw / var(--z,1) - 32px);border-radius:14px;text-align:center}
   .modal{padding:0;place-items:end stretch}.sc-box{width:100%;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:calc(94dvh / var(--z,1));padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
   .back{padding:8px 16px 8px 13px;font-size:.94rem;border-width:1px}
   .role-btn{min-height:38px}.search input{min-height:42px;font-size:16px}
@@ -207,7 +206,6 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   @keyframes sheetin{from{transform:translateY(26px)}}
   .sc-line{animation:scanx 1.5s ease-in-out infinite alternate}
   @keyframes scanx{from{transform:translateX(-30%)}to{transform:translateX(390%)}}
-  .nav button:active i,.nav button:active svg,.btabs button:active,.vd-alt button:active{transform:scale(.94)}
   .btabs button,.vd-alt button,.nav button{transition:color .15s,border-color .15s,background .15s}
   @media (max-width:899.98px){.panel-wrap[data-open="true"].slide{animation:slidein .24s cubic-bezier(.2,.9,.3,1)}@keyframes slidein{from{transform:translateX(28px);opacity:.4}}}
 }

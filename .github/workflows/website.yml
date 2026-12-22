@@ -26,7 +26,7 @@ jobs:
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with: { path: web }
-  # every browser and desktop test, six groups side by side so an update doesn't wait for them one after another
+  # every browser and desktop test, eight groups side by side so an update doesn't wait for them one after another
   e2e:
     name: "test: ${{ matrix.group.name }}"
     strategy:
@@ -36,6 +36,8 @@ jobs:
           - { name: animations, suites: "fx" }
           - { name: layout and saved data, suites: "ui round2" }
           - { name: small moments and champion tabs, suites: "micro records skills" }
+          - { name: flowing controls, suites: "flow-act flow-find flow-isle flow-keep" }
+          - { name: flowing pages, suites: "flow-nums flow-play flow-slide flow-switch" }
           - { name: website and builds, suites: "web picks smart combo" }
           - { name: the live game and the desktop app, suites: "live app" }
           - { name: saving and learning, suites: "sync learn words search" }

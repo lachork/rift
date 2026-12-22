@@ -22,7 +22,6 @@
   body.sheet-open .nav{transform:translateY(calc(100% + 4px));visibility:hidden}
   .wrap{padding-bottom:calc(var(--sab) + 66px)!important}.panel-wrap{padding-bottom:calc(var(--sab) + 18px)!important}
   body:not(.sheet-open) .panel-wrap{padding-bottom:calc(var(--sab) + 66px)!important}
-  .toast:not(.ann){bottom:calc(var(--sab) + 62px)!important}body.sheet-open .toast:not(.ann){bottom:calc(var(--sab) + 16px)!important}
   .modal .sc-box{max-height:calc(100% - 10px)!important;padding-bottom:calc(var(--sab) + 16px)!important}
   /* your mains: one row you can swipe, not a wall of cards */
   #favsec .label{margin-bottom:6px}

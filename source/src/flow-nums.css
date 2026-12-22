@@ -1,0 +1,20 @@
+/* ===== Flow: numbers and bars (see flow-nums.js) ===== */
+/* a figure on its wheel. These tags are made up on purpose: no style meant for span or i can reach them, so a number never changes size while it turns */
+nm-d{display:inline-block;position:relative;font-variant-numeric:tabular-nums}nm-r{display:inline-block}
+nm-g{position:absolute;inset:0;text-align:center;pointer-events:none}nm-g::before{content:attr(data-o)}nm-g.lit{color:var(--lt)}
+nm-g,nm-d nm-r{backface-visibility:hidden}
+/* every number that can change keeps the same width whatever it says */
+:is(#count,.muv,.ctime,.tleft,.recr b,.cmpp-r b,.dmgkey,.nw-w small,.bk-live-l b,.shi small,.wrc,.bestb b,.rk-race strong){font-variant-numeric:tabular-nums}
+/* the hot tip of a growing bar */
+.cmp-b,.recb,.dmgbar,.rk-race button > i,.rk-pr{position:relative}
+.nm-tip,nm-tip{position:absolute;top:0;bottom:0;width:14px;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--lt) 55%,var(--lt-hot));pointer-events:none}nm-tip.r{background:linear-gradient(270deg,transparent,var(--lt) 55%,var(--lt-hot))}
+/* the light where the two sides of a split meet, and the one that runs along a timeline */
+.dmgbar .ad{transform-origin:0 50%}.dmgbar .ap{transform-origin:100% 50%}
+nm-hit{position:absolute;left:-22px;top:0;bottom:0;width:44px;pointer-events:none;background:linear-gradient(90deg,transparent,rgb(233 255 252 / .55) 38%,#E9FFFC 48%,#E9FFFC 52%,rgb(233 255 252 / .55) 62%,transparent)}
+nm-beam{position:absolute;left:-1px;top:-6px;bottom:-6px;width:2px;border-radius:1px;background:var(--lt-hot);box-shadow:0 0 6px var(--lt);pointer-events:none;z-index:2}nm-beam::before{content:"";position:absolute;right:2px;top:6px;bottom:6px;width:46px;background:linear-gradient(90deg,transparent,rgb(127 245 234 / .5))}
+/* a line drawing itself */
+.nm-hot{stroke:var(--lt-hot);stroke-width:2.200;fill:none}.nm-pt{fill:#fff}.nm-ha{fill:var(--lt)}.spk{overflow:visible}
+/* one spring for bars that change while you look at them. Their first growth is flow-nums.js's, so a redrawn list doesn't grow again */
+.wrb span{animation:none!important}
+html:root:not([data-fx="0"]) :is(.cmp-b i,.dmgbar span,.recb i){transition:width var(--glide-t) var(--glide)}html:root:not([data-fx="0"]) .wrb span{transition:width var(--glide-t) var(--glide),left var(--glide-t) var(--glide)}
+html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) var(--glide)}html[data-fx]:not([data-fx="0"]) .fold[open] .cmpp-b i{animation:barIn var(--glide-t) var(--glide) backwards}

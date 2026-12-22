@@ -12,7 +12,7 @@ function gamesStart(){
     act: host ? `<button class="icon-btn gold" type="button" data-abt="hist">Import recent games</button>${live ? "" : `<button class="icon-btn" type="button" data-abt="liveon">Turn on Auto-record</button>`}<label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label>` : `<label class="icon-btn gold sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label>` };
 }
 /* your games on another device: one file out, one file in (sync.js does the work; Settings has the same, and a folder that syncs by itself) */
-const gamesMove = () => `<section class="gm-move" aria-label="Your games on another device"><div><strong>See these stats on another device</strong><p>Export one file, email it to yourself, then add it in Rift there. The same match never counts twice.</p></div><div class="setrow"><button type="button" class="icon-btn" data-sync="save">Export my games</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label></div></section>`;
+const gamesMove = () => `<section class="gm-move" aria-label="Your games on another device"><div><strong>See these stats on another device</strong><p>Export one file, email it to yourself, then add it in Rift there. The same match never counts twice.</p></div><div class="setrow"><button type="button" class="icon-btn" data-sync="save">Export my games${ICON.send}</button><label class="icon-btn sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label></div></section>`;
 function gamesHTML(){
   const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
   const host = !!(window.riftHost && window.riftHost.history), start = !all.length && gamesStart();
@@ -39,7 +39,7 @@ function renderGames(){ const s = document.getElementById("gamessec"); if (!s) r
 document.addEventListener("click", e => {
   const t = s => e.target.closest && e.target.closest(s); let x;
   if ((x = t("[data-gmgame],[data-gmchamp]"))) { e.preventDefault(); sheetTab = "stats"; const id = x.dataset.gmgame || x.dataset.gmchamp; if (typeof FX !== "undefined" && FX.open) FX.open(id); else go(id); return; }
-  if ((x = t("[data-gmwho]"))) { gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); return; }
+  if ((x = t("[data-gmwho]"))) { const O = ["all", "w", "l"], d = O.indexOf(x.dataset.gmwho) - O.indexOf(gamesWho); gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); if (d) SLIDE.arrive(document.querySelectorAll("#gamessec .gm-list > *"), d); return; }
   if (t("[data-gmmore]")) { gamesShown += 25; renderGames(); return; }
   if ((x = t("[data-mainsview]"))) { e.preventDefault(); view = view === "mains" ? "all" : "mains"; store.set("rcs.view", view); if (mode !== "champ" || current) { current = null; history.replaceState(null, "", location.pathname + location.search); } scrollTo(0, 0); route(); return; }
 });

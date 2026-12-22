@@ -118,7 +118,7 @@ addEventListener("paste", e => { const f = [...((e.clipboardData && e.clipboardD
 rep('''  if (e.key === "/" && document.activeElement !== qEl''','''  if (e.key === "Escape" && (SC.open || infoOpen)) { SC.open = infoOpen = false; renderScan(); renderInfo(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".sc-drop")) { e.preventDefault(); e.target.click(); return; }
   if (e.key === "/" && !SC.open && document.activeElement !== qEl''')
-rep('document.getElementById("patch").textContent = "Patch " + META.patch;','document.getElementById("patch").textContent = "Patch " + META.patch;\nsetTheme(theme, true);')
+rep('document.getElementById("patch").textContent = "Patch " + META.patch;','ISLE.paint();\nsetTheme(theme, true);')
 # my mains + profile
 rep('renderGameSetup(); renderAdvisor(); renderPicker(); renderBans();','renderGameSetup(); renderAdvisor(); renderPicker(); renderBans();\n  const pf0 = document.getElementById("profsec"); pf0.hidden = !mainsView() || !CHAMPS.length; pf0.innerHTML = pf0.hidden ? "" : profileHTML();')
 rep('''  <p class="foot" id="foot"></p>
@@ -158,7 +158,7 @@ assert len(s)<720; h=h.replace(m.group(0),s)
 rep('<link rel="preload" href="changes.json" as="fetch" crossorigin>','<link rel="preload" href="builds.json" as="fetch" crossorigin>\n<link rel="preload" href="stats.json" as="fetch" crossorigin>\n<link rel="preload" href="kits.json" as="fetch" crossorigin>\n<link rel="preload" href="changes.json" as="fetch" crossorigin>')
 # ---- icons and glossary
 sv=lambda d,w='1.8':f"'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"{w}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{d}</svg>'"
-ic={'save':sv('<path d="M6.500 4h11v16L12 15.500 6.500 20z"/>'),'warn':sv('<path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.1"/>'),'x':sv('<path d="m6 6 12 12M18 6 6 18"/>','2'),'flag':sv('<path d="M6 21V4M6 5c4-2.500 8 2.500 12 0v8.500c-4 2.500-8-2.500-12 0"/>'),
+ic={'send':"'<svg class=\"ak-send\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20V4.500M6 10.500l6-6 6 6\"/></svg>'",'save':sv('<path d="M6.500 4h11v16L12 15.500 6.500 20z"/>'),'warn':sv('<path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17v.1"/>'),'x':sv('<path d="m6 6 12 12M18 6 6 18"/>','2'),'flag':sv('<path d="M6 21V4M6 5c4-2.500 8 2.500 12 0v8.500c-4 2.500-8-2.500-12 0"/>'),
  'cam':sv('<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z"/><circle cx="12" cy="13.300" r="3.300"/>'),'play':sv('<path d="M8 5.500v13l10.500-6.500z"/>'),'eye':sv('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'),
  'sun':sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/>'),'moon':sv('<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>')}
 rep('const ICON = {\n','const ICON = {\n'+''.join(f'  {k}:{v},\n' for k,v in ic.items()))
@@ -276,15 +276,12 @@ rep('role = r.dataset.role; store.set("rcs.role", role); renderRoles(); renderGr
 rep('sortWR = !sortWR; store.set("rcs.sort", sortWR); renderRoles(); renderGrid(); return; }','sortWR = !sortWR; store.set("rcs.sort", sortWR); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')
 rep('easyOnly = !easyOnly; store.set("rcs.easy", easyOnly); renderRoles(); renderGrid(); return; }','easyOnly = !easyOnly; store.set("rcs.easy", easyOnly); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')
 rep('if (e.target.closest("[data-gclear]")) { resetGame(); renderRoles(); renderAll(); return; }','if (e.target.closest("[data-gclear]")) { FX.recall(() => { resetGame(); renderRoles(); renderAll(); }); return; }')
-rep('justStarred = add ? id : null; renderAll(); justStarred = null;','const sr = FX.src && FX.src.el.dataset.star === id && FX.rect(FX.src.el); justStarred = add ? id : null; renderAll(); justStarred = null; if (add) FX.star(id, sr);')
 rep('document.getElementById("gshow").addEventListener("click", () => { gameSheet = true; renderPanel(); document.getElementById("panelWrap").scrollTop = 0; });','document.getElementById("gshow").addEventListener("click", () => FX.match(() => { gameSheet = true; renderPanel(); document.getElementById("panelWrap").scrollTop = 0; }));')
 rep('activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); saveGame(); renderAll();\n}','activeSide = "foe"; activeSlot = null; gameRole = "All"; renderRoles(); saveGame(); renderAll(); FX.placed(id, "me");\n}')
 rep('    activeSlot = null; if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll();\n}','    activeSlot = null; if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll(); if (i < 0) FX.placed(id, "foe");\n}')
 rep('if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); return; }','if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); FX.placed(game.me, "me"); return; }')
 rep('/* Intro: plays once per browser tab','/* Intro (off when motion is off): plays once per browser tab')
 rep('if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) el.remove();','let fx = null; try { fx = JSON.parse(localStorage.getItem("rcs.fx")); } catch {}\n  if (seen || fx === "off" || (fx !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches)) el.remove();')
-rep('function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }','''function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t); if (toast.a) { const o = toast.a; toast.a = null; o.cancel(); } /* a message that was just fading out makes way for this one */
-  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } toast.a = a; a.finished.catch(() => {}).then(() => { if (toast.a !== a) return; toast.a = null; t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }''')
 rep('if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll();\n}\n/* The picker under','if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll(); if (i < 0) FX.placed(id, "ally");\n}\n/* The picker under')
 rep('  /* optional extras that only exist when Rift','  FX.ready();\n  /* optional extras that only exist when Rift')
 i=h.index('  const m = e.target.closest("[data-mode]");'); j=h.index('  if (m) {',i); e0=h.index('\n  }\n});',j)
@@ -379,6 +376,7 @@ exec(open(ROOT+'/build/ingame.py').read())
 exec(open(ROOT+'/build/smart.py').read())
 exec(open(ROOT+'/build/before.py').read())
 exec(open(ROOT+'/build/find.py').read())
+exec(open(ROOT+'/build/flow.py').read())
 open(R+'index.html','w').write(h)
 k=h.index("<script>\n/* this page's own"); js=h[k+8:h.rindex('</script>')]
 print('ok',len(h))

@@ -1,0 +1,39 @@
+/* ===== Flow: search, folds and marks (see flow-find.js) ===== */
+/* the lens is a hexagon. It turns round its own middle, so the svg itself stays still */
+.ff-lens{transform-box:fill-box;transform-origin:45% 45%}.search svg{overflow:visible}.search:focus-within svg:not(.ff-e){transform:translateY(-50%)!important}.search::after{display:none}
+.search input{position:relative;z-index:1}.search > svg:not(.ff-e),.search > kbd,.search > .ff-x{z-index:2}
+/* a second hull of light round the field while you're in it */
+.ff-h{position:absolute;inset:-5px;border:1px solid rgb(127 245 234 / .38);border-radius:14px;background:rgb(18 220 203 / .07);box-shadow:0 0 26px rgb(18 220 203 / .2);transform-origin:26px 50%;opacity:0;pointer-events:none}.search.ff-on .ff-h{opacity:1}html[data-fx="2"] .search:not(.ff-on) .ff-h{transform:scale(.97,.8)}
+.search input:focus,.search input:focus-visible{box-shadow:none;outline:0}
+.ff-e{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;stroke:none!important;z-index:2;pointer-events:none;fill:none}
+.ff-e .t{stroke:var(--lt);stroke-width:1.5;stroke-dasharray:1 2;opacity:0}.ff-e .h{stroke:var(--lt-hot);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:.1 3;opacity:0;filter:drop-shadow(0 0 4px var(--lt))}
+/* clearing the search: the caret's own line, standing where the button is, opens through a fan into a cross. The browser's button is underneath and does the work */
+.ff-has input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:44px;height:40px;margin:0 -34px 0 0;opacity:0;cursor:pointer}
+.ff-x{position:absolute;right:0;top:0;bottom:0;width:44px;display:grid;place-items:center;pointer-events:none}.ff-x i{grid-area:1/1;width:2px;height:15px;border-radius:1px;background:var(--ink);transform:rotate(0deg) scaleY(0)}
+.search:has(input:not(:placeholder-shown)) .ff-x i{transform:rotate(45deg)}.search:has(input:not(:placeholder-shown)) .ff-x i + i{transform:rotate(-45deg)}
+html[data-fx="2"] .ff-x i{transition:transform var(--pop-t) var(--pop),background-color .15s}html[data-fx="2"] .ff-x i + i{transition-delay:30ms}html[data-fx="2"] .search:has(input:placeholder-shown) .ff-x i{transition:transform .16s ease-in}
+@media (hover:hover){.ff-has:hover .ff-x i{background:var(--lt-hot)}}
+/* the sheet: glass drawn out of the bar. The plate slides behind the bar's edge, so it can change height without ever being stretched or laid out again */
+@media (min-width:900px){#qres{top:100%}}#qres .qbox{position:relative;background:none;border:0;border-radius:0 0 16px 16px;box-shadow:none;clip-path:inset(0 0 calc(var(--c,0) * 1px) 0 round 0 0 16px 16px)}
+.ff-c{position:absolute;clip-path:inset(0 -70px -70px);pointer-events:none}.ff-p{position:absolute;left:0;right:0;bottom:0;height:calc(100% + 760px);border:1px solid rgb(127 245 234 / .26);border-radius:0 0 16px 16px;background:#0A1730;box-shadow:0 22px 54px rgb(0 0 0 / .62),inset 0 -1px 0 rgb(233 255 252 / .1),inset 0 -40px 60px -40px rgb(18 220 203 / .16)}
+.ff-l{position:absolute;height:2px;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--teal),var(--lt-hot) 22%,var(--teal) 60%,rgb(18 220 203 / .25));box-shadow:0 0 12px rgb(18 220 203 / .55)}
+.ff-dim{display:none}
+#qres.bye[hidden]{display:block!important;pointer-events:none}
+#qlist{position:relative}#qlist button{position:relative}#qlist button[aria-selected="true"],#qlist button:hover{background:none}
+.ff-hl{position:absolute;left:6px;right:6px;top:0;height:48px;border-radius:10px;background:linear-gradient(90deg,rgb(18 220 203 / .24),rgb(18 220 203 / .07) 62%,rgb(18 220 203 / .12));box-shadow:inset 0 0 0 1px rgb(127 245 234 / .28),inset 2px 0 0 var(--lt);pointer-events:none}
+@media (max-width:899.98px){#qres{background:none;padding-top:0}.ff-dim{display:block;position:fixed;inset:calc(var(--sat,0px) + var(--bar-h,56px)) 0 0;background:rgb(3 10 26 / .82);pointer-events:none}}
+/* things that leave: the portrait on its way to the opening, cards that no longer match, the shade behind a card that has closed */
+.ff-fly,.ff-bk{pointer-events:none}.ff-fly > div{width:100%;height:100%}.ff-fly .pic{width:100%!important;height:100%!important;border-radius:14px;box-shadow:0 0 0 2px var(--lt),0 0 40px rgb(18 220 203 / .5)}.ff-bk .pic{margin:0}
+.ff-shade{inset:0;background:rgb(3 10 26 / .74)}
+#wcard.bye:not([open]){display:block;position:fixed;inset:0;height:fit-content;z-index:160;pointer-events:none}
+/* folds: the arrow is two arms on one hinge. They swing through a flat line to point the other way */
+.fold > summary::before,.fold > summary::after{content:"";order:9;flex:none;width:9px;height:2px;border:0;border-radius:1px;background:var(--muted);transform:rotate(42deg)}.fold > summary::before{margin-right:-15.4px}.fold > summary::after{transform:rotate(-42deg)}
+.fold[open] > summary::before{transform:rotate(-42deg);background:var(--gold-hi)}.fold[open] > summary::after{transform:rotate(42deg);background:var(--gold-hi)}
+:root:root[data-fx="2"] .fold > summary::before,:root:root[data-fx="2"] .fold > summary::after{transition:transform var(--pop-t) var(--pop),background-color .2s!important}
+html[data-fx="2"] details[open] > *:not(summary),html[data-fx="2"] .fold[open] > .fold-b{animation:none}
+.ff-fg{position:absolute;z-index:0;pointer-events:none}.ff-ln{height:2px;background:linear-gradient(90deg,transparent,var(--lt) 30%,var(--lt-hot) 50%,var(--lt) 70%,transparent)}
+/* a close button turns a quarter under your finger */
+html[data-fx="2"] :is(.pk-x,.pclose,.adv-x) svg{transition:transform var(--snap-t) var(--snap)}html[data-fx="2"] :is(.pk-x,.pclose):active svg{transform:rotate(90deg) scale(.84)}
+#wcard .pk-x{width:44px;height:44px}
+/* the plus that becomes a tick */
+.ff-add{z-index:20;pointer-events:none;color:#F4FFFD;filter:drop-shadow(0 0 1px rgb(0 0 0 / .9)) drop-shadow(0 0 7px var(--gc))}.ff-add b{position:absolute;inset:0;display:block}.ff-add i{position:absolute;left:15%;top:calc(50% - 1.500px);width:70%;height:3px;border-radius:2px;background:currentColor}.ff-add i:first-child{left:calc(50% - 1.500px);top:15%;width:3px;height:70%}

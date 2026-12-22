@@ -1,0 +1,9 @@
+/* ===== Waiting marks (see flow-wait.js): each draws itself; here is only its place ===== */
+.wt{display:inline-block;position:relative;flex:none;width:var(--wt,18px);height:var(--wt,18px);vertical-align:-.24em}
+.live-cta > .wt{margin:0 3px}
+.count .wt,.gpicks small .wt{margin-right:7px}
+.sh-bar .wt{margin:0 -2px}
+.sc-top .wt{margin:0 -2px 0 2px}.sc-top .wt + strong{margin-right:auto}
+.wt-art{position:absolute;left:50%;top:50%;margin:-12px 0 0 -12px;opacity:.5}
+.tbtn{position:relative}.tbtn > .wt{margin:0 6px 0 auto}
+@media (max-width:520px){.tgrid.three .tbtn > .wt{position:absolute;right:8px;bottom:8px;margin:0}.sgr .tbtn > .wt{margin:0 -4px 0 -14px}.sgr .tbtn > .wt.ck{display:none}} /* with the game clock on, the time needs that room */
