@@ -17,7 +17,6 @@ const MICRO = (() => {
   /* one thing changed: it turns over once, quietly */
   const flip = el => { if (!el || !lv() || !vis(el)) return; run(el, lv() === 2 ? [{ transform: "perspective(260px) rotateY(-88deg)", opacity: .2 }, { transform: "perspective(260px) rotateY(12deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }] : [{ opacity: .2 }, { opacity: 1 }], { duration: lv() === 2 ? 320 : 180, easing: OUT }); };
   const turn = (el, deg, ms = 260) => el && lv() === 2 && run(el, [{ transform: `rotate(${deg}deg)` }, { transform: "none" }], { duration: ms, easing: OUT });
-  const sparks = (r, n = 6) => { if (lv() !== 2 || !FX.seen(r)) return; for (let i = 0; i < n; i++) { const a = -.785 + i / n * 6.283, d = r.width * .62; FX.spawn("mc-sp", `left:${r.x}px;top:${r.y}px`, [{ transform: `rotate(${a}rad) translateX(${d * .55}px) scaleX(.3)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d * 1.15}px) scaleX(1)`, opacity: 1, offset: .5 }, { transform: `rotate(${a}rad) translateX(${d * 1.5}px) scaleX(.2)`, opacity: 0 }], { duration: 340, delay: 90 }); } };
   /* a whole number runs up to its new value. The real one is always what's left, whatever interrupts it */
   const nums = new WeakMap();
   function count(el, from, to, ms = 480){ if (!el) return; const me = {}, end = String(to); nums.set(el, me); el.textContent = end; if (lv() < 2 || !(Math.abs(to - from) > 0) || !vis(el)) return; let now = end; const t0 = performance.now(), mine = () => nums.get(el) === me && el.isConnected && el.textContent === now, set = v => { el.textContent = now = v; };
@@ -30,10 +29,6 @@ const MICRO = (() => {
   const on = b => b.getAttribute("aria-pressed") === "true", icon = b => b.querySelector("svg"), picked = box => box && box.querySelector('[aria-pressed="true"]');
   const slot = n => [...document.querySelectorAll("#panel .lineup li")].find(li => vis(li) && (li.querySelector(".lnm") || {}).textContent === n);
   const RULES = [
-    ["[data-star]", null, b => { const s = icon(b); if (!on(b)) { pop(s, 1.6); return; } if (lv() === 2) run(s, [{ transform: "scale(.3) rotate(-72deg)" }, { transform: "scale(1.28) rotate(9deg)", offset: .55 }, { transform: "none" }], { duration: 340, easing: "ease-out" }); else pop(s); sparks(rect(b)); }],
-    /* the bookmark dips and fills */
-    ["[data-pinb]", null, b => { const s = icon(b); if (!on(b) || lv() < 2) { pop(s); return; } run(s, [{ transform: "translateY(-5px)" }, { transform: "translateY(3px)", offset: .55 }, { transform: "none" }], { duration: 300, easing: "ease-out" }); s.querySelectorAll("path").forEach(p => run(p, [{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 200, delay: 100 })); }],
-    ["[data-savegame]", null, b => done(b, "Saved")],
     ["#roles [data-role],[data-easy]", null, b => pop(icon(b), 1.8)],
     ["[data-sortwr]", null, b => turn(icon(b), -180)],
     ["[data-plan]", null, b => { if (on(b)) tick(icon(b)); pop(b); }],

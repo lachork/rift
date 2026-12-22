@@ -2,7 +2,7 @@
 #fx{position:fixed;inset:0;z-index:150;pointer-events:none;overflow:hidden;contain:strict}
 #fx:empty{display:none}
 #fx > *{position:absolute}
-.fx-hex,.fx-fly,.fx-star,.fx-lock,.fx-gh,.fx-col,.fx-sun{will-change:transform,opacity}
+.fx-hex,.fx-fly,.fx-lock,.fx-gh,.fx-col,.fx-sun{will-change:transform,opacity}
 .fx-hex svg{display:block;width:100%;height:100%}
 .fx-sp{height:2.5px;border-radius:2px;transform-origin:0 50%;margin-top:-1px}
 .fx-fly > div{will-change:transform}.fx-fly .pic{box-shadow:0 0 0 2px #E9D29B,0 10px 30px rgb(0 0 0 / .5)}
@@ -14,7 +14,6 @@
 .fx-fl{background:#FFF6DC;border-radius:12px}
 .fx-gh{border-radius:12px;overflow:hidden;transform-origin:50% 100%}.fx-gh .fpic{position:absolute;inset:0;background-repeat:no-repeat}
 .fx-col{background:linear-gradient(180deg,transparent,rgb(127 245 234 / .55) 70%,rgb(127 245 234 / .05));transform-origin:50% 100%}
-.fx-star{width:24px;height:24px;color:#E9D29B}.fx-star svg{width:24px;height:24px;fill:currentColor;display:block}
 .fx-sun{border-radius:50%;background:radial-gradient(circle closest-side,var(--c) 92%,var(--e) 96%,color-mix(in srgb,var(--e) 40%,transparent) 100%)}
 .fx-lock i{position:absolute;width:30%;height:30%;border:solid currentColor;border-width:0}
 .fx-lock i:nth-child(1){left:0;top:0;border-width:3px 0 0 3px}.fx-lock i:nth-child(2){right:0;top:0;border-width:3px 3px 0 0}.fx-lock i:nth-child(3){right:0;bottom:0;border-width:0 3px 3px 0}.fx-lock i:nth-child(4){left:0;bottom:0;border-width:0 0 3px 3px}

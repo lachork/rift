@@ -1,0 +1,26 @@
+/* ===== Keeping something (see flow-keep.js) ===== */
+#favs,#grid,.svl{position:relative}
+:is([data-star],[data-pinb],.mainschip,.mc-r) svg{overflow:visible}:is([data-star],[data-pinb],.kp-on) svg path,.kp-on path,.mainschip svg{transform-box:view-box;transform-origin:50% 50%}.mainschip svg{transform-box:border-box}
+.kp{pointer-events:none}.kp path{stroke:none;fill:none;transform-box:view-box;transform-origin:50% 50%}
+.kp .kp-f,.kp .kp-b{fill:#E9D29B}.kp .kp-r{stroke:#E9D29B;stroke-width:1.700;stroke-linecap:round;stroke-dasharray:3.600 30;stroke-dashoffset:4}.kp .kp-d{stroke:#E9D29B;stroke-width:2.200;stroke-linecap:round}.kp .kp-l{stroke:#E9D29B;stroke-width:1.500;stroke-linecap:round;transform-origin:12px 23.500px}
+.mc-r.ok .kp-on,.kp-on{color:#E9D29B;fill:#E9D29B}
+/* it answers the press itself: the mark gives a little under your finger */
+:root:not([data-fx="0"]) :is([data-star],[data-pinb]) svg{transition:transform var(--snap-t) var(--snap)}:root:not([data-fx="0"]) :is([data-star],[data-pinb]):active svg{transform:scale(.82);transition-duration:60ms}
+/* the light */
+.kp-hd,.kp-tl{left:0;top:0;offset-rotate:auto;will-change:transform,offset-distance,opacity}
+.kp-hd{width:26px;height:26px;background:radial-gradient(circle,rgb(233 210 155 / .55),rgb(233 210 155 / .16) 38%,transparent 68%)}.kp-hd::after{content:"";position:absolute;inset:9px;background:#FFFDF2;clip-path:polygon(100% 50%,72% 100%,20% 90%,0 50%,20% 10%,72% 0)}
+.kp-tl{border-radius:2px;background:linear-gradient(90deg,rgb(233 210 155 / .1),#E9D29B 55%,#FFF6DC)}
+/* the line it lands on */
+.kp-st{height:24px}.kp-st svg{display:block;width:100%;height:24px;overflow:visible}.kp-st path{fill:none;stroke:#E9D29B;stroke-width:1.700;stroke-linecap:round;vector-effect:non-scaling-stroke;transform-origin:50px 12px}
+/* the card that opens, and the one that leaves */
+.kp-rim{overflow:hidden;border-radius:14px}.kp-rim svg{position:absolute;overflow:visible}.kp-rim path{fill:rgb(233 210 155 / .07);stroke:#FFF6DC;stroke-width:1.800;vector-effect:non-scaling-stroke}
+.kp-gh,#favs .kp-gh{position:absolute;display:block!important;margin:0!important;padding:0!important;overflow:visible!important;pointer-events:none;z-index:2}.kp-gh > *{width:100%!important;height:100%;box-sizing:border-box;margin:0!important}
+/* the crown for a first main */
+.kp-cr svg{display:block;width:100%;height:100%;overflow:visible}.kp-cr path{fill:none}.kp-cr .l{stroke:#E9D29B;stroke-width:1.500;stroke-linejoin:round;stroke-linecap:round}.kp-cr .b{fill:#E9D29B;fill-opacity:0}.kp-cr .j{fill:#FFF6DC}
+/* a label that rolls to its new words */
+.kp-lb{position:relative;display:inline-block;white-space:nowrap;vertical-align:bottom;clip-path:inset(0 -14em 0 0)}.kp-lb i{display:inline-block;font-style:normal;animation:kpin var(--glide-t) var(--glide) backwards;animation-delay:inherit}.kp-lb::before{content:attr(data-o);position:absolute;left:0;top:0;animation:kpout var(--glide-t) var(--glide) both;animation-delay:inherit}
+@keyframes kpin{from{transform:translateY(105%)}}@keyframes kpout{to{transform:translateY(-105%)}}
+[data-pinb][aria-pressed="true"] svg{color:var(--gd)}
+/* was it the right build */
+.kp-th{flex:none;display:inline-flex}.logc .lvh:has(> .kp-th){display:flex;gap:8px;align-items:flex-start}.kp-th svg{width:18px;height:18px;margin-top:2px;color:var(--gold)}.kp-th.g svg{fill:currentColor}.kp-th.b svg{color:var(--muted)}
+.kp-p1::before{content:"+1";font:700 13px var(--f-mono);color:#E9D29B}
