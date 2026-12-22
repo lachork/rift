@@ -37,7 +37,8 @@ Refreshing
  Then run: python3 tools/builds_check.txt <folder>   It must say "problems 0".
 
 moves.json = {note, c:{ name: {Q,W,E,R, plus Q2/E2 for a recast and q,w,e,r for a second form: "shape effects"} } }  (added Dec 16, 2026; the combo replay)
- It says how each ability LOOKS in the animated combo: the first word is the movement, the rest is what it does to the target. "+" joins two parts, a number repeats it (home3).
+ It says how each ability LOOKS in the animated combo: the first word is the movement, the rest is what it does to the target. "+" joins two parts, a number repeats it (home3). Words after the effects say how it flies: map (crosses the map), pierce, bounce, burst (a quick volley), around (all sides), charge (hold, then let go), mark (stays on the target) and pop (sets the marks off). "AA" can be given too ("aa mark").
+The colors and shapes live in source/src/combofx.js: a new champion needs one line in THEMES there (main color, second color, material, then a shape per key).
  shapes: bolt home fan spot nova cone beam crack hook chain dash leap blink past retreat step side hit shield buff hide rain spray spin sky wall trap pull ally boom aura recall ring fling swallow
  effects: stun root up push slow fear silence charm sleep taunt hold blind drag heal poly berserk ghost big none (none = no damage)
  Write it from Riot's ability description only. Change a line when the patch reworks that ability. A new champion needs a line; until it has one, its page simply shows no replay.

@@ -1,7 +1,7 @@
 {
   "name": "rift",
   "productName": "Rift",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "description": "An unofficial League of Legends companion",
   "main": "desktop/main.js",
@@ -12,7 +12,7 @@
     "test": "node --test test/unit.test.js",
     "data": "python3 source/tools/builds_check.txt source/data",
     "browsers": "playwright install chromium",
-    "e2e": "node test/web.e2e.js && node test/fx.e2e.js && node test/micro.e2e.js && node test/ui.e2e.js && node test/round2.e2e.js && node test/picks.e2e.js && node test/sync.e2e.js && node test/smart.e2e.js && node test/skills.e2e.js && node test/records.e2e.js",
+    "e2e": "node test/web.e2e.js && node test/fx.e2e.js && node test/micro.e2e.js && node test/ui.e2e.js && node test/round2.e2e.js && node test/picks.e2e.js && node test/sync.e2e.js && node test/smart.e2e.js && node test/skills.e2e.js && node test/records.e2e.js && node test/combo.e2e.js && node test/live.e2e.js",
     "e2e:app": "node test/app.e2e.js",
     "check": "npm run web && npm run data && npm test && npm run e2e",
     "pack": "electron-builder --publish never"

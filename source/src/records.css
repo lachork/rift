@@ -158,3 +158,8 @@
 @media (pointer:coarse){.rkb-who{min-height:44px;margin-top:0}.rkb-r{margin-top:-4px}}
 /* the smallest phones: a shorter emblem and a taller cloth, so three lines of words still clear the picture */
 @media (max-width:359.98px){.rkb-c{aspect-ratio:180/262}.rkb-e{width:30px;height:30px;margin-left:-15px;top:9px}.rkb-e svg{width:17px;height:17px}.rkb-t{font-size:.9rem}.rkb-v{font-size:1.45rem}.rkb-u{font-size:.8rem}.rkb.no .rkb-e{top:18%;width:50px;height:50px;margin-left:-25px}}
+
+/* your games on another device: one quiet row */
+.gm-move{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:26px 0 22px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(10,22,40,.55)}
+.gm-move>div:first-child{flex:1 1 280px}.gm-move strong{font-size:1rem}.gm-move p{margin:2px 0 0;color:var(--muted);font-size:.9rem;line-height:1.45;max-width:62ch}.gm-move .setrow{margin:0}.gm-move .icon-btn{min-height:44px}
+@media (max-width:560px){.gm-move .setrow{width:100%}.gm-move .icon-btn{flex:1 1 140px;justify-content:center}}

@@ -89,6 +89,7 @@ function buyLine(id){
 const liveR = () => window.RIFT_SHELL && RIFT_SHELL.ref && RIFT_SHELL.ref.live;
 function liveShop(id){
   const R = liveR(); if (!R || R.state !== "game" || !liveInv || liveInv.c !== id || !A || !A.itemMeta) return null;
+  const op = openLine(id); if (op) return op; /* your first shop: the starter comes before any part (before.js) */
   const line = buyLine(id).names; if (!line.length) return null;
   const owned = liveInv.names, fin = owned.filter(finished), bootsDone = owned.some(n => BOOTSN.test(n) && finished(n)), money = Math.max(0, Math.floor(Number(R.gold) || 0));
   /* a finished item that isn't in the build still takes a slot: it stands in for the earliest item you haven't built */
@@ -116,6 +117,7 @@ function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
+  if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
   if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
   if (x.fb) return { label: "First back", head: x.can ? x.item : x.main.length ? x.main.join(" + ") : x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left)} to go, for this enemy team` };
   if (x.can) return { label: "Buy next", head: `Finish ${x.item}`, sub: gG(x.left) };
@@ -124,6 +126,7 @@ function liveShopParts(x){
 }
 function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
+  if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
   if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
   if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
@@ -133,6 +136,7 @@ function liveShopSay(x, short){
 function liveShopHTML(id){
   const x = liveShop(id); if (!x) return "";
   if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
+  if (x.open) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
   const buys = x.full ? [] : x.buys.filter(b => b.done || b.part || b.sub || b.boots || b.ward);
   return `<div class="bk-live-l"><div class="bk-it">${itemIco(x.item, 40)}<div><small>Building now, from your game</small><strong>${esc(x.item)}</strong><span>${x.paid ? `${gp(x.left)} left (your parts paid ${gp(x.paid)})` : gp(x.left)}</span></div></div>
     <p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>${x.parts.length ? `<div class="bk-parts">${x.parts.map(p => `<span class="bk-part${p.have ? " on" : ""}">${itemIco(p.n, 22)}${esc(p.n)}<small>${p.have ? "you have it" : p.paid ? `${gp(gold(p.n) - p.paid)} left` : gp(gold(p.n))}</small></span>`).join("")}</div>` : ""}
@@ -144,7 +148,7 @@ function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bk
 let liveFoes = null;
 function setLiveFoes(map){
   if (!A || !A.itemMeta || !map) return false; const byNum = setLiveFoes.m || (setLiveFoes.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))), out = {}, parts = {};
-  for (const [c, ids] of Object.entries(map)) { if (!byId[c] || !Array.isArray(ids)) continue; const l = ids.map(i => byNum[GROWN[i] || String(i)]).filter(Boolean).slice(0, 9), f = l.filter(finished), p = l.filter(n => !finished(n) && gold(n) >= 300 && !/^(Doran's|Control Ward|World Atlas|Bounty of Worlds)/.test(n)); if (f.length) out[c] = f.sort(); if (p.length) parts[c] = p.sort(); }
+  for (const [c, ids] of Object.entries(map)) { if (!byId[c] || !Array.isArray(ids)) continue; const l = ids.map(i => byNum[GROWN[i] || String(i)]).filter(Boolean).slice(0, 9), f = [...new Set(l.filter(finished))], p = l.filter(n => !finished(n) && gold(n) >= 300 && !/^(Doran's|Control Ward|World Atlas|Bounty of Worlds)/.test(n)); if (f.length) out[c] = f.sort(); if (p.length) parts[c] = p.sort(); }
   /* a part counts from the first back: a Chain Vest at 5 minutes says as much as a Randuin's Omen at 15 */
   const k = JSON.stringify([out, parts]), was = foeFeed; foeFeed = true; if (game.fb) { game.fb = null; saveGame(); } if (was && (liveFoes ? liveFoes.k : "[{},{}]") === k) return false; liveFoes = k !== "[{},{}]" ? { m: out, p: parts, k } : null; return true;
 }

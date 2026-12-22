@@ -1,14 +1,16 @@
 /* Rift for Mac and Windows. One window showing the files inside the app; no browser, no Claude, no sign-in. */
 const { app, BrowserWindow, Menu, protocol, shell, ipcMain, session, nativeTheme, nativeImage, dialog, clipboard, screen } = require("electron");
-const path = require("path"), fs = require("fs"), { watcher } = require("./live"), { eog, draft, history } = require("./eog"), { updater, newer } = require("./update"), { apply, canAuto, unpackMac } = require("./apply"), { fit, shown } = require("./fit"), cfg = require("../config.json");
+const path = require("path"), fs = require("fs"), { watcher, ask } = require("./live"), { eog, places, history } = require("./eog"), { follower } = require("./queue"), { updater, newer } = require("./update"), { apply, canAuto, unpackMac } = require("./apply"), { fit, shown } = require("./fit"), cfg = require("../config.json");
 const WEB = path.join(__dirname, "..", "web"), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 for (const s of ["disable-component-update", "disable-background-networking", "disable-domain-reliability", "no-pings"]) app.commandLine.appendSwitch(s); /* Chromium's own background requests: none of them */
+/* Windows: Chromium stops drawing a window it believes is covered, and slows its page down. With a full-screen game it can be wrong about a window on another monitor, or slow to notice it's back. VS Code turns the same guess off. A minimized Rift still rests, and its loops pause whenever it isn't the window you're using */
+if (process.platform === "win32") app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 app.setName(cfg.name); const T = k => app.isPackaged ? "" : process.env[k] || ""; /* test switches work only in a development copy, never in a released app */ if (T("RIFT_DATA")) app.setPath("userData", T("RIFT_DATA")); /* otherwise the system's own folder for whoever is signed in */
 const DATA = () => path.join(app.getPath("userData"), "patch-data"), PEND = () => path.join(app.getPath("userData"), "next-version"), TRIES = () => path.join(app.getPath("userData"), "update-attempts.json"), prefsFile = () => path.join(app.getPath("userData"), "window.json");
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
 const LOCK = app.requestSingleInstanceLock(); if (!LOCK) app.quit(); /* a second copy only hands over to the first one: it never installs, checks or opens anything */
-let win = null, up = null, live = null, lastErr = "";
+let win = null, up = null, live = null, client = null, lastErr = "";
 let auto = null; /* Windows auto-update, when it runs */
 const send = (ch, m) => { if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 /* rift://app/<file>: newer patch data first (only when it's newer than what's inside the app), then the app's own files */
@@ -29,7 +31,7 @@ function place() { let p = {}; try { p = JSON.parse(fs.readFileSync(prefsFile(),
 function refit(w) { if (!w || w.isDestroyed() || w.isFullScreen()) return; const ds = screen.getAllDisplays(), b = w.isMaximized() ? null : w.getBounds(); if (b && shown(b, ds)) return; const f = fit(b || w.getNormalBounds(), ds, screen.getPrimaryDisplay(), ...(w.riftFit || [])); w.setMinimumSize(f.minWidth, f.minHeight); if (b) w.setBounds({ x: f.x, y: f.y, width: f.width, height: f.height }); }
 function open() {
   const at = place(), { max, ...box } = at; win = new BrowserWindow({ ...box, show: false, title: cfg.name, backgroundColor: "#010A13", icon: process.platform === "linux" ? path.join(__dirname, "icons", "mac-dark-512.png") : undefined, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
-  const w = win; w.once("ready-to-show", () => { if (max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); if (mini && !mini.isDestroyed()) mini.close(); } });
+  const w = win; w.once("ready-to-show", () => { if (max && !T("RIFT_TEST")) w.maximize(); T("RIFT_TEST") ? w.showInactive() : w.show(); }); w.on("close", () => { try { fs.writeFileSync(prefsFile(), JSON.stringify({ ...w.getNormalBounds(), max: w.isMaximized() })); } catch {} }); w.on("closed", () => { if (win === w) { win = null; live.set(false); client.set(false); if (mini && !mini.isDestroyed()) mini.close(); } });
   const c = w.webContents; c.setWindowOpenHandler(({ url }) => { link(url); return { action: "deny" }; }); c.on("will-navigate", (e, u) => { if (!u.startsWith("rift://app/")) { e.preventDefault(); link(u); } }); c.on("will-attach-webview", e => e.preventDefault());
   c.on("did-fail-load", (_e, code, d, u, main) => { if (main && code !== -3) trouble(`Rift's page didn't open (${d}).`); }); c.on("render-process-gone", (_e, d) => { if (d.reason !== "clean-exit") trouble("Rift stopped unexpectedly (" + d.reason + ")."); }); w.on("unresponsive", () => trouble("Rift isn't responding."));
   c.on("did-start-loading", () => { pageReady = false; clearTimeout(heal); heal = setTimeout(() => stuck(w), 25000); });
@@ -102,15 +104,16 @@ app.whenReady().then(async () => { if (!LOCK) return;
   up = updater({ cfg, webDir: WEB, dataDir: DATA(), fetch: (u, o) => line.fetch(u, o) });
   /* when a match ends: the damage numbers from the client's end-of-game screen, added to that match in your stats */
   const onEnd = g => { if (!g.rift || g.time < 300) return; /* remakes have no end-of-game numbers worth reading */ eog({ len: g.time, kda: (g.players.find(p => p.me) || {}).st || null, ...(T("RIFT_TEST_LOCKFILE") ? { files: [T("RIFT_TEST_LOCKFILE")], every: 300, tries: 30 } : {}) }).then(s => { if (s && live.on) send("live", { eog: { key: g.key, ...s } }); }).catch(() => {}); };
-  /* champion select: while no match is running, both teams are read from the client as they're picked (every 3 s, only while auto-record is on) */
-  let liveState = "", lastDraft = "", draftT = null; const files = T("RIFT_TEST_LOCKFILE") ? [T("RIFT_TEST_LOCKFILE")] : undefined;
-  const draftLoop = async () => { clearTimeout(draftT); if (!live || !live.on) return; if (liveState !== "game") { const d = await draft(files).catch(() => null), k = d ? JSON.stringify(d) : ""; if (k !== lastDraft) { lastDraft = k; if (d && (d.me || d.theirs.length || d.mine.length)) send("live", { draft: d }); } } draftT = setTimeout(draftLoop, T("RIFT_TEST_LOCKFILE") ? 300 : 3000); };
-  live = watcher(m => { if (m.state) liveState = m.state; send("live", m); }, T("RIFT_TEST_FEED") ? { every: 300, onEnd, get: () => fs.promises.readFile(T("RIFT_TEST_FEED"), "utf8").catch(() => { throw Object.assign(new Error(), { code: "ECONNREFUSED" }); }) } : { onEnd });
+  /* test switches: a match feed from a file or another port, and a pretend client's lock file */
+  const files = T("RIFT_TEST_LOCKFILE") ? [T("RIFT_TEST_LOCKFILE")] : undefined, port = Number(T("RIFT_TEST_PORT"));
+  live = watcher(m => send("live", m), T("RIFT_TEST_FEED") ? { every: 300, onEnd, get: () => fs.promises.readFile(T("RIFT_TEST_FEED"), "utf8").catch(() => { throw Object.assign(new Error(), { code: "ECONNREFUSED" }); }) } : { onEnd, ...(port ? { get: o => ask({ ...o, port }) } : {}) });
+  /* from the lobby to the loading screen: your Swiftplay picks and your party's, champion select, then both teams (queue.js) */
+  client = follower({ live, send: m => send("live", m), ...(files ? { files: () => files, ...(port ? {} : { every: 300, quick: 300 }) } : { files: places }) });
   const s = session.defaultSession; quiet(s); protocol.handle("rift", serve);
   /* the page may only load the app's own files. Asking for the camera, microphone, location or anything else is refused */
   s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(rift:\/\/app\/|blob:rift:\/\/app\/|data:|devtools:)/.test(d.url) })); const may = p => p === "clipboard-sanitized-write" || p === "fullscreen"; s.setPermissionRequestHandler((_w, p, cb) => cb(may(p))); s.setPermissionCheckHandler((_w, p) => may(p));
   const mine = e => win && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url.startsWith("rift://app/");
-  ipcMain.on("live", (e, v) => { if (mine(e)) { live.set(v === true); lastDraft = ""; draftLoop(); } }); ipcMain.on("link", (e, u) => { if (mine(e)) link(u); }); ipcMain.handle("check", e => mine(e) ? check() : null);
+  ipcMain.on("live", (e, v) => { if (mine(e)) { live.set(v === true); client.set(v === true); } }); ipcMain.on("link", (e, u) => { if (mine(e)) link(u); }); ipcMain.handle("check", e => mine(e) ? check() : null);
   /* Update now: the installer for this computer from the newest release, checked against its fingerprint, then opened. Windows: Rift closes so the installer can replace it */
   /* Windows: Rift updates itself. A new version downloads in the background from the GitHub release (checked against the fingerprint in the
      release's latest.yml), and installs when Rift closes, or straight away with Restart to update. Rift is installed just for you, so no admin prompt.

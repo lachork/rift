@@ -41,6 +41,10 @@ jobs:
         run: node test/skills.e2e.js
       - name: Stats page records
         run: node test/records.e2e.js
+      - name: Combo replays for every champion
+        run: node test/combo.e2e.js
+      - name: The In game tab fills itself in
+        run: node test/live.e2e.js
       - name: Desktop app end-to-end
         run: xvfb-run -a node test/app.e2e.js
       - name: The tests didn't change what gets published

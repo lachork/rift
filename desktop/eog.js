@@ -1,6 +1,6 @@
 /* After a match: the damage numbers from the League client's end-of-game screen. The live game feed doesn't carry damage; the client does.
    Rules it keeps: only the League client on this computer (127.0.0.1), only reading, only the end-of-game numbers, only right after a match you
-   played with "Fill in my games automatically" on. The client's own lock file says which port and password it uses this time. */
+   played with Auto-record games on. The client's own lock file says which port and password it uses this time. */
 const https = require("https"), fs = require("fs");
 /* where League keeps its lock file while the client is open */
 function places(){
@@ -47,13 +47,26 @@ async function eog({ len = 0, kda = null, files = places(), tries = 120, every =
   }
   return null;
 }
-/* champion select: both teams' champion numbers and your lane, read from the client while you pick. Nothing else (no names) */
+/* champion select: who is picked, hovered and banned on both teams, your lane, and whether it's your turn. Champion numbers and lanes only (no names).
+   me, lane, mine, theirs: what fills the In game tab. The rest is for ranked drafts:
+   phase  "planning" | "ban" | "pick" | "final" | null     turn  "ban" | "pick" when League is waiting for you, otherwise null     q  the queue's number
+   bans   { mine: [champion], theirs: [champion] }
+   picks  { mine: [{ ch, lane, me }], theirs: [{ ch, lane }] }: locked in      hovers  [{ ch, lane, me }]: your team, shown but not locked in
+   skip: League passes through here without showing a champion select (Swiftplay may)
+   Everything is optional in League's answer. What League hides (their hovers, everything of theirs in a mode without a pick screen) is left out here too. */
+const champ = v => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 10000 ? n : 0; }, laneIn = v => { const l = LANE[String(v || "").toUpperCase()]; return l || ""; }, arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === "object") : [];
 function draftOf(j){
-  if (!j || typeof j !== "object" || !Array.isArray(j.myTeam)) return null; const num = v => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 10000 ? n : 0; };
-  const me = j.myTeam.find(p => p && p.cellId === j.localPlayerCellId) || {}, lane = String(me.assignedPosition || "").toLowerCase().slice(0, 10);
-  return { me: num(me.championId) || num(me.championPickIntent), lane, mine: j.myTeam.filter(p => p && p !== me).map(p => num(p.championId)).filter(Boolean).slice(0, 4), theirs: (Array.isArray(j.theirTeam) ? j.theirTeam : []).map(p => num(p && p.championId)).filter(Boolean).slice(0, 5) };
+  if (!j || typeof j !== "object" || !Array.isArray(j.myTeam)) return null;
+  const M = arr(j.myTeam), T = j.skipChampionSelect === true ? [] : arr(j.theirTeam), me = M.find(p => p.cellId === j.localPlayerCellId) || {}, lane = String(me.assignedPosition || "").toLowerCase().slice(0, 10);
+  const acts = (Array.isArray(j.actions) ? j.actions : []).flatMap(x => Array.isArray(x) ? arr(x) : arr([x])), pickOf = p => acts.filter(a => a.type === "pick" && a.actorCellId === p.cellId), locked = p => { const l = pickOf(p); return !l.length || l.some(a => a.completed === true); };
+  const now = acts.filter(a => a.isInProgress === true && a.completed !== true), turn = (now.find(a => a.actorCellId === j.localPlayerCellId && (a.type === "ban" || a.type === "pick")) || {}).type || null;
+  const ph = String((j.timer && j.timer.phase) || "").toUpperCase(), phase = ph === "PLANNING" ? "planning" : ph === "BAN_PICK" ? (now.some(a => a.type === "ban") ? "ban" : "pick") : ph === "FINALIZATION" || ph === "GAME_STARTING" ? "final" : null;
+  const B = j.bans && typeof j.bans === "object" ? j.bans : {}, bans = (k, ally) => { const l = (Array.isArray(B[k]) ? B[k] : []).map(champ).filter(Boolean); return [...new Set(l.length ? l : acts.filter(a => a.type === "ban" && a.completed === true && (a.isAllyAction === true) === ally).map(a => champ(a.championId)).filter(Boolean))].slice(0, 5); };
+  const one = (p, ch) => ({ ch, lane: laneIn(p.assignedPosition), ...(p === me ? { me: true } : {}) }), theirs = T.filter(locked).map(p => ({ ch: champ(p.championId), lane: laneIn(p.assignedPosition) })).filter(x => x.ch).slice(0, 5);
+  return { me: champ(me.championId) || champ(me.championPickIntent), lane, mine: M.filter(p => p !== me).map(p => champ(p.championId)).filter(Boolean).slice(0, 4), theirs: theirs.map(x => x.ch),
+    phase, turn, skip: j.skipChampionSelect === true, q: Math.max(0, Math.min(1e5, Math.round(Number(j.queueId) || 0))), bans: { mine: bans("myTeamBans", true), theirs: bans("theirTeamBans", false) },
+    picks: { mine: M.filter(p => locked(p) && champ(p.championId)).map(p => one(p, champ(p.championId))).slice(0, 5), theirs }, hovers: M.filter(p => !(locked(p) && champ(p.championId))).map(p => one(p, champ(p.championId) || champ(p.championPickIntent))).filter(x => x.ch).slice(0, 5) };
 }
-async function draft(files = places()){ const l = lock(files); if (!l) return null; try { return draftOf(JSON.parse(await get(l, "/lol-champ-select/v1/session"))); } catch { return null; } }
 /* Past matches from the client's match history (the last 20), for games played before auto-record was on or on another computer.
    Kept: Summoner's Rift games against players that lasted 5 minutes or more. Cut down to champion numbers, lanes, the result, your
    numbers and final items, and your share of your team's damage. No names, no accounts, nothing about other players but their champion and lane. */
@@ -92,4 +105,4 @@ async function history({ files = places(), skip = [], count = 20 } = {}){
   }
   return { ok: true, games: out, seen: list.length };
 }
-module.exports = { eog, pick, lock, places, draft, draftOf, history, gameOf, okGame, laneOf };
+module.exports = { eog, pick, lock, places, get, champ, laneIn, arr, draftOf, history, gameOf, okGame, laneOf };
