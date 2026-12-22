@@ -21,6 +21,8 @@ jobs:
         run: python3 source/tools/builds_check.txt source/data
       - name: Unit tests
         run: npm test
+      - name: web/ is still exactly what's committed
+        run: test -z "$(git status --porcelain -- web build/last.json)" || { echo "::error::web/ isn't what's committed"; exit 1; }
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with: { path: web }
