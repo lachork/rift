@@ -22,7 +22,7 @@ function renderTimers(me, foes){
     : `<div class="clock"><button class="icon-btn start" type="button" data-clk="start">Start clock</button><span class="note">Tap when the game timer hits 0:00.</span></div>`;
   const ss = c => (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
   const live = foes.length && liveShop(me.id); /* in a match the desktop app is following: what to buy comes first, open */
-  return `${live ? fold("t-shoplive", "What to buy now", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes))), true) : ""}<section class="sec">${clockHTML}${backAlertHTML()}</section>
+  return `${live ? fold("t-shoplive", "What to buy now", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes))), true) : ""}<section class="sec">${clockHTML}${live ? "" : backAlertHTML()}</section>
     <section class="sec" aria-live="off"><h3><span class="h3t">Enemy spells</span>${run ? `<button type="button" class="pinb" data-copytimers>${ICON.copy}Copy for chat</button>` : `<span class="aside">tap when used</span>`}</h3>
       ${foes.length ? `<div class="sgrid">${foes.map(c => `<div class="sgr">${champPic(c, 38)}${ss(c).map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("") || `<span class="note">Only Smite</span>`}</div>`).join("")}</div>` : `<p class="note" style="margin:0">Add the enemy team to track their Flashes.</p>`}</section>
     <section class="sec" aria-live="off"><h3><span class="h3t">Objectives</span><span class="aside">tap when it dies</span></h3><div class="tgrid three">${OBJECTIVES.slice(0, 3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div></section>

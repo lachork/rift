@@ -12,7 +12,8 @@ const bigScreen = () => innerWidth >= 900 && innerWidth * (devicePixelRatio || 1
   addEventListener("resize", soon, { passive: true }); document.addEventListener("scroll", soon, { capture: true, passive: true });
 }
 /* the side panel's close button sits in its own row (see layout.css) */
-{ const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x); } }
+{ const x = document.getElementById("pclose"); if (x && !x.parentElement.classList.contains("pc-row")) { const r = document.createElement("div"); r.className = "pc-row"; x.before(r); r.append(x);
+  const w = document.getElementById("panelWrap"); if (w) w.addEventListener("scroll", () => r.classList.toggle("on", w.scrollTop > 90), { passive: true }); } }
 /* champion banners: on a big screen, fetch the HD picture and swap it in only once it has fully loaded, so a missing or offline HD file never leaves a blank banner */
 { const up = img => { if (img._hd || !bigScreen()) return; img._hd = 1; const u = img.dataset.hd, im = new Image(); im.decoding = "async"; im.onload = () => { if (img.isConnected) img.src = u; }; im.src = u; };
   const look = n => { if (n.nodeType !== 1) return; if (n.matches("img[data-hd]")) up(n); else if (n.querySelector) n.querySelectorAll("img[data-hd]").forEach(up); };

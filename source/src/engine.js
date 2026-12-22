@@ -154,12 +154,12 @@ function fitNote(n, own){
 }
 /* ----- threats: every enemy ranked by how dangerous they are to you, with your answer ----- */
 function threatsHTML(me, foes, steps){
-  const mx = Math.max(...steps.danger.map(x => x.w), .1), big = steps.big || REACT.threatLine(byId[me.id], foes, me);
+  const mx = Math.max(...steps.danger.map(x => x.w), .1), big = steps.big, topF = topDanger(steps), isTop = x => !!topF && x.f.id === topF.id;
   const rows = steps.danger.map((x, i) => {
     const an = steps.answers.find(a => a.f === x.f) || {}, mu = muWR(me, x.f);
     const heat = x.w / mx * .75 + (x.f.wr && x.f.wr[0] >= 52 ? .12 : 0) + (mu && mu.wr < 48 ? .18 : mu && mu.wr > 52 ? -.15 : 0) + (an.lane ? .08 : 0);
     return { ...x, an, mu, heat };
-  }).sort((a, b) => b.heat - a.heat).map((x, i) => ({ ...x, lv: i === 0 && x.heat > .55 || x.heat >= .82 ? 3 : x.heat >= .5 ? 2 : 1 }));
+  }).sort((a, b) => isTop(b) - isTop(a) || b.heat - a.heat).map((x, i) => ({ ...x, lv: isTop(x) && (big || x.heat > .55) || x.heat >= .82 ? 3 : x.heat >= .5 ? 2 : 1 }));
   return `<section class="sec"><h3><span class="h3t">Who to watch${q("threats")}</span><span class="aside">most dangerous first</span></h3>${big ? `<p class="bigt">${ICON.warn}<span>${esc(big.text)}</span></p>` : ""}<div class="ebe">${rows.map(x => `<div class="eb lv${x.lv}"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s page">${champPic(x.f, 42)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.an.lane ? " · your lane" : ""}</small><span class="tlv" aria-label="${["", "Low", "Medium", "High"][x.lv]} threat"><i></i><i></i><i></i><em>${["", "Low", "Medium", "High"][x.lv]}</em></span></span></button><div class="eba">${x.an.item ? `<span class="ebi" data-gx="${esc(itemTip(x.an.item))}">${itemIco(x.an.item, 26)}${esc(x.an.item)}</span>` : `<span class="ebi none">No special item needed</span>`}<p>${esc(fitNote(x.an.note, steps.map(s => s.items[0].n)) || x.f.vs || "")}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p>${foeItemsHTML(x.f)}</div></div>`).join("")}</div></section>`;
 }
 /* the runes tab: everything to set before the game loads */
@@ -177,7 +177,7 @@ function renderBuild(me, foes){
   const c = byId[me.id], quiet = b => `<div class="lq">${b}</div>`;
   if (!foes.length) { const l = [me.core[0], me.b, ...me.core.slice(1), ...(me.lt || [])].filter(Boolean);
     return `${verdictHTML(c, foes)}${nowHTML(me, foes)}<section class="sec buy"><h3><span class="h3t">Items in order</span></h3><ol class="lineup six${l.length === 7 ? " seven" : ""}">${l.map((n, i) => `<li data-gx="${esc(itemTip(n))}">${quiet(`<span class="ln">${i + 1}</span>${itemIco(n, 42)}<span class="lnm">${esc(n)}</span>`)}</li>`).join("")}</ol></section>${skillComboHTML(me, foes)}<p class="tip">${ICON.bulb}<span>Add the enemy team and this becomes a plan for that exact game.</span></p>${fold("g-back", "When to go back to base", "", backHTML(me))}${fold("g-copy", "Copy this build", "", `<section class="sec">${copyRow(me)}</section>`)}`; }
-  const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a), keys = winKeys(me, foes, a, steps); steps.big = REACT.threatLine(c, foes, me);
+  const a = analyze(me, foes), ap = Math.round(a.apShare * 100), steps = upgradePath(me, foes, a); steps.big = REACT.threatLine(c, foes, me); const keys = winKeys(me, foes, a, steps); /* the danger first: How to win names the same one */
   const st = steps.find(x => x.stage === "Start"), fb = steps.find(x => x.stage === "First back");
   const buys = steps.filter(x => x.stage.startsWith("Item") || x.stage === "Boots"), names = buys.map(x => x.items[0].n), line = buys, quest = steps.find(x => x.stage === "Support quest");
   const mini = x => `<span class="mi${x.game ? " game" : ""}" data-gx="${esc(itemTip(x.n))}">${A && A.itemMeta[x.n] ? itemIco(x.n, 24) : ""}${esc(x.n)}</span>`;
@@ -185,7 +185,9 @@ function renderBuild(me, foes){
   const on = gItem == null || !line[gItem] ? -1 : gItem, sel = line[on]; /* tap an item and its reason opens under the row; nothing is open until you do */
   if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps), fb: firstBackOf(steps), says: saysOf(steps) };
   const nxt = me.id === game.me ? liveShop(me.id) : null, opened = !pastOpening(me);
-  return `${verdictHTML(c, foes)}${nowHTML(me, foes, steps, line)}
+  /* a match Rift followed is over: how it went and the one thing for next time come first, and there is nothing left to buy */
+  const lc = logCard(me, foes), ended = !!(window.RIFT_SHELL && RIFT_SHELL.ref.live.over && logStep && logStep.key === gameKey());
+  return `${ended ? lc : ""}${verdictHTML(c, foes)}${ended ? "" : nowHTML(me, foes, steps, line)}
     <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order</span><span class="aside">tap one for why</span></h3>
       <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 42)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
@@ -203,7 +205,7 @@ function renderBuild(me, foes){
       <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
     ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} option${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
     ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
-    ${logCard(me, foes)}`;
+    ${ended ? "" : lc}`;
 }
 let gItem = null; /* which item in the row is open; null = none */
 
@@ -236,10 +238,11 @@ let savedB = cleanSaved(store.get("rcs.saved", []));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
-  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check} Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Your stats</b> tab.</p></section>`;
+  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check}<span>Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Stats</b> tab.</span></p></section>`;
   if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
-  return `<section class="sec logc">${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
+  const fo = done ? FOCUS.html(glog.find(g => g.k === done.key && g.me === me.id)) : ""; /* one thing for next game comes first (focus.js) */
+  return `<section class="sec logc${fo ? " over" : ""}">${fo}${!done ? `<div class="log-q"><span>Game over?</span><button type="button" class="lg g" data-log="win">${ICON.trophy}Won</button><button type="button" class="lg b" data-log="loss">${ICON.flag}Lost</button></div>`
     : done.ok == null ? `<p class="lvh">Saved as a ${done.win ? "win" : "loss"}. Was ${esc(me.blabel)} the right build?</p><div class="log-q"><button type="button" class="lg g" data-logok="1">${ICON.check}Good fit</button><button type="button" class="lg b" data-logok="0">${ICON.x}Wrong build</button></div>`
     : `<p class="lvh">Got it, thanks. ${(() => { const r = myRec(me.id); return `You're ${r.w}–${r.n - r.w} on ${esc(me.n)}.`; })()}</p><div class="gacts"><button class="icon-btn" type="button" data-gclear>Start the next game</button><button class="icon-btn" type="button" data-logundo>Undo</button></div>`}</section>`;
 }

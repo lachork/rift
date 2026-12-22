@@ -169,6 +169,25 @@ gl={'builds':"Every way this champion is really built in ranked games right now.
 'compare':"What each team's champions are naturally good at, added up from their kits. It isn't a win prediction. Use it to pick the kind of fight you want.",
 'threats':"How dangerous each enemy is to you: their damage and threat to your champion, the real lane matchup, and how strong they are this patch. Next to each is the item or plan that answers them.",
 'log':"Tap Won or Lost after the match. Rift keeps your record for each champion and build in this browser. After three games with a build, your results start to count when Rift picks a build."}
+# ---- the words players use: each one opens from the "?" on a stats tile and from the lessons (GWORDS in base.html says how each is written there)
+gl.update({'kda':"Kills, deaths and assists. The one number is kills plus assists, divided by deaths, so 3.0 means you helped with three kills for every time you died. Higher is better.",
+'kp':"Kill participation: the share of your team's kills that you got or helped with. 60% means you were part of 6 out of every 10.",
+'vision':"How much you helped your team see the map. It goes up when you place wards and clear enemy ones.",
+'wave':"A group of minions walking down a lane together. A new one leaves each base every 30 seconds, and more often later in the game.",
+'trade':"A short exchange of damage with your lane opponent. You win a trade when they lose more health than you do.",
+'poke':"Hitting an enemy from far away, a little at a time, so they're low on health before the real fight starts.",
+'engage':"Starting a fight, usually with a dash, a stun or a hook. An engage champion is one who's good at it.",
+'dive':"Going deep to reach an enemy: under their tower, or past their front line to the champions at the back. It's risky, so know how you'll get out.",
+'burst':"A lot of damage in a second or two, usually from landing all your abilities at once.",
+'kite':"Attack, take a step back, attack again. You keep dealing damage while a slower or shorter-range enemy can't reach you.",
+'roam':"Leaving your lane for a moment to help somewhere else on the map. Push your minions to the enemy tower first, so you lose less gold.",
+'lethality':"A stat on assassin items that ignores a set amount of the enemy's Armor. It works best on squishy enemies, who don't have much Armor.",
+'armorpen':"Armor penetration ignores a percentage of the enemy's Armor, so your physical damage hits harder. Buy it against tanks.",
+'onhit':"An effect that happens each time a basic attack lands, like bonus damage. Attacking faster sets it off more often.",
+'recall':"Press B and stand still for 8 seconds to go back to base, where you heal and spend gold. Taking damage stops it.",
+'peel':"Keeping enemies off a teammate, usually your Bot carry, with stuns, slows, knockbacks or shields.",
+'snowball':"Turning a small early lead into a bigger and bigger one: the first kill buys an item, and the item helps you get the next kill.",
+'suddendeath':"In Swiftplay, towers and other defenses start losing health by themselves at 25:00, so games end sooner. Only the Nexus doesn't, so you still have to destroy it to win."})
 rep('const GLOSS = {\n','const GLOSS = {\n'+''.join(f'  {k}:{__import__("json").dumps(v,ensure_ascii=False)},\n' for k,v in gl.items()))
 g=re.search(r'\n  runes:"[^"]*",',h); h=h.replace(g.group(0),'\n  runes:"Bonuses you choose before the game. This is laid out like the rune page in League: your picks are lit, the rest are greyed out. The big one is your keystone. Then one rune from each row of the main tree, two from the second tree, and three small perks. Tap any rune to see what it does.",')
 g=re.search(r'\n  swaps:"[^"]*",',h); h=h.replace(g.group(0),'\n  swaps:"If the enemy team has what\'s on the left, buy the item on the right in place of one of your later items.",')
@@ -237,7 +256,7 @@ k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.c
 # ---- motion hooks
 rep('''  const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("vs-")''','''  hideGloss(); histDepth(); let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {} /* a broken address (#%) is just the list */
-  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || {}).id || id)); /* #ahri works too */
+  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || CHAMPS.find(c => norm(c.n) === norm(id)) || {}).id || id)); /* #ahri works too, and so do names as people write them (#wukong, #Miss Fortune) */
   const was = FX.snap();
   if (h.startsWith("vs-")''')
 rep('document.getElementById("panelWrap").scrollTop = 0;\n}\nfunction closePanel(){','document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was); keyFocus(was.current);\n}\nfunction closePanel(){')
@@ -251,7 +270,7 @@ rep('wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]);','wra
 rep('wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame();','wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
 rep('wrap.dataset.open = String(duoSheet); p.innerHTML = renderDuo();','wrap.dataset.open = String(duoSheet); FX.paint(p, renderDuo(), "d:" + duoId);')
 rep('else { wrap.dataset.open = "false"; p.innerHTML = `<div class="empty-panel">','else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">')
-rep('gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); renderPanel(); return; }','const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); const w = document.getElementById("panelWrap"), g = document.querySelector("#panel .gtabs"); if (g && w.scrollTop > g.offsetTop) w.scrollTop = g.offsetTop - 8; FX.tabIn(d); return; }')
+rep('gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); renderPanel(); return; }','const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); tabStart(".gtabs"); FX.tabIn(d); return; }')
 rep('duoBoard = bd.dataset.board; renderPanel(); return; }','duoBoard = bd.dataset.board; FX.gl(renderPanel); FX.tabIn(1); return; }')
 rep('role = r.dataset.role; store.set("rcs.role", role); renderRoles(); renderGrid(); return; }','role = r.dataset.role; store.set("rcs.role", role); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')
 rep('sortWR = !sortWR; store.set("rcs.sort", sortWR); renderRoles(); renderGrid(); return; }','sortWR = !sortWR; store.set("rcs.sort", sortWR); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')
@@ -286,7 +305,7 @@ rep('go(mode === "counter" ? "vs-" + f.id : mode === "duo" ? "duo-" + f.id : f.i
 rep('const done = () => el.remove(), t = setTimeout(done, 2980);','const open = () => dispatchEvent(new Event("rift:open")), done = () => el.remove(), t = setTimeout(done, 2980), t2 = setTimeout(open, 2300);')
 rep('const skip = () => { clearTimeout(t); el.classList.add("skip");','const skip = () => { clearTimeout(t); clearTimeout(t2); open(); el.classList.add("skip");')
 rep('  FX.ready();\n','  FX.ready(); addEventListener("rift:open", () => FX.curtain());\n')
-rep('document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); }','{ document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); const i = new Image(); i.src = assetURL(s.file); i.decode().catch(() => {}); (useAssets.warm = useAssets.warm || []).push(i); } }')
+rep('document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); }','{ document.documentElement.style.setProperty("--s-" + k, `url("${assetURL(s.file)}")`); } /* pictures come one after another, faces first: all at once, the faces waited for the big ability picture */ (async () => { for (const k of ["champ", "item", "sum", "rune", "abil"]) { const s = a.sprites[k]; if (!s) continue; const i = new Image(); i.src = assetURL(s.file); (useAssets.warm = useAssets.warm || []).push(i); await i.decode().catch(() => {}); } })(); }')
 # ---- colours that can be switched for people who can't tell red from green, and no text under 12px
 k0=h.index('<style data-rift-css>'); k1=h.index('</style>',k0); css=h[k0:k1]
 for a,b in (('rgb(232 64 87','rgb(var(--rdA)'),('rgb(255 77 106','rgb(var(--rdB)'),('rgb(63 208 138','rgb(var(--gnA)'),('rgb(69 226 154','rgb(var(--gnB)')): css=css.replace(a,b)
@@ -319,7 +338,7 @@ rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("
 # ---- saved data: a stored value of the wrong kind (from a backup file, another page on this address, or damage) is ignored and the default used,
 # so no setting can stop Rift opening. The default says the kind: list, object, true/false, text; null means anything goes
 rep('  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },','  get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },')
-rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));')
+rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set([].concat(store.get("rcs.favs", [])).filter(x => typeof x === "string"));')
 # ---- win rates name the patch they come from, in the official numbering, instead of saying "this patch"
 rep('patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+','patch ${esc(pfix(w0[1]))} → ${esc(pfix(c.wr[5]))}, Emerald+')
 rep('Win rate this patch: <strong class="${wrCls(c.wr[0])}">','Win rate, patch ${esc(pfix(c.wr[5]))}: <strong class="${wrCls(c.wr[0])}">')
@@ -333,7 +352,7 @@ rep('aria-label="Back to the champion list"','aria-label="Back"')
 rep('byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]))','byId = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.id, c])))')
 rep('byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]))','byName = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.n, c])))')
 rep('let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};','let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));')
-rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); }, 0); } return false; } }')
+rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); if (typeof mode !== "undefined" && mode === "games") renderGames(); }, 0); } return false; } }')
 # ---- recently viewed: a compact row under your mains
 rep('''      <div id="favs"></div>
     </section>''','''      <div id="favs"></div>

@@ -2,7 +2,7 @@
 function buildClick(e){
   const t = s => e.target.closest(s); let x;
   if ((x = t("[data-bt]"))) { const [c, b] = x.dataset.bt.split(":"); selB[c] = b; FX.gl(keepScroll); return true; }
-  if ((x = t("[data-stab]"))) { const ST = SHEET_TABS.map(t => t[0]), dr = Math.sign(ST.indexOf(x.dataset.stab) - ST.indexOf(sheetTab)); if (!dr) return true; sheetTab = x.dataset.stab; const w = document.getElementById("panelWrap"), h = document.querySelector(".stabs"); FX.gl(renderPanel); if (h && w.scrollTop > h.offsetTop) w.scrollTop = document.querySelector(".stabs").offsetTop; FX.tabIn(dr); return true; }
+  if ((x = t("[data-stab]"))) { const ST = SHEET_TABS.map(t => t[0]), dr = Math.sign(ST.indexOf(x.dataset.stab) - ST.indexOf(sheetTab)); if (!dr) return true; sheetTab = x.dataset.stab; FX.gl(renderPanel); tabStart(".stabs"); FX.tabIn(dr); return true; }
   if (t("[data-chgjump]")) { sheetTab = "learn"; renderPanel(); const b = document.querySelector("#panel .pbox"); if (b) b.scrollIntoView({ block: "center" }); return true; }
   if ((x = t("[data-pinb]"))) { const [c, b] = x.dataset.pinb.split(":"), on = pinned[c] === b; if (on) delete pinned[c]; else pinned[c] = b; store.set("rcs.bpin", pinned); selB[c] = b; toast(on ? "Back to Rift's top pick" : "Saved. This is now your build for " + byId[c].n + "."); renderPanel(); return true; }
   if ((x = t("[data-cp]"))) { doCopy(x.dataset.cp, x.dataset.cid, x.dataset.cg); return true; }
@@ -48,7 +48,7 @@ function renderInfo(){
   const cs = BLD && BLD.c ? Object.values(BLD.c) : [], all = cs.flatMap(x => x.b), real = all.filter(b => b.n), cur = real.filter(b => b.n[3] === META.patch), multi = cs.filter(x => x.b.length > 1).length;
   const wr = CHAMPS.filter(c => c.wr), games = wr.reduce((t, c) => t + c.wr[4], 0), st = STAT && STAT.c ? Object.values(STAT.c) : [], d = daysOld();
   const row = (b, s) => `<li><b>${b}</b><span>${s}</span></li>`;
-  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="inf-h"><div class="sc-top"><strong id="inf-h">Patch ${esc(META.patch)}</strong><button class="pk-x" type="button" data-infoclose aria-label="Close">×</button></div>
+  el.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="inf-h"><div class="sc-top"><strong id="inf-h">Patch ${esc(META.patch)}</strong><button class="pk-x" type="button" data-infoclose aria-label="Close">${ICON.x}</button></div>
     <p class="inf-d">Updated ${esc(META.updated)}${d != null ? `, ${d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`}` : ""}. ${OFF ? "This is your offline copy, so it stays on this patch. Save a new one from the live page after each patch." : d != null && d > 16 ? "That's older than usual, so a newer patch may be out." : "Rift checks for a new patch every Thursday evening."}</p>
     <ul class="inf-n">${row(CHAMPS.length, "champions")}${row(all.length, "builds")}${row(all.filter(b => b.own).length, "paths designed by Rift")}${row(games >= 1e6 ? (games / 1e6).toFixed(1) + "M" : fmtG(games), "ranked games behind the win rates")}</ul>
     <div class="setrow"><button class="icon-btn" type="button" data-welcome="open">How to use Rift</button>${document.documentElement.requestFullscreen && !document.getElementById("fsb").hidden ? `<button class="icon-btn" type="button" data-fs>Full screen</button>` : ""}</div>
@@ -66,8 +66,11 @@ function renderInfo(){
   </div>`;
 }
 /* your data as one small file, so a new phone or computer can pick up where this one stopped */
-const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers"];
-function backupData(){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); } return { rift: 1, saved: new Date().toISOString(), data: d }; }
+const BK_KEY = /^rcs\.[a-zA-Z0-9]{1,20}$/, BK_SKIP = ["rcs.game", "rcs.clock", "rcs.timers", "rcs.histAt"];
+/* when the device is full, your newest games are only in memory, so they are taken from there. disk: only what is really stored */
+function backupData(disk){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); }
+  if (store.full && !disk) for (const [k, v] of Object.entries({ "rcs.log": glog, "rcs.gone": goneLog, "rcs.saved": savedB, "rcs.favs": [...favs], "rcs.favsAt": favsAt, "rcs.swaps": mySwaps, "rcs.swapsAt": swapsAt })) d[k] = JSON.stringify(v);
+  return { rift: 1, saved: new Date().toISOString(), data: d }; }
 async function saveBackup(){
   let txt; try { txt = JSON.stringify(backupData()); } catch { toast("This browser doesn't let Rift keep data"); return; }
   if (!DL) { copyText(txt, "Your data is copied. Paste it into a note to keep it."); return; }
@@ -77,8 +80,8 @@ async function saveBackup(){
 function loadBackup(txt){
   let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
   const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 3e6) return false; try { JSON.parse(v); return true; } catch { return false; } });
-  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was */
-  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k, v] of before) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } return -1; } return ok.length;
+  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was: the new values leave first, so the old ones always fit */
+  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k] of before) localStorage.removeItem(k); for (const [k, v] of before) if (v != null) try { localStorage.setItem(k, v); } catch {} return -1; } return ok.length;
 }
 function pickBackup(){
   const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();
@@ -104,7 +107,7 @@ async function saveOffline(){
 const reminded = new Set();
 function remind(){
   const x = objSoon(), t = gameSecs();
-  if (x && x.s <= 60 && x.s > 5) { const k = x.l + Math.round((Date.now() / 1000 + x.s) / 45); if (!reminded.has(k) && !reminded.has(x.l + (Math.round((Date.now() / 1000 + x.s) / 45) - 1))) { reminded.add(k); toast(`${x.l} in about ${Math.round(x.s / 10) * 10 || 5} seconds. Group up and get vision.`, true); buzz(); } }
+  if (x && x.s <= 60 && x.s > 5) { const k = x.l + Math.round((Date.now() / 1000 + x.s) / 45); if (!reminded.has(k) && !reminded.has(x.l + (Math.round((Date.now() / 1000 + x.s) / 45) - 1))) { reminded.add(k); toast(`${x.l} in about ${Math.round(x.s / 10) * 10 || 5} seconds. A ward nearby shows who is coming.`, true); buzz(); } }
   for (const [k, tm] of Object.entries(timers)) { const left = (tm.end - Date.now()) / 1000, id = k + tm.end; if (/:Flash$/.test(k) && left <= 0 && left > -20 && !reminded.has(id)) { reminded.add(id); toast(`${tm.label} is back up`, true); buzz(); } }
 }
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(150); } catch {} };

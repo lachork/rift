@@ -37,12 +37,12 @@ const lost = a => !a || a === document.body || !a.isConnected || !!a.closest("[i
 const rescue = () => setTimeout(() => { if (lost(document.activeElement)) landing(); }, 160);
 document.addEventListener("click", () => { if (Date.now() - lastKey <= 800) rescue(); }, true);
 document.addEventListener("keydown", e => { if (["Enter", "Escape", " "].includes(e.key)) rescue(); }, true);
-/* keyboard only: opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
+/* keyboard, and every phone (the list behind is switched off there, so a screen reader would lose its place): opening a champion moves you onto its page, and leaving it puts you back on its card, so you never land on something hidden */
 let keyFrom = null, keyRow = null; /* the row (#recent, #favs or #grid) the keyboard opened a champion from, noted when the key is pressed, before the list redraws */
 document.addEventListener("keydown", () => { const a = document.activeElement, r = a && a.closest && a.closest("#recent,#favs,#grid"); keyRow = r ? r.id : null; }, true);
-function keyFocus(prev){ if (Date.now() - lastKey > 1500) return; const row = keyRow; setTimeout(() => {
+function keyFocus(prev){ if (innerWidth >= 900 && Date.now() - lastKey > 1500) return; const row = keyRow; setTimeout(() => {
   if (mode === "champ" && current && current !== prev) { keyFrom = row; const h = document.querySelector("#panel .hero h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
-  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, rows = [keyFrom, "favs", "grid"].filter(Boolean), c = rows.map(r => document.querySelector(`#${r} ${q}`)).find(e => e && e.offsetParent); if (c) c.focus(); } }, 80); }
+  else if (prev && !current && mode === "champ") { const q = `[data-pick="${CSS.escape(prev)}"]`, rows = [keyFrom, "favs", "grid"].filter(Boolean), c = rows.map(r => document.querySelector(`#${r} ${q}`)).find(e => e && e.offsetParent); if (c) c.focus({ preventScroll: true }); } }, 80); }
 /* the first Tab offers a jump past the header and filters, straight to the champions */
 { const k = document.createElement("button"); k.type = "button"; k.className = "skiplink"; k.textContent = "Skip to the champions";
   k.addEventListener("click", () => { const open = document.getElementById("panelWrap").dataset.open === "true", h = open && document.querySelector("#panel .hero h2, #panel h2, #panel h3");

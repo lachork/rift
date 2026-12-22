@@ -3,8 +3,6 @@
    Colours, type and corners are the rest of Rift's; the banner is the one new shape. Only transform and opacity ever move. */
 .rk-top{display:flex;justify-content:center;margin:2px 0 16px}
 .rk-top .rk-tabs{margin:0;width:min(360px,100%)}
-.games:has(.rk){max-width:1200px}
-.rk-old{max-width:980px;margin:0 auto}
 .rk h3,.rk-dlg h3{margin:0;font:700 1.15rem/1.25 var(--f-display);color:var(--gold-hi);letter-spacing:0;text-transform:none}
 .rk-sec{margin:34px 0 0}.rk-sec > h3{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}.rk-sec > h3 small{font:500 .88rem var(--f-body);color:var(--muted)}
 .rk-say{margin:0 0 18px;text-align:center;color:var(--muted);font-size:.95rem}
@@ -84,6 +82,8 @@
 .rkb-r.hot{color:var(--blue)}
 @media (hover:hover){.rkb .rk-img{transition:scale .4s var(--e-out,ease-out)}.rkb-c:hover .rk-img{scale:1.05}.rkb-c:hover .rkb-l{background:linear-gradient(180deg,#F6E7BF,#C8A85F)}.rkb-who:hover{color:var(--gold-hi)}}
 .rkb-c:focus-visible{outline:none}.rkb-c:focus-visible .rkb-l{background:var(--blue)}.rkb-c:focus-visible .rkb-l > .rkb-i{inset:0 4px 5px}
+/* cloth on a rod: it sways once when you point at it (Cinematic motion only) */
+@media (hover:hover){:root[data-fx="2"] .rkb-w{width:calc(100% + 16px);padding-inline:8px}:root[data-fx="2"] .rkb-c{transform-origin:50% 0}:root[data-fx="2"] .rkb-c:hover{animation:rksway .9s ease-out}@keyframes rksway{25%{transform:rotate(1.4deg)}55%{transform:rotate(-.9deg)}80%{transform:rotate(.4deg)}}}
 /* nobody has it yet: blank cloth */
 .rkb.no::before{filter:saturate(.4) brightness(.7)}
 .rkb.no .rkb-l{background:linear-gradient(180deg,#33476A,#1B2C48)}.rkb.no .rkb-l > .rkb-i{background:linear-gradient(180deg,color-mix(in srgb,var(--ck) 26%,#0E1D38),color-mix(in srgb,var(--ck) 14%,#0A1628))}.rkb.no .rkb-i::after{display:none}

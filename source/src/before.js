@@ -34,6 +34,8 @@ function openLine(id) {
   const R = liveR(), v = R && R.state === "game" && Number.isFinite(R.time) && R.time < 90 && liveInv && liveInv.c === id && !liveInv.slots ? gameView() : null, l = v && v.id === id ? openingBuy(v).items : null;
   return l && l.length ? { open: { first: l.slice(0, 1), then: l.slice(1) }, item: l[0], k: -1, n: 0, money: Math.max(0, Math.floor(Number(R.gold) || 0)), left: 0, paid: 0, parts: [], buys: [], can: false, cost: 0, after: 0, main: l.slice(0, 1), first: false, full: false, sell: null } : null;
 }
+/* what's still missing of the first shop, in a match: the "Buy first" row goes once you own your starter. null: no live match to look at */
+function startLeft(v) { const live = liveInv && liveInv.c === v.id && liveR() && liveR().state === "game" ? liveInv : null; return !live ? null : live.slots ? [] : openingBuy(v).items; }
 /* the start-of-match card makes way for the next buy when it's over, even if nothing else changed, without moving what you're reading */
 function openerTick() {
   const c = byId[game.me]; if (mode !== "game" || bestHold || !c) { openerTick.k = null; return; } const k = c.id + pastOpening(c); if (openerTick.k === k) return; const was = openerTick.k; openerTick.k = k; if (!was || !was.startsWith(c.id)) return;
@@ -50,6 +52,15 @@ function drawSoon(draw) {
   let n = 0; clearTimeout(drawSoon.t);
   const free = () => { if (!bestHold) return; if (mode !== "game" && n++ < 15) { drawSoon.t = setTimeout(free, 20); return; } bestHold = false; buyLineNow = { id: null, key: "", names: [], watch: [] }; if (mode === "game") keepScroll(); if (drawSoon.then) drawSoon.then(); };
   requestAnimationFrame(() => setTimeout(free, 0)); drawSoon.t = setTimeout(free, 250); /* a covered or minimized window draws no frames */
+}
+/* someone bought something: the new plan is worked out in short turns while the old one stays on screen, so Rift doesn't freeze in the middle of a fight. Every answer is
+   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now */
+function planSoon(then) {
+  clearTimeout(planSoon.t); planSoon.t = null; planSoon.then = then; if (bestCache.size > 80) bestCache.clear(); /* room for every answer of this round */ const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
+  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => gameView(), () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
+  /* a minimized window's timers run about once a second, and nobody can see it freeze: there it's all done at once, so the small live window isn't kept waiting */
+  const run = () => { let s; while ((s = steps.shift())) { const t0 = performance.now(); try { s(); } catch {} if (!document.hidden) { planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); return; } } end(); };
+  if (document.hidden) run(); else planSoon.t = setTimeout(run, 0);
 }
 /* redraws the In game tab without losing your place: the panel's scroll, and the square or button you're on */
 function drawGame() {

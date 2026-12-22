@@ -30,7 +30,7 @@ shutil.copy(S + 'shell.js', W + 'shell.js')
 shutil.copy(S + 'mini.html', W + 'mini.html'); shutil.copy(S + 'mini.js', W + 'mini.js')  # the desktop app's small in-game window
 assert body.count('<script') == 1 and ' onclick=' not in body
 CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
-pre = ''.join(f'<link rel="preload" href="{f}" as="fetch" crossorigin>' for f in ('champions.json', 'assets/meta.json', 'builds.json', 'stats.json', 'kits.json', 'changes.json'))
+pre = ''.join(f'<link rel="preload" href="{f}" as="fetch" crossorigin>' for f in ('champions.json', 'assets/meta.json', 'builds.json', 'stats.json', 'kits.json', 'moves.json', 'changes.json'))
 open(W + 'index.html', 'w', encoding='utf8').write(f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><title>Rift</title><meta name="description" content="Builds, runes, matchups and a plan for the League of Legends game you're in. Unofficial, and not endorsed by Riot Games.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-dark.svg" media="(prefers-color-scheme: dark)"><link rel="icon" href="icons/icon-light.svg" media="(prefers-color-scheme: light)"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
