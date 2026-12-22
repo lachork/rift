@@ -358,6 +358,9 @@
   /* ----- the live game in its own window (desktop, for a second monitor): it shows what this sends it, once a second during a match ----- */
   let miniOpen = false, miniSent = "";
   const spr = (kind, i, d) => { const f = A && A.sprites && A.sprites[kind] && A.sprites[kind].file; return i == null || !f || !/^[\w.-]+$/.test(f) ? "" : String(spriteStyle(kind, i, d) || "").replace(/background-image:[^;]+/, `background-image:url(assets/${f})`); }; /* the small window has its own page: the picture is named, not borrowed from this page's styles */
+  /* one quiet line of facts: your next skill point, from the Build tab's own plan, and the next objective: a first spawn, or a timer you started. at: the match time it's due */
+  const miniSkill = me => { if (!liveLv || liveLv.c !== me.id) return null; const P = SKILL.plan(me, foesNow()), lv = (P.adapted || P.std).lv, at = Math.max(liveLv.lv, swift() ? 4 : 1), k = lv[at - 1], ab = abilities(me), n = k && ab ? ab.a["PQWER".indexOf(k)].n : ""; return k ? { lv: at, k, n: / \/ /.test(n) ? "" : n } : null; }; /* Swiftplay hands you the first three points */
+  const miniObj = t => { const x = objSoon(Infinity, t); return x ? { n: x.l, at: Math.round(t + x.s) } : null; };
   function miniState() {
     const st = ref.live.on ? ref.live.state : "off", me = byId[game.me]; if (st !== "game" || !me || !A) return { v: 1, state: st === "game" ? "waiting" : st };
     const x = liveShop(me.id), BL = buyLine(me.id), line = BL.names;
@@ -365,10 +368,11 @@
     return { v: 1, state: "game", clock: Math.round(Number(ref.live.time) || 0), gold: Number.isFinite(Number(ref.live.gold)) ? Number(ref.live.gold) : null,
       next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : liveShopWhy(x, (BL.says || {})[x.item]), ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.open ? x.item : liveShopPic(x)).i, 32) },
       items: line.slice(0, 7).map(n => ({ n, ico: spr("item", m(n).i, 32), own: BOOTSN.test(n) ? bootsDone : own.has(n), next: !!x && x.item === n })),
+      skill: miniSkill(me), obj: miniObj(Number(ref.live.time) || 0),
       watch: (BL.watch || []).slice(0, 1).map(f => ({ n: f.n, why: f.why, pic: spr("champ", A.idx[f.id], 34) })) };
   }
   const miniPush = () => { if (!HOST || !HOST.mini || !miniOpen) return; const s = JSON.stringify(miniState()); if (s !== miniSent) { miniSent = s; HOST.mini("state", s); } };
-  const miniBtn = () => { const at = document.getElementById("livecta"); if (!HOST || !HOST.mini || !at) return; let b = document.getElementById("minibtn"); if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "minibtn"; b.className = "icon-btn minibtn"; b.addEventListener("click", () => HOST.mini(miniOpen ? "close" : "open")); at.after(b); } const t = miniOpen ? "Close the live game window" : "Open in its own window"; if (b.textContent !== t) b.textContent = t; b.setAttribute("aria-pressed", String(miniOpen)); b.title = "Your next buy, gold, build and the enemy to watch in a separate window, for a second monitor"; };
+  const miniBtn = () => { const at = document.getElementById("livecta"); if (!HOST || !HOST.mini || !at) return; let b = document.getElementById("minibtn"); if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "minibtn"; b.className = "icon-btn minibtn"; b.addEventListener("click", () => HOST.mini(miniOpen ? "close" : "open")); at.after(b); } const t = miniOpen ? "Close the live game window" : "Open in its own window"; if (b.textContent !== t) b.textContent = t; b.setAttribute("aria-pressed", String(miniOpen)); b.title = "Your next buy, gold, build, skill point, objective and the enemy to watch in a separate window, for a second monitor"; };
   window.RIFT_SHELL = { onGame, onDraft, onPhase, onLobby, onSeats, teamNote, get draft() { return ref.live.draft || null; }, get times() { return tlog.slice(); }, finish, pathBuilt, took, diag, ref, importHist, takeHist, miniState }; /* for the tests */
   if (HOST) {
     document.documentElement.dataset.host = HOST.info.os; /* each part on its own: a problem in one never stops the others */

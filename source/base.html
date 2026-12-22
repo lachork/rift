@@ -1754,11 +1754,12 @@ function firstBack(v, budget = 1300, lead = null){
 /* the next objective coming up, from the Timers tab: a running timer, or a first spawn from the game clock */
 const FIRST_SPAWN_RANKED = [["Dragon", 300], ["Rift Herald", 900], ["Baron", 1200]];
 const FIRST_SPAWN_SWIFT = [["Dragon", 300], ["Baron", 720], ["Elder Dragon", 900]];
-function objSoon(){
-  const now = Date.now(), t = gameSecs(), list = [];
+/* max: how far ahead to look, in seconds. The small live window looks as far as it can, everything else two minutes */
+function objSoon(max = 120, t = gameSecs()){
+  const now = Date.now(), list = [];
   for (const [k, l] of [["dragon", "Dragon"], ["baron", "Baron"], ["elder", "Elder Dragon"]]) { const tm = timers["obj:" + k]; if (tm && tm.end > now) list.push({ l, s: (tm.end - now) / 1000 }); }
   if (t != null) for (const [l, at] of (swift() ? FIRST_SPAWN_SWIFT : FIRST_SPAWN_RANKED)) if (t < at && !list.some(x => x.l === l)) list.push({ l, s: at - t });
-  return list.filter(x => x.s <= 120).sort((a, b) => a.s - b.s)[0] || null;
+  return list.filter(x => x.s <= max).sort((a, b) => a.s - b.s)[0] || null;
 }
 function backAlertText(){
   const x = objSoon(); if (!x) return "";
@@ -2842,9 +2843,23 @@ function swapAdvice(me, foes, a, opp){
   else if (opp && runes.includes("Second Wind") && !fl(opp, "ranged") && (fl(opp, "burst") || fl(opp, "dive"))) out.push(`Swap Second Wind for Bone Plating: ${opp.n} trades in short bursts.`);
   return out.slice(0, 2).join(" ");
 }
+/* from 15:00 the lanes are over and the advice is about team fights. With auto-record on, the match's own clock decides, so an old game's clock never counts */
+function lateGame(){ const L = window.RIFT_SHELL && RIFT_SHELL.ref.live, t = L && L.on ? (L.state === "game" && !L.over ? L.time : null) : gameSecs(); return t >= 900 && t < 4500; }
+let lateDrawn = null; /* which advice is on the page now, so the clock can swap it once at 15:00 */
+/* team fights, by what your champion does: what to do, then why */
+function fightTip(me, a){
+  const far = (me.f || []).includes("ranged");
+  if (a.kd === "tank") return "Stand in front of your damage dealers. You can take hits that they can't.";
+  if (a.kd === "enchanter") return "Stay next to your strongest teammate. Your shields and heals only count while they're alive.";
+  if (a.kd === "assassin") return "Wait for the fight to start, then go for a damage dealer from the side. They have fewer spells left to stop you.";
+  if (a.kd === "marksman" || me.r === "Bot" && far) return "Stay behind your front line and hit the closest enemy you can reach safely. Staying alive adds more damage than reaching their back line.";
+  if (far) return "Stay behind your front line and use your spells on whoever steps up. You're an easy target when you stand alone.";
+  return "Go in with your team, not before them. Alone you take every spell at once.";
+}
 function winKeys(me, foes, a, steps){
-  const keys = [], opp = steps.opp;
-  if (opp) {
+  const keys = [], opp = steps.opp, late = lateDrawn = lateGame(), sp = swift();
+  if (late) keys.push({ h: "Team fights", t: fightTip(me, a), cls: "" });
+  else if (opp) {
     const mx = muWR(me, opp), mp = me.pw && me.pw.c, op = opp.pw && opp.pw.c;
     let t = mx ? `${mx.wr.toFixed(1)}% win rate for you. ` : "";
     if (mp && op) {
@@ -2865,11 +2880,12 @@ function winKeys(me, foes, a, steps){
   if (me.pw) {
     const avg = i => foes.reduce((t, f) => t + ((f.pw && f.pw.c[i]) || 2), 0) / foes.length, m = me.pw.c;
     let t;
-    if (m[2] - avg(2) >= .5) t = "You outscale them. Skip coin-flip fights early, farm, and take over once you have two items.";
-    else if (avg(2) - m[2] >= .5) t = "They outscale you. Play for early objectives: take towers and dragons before 25 minutes and don't let the game drag on.";
-    else if (m[1] === 3) t = "Your window is the mid game. Group for dragons and force fights as soon as your first item is done.";
-    else if (m[0] === 3) t = "You're strongest early. Win lane, then move to help other lanes before the game evens out.";
-    else t = "Scaling is even, so objectives decide it. Be at every dragon with your team.";
+    if (m[2] - avg(2) >= .5) t = late ? (sp ? "Stay with your team for Baron and Elder Dragon. You outscale them, so a full team fight suits you." : "Stay with your team for Baron and dragons. You outscale them, so a full team fight suits you.") : "Skip even fights early and farm. You outscale them, so you take over once you have two items.";
+    else if (avg(2) - m[2] >= .5) t = late ? (sp ? "Look for a pick, then take Baron or a tower. They outscale you, and Sudden Death starts at 25:00." : "Look for a pick, then take Baron or a tower. They outscale you, so every minute helps them.") : sp ? "Fight for both early dragons and the towers. They outscale you, and a team that takes both dragons gets the soul." : "Fight for early dragons and towers. They outscale you, so a long game helps them.";
+    else if (late) t = sp ? "Be at Baron and Elder Dragon with your team. One won fight there can end the game, and Sudden Death starts at 25:00." : "Be at Baron and every dragon with your team. One won fight there can decide the game.";
+    else if (m[1] === 3) t = "Group for dragons once your first item is done. The mid game is when you're strongest.";
+    else if (m[0] === 3) t = "Win your lane, then help other lanes. You're strongest early, and that evens out later.";
+    else t = sp ? "Be at both dragons with your team. Scaling is even, and a team that takes both gets the soul." : "Be at every dragon with your team. Scaling is even, so objectives decide it.";
     keys.push({ h: "How you win", t, cls: "" });
   }
   const sw = swapAdvice(me, foes, a, opp);
@@ -3022,6 +3038,7 @@ function tick(){
   const me = byId[game.me]; document.querySelectorAll("[data-csgoal]").forEach(el => el.textContent = me ? csGoal(me, t) : "");
   tlNowUpdate();
   const bt = backAlertText(); document.querySelectorAll("[data-bkalert]").forEach(el => { el.hidden = !bt; el.lastElementChild.textContent = bt; });
+  if (mode === "game" && lateDrawn !== null && lateDrawn !== lateGame()) { lateDrawn = null; keepScroll(); } /* 15:00: lane advice makes way for team fights, once */
   let changed = false;
   for (const [k, tm] of Object.entries(timers)) if (Date.now() - tm.end > 90000) { delete timers[k]; changed = true; }
   if (changed) saveTimers();
