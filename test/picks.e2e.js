@@ -1,4 +1,4 @@
-/* The In game tab's three picks (Best for this game, Most winning, Attack speed + damage) and telling Rift about a swap.
+/* The In game tab's three picks (Best for this game, Most winning, Lethality or Magic pen), Your build, and telling Rift about a swap.
    node test/picks.e2e.js (build first: python3 build/build_web.py) */
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
 const dir = path.join(__dirname, "..", "web"); let fails = 0; const ok = (n, v, why = "") => { console.log(v ? "ok  " : "FAIL", n, v ? "" : why); if (!v) fails++; };
@@ -20,13 +20,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const p = await page();
   /* ----- the three picks ----- */
   await setGame(p, "Jinx", [], []);
-  let c = await cards(p); ok("three picks, in order", c.map(x => x.t).join("|") === "Best for this game|Most winning|Your build", JSON.stringify(c));
-  ok("Best for this game waits for the enemy team", c[0].off && /enemy team/.test(c[0].s) && c[1].on);
+  let c = await cards(p); ok("three picks, in order", c.map(x => x.t).join("|") === "Best for this game|Most winning|Lethality", JSON.stringify(c));
+  ok("Best for this game is selected before the enemy team is in, on the champion's standard path, and says so", !c[0].off && c[0].on && !c[1].on && /Adjusts when enemies are in/.test(c[0].s) && /standard Crit path for now/.test(await p.$eval(".pwhy", e => e.textContent)) && await p.$$eval(".lineup.up, .lineup.six", l => l.length) > 0, JSON.stringify(c));
   const win = await p.evaluate(() => { const l = buildsOf(byId.Jinx).filter(b => b.n); return l.sort((a, b) => b.n[0] - a.n[0])[0]; });
   ok("Most winning is the path with the best ranked win rate", c[1].s.startsWith(win.label) && c[1].s.includes(win.n[0].toFixed(1) + "%"), c[1].s);
   await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
   ok("with both teams in, Best for this game is the pick", !c[0].off && c[0].on && /4 teammates and these 5 enemies/.test(c[0].s), JSON.stringify(c[0]));
-  ok("Your build waits until Rift has seen your games", c[2].off && /games|desktop/.test(c[2].s), JSON.stringify(c[2]));
+  ok("the third pick is the strict lethality path, with a word on how it does here", !c[2].off && /^(Strong|Okay|Risky|Weak) here$/.test(c[2].s), JSON.stringify(c[2])); ok("Your build isn't offered before Rift has seen your games", await p.$$eval('[data-gbuild="mine"]', l => l.length === 0));
   const lines = []; for (const i of [1, 0]) { await p.click(`.gpicks button:nth-child(${i + 1})`); await wait(500); c = await cards(p); ok(`tapping pick ${i + 1} selects it`, c[i].on && c.filter(x => x.on).length === 1); lines.push((await line(p)).join()); }
   ok("Best for this game and Most winning differ here", new Set(lines).size === 2, lines.join(" / "));
   const team = await p.evaluate(() => { const me = byId.Yuumi, foes = ["Garen", "LeeSin", "Ahri", "Caitlyn", "Thresh"].map(i => byId[i]), r = []; game.me = "Yuumi"; for (const t of [["Jinx", "Kayle", "MasterYi", "Vayne"], ["Malphite", "Sion", "Ornn", "Leona"]]) { game.team = t; r.push([...bestFor(me, foes).b.core, ...bestFor(me, foes).b.lt].join()); } return r; });
@@ -48,23 +48,23 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const good = ["Berserker's Greaves", "Statikk Shiv", "Kraken Slayer", "Infinity Edge"], bad = ["Plated Steelcaps", "Yun Tal Wildarrows", "Bloodthirster", "Guardian Angel"];
     const log = [G(0, true, good, { k: 9, d: 2, a: 7, cs: 250, len: 1800, share: 34 }), G(1, false, bad, { k: 1, d: 8, a: 3, cs: 140, len: 1700 }), G(2, true, good, { k: 7, d: 3, a: 9, cs: 230, len: 1900, share: 30 }), G(3, false, bad, { k: 2, d: 7, a: 2, cs: 150, len: 1500 }), G(4, true, good, { k: 12, d: 1, a: 5, cs: 260, len: 2000 })];
     await p.evaluate(l => { glog = l; store.set("rcs.log", glog); }, log); await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
-    ok("with recorded games, Your build is ready", !c[2].off && /From your 5 games/.test(c[2].s), JSON.stringify(c[2]));
-    await p.click(".gpicks button:nth-child(3)"); await wait(500); const L = await line(p);
+    ok("with recorded games, Your build is one tap away in About this path", c.length === 3 && /from your 5 games/.test(await p.$eval('[data-gbuild="mine"]', e => e.textContent)), JSON.stringify(c));
+    await p.$eval('[data-gbuild="mine"]', e => e.click()); await wait(500); c = await cards(p); ok("and shows as a fourth pick while it's in use", c.length === 4 && c[3].t === "Your build" && c[3].on && /From your 5 games/.test(c[3].s), JSON.stringify(c)); const L = await line(p);
     ok("with a few games it keeps the item you rush and your boots", L[0] === "Statikk Shiv" && L[1] === "Berserker's Greaves" && !L.includes("Plated Steelcaps"), L.join());
     ok("and fills the rest without going over six", L.length === 6 && new Set(L).size === 6, L.join());
     ok("it says where it comes from", await p.$eval(".verdict", e => /From your 5 Jinx games \(3–2\): 3–0 when you rush Statikk Shiv/.test(e.textContent)), await p.$eval(".verdict", e => e.textContent.slice(0, 200)));
     await p.click(".lineup li:nth-child(1) button"); await wait(300); ok("tapping an item shows your record with it", await p.$eval(".iwhy", e => /You: 3–0 with this on Jinx/.test(e.textContent)));
     /* ten games and more: up to three of your items, and items you keep losing with stay out */
     const many = []; for (let i = 0; i < 14; i++) many.push(i % 3 === 2 ? G(i, false, bad, { k: 1, d: 8, a: 2, cs: 140, len: 1700, tk: 10 }) : G(i, true, good, { k: 8, d: 2, a: 8, cs: 240, len: 1800, tk: 25 }));
-    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", FOES, TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(500); const M = await line(p);
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", FOES, TEAM); await p.$eval('[data-gbuild="mine"]', e => e.click()); await wait(500); const M = await line(p);
     ok("with ten games, three of your items come first, in your order", M.slice(0, 4).join() === "Statikk Shiv,Berserker's Greaves,Kraken Slayer,Infinity Edge" && !M.includes("Yun Tal Wildarrows") && !M.includes("Plated Steelcaps"), M.join());
     const fade = []; for (let i = 0; i < 30; i++) fade.push(G(i, true, i < 12 ? ["Berserker's Greaves", "Statikk Shiv", "Kraken Slayer"] : ["Berserker's Greaves", "Kraken Slayer", "Statikk Shiv"], { k: 8, d: 2, a: 8, cs: 240, len: 1800, tk: 25 }));
-    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, fade); await setGame(p, "Jinx", FOES, TEAM); await p.click(".gpicks button:nth-child(3)"); await wait(400);
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, fade); await setGame(p, "Jinx", FOES, TEAM); await p.$eval('[data-gbuild="mine"]', e => e.click()); await wait(400);
     ok("what you do lately counts more than what you did long ago", (await line(p))[0] === "Statikk Shiv", (await line(p)).join());
-    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", ["Aatrox", "Vladimir", "Sylas", "Soraka", "DrMundo"], ["Vi", "Orianna", "Lulu", "Ezreal"]); await p.click(".gpicks button:nth-child(3)"); await wait(400);
+    await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, many); await setGame(p, "Jinx", ["Aatrox", "Vladimir", "Sylas", "Soraka", "DrMundo"], ["Vi", "Orianna", "Lulu", "Ezreal"]); await p.$eval('[data-gbuild="mine"]', e => e.click()); await wait(400);
     ok("it still answers the enemy team: anti-heal against five healers", (await line(p)).some(n => ["Mortal Reminder", "Chempunk Chainsword"].includes(n)), (await line(p)).join());
     const one = [G(0, true, good, { k: 8, d: 2, a: 8, cs: 240, len: 1800 })]; await p.evaluate(l => { glog = l; store.set("rcs.log", glog); mineCache.clear(); }, one); await setGame(p, "Jinx", FOES, TEAM); c = await cards(p);
-    ok("after one game it's learning, and says so", !c[2].off && /Learning: 1 of 3 games/.test(c[2].s), JSON.stringify(c[2]));
+    ok("after one game it's learning, and says so", /learning, 1 of 3 games/.test(await p.$eval('[data-gbuild="mine"]', e => e.textContent)));
     await p.evaluate(() => { glog = []; store.set("rcs.log", glog); }); await p.reload(); await up(p); }
   /* ----- telling Rift about a swap ----- */
   await setGame(p, "Jinx", FOES, TEAM); const before = await line(p);

@@ -7,7 +7,7 @@ def sub_all(pat, new, want):
     if k != want: sys.exit(f'SUB FAILED ({k} found, wanted {want}): {pat!r}')
 
 # ===== Phase 1: mirror matches. Enemies are seats (team + slot), never the same object as your champion =====
-sub_all(r'game\.foes\.map\((\w+) => byId\[\1\]\)\.filter\(Boolean\)', 'foesNow()', 14)
+sub_all(r'game\.foes\.map\((\w+) => byId\[\1\]\)\.filter\(Boolean\)', 'foesNow()', 13)
 sub_all(r'game\.foes\.map\((\w+) => byId\[\1\]\)\.find\(', 'foesNow().find(', 2)
 rep('''const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me).slice(0, 4);''',
     '''const teamOf = me => (game.team || []).filter(id => !me || id !== me.id).map(allySeat).filter(Boolean).slice(0, 4);''')
@@ -40,8 +40,16 @@ rep('''best = fillFor(me, kd).find(n => gold(n) && n !== a.boots && !have2.inclu
 # ===== Phase 4: an item moved up for the enemy team's threats says why, and counts as picked for this game =====
 rep('''  steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp;
   return steps;''','''  if (me.moved) for (const s of steps) { const m = /^Item/.test(s.stage) && s.items[0] && me.moved.find(x => x.n === s.items[0].n); if (m) { s.why = m.why + " " + s.why; s.items[0].game = true; s.moved = m; } }
+  /* and an item that is here because of what they bought says who bought what, then what it does */
+  if (me.because) for (const s of steps) { const x = /^(Item|Boots)/.test(s.stage) && s.items[0], r = x && me.because[x.n]; if (r) { s.why = r + (ITEM_WHY[x.n] ? " " + ITEM_WHY[x.n] : ""); x.game = true; s.live = true; } }
+  /* say: the one short sentence for each item, the only one the page shows. isNew: here since the enemies' last purchase that mattered */
+  { const fr = REACT.fresh(me, foes), l = [...me.core, ...me.lt]; for (const s of steps) { const x = /^(Item|Boots)/.test(s.stage) && s.items[0]; if (!x) continue; s.isNew = fr.includes(x.n); try { s.say = REACT.say(me, foes, x.n, l.indexOf(x.n), s.stage === "Boots", fr); } catch (e) { s.say = ITEM_WHY[x.n] || ""; } } }
   steps.answers = pl.answers; steps.danger = pl.danger; steps.opp = pl.opp; steps.threat = me.threat || null;
   return steps;''')
 
-# ===== Phase 7: a new game forgets the items you marked as bought =====
-rep('function resetGame(){ ', 'function resetGame(){ game.have = []; game.haveFor = null; ')
+# ===== the help text for the three picks =====
+rep("Step by step from the start of the game. Best for this game scores every sensible item against these exact enemies and picks the six that work best together, whatever is popular. The other paths keep their plan and swap an item or two for this team.",
+    "Best for this game is worked out for these exact teams, and follows what the enemies buy. Most winning is the ranked path, with an item or two changed for this game. The third one is all lethality (flat armor pen), or magic pen for magic damage. You choose; each match opens on the first.")
+
+# ===== Phase 7: a new game forgets the items you marked as bought, what the enemies bought or you said they're building, and the swaps of that game =====
+rep('function resetGame(){ ', 'function resetGame(){ game.have = []; game.haveFor = null; game.fb = null; game.swn = []; planReset(); ')

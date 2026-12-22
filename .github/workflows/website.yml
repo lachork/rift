@@ -27,6 +27,8 @@ jobs:
         run: node test/web.e2e.js
       - name: Navigation and animation end-to-end
         run: node test/fx.e2e.js
+      - name: Small moments end-to-end (copy, star, bought items, switches)
+        run: node test/micro.e2e.js
       - name: Layout, accessibility and keyboard end-to-end
         run: node test/ui.e2e.js
       - name: Review fixes end-to-end (saved data, addresses, Back, dialogs, memory)

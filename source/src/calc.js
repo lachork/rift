@@ -94,23 +94,28 @@ const CALC = (() => {
   }
   /* one enemy as this game will see them: their usual items, their health, armor, magic resist and the kind of damage they deal */
   function foeAt(f, l, n, real){
-    /* their real items (desktop, during a match) come first; their usual items fill the slots they haven't bought yet */
+    /* their real items (during a match) come first, parts included; their usual items fill the gold they haven't spent yet at this stage */
     let its = [...f.core, ...f.lt].slice(0, n), bt = f.b, own = [];
-    if (real && real.length) { own = real.filter(x => !BOOTS[x] && A.itemMeta[x]); its = [...own, ...[...f.core, ...f.lt].filter(x => !own.includes(x))].slice(0, Math.max(n, own.length)); bt = real.find(x => BOOTS[x]) || bt; }
+    if (real && real.length) { own = real.filter(x => !BOOTS[x] && A.itemMeta[x]); its = [...own]; let left = n * 2900 - own.reduce((t, x) => t + gold(x), 0); for (const x of [...f.core, ...f.lt]) { if (left < 1700) break; if (own.includes(x)) continue; its.push(x); left -= gold(x); } bt = real.find(x => BOOTS[x]) || bt; }
     const s = totals(f, l, bt && n ? [...its, bt] : its), k = KIT[f.n];
     const dummy = { HP: 2600, AR: 90, MR: 60, bhp: 800 }, aad = k.u * s.AS * s.AD * 8, d = damage(hitter(f, s, l), dummy).all;
     let mg = f.dt === "AP" ? .88 : f.dt === "Mix" ? .5 : .1;
-    if (own.length >= 2) { const ap = own.filter(x => item(x).ap).length, ad = own.filter(x => { const o = item(x); return o.ad || o.crit || o.leth; }).length; if (ap >= 2 && ap > ad * 2) mg = Math.max(mg, .8); else if (ad >= 2 && ad > ap * 2) mg = Math.min(mg, .15); } /* an AP Varus or an AD Kai'Sa shows in what they buy */
+    if (own.length >= 2) { const g = t => own.reduce((v, x) => v + (t(item(x)) ? gold(x) : 0), 0), ap = g(o => o.ap), ad = g(o => o.ad || o.crit || o.leth); if (ap >= 2500 && ap > ad * 2) mg = Math.max(mg, .8); else if (ad >= 2500 && ad > ap * 2) mg = Math.min(mg, .15); } /* an AP Varus or an AD Kai'Sa shows in what they spend on */
     return { f, HP: s.HP + s.sh * .5, AR: s.AR, MR: s.MR, bhp: s.hp, dps: d / WIN[k.k], mg, aaS: Math.min(.85, aad / Math.max(1, d)), crit: s.crit, rng: s.rng, pen: s.leth * .6 + s.apen * 70, mpen: s.mpf + s.mpen * 60, k: k.k };
   }
   const STAGE = [[8, 1, 1], [12, 3, 2], [17, 5, 4]]; /* level, your items, their items: early, mid, late */
   const utm = new Float64Array(UT.length);
   const KW = { M: .8, S: .86, G: .86, A: .78, B: .56, F: .5, T: .22, E: .5 };
-  const HEALS = ["Bloodthirster","Spirit Visage","Sundered Sky","Ravenous Hydra","Riftmaker","Goredrinker","Immortal Shieldbow","Death's Dance","Warmog's Armor","Moonstone Renewer","Redemption","Echoes of Helia"];
+  /* how much healing an item brings, read from its stat line (life steal, omnivamp, heal power) plus the ones that heal by effect. 1 = a Bloodthirster. Starter items don't count */
+  const HEALFX = { "Sundered Sky": .7, "Spirit Visage": .6, "Moonstone Renewer": .9, "Echoes of Helia": .8, "Redemption": .3, "Death's Dance": .3, "Unending Despair": .4, "Dusk and Dawn": .3, "Endless Hunger": .2 }, SHIELDFX = { "Locket of the Iron Solari": 1, "Sterak's Gage": .8, "Immortal Shieldbow": .8, "Maw of Malmortius": .5, "Kaenic Rookern": .4, "Eclipse": .5, "Archangel's Staff": .5, "Protoplasm Harness": .2, "Bloodthirster": .3, "Whispering Circlet": .3 };
+  const healOf = (n, f) => { const o = item(n); if (BOOTS[n] || gold(n) < 600) return 0; return (o.ls || 0) / 15 + (o.ov || 0) / 9 + (f && !(f.f || []).includes("heal") && !HEALFX[n] ? 0 : (o.hsp || 0) / 14) + (HEALFX[n] || 0); };
+  const shieldOf = (n, f) => (SHIELDFX[n] || 0) + (f && (f.f || []).includes("shield") ? (item(n).hsp || 0) / 14 : 0);
+  /* items that cut healing, finished or as the cheap part */
+  const AH_ALL = ["Chempunk Chainsword","Morellonomicon","Thornmail","Mortal Reminder","Executioner's Calling","Oblivion Orb","Bramble Vest"];
   function ctx(me, foes, opt = {}){
-    const tags = {}, live = opt.live || {};
+    const tags = {}, live = opt.live || {}, ahThem = foes.length ? foes.filter(f => (live[f.id] || []).some(n => AH_ALL.includes(n))).length / foes.length : 0; /* how many of them cut your healing */
     /* healing they've actually bought counts toward anti-heal, on top of what their champions do */
-    for (const f of foes) { const h = (live[f.id] || []).filter(x => HEALS.includes(x)).length; if (h) tags.antiheal = (tags.antiheal || 0) + .45 * Math.min(2, h); } for (const f of foes) { const seen = new Set(); for (const [t, w] of f.an || []) { tags[t] = (tags[t] || 0) + w; seen.add(t); } if ((f.f || []).includes("heal") && !seen.has("antiheal")) tags.antiheal = (tags.antiheal || 0) + .7; if ((f.f || []).includes("shield") && !seen.has("antiShield")) tags.antiShield = (tags.antiShield || 0) + .4; if ((f.f || []).includes("cc") && !seen.has("antiCC")) tags.antiCC = (tags.antiCC || 0) + .4; }
+    for (const f of foes) { let h = 0, sh = 0; for (const x of live[f.id] || []) { h += healOf(x, f); sh += shieldOf(x, f); } if (h) tags.antiheal = (tags.antiheal || 0) + .6 * Math.min(2.4, h); if (sh) tags.antiShield = (tags.antiShield || 0) + .6 * Math.min(2, sh); } for (const f of foes) { const seen = new Set(); for (const [t, w] of f.an || []) { tags[t] = (tags[t] || 0) + w; seen.add(t); } if ((f.f || []).includes("heal") && !seen.has("antiheal")) tags.antiheal = (tags.antiheal || 0) + .7; if ((f.f || []).includes("shield") && !seen.has("antiShield")) tags.antiShield = (tags.antiShield || 0) + .4; if ((f.f || []).includes("cc") && !seen.has("antiCC")) tags.antiCC = (tags.antiCC || 0) + .4; }
     const dive = foes.filter(f => (f.f || []).includes("dive") || ((f.f || []).includes("burst") && (f.f || []).includes("stealth"))).length;
     const al = opt.team || [], gap = 4 - al.length, /* teammates you haven't added yet: assume the usual carry and one caster */
       need = { pro: al.some(c => KIT[c.n] && (KIT[c.n].k === "M")) || (gap > 0 && me.r !== "Bot" && !al.some(c => c.r === "Bot")), apA: al.filter(c => KIT[c.n] && ["G","B","S","A"].includes(KIT[c.n].k) && c.dt === "AP").length + (gap > 1 ? 1 : 0), carry: al.find(c => KIT[c.n] && KIT[c.n].k === "M") };
@@ -120,7 +125,7 @@ const CALC = (() => {
     if (teamAH && tags.antiheal) tags.antiheal *= .75;
     /* your lane opponent is the one you fight most before the first big fights: they count double early and half again more mid-game */
     const opp = opt.opp && foes.includes(opt.opp) ? opt.opp : null, OW = [2, 1.5, 1];
-    return { me, foes, tags, dive, adA: al.filter(c => c.dt === "AD").length, front, peel, apT, teamAH, team: al, need, opt, opp, st: STAGE.map(([l, n, e], i) => ({ l, n, foes: foes.map(f => ({ ...foeAt(f, l, e, live[f.id]), ow: f === opp ? OW[i] : 1 })) })) };
+    return { me, foes, tags, ahThem, dive, adA: al.filter(c => c.dt === "AD").length, front, peel, apT, teamAH, team: al, need, opt, opp, st: STAGE.map(([l, n, e], i) => ({ l, n, foes: foes.map(f => ({ ...foeAt(f, l, e, live[f.id]), ow: (f === opp ? OW[i] : 1) * ((opt.fw || {})[f.id] || 1) })) })) }; /* fw: an enemy who is ahead (more gold in items) weighs more, one who is behind less */
   }
   /* what their team throws at you, the same for every build: worked out once per stage */
   function incoming(foes){
@@ -141,7 +146,7 @@ const CALC = (() => {
     const red = (1 - s.aaRed * aaP) * (1 - s.critRed * cr);
     const dealt = dTot / n, own = (s.ls / 100 * aaS / n + s.ov / 100 * dealt * .8 + k.h * .13 * dealt * (1 + s.hsp / 100)) * s.healx * (k.k === "M" || k.k === "A" ? .8 : 1), heal = s.heal * T * s.healx + own;
     const shm = s.shm + (s.shmp || 0) * s.HP, taken = P * cut(Math.max(0, s.AR - pen)) / s.ep + M * cut(Math.max(0, s.MR - mp)) / s.em;
-    const pool = s.HP + (s.sh * (.5 + .5 * S.l / 18)) * s.healx + heal + shm * M, live = pool / (taken * red) * s.ehp;
+    const pool = s.HP + (s.sh * (.5 + .5 * S.l / 18)) * s.healx + heal * (1 - .4 * (X.ahThem || 0)) + shm * M, live = pool / (taken * red) * s.ehp;
     const uw = X.uw || (X.uw = UT.map(t => X.tags[t] ? Math.min(X.tags[t], 2.4) * (t === "antiheal" ? .036 * Math.max(0, 1 - .5 / X.tags[t]) : t === "qss" ? .08 : .02) : 0));
     let u = 0, ahs = 0; utm.fill(0); for (const o of s.fx) { if (o.ah1) ahs++; for (const [i, v] of o.ut) if (v > utm[i]) utm[i] = v; } for (let i = 0; i < uw.length; i++) if (uw[i]) u += utm[i] * uw[i];
     if (X.tags.antiheal && ahs > 1) u -= .05;
@@ -151,7 +156,7 @@ const CALC = (() => {
     if (X.peel && (k.k === "M" || k.k === "F")) u += .012 * Math.min(3, names.filter(x => item(x).as).length); /* an enchanter on your team makes attack speed worth more */
     if (X.apT >= 2) for (const o of s.fx) if (o.mamp) u += .03; /* magic shred helps the casters on your team */
     { const tanks = S.foes.filter(e => e.k === "T").length; if (tanks >= 2 && (k.k === "G" || k.k === "B" || k.k === "S")) { for (const x of names) { if (x === "Stormsurge" || x === "Shadowflame") u -= .035 * tanks; if (x === "Liandry's Torment" || x === "Bloodletter's Curse") u += .035 * tanks; } } } /* burst items fall off against tanks; burn and shred don't */
-    for (const o of s.fx) u += o.nudge; /* a small nudge from real results: items that win more, or less, than their stats explain */
+    for (const o of s.fx) u += o.nudge + (X.nud && X.nud[o.n] || 0); /* a small nudge from real results: items that win more, or less, than their stats explain */
     if (A.base[me.id][10] && (k.k === "G" || k.k === "B") && S.n > 1 && !s.m3) u -= .16;
     if (k.k === "G" && s.m5 > 1) u -= .05; /* one mana item is enough */
     if (k.k === "T" || k.k === "E") { for (const o of s.fx) { if (o.mamp) u += .036 * Math.min(3, X.need.apA + (me.dt === "AP" ? 1 : 0)); if (o.n === "Locket of the Iron Solari") u += .07; if (o.n === "Knight's Vow" && X.need.pro) u += .07; if (o.n === "Zeke's Convergence") u += me.r === "Support" ? .08 : .02; if (o.n === "Bandlepipes") u += me.r === "Support" && (me.f || []).includes("cc") ? .08 : 0; if (o.thorns && aaP > .35) u += .02 + .03 * aaP; } }
@@ -169,11 +174,13 @@ const CALC = (() => {
   const SUP = ["Locket of the Iron Solari","Knight's Vow","Zeke's Convergence","Bandlepipes","Redemption","Mikael's Blessing","Moonstone Renewer","Echoes of Helia","Dawncore","Ardent Censer","Staff of Flowing Water","Shurelya's Battlesong","Whispering Circlet","Imperial Mandate"];
   const M_SAFE = ["Guardian Angel","Immortal Shieldbow","Bloodthirster","Maw of Malmortius","Mercurial Scimitar"]; /* no Edge of Night: it is lethality, an assassin's defence, not a marksman's */
   const SITU = ["Winter's Approach","Actualizer","Serpent's Fang","Umbral Glaive","Protoplasm Harness","Youmuu's Ghostblade"];
+  /* a marksman whose ranked paths are never crit (Kai'Sa, Kog'Maw, Varus, Ezreal): crit stacking isn't their build, whatever the sheet says */
+  const noCrit = me => { if (kitOf(me).k !== "M" || typeof buildsOf !== "function" || !byId[me.id]) return false; const l = buildsOf(byId[me.id]).filter(b => b.n); return !!l.length && !l.some(b => { const s = [...b.core, ...(b.lt || [])]; return s.includes("Infinity Edge") || s.filter(n => item(n).crit).length >= 3; }); };
   function pool(me, style, wide, X){
     if (wide) return Object.keys(A.itemMeta).filter(n => { const ml = A.base[me.id][9] < 350; return !BOOTS[n] && GATE.available(n) && !GATE.fits(me, n, { pure: 1 }) && FXI[n] && gold(n) >= 2350 && !SUP.includes(n) && !["Winter's Approach","Serpent's Fang","Youmuu's Ghostblade"].includes(n) && !(ml ? MELEE_NO : RANGED_NO).includes(n) && style(n, item(n)); });
     const k = kitOf(me), sup = me.r === "Support" && (k.k === "T" || k.k === "E"), melee = A.base[me.id][9] < 350;
     /* on-hit and attack-speed items only for champions who live on their basic attacks, unless ranked players build them on this champion anyway */
-    const lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
+    const nc = noCrit(me), lowAA = (k.as || 0) < 15 && k.u < .85 || k.u < .5, ranked = typeof buildsOf === "function" && byId[me.id] ? new Set(buildsOf(byId[me.id]).filter(b => b.n).flatMap(b => [...b.core, ...(b.lt || [])])) : new Set();
     return Object.keys(A.itemMeta).filter(n => { const g = gold(n), o = item(n); if (g < (sup ? 2100 : 2350) || BOOTS[n] || !GATE.available(n) || GATE.fits(me, n)) return false; if (lowAA && ONHIT.includes(n) && !ranked.has(n)) return false; if (sup && (g > 2800 || ![...SUP, "Frozen Heart","Thornmail","Randuin's Omen","Abyssal Mask","Hollow Radiance","Sunfire Aegis","Unending Despair","Iceborn Gauntlet"].includes(n))) return false;
       const magesup = me.r === "Support" && !sup && n === "Imperial Mandate" && me.dt === "AP"; /* a mage support can still help the team with its marks */
       if (!sup && SUP.includes(n) && !magesup) return false; if (SITU.includes(n) && !me.core.includes(n) && !(n === "Serpent's Fang" && X && (X.tags.antiShield || 0) >= 2.5 && me.core.some(x => item(x).leth))) return false; if (!melee && RANGED_NO.includes(n)) return false; if (melee && MELEE_NO.includes(n)) return false;
@@ -183,6 +190,7 @@ const CALC = (() => {
       if (o.crit && !critUser && !me.core.some(x => item(x).crit)) return false;
       if (k.k === "G" && (o.ad || o.as) && !me.core.some(x => item(x).ad || item(x).as)) return false;
       if (k.k === "T" && n === "Sterak's Gage" && !me.core.includes(n)) return false;
+      if (nc && o.crit && !ranked.has(n) && n !== "Immortal Shieldbow" && !(n === "Mortal Reminder" && X && (X.tags.antiheal || 0) >= 1.6)) return false; /* their pen is Terminus or Serylda's; Mortal Reminder only for its anti-heal */
       /* each class keeps to its own kind of item, unless ranked players build it on this champion anyway */
       if (k.k === "M" && !(o.crit || o.as && !o.hp || ONHIT.includes(n) || M_SAFE.includes(n) || ranked.has(n) || (o.ap && (mix || apUser)))) return false; /* marksmen: crit, attack speed and their own lifelines */
       if ((k.k === "G" || k.k === "B") && !o.ap && !ranked.has(n)) return false; /* casters: ability power, not tank items */
@@ -197,31 +205,37 @@ const CALC = (() => {
      three at level 12, everything at level 17. A first item that costs a lot comes late, so its early score pays for the wait, and
      so does a heavy first three. Weights: early .2, mid .35, late .45 (the late game still decides most fights, but a build that
      is weak until item four loses the games it should win) */
-  const STW = [.2, .35, .45];
+  const STW = [.2, .35, .45], STW_SWIFT = [.28, .44, .28]; /* Swiftplay is faster and ends around 25 minutes: the first three items are most of the game */
   function staged(X, ord, boots){
     const g3 = ord.slice(0, 3).reduce((t, n) => t + gold(n), 0);
     const s0 = score(X, ord.slice(0, 1), 0) - Math.max(0, gold(ord[0]) - 3000) / 6000;
     const s1 = score(X, [...ord.slice(0, 3), boots].filter(Boolean), 1) - Math.max(0, g3 - 9000) / 15000;
     let adj = 0; for (let i = 0; i < Math.min(3, ord.length); i++) adj += posAdj(X, ord[i], i); /* the slot rules: damage spike first, defence and penetration later */
-    return STW[0] * s0 + STW[1] * s1 + STW[2] * score(X, [...ord, boots].filter(Boolean), 2) + .5 * adj;
+    const W = typeof swift === "function" && swift() ? STW_SWIFT : STW; return W[0] * s0 + W[1] * s1 + W[2] * score(X, [...ord, boots].filter(Boolean), 2) + .5 * adj;
   }
-  /* search: grow the best builds one item at a time, in buying order, each judged at the stage it is bought in (staged) */
-  function solve(X, opt = {}){
-    const { me } = X, k = kitOf(me), P = pool(me, opt.style, opt.wide, X), slots = itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
-    const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
-    const poor = me.r === "Support" && !sup && !opt.wide;
-    const val = (set, b) => { const nm = b ? [...set, b] : set; let v = score(X, nm, stage); if (poor) for (const n of set) v -= Math.max(0, gold(n) - 2500) / 6000; if (sup) { v *= .25; for (const n of set) if (AURA[n]) v += AURA[n](X); const s = totals(me, 14, set); v += Math.min(s.hsp, 60) * .004 + Math.min(s.ah, 90) * .0022; } return v; };
-    const defOK = set => { if (opt.wide) return true; let d = 0; for (const n of set) { const o = item(n); if (o.notDmg || o.panic) d++; } return k.k === "T" || k.k === "E" ? true : k.k === "F" || k.k === "B" ? d <= 3 : d <= 1; };
+  /* the set rules: what a finished build of this champion needs, whatever the numbers say */
+  function rules(X, wide){
+    const k = kitOf(X.me);
+    const defOK = set => { if (wide) return true; let d = 0; for (const n of set) { const o = item(n); if (o.notDmg || o.panic) d++; } return k.k === "T" || k.k === "E" ? true : k.k === "F" || k.k === "B" ? d <= 3 : d <= 1; };
     const lethOK = set => { const q = set.filter(n => item(n).leth >= 10).length; return q !== 1 || set.some(n => ["Profane Hydra","Serylda's Grudge","Voltaic Cyclosword"].includes(n)) || k.k === "F"; };
-    const penOK = set => { const pen = set.filter(n => ["Lord Dominik's Regards","Mortal Reminder"].includes(n)); return !pen.length || set.filter(n => item(n).crit && !pen.includes(n)).length >= 2; };
+    const nc = noCrit(X.me), penOK = set => { if (nc) return true; const pen = set.filter(n => ["Lord Dominik's Regards","Mortal Reminder"].includes(n)); return !pen.length || set.filter(n => item(n).crit && !pen.includes(n)).length >= 2; };
     const critOK = set => { const c = set.filter(n => item(n).crit).length; return !set.includes("Infinity Edge") || c >= 2 || set.length < 3; };
     /* a team built on healing needs anti-heal from someone: if no teammate brings it, a finished set without it loses out */
-    const ahNeed = !opt.wide && (X.tags.antiheal || 0) >= 2.5 && !X.teamAH, ahOK = set => !ahNeed || set.some(n => ANTIHEAL.includes(n));
+    const ahNeed = !wide && (X.tags.antiheal || 0) >= 2.5 && !X.teamAH, ahOK = set => !ahNeed || set.some(n => ANTIHEAL.includes(n));
     /* three or more divers or assassins: a carry keeps one item that keeps them alive */
-    const life = !opt.wide && X.dive >= 3 && LIFE[k.k], lifeOK = set => !life || set.some(n => life.includes(n));
+    const life = !wide && X.dive >= 3 && LIFE[k.k], lifeOK = set => !life || set.some(n => life.includes(n));
     /* no magic resist against a team with almost no magic damage, and no armor against one with almost no physical */
     /* the set rules, as one penalty on a finished set (also used to compare finalists) */
     const rulePen = set => (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) + (lethOK(set) ? 0 : .22) + (ahOK(set) ? 0 : .25) + (lifeOK(set) ? 0 : .2);
+    return { defOK, lethOK, penOK, critOK, ahOK, lifeOK, rulePen };
+  }
+  /* search: grow the best builds one item at a time, in buying order, each judged at the stage it is bought in (staged) */
+  function solve(X, opt = {}){
+    const { me } = X, k = kitOf(me), P = opt.items || pool(me, opt.style, opt.wide, X), slots = opt.room || itemRoom(me.r, me.b || me.b === undefined), sup = me.r === "Support" && k.k === "E", stage = 2;
+    const boots = opt.boots ? [opt.boots] : me.b === "" ? [""] : bootsFor(X);
+    const poor = me.r === "Support" && !sup && !opt.wide;
+    const val = (set, b) => { const nm = b ? [...set, b] : set; let v = score(X, nm, stage); if (poor) for (const n of set) v -= Math.max(0, gold(n) - 2500) / 6000; if (sup) { v *= .25; for (const n of set) if (AURA[n]) v += AURA[n](X); const s = totals(me, 14, set); v += Math.min(s.hsp, 60) * .004 + Math.min(s.ah, 90) * .0022; } return v; };
+    const { defOK, lethOK, penOK, critOK, ahOK, lifeOK, rulePen } = rules(X, opt.wide);
     const inc = incoming(X.st[2].foes), waste = n => { const o = item(n); if (o.ad || o.ap || o.as || o.crit || o.leth) return false; return o.mr && !o.ar && inc.M < .2 || o.ar && !o.mr && inc.P < .2; };
     /* boots barely change which items win, so search with the likeliest pair and try the others on the finished sets */
     let best = null; const all = [], tr = boots.length > 1 ? boots.map(b => ({ b, v: val(me.core.filter(n => P.includes(n)), b) })).sort((p, q) => q.v - p.v).map(x => x.b) : boots;
@@ -229,7 +243,7 @@ const CALC = (() => {
       const keep = (opt.keep || []).filter(n => A.itemMeta[n] && !BOOTS[n]).slice(0, slots); let beam = [{ set: keep, v: 0 }]; /* keep: items the set must start with */
       for (let i = keep.length; i < slots; i++) {
         const next = new Map();
-        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set) || GATE.setFits(me, set, keep)) continue; /* the kept items (a path's core, what you own) set the profile */
+        for (const x of beam) for (const n of P) { if (!legal(x.set, n) || opt.ban && opt.ban.includes(n) || !opt.wide && waste(n)) continue; const set = [...x.set, n]; if (!defOK(set) || !opt.strict && GATE.setFits(me, set, keep)) continue; /* the kept items (a path's core, what you own) set the profile */
           const key = set[0] + "|" + set.slice(1, 3).sort().join() + "|" + set.slice(3).sort().join(); /* order matters for the first three items, not after */
           const v = (sup || opt.flat ? val(set, b) : staged(X, set, b) + (poor ? val(set, b) - score(X, [...set, b].filter(Boolean), 2) : 0)) - (i >= 3 ? (penOK(set) ? 0 : .25) + (critOK(set) ? 0 : .25) : 0) - (i === slots - 1 && !lethOK(set) ? .22 : 0) - (i === slots - 1 && !ahOK(set) ? .25 : 0) - (i === slots - 1 && !lifeOK(set) ? .2 : 0); const o = next.get(key); if (!o || o.v < v) next.set(key, { set, v }); }
         beam = [...next.values()].sort((p, q) => q.v - p.v).slice(0, opt.beam || 11);
@@ -301,6 +315,10 @@ const CALC = (() => {
   /* a marksman finishes Infinity Edge by item 3 (item 4 when anti-heal had to come first): crit is what makes every later item work */
   function tidyOrder(X, list, lock = 0){ /* lock: how many items at the front are already bought and stay put */
     const out = [...list], ie = out.indexOf("Infinity Edge");
+    /* damage before safety: with anti-heal already in the first three, Infinity Edge goes ahead of an item that only keeps you alive, unless the danger can't wait (X.rush) */
+    if (kitOf(X.me).k === "M" && ie === 3 && lock < 3 && !X.rush && M_SAFE.includes(out[2]) && !item(out[2]).crit && out[2] !== "Bloodthirster") { [out[2], out[3]] = [out[3], out[2]]; return out; }
+    /* armor pen third, or a danger that can't wait: Infinity Edge goes second, not fourth */
+    if (kitOf(X.me).k === "M" && ie === 3 && lock < 2 && (["Lord Dominik's Regards","Mortal Reminder"].includes(out[2]) || X.rush && M_SAFE.includes(out[2]))) { [out[1], out[3]] = [out[3], out[1]]; return out; }
     if (kitOf(X.me).k === "M" && ie > 2) { const want = Math.max(lock, out.slice(0, 3).some(n => ANTIHEAL.includes(n)) ? 3 : 2); if (ie > want) { out.splice(ie, 1); out.splice(want, 0, "Infinity Edge"); } }
     return out;
   }
@@ -311,6 +329,6 @@ const CALC = (() => {
   }
   /* side-by-side numbers for any list of items */
   const rate = (X, names) => score(X, names.filter(n => A.itemMeta[n] || BOOTS[n]), 2, true);
-  return { posAdj, staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
+  return { rules, legal, bootsFor, healOf, shieldOf, ANTIHEAL, AH_ALL, STAGE, WIN, posAdj, staged, STW, MELEE_NO, RANGED_NO, SUP, AURA, kitOf, ctx, pure, PURE, isAS, solve, score, rate, worth, order, tidyOrder, item, totals, damage, foeAt, pool, base, FXI, incoming, clear: () => cache.clear() };
 })();
 function loadKits(j){ FIX = j.it || null; KIT = {}; for (const n in j.c) { const x = j.c[n]; KIT[n] = { k: x[0], u: x[1], r: x[2], t: x[3], cd: x[4], hp: x[5], ul: x[6], as: x[7], oh: x[8], n: x[9], c: x[10], h: x[11] }; } }

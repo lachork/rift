@@ -32,6 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node test/web.e2e.js
       - run: node test/fx.e2e.js
+      - run: node test/micro.e2e.js
       - run: node test/ui.e2e.js
       - run: node test/round2.e2e.js
       - run: node test/picks.e2e.js

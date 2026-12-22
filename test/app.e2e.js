@@ -72,7 +72,7 @@ const { _electron } = require("playwright"), fs = require("fs"), os = require("o
     ok("the In game tab offers it in its own window", await p.evaluate(() => /Open in its own window/.test((document.getElementById("minibtn") || {}).textContent || "")));
     await p.click("#minibtn"); ok("the button opens it", await until(() => !!mw()));
     const m = mw(); await until(() => m.evaluate(() => /1,350g/.test(document.body.textContent)), 15000); const txt = await m.evaluate(() => document.body.textContent);
-    ok("it shows your gold, the clock, what to buy, your build and who to watch", /1:3\d/.test(txt) && /Buy now|Save up/.test(txt) && /1,350g/.test(txt) && await m.evaluate(() => document.querySelectorAll(".row .it").length >= 5) && /Watch out for/.test(txt));
+    ok("it shows your gold, the clock, what to buy, your build and who to watch", /1:3\d/.test(txt) && /Buy next|Save up/.test(txt) && /1,350g/.test(txt) && await m.evaluate(() => document.querySelectorAll(".row .it").length >= 5) && /Watch out for/.test(txt));
     ok("it can't reach the computer or the main window's powers", await m.evaluate(() => typeof require === "undefined" && typeof process === "undefined" && !window.riftHost && Object.keys(window.riftMini).length === 4));
     const geo = await a.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows().find(x => x.webContents.getURL().endsWith("mini.html")), b = w.getBounds(), wa = screen.getDisplayMatching(b).workArea; return { top: w.isAlwaysOnTop(), inside: b.x >= wa.x && b.y >= wa.y && b.x + b.width <= wa.x + wa.width && b.y + b.height <= wa.y + wa.height }; });
     ok("it's an ordinary window, never on top of the game, wholly on the screen", !geo.top && geo.inside);

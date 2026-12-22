@@ -14,7 +14,7 @@
   /* ----- settings: what this is, what it may do, and what to do when it breaks ----- */
   const drawInfo = renderInfo;
   renderInfo = function () {
-    drawInfo(); const box = document.querySelector("#info .sc-box"); if (!box || !infoOpen) return;
+    const y0 = (document.querySelector("#info .sc-box") || {}).scrollTop || 0; drawInfo(); const box = document.querySelector("#info .sc-box"); if (!box || !infoOpen) return;
     box.querySelectorAll("h2.inf-s").forEach(h => { if (h.textContent === "Your data") { for (let i = 0, n = h; i < 3 && n; i++) { const x = n.nextElementSibling; n.remove(); n = x; } } }); /* replaced by Your games on other devices below */
     box.querySelectorAll("h2.inf-s,h4").forEach(h => { if (h.textContent === "Use Rift offline") { let n = h; while (n) { const x = n.nextElementSibling; n.remove(); n = x; } } });
     box.querySelectorAll(".inf-d,.note").forEach(p => { p.innerHTML = p.innerHTML.replace("Rift checks for a new patch every Thursday evening.", "Rift looks for new patch data each time it starts.").replace(" and doesn't read your game client", ""); });
@@ -44,16 +44,17 @@
     fb.insertAdjacentHTML("beforeend", `<h2 class="inf-s">What Rift can do on this ${HOST ? "computer" : "device"}</h2><ul class="inf-l">${can.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="note">Rift isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>`);
     const top = box.querySelector(".sc-top"); top.after(upd);
     upd.after(...motion, ...reading, ...[...live.childNodes], ...[...sync.childNodes], hh, ...(help ? [help] : []), fold);
+    if (y0) box.scrollTop = y0; /* changing a setting keeps your place */
   };
   const LIVE_SAY = { off: "Turn this on and Rift fills in both teams when your match starts, then saves whether you won and which upgrades you bought. It reads the feed League runs on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
     if (a === "issue") open(issue()); else if (a === "diag") copyText(diag(), "Copied. Paste it into your report."); else if (a === "web") open(CFG.site);
-    else if (a === "check" && !HOST) { if (webCheck) webCheck(); else location.reload(); }
-    else if (a === "check") { toast("Checking…"); HOST.checkNow().then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
+    else if (a === "check" && !HOST) { if (webCheck) { const t0 = ref.checked, stop = MICRO.loading(b, "Checking"); webCheck().finally(() => { stop(); if (ref.checked !== t0) MICRO.tick(document.querySelector("#info .upd .ui")); }); } else location.reload(); }
+    else if (a === "check") { toast("Checking…"); const stop = MICRO.loading(b, "Checking"); HOST.checkNow().finally(stop).then(r => { took(r); if (!ref.up) toast(r && r.ok ? "You have the newest version" : "Couldn't reach GitHub. Rift still works without it."); }); }
     else if (a === "liveon" || a === "liveoff") setLive(a === "liveon"); else if (a === "reload") { const w = SWR && SWR.waiting; if (w) { SWITCHING = true; navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true }); w.postMessage("switch"); setTimeout(() => location.reload(), 3000); } else location.reload(); } else if (a === "getapp") open(`https://github.com/${CFG.repo}/releases/latest`);
-    else if (a === "hist") importHist(true);
+    else if (a === "hist") { const stop = MICRO.loading(b, "Reading"); Promise.resolve(importHist(true)).finally(stop); }
     else if (a === "restart" && HOST && HOST.restartToUpdate) { say("Restarting to update…"); HOST.restartToUpdate(); }
     else if (a === "install" && HOST && HOST.install) { say("Downloading the update…"); HOST.install().then(r => { if (r && r.ok) { ref.up = null; say(r.os === "darwin" ? "The update is open: drag Rift into Applications, replace the old one, then open Rift again." : "Installing the update. Rift closes now and the installer finishes it."); } else say("The update didn't download. You can get it from GitHub instead.", "Get it", "getapp"); }); }
   }, true);
@@ -114,7 +115,7 @@
   function fill(g) {
     const all = g.players.map(p => ({ ...p, c: champOf(p), r: LANE[p.lane] || null })), me = all.find(p => p.me); if (!me || !me.c) return false;
     const keep = game.dk && game.bld && game.bld.c === me.c.id ? game.bld : null; /* the pick you chose in champion select stays */
-    resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = []; if (keep) game.bld = keep;
+    resetGame(); game.me = me.c.id; game.mePos = me.r; game.foes = []; game.team = []; if (keep) game.bld = { ...keep, m: g.key }; /* that pick was for this match */
     for (const p of all) { if (p === me || !p.c) continue; const mine = p.team === me.team, L = mine ? game.team : game.foes; if (L.includes(p.c.id) || L.length >= (mine ? 4 : 5) || (mine && p.c.id === game.me)) continue; /* a mirror match (the same champion on the other team) is kept */ L.push(p.c.id); if (p.r) { (mine ? game.apos : game.pos)[p.c.id] = p.r; (mine ? game.apin : game.pin)[p.c.id] = 1; } }
     if (!all.every(p => p.r || p.team === me.team)) arrange(game.foes, game.pos, game.pin, SLOTS); fixAllies(me.c); game.lk = g.key; saveGame(); return true;
   }
@@ -122,7 +123,7 @@
   function pathBuilt(c, names, pick, foeIds = game.foes) {
     /* Best for this game as it was before you bought anything: during a match it bends to your items, which would always "match" */
     const foes = foeIds.map(id => byId[id]).filter(Boolean), inv = typeof liveInv !== "undefined" ? liveInv : null; if (inv) liveInv = null; let best; try { best = bestFor(c, foes); } finally { if (inv) liveInv = inv; } let top = null, n = 0;
-    const L = [...(best ? [best.b] : []), ...buildsOf(c), ...(mineB(c) ? [mineB(c)] : [])], first = L.find(b => b.id === pick); /* a tie goes to the pick you had chosen, then to Best for this game */
+    const sx = strictB(c, foes), L = [...(best ? [best.b] : []), ...buildsOf(c), ...(sx ? [sx] : []), ...(mineB(c) ? [mineB(c)] : [])], first = L.find(b => b.id === pick); /* a tie goes to the pick you had chosen, then to Best for this game */
     for (const b of first ? [first, ...L.filter(x => x !== first)] : L) { const v = gameViewOf(c, foes, b), k = [...v.core, ...v.lt].filter(x => names.includes(x)).length; if (k > n) { n = k; top = b; } } return n >= 2 ? top : null;
   }
   /* the same match: same champions, ended within a few minutes of each other */
@@ -136,7 +137,7 @@
     const pick = game.bld && game.bld.c === c.id ? game.bld.b : bestFor(c, foesNow()) ? "best" : winB(c).id, b = pathBuilt(c, items, pick);
     /* a game you already logged by hand in the last 15 minutes becomes this one, so it isn't counted twice */
     if (glog[0] && !glog[0].auto && glog[0].me === c.id && Date.now() - glog[0].t < 9e5) { forgetGame(glog[0]); glog.shift(); }
-    if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0];
+    const tap = game.bld; if (b) game.bld = { c: c.id, b: b.id }; addLog(g.result === "Win"); const e = glog[0]; game.bld = null; if (tap) saveGame(); /* the match is over: the next one opens on Best for this game, whatever you used here */
     /* the teams as League saw them, not as the In game tab shows them */
     const LN = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "Bot", UTILITY: "Support" }, ids = (t, x) => g.players.filter(p => !p.me && (p.team === me.team) === t).map(champOf).filter(Boolean).map(x => x.id);
     e.foes = ids(false); e.team = ids(true); if (LN[me.lane]) e.pos = LN[me.lane]; { const o = g.players.find(p => p.team !== me.team && p.lane && p.lane === me.lane), oc = o && champOf(o); if (oc) e.opp = oc.id; } /* your lane opponent */
@@ -164,16 +165,17 @@
     if (ch) store.set("rcs.buys", buys);
   }
   function onGame(g) {
-    if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state;
+    if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state; let redraw = false;
     if (Number.isFinite(g.gold)) ref.live.gold = g.gold; if (Number.isFinite(g.time)) ref.live.time = g.time;
     /* the game clock and the mode come from the game itself: no Start clock, no Ranked/Swift Play switch */
     if (g.rift && Number.isFinite(g.time) && g.time > 0 && !g.result) { const st = Date.now() - g.time * 1000; if (!clock || Math.abs(clock.start - st) > 3000) { clock = { start: st }; store.set("rcs.clock", clock); } }
     if (g.rift && typeof g.mode === "string") { const qm = /SWIFT/i.test(g.mode) ? "swift" : "ranked"; if (queue !== qm) { queue = qm; store.set("rcs.queue", queue); } } if (!g.rift) { ref.live.state = "other"; ref.live.mode = g.mode; if (infoOpen && was !== "other") renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */ ref.live.state = "game";
     /* a new match fills in the teams. The same match coming back (a reconnect, a reload) leaves your choices alone */
     if (g.key !== seen) { seen = g.key; if (!done.some(k => sameMatch(k, g.key)) && !(game.lk && sameMatch(game.lk, g.key)) && fill(g)) { const c = byId[game.me]; toast(`${c.n} game found. Both teams are filled in.`); if (mode === "game") renderAll(); else go("game"); } }
-    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items) && mode === "game") keepScroll(); } } /* what you own changed: the build can ask about a swap */
-    /* what the enemies have bought: the build for the rest of the game follows it */
-    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } if (setLiveFoes(m) && mode === "game" && !g.result) keepScroll(); } }
+    { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ if (setLiveInv(c.id, p.items)) redraw = true; } } /* what you own changed: the build can ask about a swap */
+    /* what the enemies have bought, parts included: the build for the rest of the game follows it */
+    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } if (setLiveFoes(m)) redraw = true; } }
+    if (redraw && mode === "game" && !g.result) keepScroll();
     if (g.result) finish(g);
   }
   /* champion select (from the League client, before the match loads): both teams fill in as they're picked */
@@ -182,7 +184,9 @@
     if (!d || typeof d !== "object" || !A || !A.key || ref.live.state === "game" || !CHAMPS.length) return;
     const byKey = onDraft.m || (onDraft.m = Object.fromEntries(Object.entries(A.key).map(([id, k]) => [k, id]))), id = n => byKey[n] && byId[byKey[n]] ? byKey[n] : null, list = l => (Array.isArray(l) ? l : []).map(id).filter(Boolean);
     const me = id(d.me), mine = list(d.mine).filter(x => x !== me).slice(0, 4), theirs = list(d.theirs).slice(0, 5), sig = JSON.stringify([me, mine, theirs, d.lane]); if (sig === game.dk) return;
-    const fresh = !game.dk || !!game.lk; if (fresh) resetGame(); /* a new champion select after a match: start clean */
+    /* a new champion select: after a match, or after a dodged one (far fewer picks than a moment ago). It starts clean, so nothing chosen for the last game is still on */
+    let old = null; try { old = JSON.parse(game.dk || "null"); } catch {} const redo = Array.isArray(old) && mine.length + theirs.length < (old[1] || []).length + (old[2] || []).length - 1;
+    const fresh = !game.dk || !!game.lk || redo; if (fresh) resetGame();
     if (me) game.me = me; if (LANE_D[d.lane]) game.mePos = LANE_D[d.lane]; game.team = mine; game.foes = [...new Set(theirs)];
     arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]); game.dk = sig; saveGame();
     if (fresh) { toast("Champion select: Rift is filling in both teams as they're picked."); if (mode !== "game") go("game"); else renderAll(); } else if (mode === "game") renderAll();
@@ -240,7 +244,7 @@
     const x = liveShop(me.id), BL = buyLine(me.id), line = BL.names;
     const own = new Set(liveInv && liveInv.c === me.id ? liveInv.names : []), bootsDone = [...own].some(n => BOOTSN.test(n) && finished(n)), m = n => A.itemMeta[n] || {};
     return { v: 1, state: "game", clock: Math.round(Number(ref.live.time) || 0), gold: Number.isFinite(Number(ref.live.gold)) ? Number(ref.live.gold) : null,
-      next: !x ? null : { ...liveShopParts(x), ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.full && x.sell ? x.sell : x.can ? x.item : (x.main[0] || x.item)).i, 32) },
+      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : (BL.says || {})[x.item] || "", ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.full && x.sell ? x.sell : x.can ? x.item : (x.main[0] || x.item)).i, 32) },
       items: line.slice(0, 7).map(n => ({ n, ico: spr("item", m(n).i, 32), own: BOOTSN.test(n) ? bootsDone : own.has(n), next: !!x && x.item === n })),
       watch: (BL.watch || []).slice(0, 1).map(f => ({ n: f.n, why: f.why, pic: spr("champ", A.idx[f.id], 34) })) };
   }

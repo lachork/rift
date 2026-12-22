@@ -3052,8 +3052,8 @@ function buildText(c){
     `Swaps: ${c.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`].join("\n");
 }
 async function copyText(text, msg){
-  try { await navigator.clipboard.writeText(text); toast(msg); }
-  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg); } catch { toast("Couldn't copy here"); } ta.remove(); }
+  try { await navigator.clipboard.writeText(text); toast(msg); MICRO.copied(); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg); MICRO.copied(); } catch { toast("Couldn't copy here"); } ta.remove(); }
 }
 const copyBuild = id => copyText(buildText(byId[id]), "Build copied");
 

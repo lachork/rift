@@ -75,3 +75,18 @@
 .bgt{margin-top:8px}.bgt.on{border-color:var(--gold);color:var(--gold)}
 .lineup li.own .lnm::before{content:"✓ ";color:var(--gold)}
 .pstamp{margin:8px 0 0;font-size:.75rem}
+/* ---- the next item with its one sentence, then the row; the biggest danger; marking what an enemy builds by hand ---- */
+.buy .iwhy{margin:0 0 14px;flex-wrap:nowrap;align-items:flex-start;gap:14px}.buy .iwhy > .ico{flex:none;border-radius:10px;box-shadow:0 0 0 2px var(--gold)}
+.buy .iwhy > div{min-width:0}.buy .iwhy small:first-child{display:block;font-size:.8rem;color:var(--muted)}.buy .iwhy strong{font-size:1.12rem}.buy .iwhy span{font-size:.84rem;color:var(--muted)}
+.buy .iwhy p{margin:3px 0 0;font-size:1rem;line-height:1.4;color:var(--ink)}
+.gpicks button.gbest{margin:0;padding:9px 10px}
+.buy-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px}.buy-x > *{margin:0}
+.lineup.six li.isnew .swpt{color:var(--blue)}
+.bigt{display:flex;gap:8px;align-items:flex-start;margin:2px 0 10px;font-size:.94rem;line-height:1.4}.bigt svg{flex:none;width:18px;height:18px;color:var(--gold);margin-top:1px}
+.ebx{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ebx .ico{border-radius:4px;box-shadow:0 0 0 1px var(--line)}
+.fbuy{margin-top:12px}.fbuy-h{font-size:.84rem;color:var(--muted)}
+.fbuy-r{display:flex;gap:8px;margin-top:6px}
+.fbuy-r button{flex:0 1 64px;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);padding:3px}
+.fbuy-r button[aria-expanded="true"]{border-color:var(--gold);background:var(--gold-soft)}.fbuy-r small{font-size:.72rem;line-height:1.1;color:var(--gold);overflow-wrap:anywhere}
+.fbuy-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fbuy-c .chip{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#0A1628;color:var(--ink);font:inherit;font-size:.84rem;cursor:pointer}
+.fbuy-c .chip[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-hi)}

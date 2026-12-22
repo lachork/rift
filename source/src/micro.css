@@ -1,0 +1,33 @@
+/* ===== Small moments (see micro.js) ===== */
+.mc-h{position:relative}
+.mc-f{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:1}
+.mc-r{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap}.mc-r.z{transform:translateY(100%)}
+.mc-r i{font-style:normal}.mc-r i::before{content:attr(data-t)}.mc-r.slim i{display:none}
+.mc-i{width:18px;height:18px;flex:none}.mc-r.ok{color:var(--gold-hi)}.mc-r.ok .mc-i{color:#7FF5EA}
+/* the loading mark: light runs round the logo's hexagon. It moves only while the window is in view */
+.mc-hex{color:#12DCCB;vertical-align:-4px;margin-right:6px}.mc-r .mc-hex{margin:0}
+.mc-hex .go{stroke-dasharray:26 74;stroke-linecap:round;animation:mcgo 1.1s linear infinite}@keyframes mcgo{to{stroke-dashoffset:-100}}
+:root.idle .mc-hex .go{animation-play-state:paused!important}
+/* sparks, and the bought item on its way */
+.mc-sp{width:7px;height:2px;margin-top:-1px;border-radius:1px;background:#E9D29B;transform-origin:0 50%}
+.mc-drop{z-index:8}.mc-drop > span{display:block}.mc-drop .ico{display:block;border-radius:10px;box-shadow:0 0 0 2px #E9D29B,0 8px 20px rgb(0 0 0 / .45)}
+/* the names stay readable while the highlight passes under them */
+:is(.modes,.gtabs,.seg) button:not([aria-pressed="true"]){z-index:1}
+/* a star you've pinned, a build you've kept: filled in. The old star bounce makes way for the one in micro.js */
+.star.pop svg,.round.pop svg{animation:none}
+[data-pinb][aria-pressed="true"] svg{fill:currentColor}
+/* a dialog that is redrawn while it is open stays put */
+.modal.still,.modal.still .sc-box{animation:none!important}
+/* one of a few: the highlight is its own layer, so it can travel */
+.seg button{position:relative;isolation:isolate}
+.seg button[aria-pressed="true"]{background:none;box-shadow:none}
+.seg button[aria-pressed="true"]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 0 0 1px var(--gold);transform-origin:0 0}
+/* the search box: a line of light runs along the bottom while you type in it, and the glass leans in */
+.search::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#E9D29B,#12DCCB);transform:scaleX(0);transform-origin:0 50%;opacity:0;pointer-events:none}
+.search:focus-within::after{transform:none;opacity:1}.search:focus-within svg{stroke:#12DCCB}
+:root[data-fx="2"] .search::after{transition:transform .26s cubic-bezier(.16,1,.3,1),opacity .16s}
+:root[data-fx="2"] .search svg{transition:transform .2s cubic-bezier(.3,1.45,.5,1)}:root[data-fx="2"] .search:focus-within svg{transform:translateY(-50%) rotate(-14deg) scale(1.1)}
+/* the plan's tick is drawn when you tick it, not each time the page opens */
+:is(html[data-fx="1"],html[data-fx="2"]) .plan li.done button.plk svg{animation:none}
+/* a new version on its way: a turning hexagon in place of the blinking dot */
+.bar .patch.busy::before{width:12px;height:13px;border-radius:0;box-shadow:none;background:conic-gradient(transparent 15%,var(--gold));clip-path:polygon(evenodd,50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%,50% 0,50% 22%,20% 37%,20% 63%,50% 78%,80% 63%,80% 37%,50% 22%);animation:mcturn 1.1s linear infinite}@keyframes mcturn{to{transform:rotate(1turn)}}

@@ -22,7 +22,7 @@ rep('/* Loading-screen checklist: the setup you lock in before the game starts *
 rep('const copyBuild = id => copyText(buildText(byId[id]), "Build copied");','const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);')
 cut('function renderBuild(me, foes){',rd('engine.js'))
 rep('${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}</button>${starBtn(c)}</div>`;','${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}${fav && mainsView() && mode === "champ" ? (t => t ? `<span class="cst">You: ${t}</span>` : "")(statLine(c)) : ""}</button>${starBtn(c)}</div>`;')
-rep('/* Hash routes: #Ahri opens',rd('teams.js')+rd('calc.js')+rd('gate.js')+rd('best.js')+rd('threat.js')+rd('skills.js')+rd('opening.js')+rd('shop.js')+rd('swap.js')+rd('stats.js')+rd('sync.js')+rd('mine.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
+rep('/* Hash routes: #Ahri opens',rd('teams.js')+rd('calc.js')+rd('gate.js')+rd('best.js')+rd('threat.js')+rd('react.js')+rd('lethal.js')+rd('skills.js')+rd('opening.js')+rd('shop.js')+rd('swap.js')+rd('stats.js')+rd('sync.js')+rd('mine.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('micro.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
 # ---- game
 rep('''function renderGame(){
   const me = byId[game.me];
@@ -233,7 +233,7 @@ rep('<script>\nconst META = {','''<script>
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {''')
 rep('<style>\n/* VOICE','<style data-rift-css>\n/* VOICE')
-k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.css')+rd('calm.css')+rd('art.css')+rd('touch.css')+rd('motion.css')+rd('smart.css')+h[k:]
+k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.css')+rd('calm.css')+rd('art.css')+rd('touch.css')+rd('motion.css')+rd('micro.css')+rd('smart.css')+h[k:]
 # ---- motion hooks
 rep('''  const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("vs-")''','''  hideGloss(); histDepth(); let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {} /* a broken address (#%) is just the list */

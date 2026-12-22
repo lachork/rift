@@ -15,13 +15,14 @@ const THREAT = (() => {
     const foes = X.foes, late = X.st[2].foes, live = (X.opt && X.opt.live) || {}, ap = X.me.dt === "AP", S = { tank: [], magic: [], heal: [], dive: [], poke: [] }, sum = { tank: 0, magic: 0, heal: 0, dive: 0, poke: 0 };
     const add = (t, f, w) => { if (w <= 0) return; sum[t] += w; S[t].push([f, w]); };
     foes.forEach((f, i) => { const s = late[i] || {}, kd = kindOf(f);
-      add("tank", f, (has(f, "tank") ? 1 : kd === "fighter" || kd === "apfighter" ? .45 : 0) + cl(((ap ? s.MR : s.AR) - 110) / 140) * .6);
+      /* a real tank counts in full, a fighter a little; armor counts from what a soft champion has anyway late in the game */
+      add("tank", f, (has(f, "tank") ? 1 : kd === "fighter" || kd === "apfighter" ? .3 : 0) + cl(((ap ? s.MR - 75 : s.AR - 130)) / 150) * .5);
       add("magic", f, (f.dt === "AP" ? .7 : f.dt === "Mix" ? .35 : 0) + (f.dt !== "AD" && has(f, "burst") ? .45 : 0));
-      const an = ((f.an || []).find(x => x[0] === "antiheal") || [0, 0])[1], items = (live[f.id] || []).filter(n => ["Bloodthirster","Spirit Visage","Sundered Sky","Ravenous Hydra","Riftmaker","Immortal Shieldbow","Death's Dance","Warmog's Armor","Moonstone Renewer","Redemption","Echoes of Helia"].includes(n)).length;
-      add("heal", f, (has(f, "heal") ? .8 : 0) + an * .4 + (has(f, "shield") ? .35 : 0) + items * .3);
+      const an = ((f.an || []).find(x => x[0] === "antiheal") || [0, 0])[1], items = Math.min(2.4, (live[f.id] || []).reduce((t, n) => t + CALC.healOf(n, f), 0));
+      add("heal", f, (has(f, "heal") ? .8 : 0) + an * .4 + (has(f, "shield") ? .35 : 0) + items * .4);
       add("dive", f, (has(f, "dive") ? .8 : 0) + (has(f, "burst") && has(f, "stealth") ? .7 : 0) + (has(f, "cc") && (has(f, "tank") || has(f, "dive")) ? .25 : 0));
       add("poke", f, (POKE.has(f.n) ? .9 : 0) + (has(f, "ranged") && !has(f, "dive") && ["G", "A"].includes((KIT && KIT[f.n] || {}).k) ? .3 : 0)); });
-    const T = { tank: cl(sum.tank / 2.6), magic: cl((sum.magic - .6) / 2.2), heal: cl(sum.heal / 2.4), dive: cl(sum.dive / 2.6), poke: cl(sum.poke / 2.2) };
+    const T = { tank: cl(sum.tank / 3), magic: cl((sum.magic - .6) / 2.2), heal: cl(sum.heal / 2.4), dive: cl(sum.dive / 2.6), poke: cl(sum.poke / 2.2) };
     for (const k of KEYS) { T[k] = r2(T[k]); S[k] = S[k].filter(x => x[1] >= .4).sort((a, b) => b[1] - a[1]).map(x => x[0]); } /* only the ones that really bring it are named */
     return { ...T, src: S };
   }
@@ -46,7 +47,9 @@ const THREAT = (() => {
     const big = KEYS.filter(t => feel(t) >= .5).sort((a, b) => feel(b) - feel(a));
     for (const t of big) {
       if (moved.length >= 2) break;
-      const f = feel(t), to = Math.max(lock, f >= .95 ? 0 : f >= .7 ? 1 : 2); /* extreme: even the first item; big: item 2; otherwise item 3 */
+      /* extreme: even the first item; big: item 2; otherwise item 3. Armor pen is weak on two items, so it takes a real front line to go second, and a
+         marksman finishes a damage core before an item that only keeps them alive */
+      const f = feel(t), late = t === "dive" && kk === "M" ? 9 : t === "tank" ? .95 : t === "magic" && kk === "M" ? 9 : .7, to = Math.max(lock, f >= .95 && t !== "dive" && t !== "magic" ? 0 : f >= late ? 1 : 2);
       let best = -1, bv = .45; o.forEach((n, j) => { if (j <= to || j < lock || moved.some(m => m.n === n)) return; const v = answers(n, me)[t]; if (v > bv) { bv = v; best = j; } });
       if (best < 0) continue;
       /* already answered in time: something earlier covers it */
@@ -64,9 +67,9 @@ function threatView(me, foes, v){
   if (!v || !foes.length || !v.fixed || v.pure || !KIT || !A || !A.base) return v;
   const k = bestKey(me, foes) + "|th|" + v.bid + "|" + v.core.join() + v.lt.join(); if (bestCache.has(k)) return bestCache.get(k);
   let out = v;
-  try { const X = gameCtx(inSeat(me), foes), own = mineNow(me) || [], o = [...v.core, ...v.lt], lock = o.findIndex(n => !own.includes(n)), R = THREAT.apply(X, v, o, lock < 0 ? o.length : lock);
+  try { const X = (bestFor(me, foes) || {}).X || gameCtx(inSeat(me), foes), own = mineNow(me) || [], o = [...v.core, ...v.lt], lock = o.findIndex(n => !own.includes(n)), R = THREAT.apply(X, v, o, lock < 0 ? o.length : lock);
     out = { ...v, core: R.order.slice(0, 3), lt: R.order.slice(3), fixed: R.order.slice(1), moved: R.moved.filter(m => R.order.indexOf(m.n) === m.to), threat: R.T }; } catch (e) { out = v; }
-  bestCache.set(k, out); return out;
+  return keepBest(k, out);
 }
 /* five small meters: what their team brings */
 function threatHTML(T){
