@@ -10,8 +10,6 @@
 .live-cta[data-state="game"] i{background:var(--blue);box-shadow:0 0 0 4px rgb(10 200 185 / .2)}
 .live-cta[data-state="error"] i{background:var(--bad);box-shadow:0 0 0 4px rgb(255 77 106 / .2)}
 .live-cta[data-state="other"] i,.live-cta[data-state="spectating"] i{background:#7C8A9E;box-shadow:0 0 0 4px rgb(124 138 158 / .2)}
-.live-cta .sw{flex:none;position:relative;width:40px;height:22px;margin-left:auto;border-radius:999px;background:#22324A;border:1px solid var(--line)}.live-cta .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#AEB9C9;transition:transform .2s}
-.live-cta[aria-checked="true"] .sw{background:var(--gold-soft);border-color:var(--gold)}.live-cta[aria-checked="true"] .sw::after{transform:translateX(18px);background:var(--gold-hi)}
 .live-cta[data-state="loading"] i,.live-cta[data-state="who"] i{background:var(--gold);box-shadow:0 0 0 4px rgb(217 185 114 / .2)}
 /* before the match: picks that aren't final have a dashed edge; the ones that aren't showing are one small button each */
 .foe.filled[data-maybe]{border-style:dashed}.foe.filled[data-maybe] :is(.pic,img){opacity:.75}

@@ -31,14 +31,11 @@ const MICRO = (() => {
   const RULES = [
     ["#roles [data-role],[data-easy]", null, b => pop(icon(b), 1.8)],
     ["[data-sortwr]", null, b => turn(icon(b), -180)],
-    ["[data-plan]", null, b => { if (on(b)) tick(icon(b)); pop(b); }],
     ["[data-timer]", null, b => pop(b, .4)],
     /* play and pause turn into each other */
     [".cv-b[data-cvp]", null, b => { const s = icon(b); if (lv() === 2) run(s, [{ transform: "scale(.55) rotate(-50deg)", opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 180, easing: SET }); }],
-    /* the switch: its knob stretches across, then settles */
-    [".live-cta", b => ({ on: b.getAttribute("aria-checked") === "true" }), (b, w) => { const s = b.querySelector(".sw"), now = b.getAttribute("aria-checked") === "true"; if (!s || now === w.on || lv() < 2) return; const [x, y] = now ? [0, 18] : [18, 0]; run(s, [{ transform: `translateX(${x}px)` }, { transform: "translateX(9px) scaleX(1.55) scaleY(.92)", offset: .42 }, { transform: `translateX(${y}px)` }], { duration: 280, easing: "ease-out", pseudoElement: "::after" }); }],
     /* "I bought this": the item drops into its place in the build and is ticked off */
-    ["[data-havebuy]", b => ({ n: b.dataset.havebuy, on: on(b), r: rect(b) }), (b, w) => { if (on(b) && !w.on) tick(icon(b)); const li = slot(w.n), ic = li && li.querySelector(".ico"), t = rect(ic); if (!t) return; if (w.on || !on(b) || lv() < 2 || !FX.seen(w.r)) { pop(ic); return; } drop(ic, w.r, t); }]
+    ["[data-havebuy]", b => ({ n: b.dataset.havebuy, on: on(b), r: rect(b) }), (b, w) => { const li = slot(w.n), ic = li && li.querySelector(".ico"), t = rect(ic); if (!t) return; if (w.on || !on(b) || lv() < 2 || !FX.seen(w.r)) { pop(ic); return; } drop(ic, w.r, t); }]
   ];
   function drop(ic, from, to){ const d = 340, k = ic.closest("li"), z = rect(k).width / (k.offsetWidth || 1), w = ic.offsetWidth * z, h = ic.offsetHeight * z, c = ic.cloneNode(true), e = FX.spawn("mc-drop", `left:${to.x - w / 2}px;top:${to.y - h / 2}px`, null, null, "<span></span>"), y = e.firstChild; c.style.zoom = z; y.append(c); run(ic, [{ opacity: 0 }, { opacity: 0 }], { duration: d });
     /* up and over, then a short fall into place: sideways and up-down run on different curves */

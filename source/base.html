@@ -1174,7 +1174,6 @@ body[data-picking="1"] :is(#list-h,#hint,.list-top,#grid,#bansec,#easybar),body[
 .lgot:hover{color:var(--good);border-color:var(--good)}
 .lsn.done{background:transparent;border-style:dashed;padding-top:6px;padding-bottom:6px;grid-template-areas:"tag rule btn"}
 .lsn.done .lru{font-family:var(--f-body);font-size:.88rem;color:var(--muted);font-weight:600}
-.lsn.done .lru::before{content:"✓ ";color:var(--good)}
 .lsn.done .lph{opacity:.55}
 .lsn.done .lgot{padding:3px 10px}
 .lmore{margin-top:8px;font-size:.86rem}
@@ -1635,7 +1634,7 @@ function glossText(s, seen){
 }
 function lessonLi(x){
   const done = !!learned[x.key], seen = new Set();
-  return `<li class="lsn${done ? " done" : ""}">${x.tag || ""}<strong class="lru">${glossText(x.rule, seen)}</strong>${done ? "" : `<span class="lbd">${glossText(x.body, seen)}</span>`}<button type="button" class="lgot" data-learn="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Show this lesson again" : "Got it: fold this lesson away"}" title="${done ? "Show this lesson again" : "I know this one: fold it away"}">${done ? "Show" : `${ICON.check}<span>Got it</span>`}</button></li>`;
+  return `<li class="lsn${done ? " done" : ""}">${x.tag || ""}<strong class="lru">${done ? SWITCHES.BOX : ""}${glossText(x.rule, seen)}</strong>${done ? "" : `<span class="lbd">${glossText(x.body, seen)}</span>`}<button type="button" class="lgot" data-learn="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Show this lesson again" : "Got it: fold this lesson away"}" title="${done ? "Show this lesson again" : "I know this one: fold it away"}">${done ? "Show" : `${SWITCHES.BOX}<span>Got it</span>`}</button></li>`;
 }
 /* lessons you haven't marked come first; in Easy mode only the first one shows until you ask for more */
 function lessonList(items){
@@ -2440,7 +2439,7 @@ function renderGameSetup(){
   fixAllies(meC);
   const tm = teamOf(meC);
   const emptyT = (r, side) => { const on = activeSlot === r && activeSide === side; return `<button class="foe empty ${side === "ally" ? "mine" : "theirs"}${on ? " on" : ""}" type="button" data-slot="${r}" data-side="${side}" aria-pressed="${on}" aria-label="Pick ${side === "ally" ? "your" : "the enemy"} ${r}: show ${r} champions first"><span class="fr" data-r="${r}">${ROLE_SVG[r]}${r}</span><span class="fadd">${on ? "Picking" : "+ Pick"}</span></button>`; };
-  const fullT = (c, r, side, you) => `<button class="foe filled ${side === "ally" ? "mine" : "theirs"}${you ? " you" + (activeSide === "me" ? " on" : "") : ""}${c.id === justPlaced ? " lock" : ""}" type="button" ${you ? "data-you" : side === "ally" ? `data-unally="${c.id}"` : `data-unfoe="${c.id}"`} data-r="${r}" data-n="${esc(c.n)}" title="${esc(c.n)} · ${r}${you ? " · you · tap to change your champion or lane" : " · tap to remove"}" aria-label="${you ? `You are playing ${esc(c.n)}, ${r}. Change your champion or lane` : `Remove ${esc(c.n)}, ${side === "ally" ? "your" : "enemy"} ${r}`}">${fillPic(c)}<span class="fbadge" aria-hidden="true">${ROLE_SVG[r]}</span></button>`;
+  const fullT = (c, r, side, you) => `<button class="foe filled ${side === "ally" ? "mine" : "theirs"}${you ? " you" + (activeSide === "me" ? " on" : "") : ""}${c.id === justPlaced ? " lock" : ""}" type="button" ${you ? "data-you" : side === "ally" ? `data-unally="${c.id}"` : `data-unfoe="${c.id}"`} data-r="${r}" data-n="${esc(c.n)}" title="${esc(c.n)} · ${r}${you ? " · you · tap to change your champion or lane" : " · tap to remove"}" aria-label="${you ? `You are playing ${esc(c.n)}, ${r}. Change your champion or lane` : `Remove ${esc(c.n)}, ${side === "ally" ? "your" : "enemy"} ${r}`}">${fillPic(c)}<span class="fbadge" aria-hidden="true">${ROLE_SVG[r]}</span>${side === "ally" ? SWITCHES.seat(c.id) : ""}</button>`;
   document.getElementById("gfoes").innerHTML = SLOTS.map(r => { const c = foes.find(f => game.pos[f.id] === r); return c ? fullT(c, r, "foe") : emptyT(r, "foe"); }).join("");
   document.getElementById("gcount").textContent = `${foes.length}/5`;
   document.getElementById("gteam").innerHTML = SLOTS.map(r => { if (meC && r === myPos(meC)) return fullT(meC, r, "ally", true); const c = tm.find(a => game.apos[a.id] === r); return c ? fullT(c, r, "ally") : emptyT(r, "ally"); }).join("");

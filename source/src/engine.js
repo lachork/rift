@@ -98,7 +98,7 @@ function pathNote(me, foes, R){
 /* the three picks side by side. A path that isn't one of them (yours, or one chosen on the champion's page) shows as a fourth while it's in use */
 function gameTabs(me, foes, R, best, cur){
   const w = winB(me), sx = strictB(me, foes), fit = sx && foes.length ? LETHAL.fit(me, foes) : null, team = teamOf(me).length, note = foes.length ? pathNote(me, foes, R) : null, l = buildsOf(me), b1 = best ? best.b : stdB(me);
-  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? ' aria-disabled="true"' : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span></button>`;
+  const card = (key, on, ico, title, sub, k = "", off = false, cls = "") => `<button type="button" class="${cls}" data-gbuild="${key}" aria-pressed="${on}"${off ? ' aria-disabled="true"' : ""}>${ico}<span><strong>${title}</strong><small class="${k}">${sub}</small></span>${SWITCHES.build(key, on && tapped(me) === key)}</button>`;
   const [wn, wk] = note ? note(w) : ["", ""];
   const cards = [
     card("best", cur === b1, itemIco(b1.view.core[0], 34), "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Adjusts when enemies are in", "", false, "gbest"),
