@@ -3054,7 +3054,7 @@ function tick(){
   const [q1, q2] = QM().ph, ph = t == null ? -1 : t < q1 * 60 ? 0 : t < q2 * 60 ? 1 : 2;
   if (tick.ph !== undefined && tick.ph !== ph && gameTab === "timers") renderPanel();
   tick.ph = ph;
-  document.querySelectorAll("[data-clock]").forEach(el => el.textContent = fmt(t));
+  document.querySelectorAll("[data-clock]").forEach(el => { if (el.textContent !== fmt(t)) el.textContent = fmt(t); }); /* the same time again would cut a rolling figure short */
   const me = byId[game.me]; document.querySelectorAll("[data-csgoal]").forEach(el => el.textContent = me ? csGoal(me, t) : "");
   tlNowUpdate();
   const bt = backAlertText(); document.querySelectorAll("[data-bkalert]").forEach(el => { el.hidden = !bt; el.lastElementChild.textContent = bt; });

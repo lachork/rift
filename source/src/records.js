@@ -282,7 +282,7 @@ const REC = (() => {
   document.addEventListener("click", e => { const t = q => e.target.closest && e.target.closest(q); if (t('[data-mode="games"]')) { const same = mode === "games"; view = "records"; backY = 0; if (same) { redraw(); scrollTo({ top: 0, behavior: FX.lv() ? "smooth" : "auto" }); } } else if (mode === "games" && t("#gamessec [data-gmchamp],#gamessec [data-gmgame],#rkdlg [data-gmchamp]")) backY = scrollY; }, true);
   document.addEventListener("click", e => {
     const t = q => e.target.closest && e.target.closest(q); let x;
-    if ((x = t("[data-rkview]"))) { if (view === x.dataset.rkview) return; view = x.dataset.rkview; redraw(); if (view === "games") FX.deal(document.querySelectorAll("#gamessec .rk-old > *"), { y: 12, step: 24, ms: 260, max: 8 }); else FX.deal(document.querySelectorAll("#gamessec .rk > *"), { y: 12, step: 24, ms: 260, max: 6 }); return; }
+    if ((x = t("[data-rkview]"))) { if (view === x.dataset.rkview) return; view = x.dataset.rkview; redraw(); if (view === "games") SLIDE.arrive(document.querySelectorAll("#gamessec .rk-old > *"), 1); else SLIDE.arrive(document.querySelectorAll("#gamessec .rk > *"), -1); return; }
     if ((x = t("[data-rkboard]"))) { if (x.dataset.rkboard !== board) setBoard(x.dataset.rkboard); return; }
     if ((x = t("[data-rkrec]"))) { openRec(x.dataset.rkrec, x.dataset.rkon || board); return; }
     if ((x = t("[data-rkchamp]"))) { openChamp(x.dataset.rkchamp); return; }

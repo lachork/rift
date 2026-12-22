@@ -39,7 +39,7 @@ function renderGames(){ const s = document.getElementById("gamessec"); if (!s) r
 document.addEventListener("click", e => {
   const t = s => e.target.closest && e.target.closest(s); let x;
   if ((x = t("[data-gmgame],[data-gmchamp]"))) { e.preventDefault(); sheetTab = "stats"; const id = x.dataset.gmgame || x.dataset.gmchamp; if (typeof FX !== "undefined" && FX.open) FX.open(id); else go(id); return; }
-  if ((x = t("[data-gmwho]"))) { gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); return; }
+  if ((x = t("[data-gmwho]"))) { const O = ["all", "w", "l"], d = O.indexOf(x.dataset.gmwho) - O.indexOf(gamesWho); gamesWho = x.dataset.gmwho; gamesShown = 25; renderGames(); if (d) SLIDE.arrive(document.querySelectorAll("#gamessec .gm-list > *"), d); return; }
   if (t("[data-gmmore]")) { gamesShown += 25; renderGames(); return; }
   if ((x = t("[data-mainsview]"))) { e.preventDefault(); view = view === "mains" ? "all" : "mains"; store.set("rcs.view", view); if (mode !== "champ" || current) { current = null; history.replaceState(null, "", location.pathname + location.search); } scrollTo(0, 0); route(); return; }
 });

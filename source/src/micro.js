@@ -50,13 +50,11 @@ const MICRO = (() => {
     /* the bookmark dips and fills */
     ["[data-pinb]", null, b => { const s = icon(b); if (!on(b) || lv() < 2) { pop(s); return; } run(s, [{ transform: "translateY(-5px)" }, { transform: "translateY(3px)", offset: .55 }, { transform: "none" }], { duration: 300, easing: "ease-out" }); s.querySelectorAll("path").forEach(p => run(p, [{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 200, delay: 100 })); }],
     ["[data-savegame]", null, b => done(b, "Saved")],
-    /* one of a few: the highlight reaches across to the new choice */
-    [".seg button", b => ({ i: [...document.querySelectorAll(".seg")].indexOf(b.closest(".seg")), r: rect(picked(b.closest(".seg"))) }), (b, w) => { const e = picked(document.querySelectorAll(".seg")[w.i]); if (e) FX.pill(e, "::before", w.r); }],
     ["#roles [data-role],[data-easy]", null, b => pop(icon(b), 1.8)],
     ["[data-sortwr]", null, b => turn(icon(b), -180)],
     ["#random", null, b => lv() === 2 && run(icon(b), [{ transform: "none" }, { transform: "translateY(-6px) rotate(200deg)", offset: .45 }, { transform: "translateY(0) rotate(360deg)" }], { duration: 340, easing: "ease-out" })],
     ["[data-plan]", null, b => { if (on(b)) tick(icon(b)); pop(b); }],
-    ["[data-timer]", null, b => pop(b, .4)], ["[data-bkgold],[data-bkstep],[data-clk]", null, b => pop(b, .5)],
+    ["[data-timer]", null, b => pop(b, .4)],
     /* play and pause turn into each other */
     [".cv-b[data-cvp]", null, b => { const s = icon(b); if (lv() === 2) run(s, [{ transform: "scale(.55) rotate(-50deg)", opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 180, easing: SET }); }],
     /* the switch: its knob stretches across, then settles */
