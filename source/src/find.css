@@ -98,4 +98,4 @@ body[data-qx="1"] #grid .none{display:none}body[data-qx="1"] #qmore{margin-top:0
 #wcard h3{margin:16px 0 8px;font-size:.95rem;color:var(--gold-hi)}
 .wc-l,.wc-c{display:flex;flex-wrap:wrap;gap:8px}
 .wc-l button,.wc-c button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:5px 12px 5px 7px;border:1px solid var(--line);border-radius:12px;background:#0A1628;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer;text-align:left}
-.wc-l button:hover,.wc-c button:hover{border-color:var(--line-gold)}.wc-l small{color:var(--muted)}#wcard .linkish{min-height:44px}
+.wc-l button:hover,.wc-c button:hover{border-color:var(--line-gold)}.wc-l small{color:var(--muted)}#wcard .linkish{min-height:44px;margin-top:6px;background:none}

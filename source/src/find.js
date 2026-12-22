@@ -15,7 +15,7 @@ function seek(text, lanes = true){
   const al = ALIAS[k], rank = c => { const n = norm(c.n); return c.n === al || n === k ? 0 : n.startsWith(k) ? 1 : c.n.split(/[^A-Za-z]+/).some(w => w && norm(w).startsWith(k)) ? 2 : n.includes(k) ? 3 : norm(c.id).startsWith(k) ? 4 : 9; };
   if (lanes && LANE_WORD[k] && !al) return CHAMPS.filter(c => c.r === LANE_WORD[k]);
   const hit = CHAMPS.map(c => [rank(c), c]).filter(x => x[0] < 9); if (hit.length) return hit.sort((x, y) => x[0] - y[0]).map(x => x[1]); /* the list is already A to Z, and sorting keeps that order */
-  if (k.length < 4) return [];
+  if (k.length < 4 || knownWord(k)) return []; /* "gank" and "poke" are League words, not Gangplank and Pyke spelled wrong */
   const max = k.length > 6 ? 2 : 1, near = CHAMPS.map(c => { const n = norm(c.n); return [Math.min(slips(k, n), ...[0, 1].map(d => n.length > k.length + d ? slips(k, n.slice(0, k.length + d)) : 99)), c]; }), best = Math.min(...near.map(x => x[0]));
   return best <= max ? near.filter(x => x[0] === best).map(x => x[1]) : [];
 }
@@ -35,6 +35,8 @@ const PART_WHY = { "Boots": "You walk faster. Upgrade them later into the pair t
 const itemPlain = n => ITEM_WHY[n] || PART_WHY[n] || "A part for a bigger item. Buy it on the way when you can't afford the whole thing yet.";
 /* "75 Attack Damage 25% Critical Strike Chance" as separate pieces */
 const itemGives = n => [...((A.itemMeta[n] || {}).s || "").replace(/Per 10 Seconds/g, "every ten seconds").matchAll(/(\d+(?:\.\d+)?%?) (.+?)(?= \d|$)/g)].map(m => [m[1], m[2]]);
+/* is this the start of an item or a League word? Then nobody is guessing at a champion's name */
+const knownWord = k => !!ITEM_NICK[k] || !!A && !!A.itemMeta && Object.keys(A.itemMeta).some(n => norm(n).startsWith(k)) || wordList().some(w => w.names.some(n => norm(n).startsWith(k)));
 /* items and words for a few letters, best first, in the same order champions use: the exact name or nickname, a name that starts with it, a later word, inside it, then the nearest spelling */
 function seekMore(text){
   const k = norm(text); if (k.length < 2 || !A || !A.itemMeta) return []; const nick = ITEM_NICK[k];
@@ -47,7 +49,7 @@ function seekMore(text){
 /* a small card over the page for one item or one word. A real <dialog>, so the browser keeps the keyboard and screen readers inside it and gives the focus back */
 const CARD = (() => {
   const d = document.createElement("dialog"); d.id = "wcard"; d.setAttribute("aria-labelledby", "wc-h"); document.body.append(d); let all = false;
-  const users = n => { const s = c => { const l = buildsOf(c); return l.some(b => b.core.includes(n)) ? 2 : l.some(b => b.b === n || (b.lt || []).includes(n)) ? 1 : 0; }; return CHAMPS.map(c => [s(c) * 2 + (s(c) && favs.has(c.id) ? 1 : 0), c]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).map(x => x[1]); }; /* main items first, and your mains ahead of the rest */
+  const users = n => { const s = c => { const l = buildsOf(c); return l.some(b => b.n && b.core.includes(n)) ? 3 : l.some(b => b.core.includes(n)) ? 2 : l.some(b => b.b === n || (b.lt || []).includes(n)) ? 1 : 0; }; return CHAMPS.map(c => [s(c) * 2 + (s(c) && favs.has(c.id) ? 1 : 0), c]).filter(x => x[0]).sort((x, y) => y[0] - x[0]).map(x => x[1]); }; /* a main item in a ranked build first, then in one of Rift's own, then a later buy; your mains ahead of the rest */
   const part = n => `<button type="button" class="wc-i" data-wcitem="${esc(n)}">${itemIco(n, 28)}<span>${esc(n)}</span><small>${gold(n)}g</small></button>`;
   function item(n){
     const from = compsOf(n).filter(x => A.itemMeta[x]), into = Object.keys(A.itemMeta).filter(x => GATE.available(x) && compsOf(x).includes(n)), u = users(n), few = all ? u : u.slice(0, 12), g = itemGives(n);
