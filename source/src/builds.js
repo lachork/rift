@@ -190,7 +190,7 @@ function renderChampion(c){
     <div class="sg" data-g="runes">
       <section class="sec rsec">${multi ? buildTabs(c, b) : ""}${runePage(v)}</section>
       <div class="sg-side"><section class="sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(v)}</section>
-      ${fold("copyr", "Copy these runes", "", copyRow(v))}</div>
+      ${fold("copyr", "Copy these runes", "", copyRow(v), innerWidth >= 900)}</div>
     </div>
     <div class="sg" data-g="play">
       <div><p class="tip">${ICON.bulb}<span>${esc(c.tip)}</span></p>
@@ -210,9 +210,9 @@ function renderChampion(c){
     <div class="sg" data-g="learn">
       <div>${planHTML(c)}
       ${changesHTML(c)}
-      ${lessonsHTML(c)}
 </div>
-      <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}</div>
+      <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}
+      ${lessonsHTML(c)}</div>
     </div>
     </div>`;
 }

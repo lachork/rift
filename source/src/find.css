@@ -62,6 +62,9 @@ body[data-tab="duo"][data-view="list"] .duobest{display:inline-flex}
 /* ----- In game ----- */
 .gqbox{width:min(620px,100%);margin:12px auto 4px}
 .gqbox .search{display:block;max-width:none}
+/* one pair of edges for the whole column: heading, search, teams and the scan button */
+body[data-tab="game"][data-view="split"] .game :is(.foes,.vsbar,.scan-cta){max-width:none}body[data-tab="game"][data-view="split"] .gqbox{width:100%}
+body[data-tab="game"][data-view="list"] .game #game-h{width:100%;max-width:620px;margin-inline:auto}
 .gqbox .search input{min-height:44px;padding-block:0;font-size:16px}
 .gsug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 body[data-picking="1"] .gqbox,body[data-tab="game"] .list-tools{display:none!important}
