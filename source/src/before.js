@@ -51,6 +51,13 @@ function drawSoon(draw) {
   const free = () => { if (!bestHold) return; if (mode !== "game" && n++ < 15) { drawSoon.t = setTimeout(free, 20); return; } bestHold = false; buyLineNow = { id: null, key: "", names: [], watch: [] }; if (mode === "game") keepScroll(); if (drawSoon.then) drawSoon.then(); };
   requestAnimationFrame(() => setTimeout(free, 0)); drawSoon.t = setTimeout(free, 250); /* a covered or minimized window draws no frames */
 }
+/* someone bought something: the new plan is worked out in short turns while the old one stays on screen, so Rift doesn't freeze in the middle of a fight. Every answer is
+   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now */
+function planSoon(then) {
+  clearTimeout(planSoon.t); planSoon.then = then; const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
+  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => gameView(), () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
+  const run = () => { const s = steps.shift(); if (!s) return end(); const t0 = performance.now(); try { s(); } catch {} planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); }; planSoon.t = setTimeout(run, 0);
+}
 /* redraws the In game tab without losing your place: the panel's scroll, and the square or button you're on */
 function drawGame() {
   const w = document.getElementById("panelWrap"), y = w.scrollTop, a = document.activeElement, sec = document.getElementById("gamesec"), d = a && a !== document.body && (sec.contains(a) || w.contains(a)) && !a.id ? Object.entries(a.dataset).find(([k]) => !["maybe", "r", "n"].includes(k)) : null;

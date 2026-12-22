@@ -1,7 +1,7 @@
 {
   "name": "rift",
   "productName": "Rift",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "description": "An unofficial League of Legends companion",
   "main": "desktop/main.js",

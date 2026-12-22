@@ -198,6 +198,8 @@
     for (const i of ids) { const n = byNum[String(i)]; if (!n || !finished(n)) continue; if (buys.pre.includes(n)) continue; const k = buys.o.indexOf(n); if (k < 0) { buys.o.push(n); buys.at.push(Math.round(time)); buys.ls.push(Math.round(time)); ch = true; } else if (time - buys.ls[k] >= 5) { buys.ls[k] = Math.round(time); ch = true; } }
     if (ch) store.set("rcs.buys", buys);
   }
+  /* once a new plan is ready, the shopping list, the small window and the line at the top left follow it */
+  const after = () => { for (const f of [liveShopTick, miniPush, cta]) try { f(); } catch (e) { note("problem: " + String(e && e.message).slice(0, 80)); console.error(e); } };
   function onGame(g) {
     if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state, first = !ref.live.at || Date.now() - ref.live.at > 60000 || was !== "game"; ref.live.at = Date.now(); ref.live.over = !!g.result; ref.live.before = false;
     if (first) note(`match feed answered at ${Math.round(Number(g.time) || 0)}s: ${g.players.length} players, ${g.players.filter(p => p.lane).length} with a lane`);
@@ -226,7 +228,7 @@
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ bag = setLiveInv(c.id, p.items); } } /* what you own changed: the build can ask about a swap */
     /* what the enemies have bought: the build for the rest of the game follows it */
     { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } bag = setLiveFoes(m) && !g.result || bag; } }
-    if (mode === "game") openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag && mode === "game") keepScroll();
+    if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after); /* someone bought something */
     if (g.result) finish(g);
   }
   /* ----- before the match, from the League client (desktop/queue.js): the lobby, champion select, the loading screen ----- */
@@ -373,7 +375,7 @@
     const part = (f, x) => { try { f(x); } catch (e) { note("problem: " + String(e && e.message).slice(0, 80)); console.error(e); } };
     HOST.onLive(m => { if ("phase" in m) part(onPhase, m.phase); if (m.lobby !== undefined) part(onLobby, m.lobby); if (m.seats) part(onSeats, m.seats);
       if (m.state) { if (m.state !== ref.live.state) note("feed: " + m.state); ref.live.state = m.state; if (m.state !== "game") { ref.live.over = false; ref.live.want = null; mark(); } /* "game" alone changes nothing yet: the match itself comes right behind it */ if (infoOpen) renderInfo(); }
-      if (m.game) { part(onGame, m.game); part(liveShopTick); } if (m.game || m.state) part(miniPush); if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") part(addEog, m.eog); if (m.draft) part(onDraft, m.draft); part(openerTick); part(cta); });
+      if (m.game) part(onGame, m.game); const busy = !!planSoon.t; if (m.game && !busy) part(liveShopTick); if ((m.game || m.state) && !busy) part(miniPush); if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") part(addEog, m.eog); if (m.draft) part(onDraft, m.draft); if (!busy) { part(openerTick); part(cta); } });
     document.addEventListener("click", () => { if (playing() && mode === "game") setTimeout(() => { part(cta); part(miniPush); }, 0); }); /* another pick, a swap, an undo: the line at the top left and the small window say the same as the card at once, not at League's next answer */
     setInterval(() => { if (playing() && Date.now() - ref.live.at > 15000) cta(); }, 5000); /* the match went quiet: say so */
     HOST.onUpdate(took); if (HOST.mini) HOST.mini("info").then(r => { if (r && r.open) { miniOpen = true; miniPush(); miniBtn(); } }).catch(() => {}); if (HOST.onMini) HOST.onMini(m => { if (m && typeof m.open === "boolean") { miniOpen = m.open; if (!m.open) miniSent = ""; else miniPush(); miniBtn(); } });

@@ -27,23 +27,35 @@ jobs:
       - name: Build web/ from source/, and it must match what's committed
         run: python3 build/build_web.py && { git diff --quiet -- web build/last.json || { echo "::error::web/ in the repo doesn't match source/. Run python3 build/build_web.py and commit the result."; exit 1; }; }
       - run: python3 source/tools/builds_check.txt source/data
-      - run: npm test
-      # the same browser and desktop tests the website runs, so an app is never built from untested code
-      - run: npx playwright install --with-deps chromium
-      - run: node test/web.e2e.js
-      - run: node test/fx.e2e.js
-      - run: node test/micro.e2e.js
-      - run: node test/ui.e2e.js
-      - run: node test/round2.e2e.js
-      - run: node test/picks.e2e.js
-      - run: node test/smart.e2e.js
-      - run: node test/skills.e2e.js
-      - run: node test/records.e2e.js
-      - run: node test/combo.e2e.js
-      - run: node test/live.e2e.js
-      - run: xvfb-run -a node test/app.e2e.js
       - uses: actions/upload-artifact@v4
         with: { name: web-built, path: web, include-hidden-files: true, if-no-files-found: error }
+  # every browser and desktop test, six groups side by side so an update doesn't wait for them one after another
+  e2e:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    name: "test: ${{ matrix.group.name }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - { name: animations, run: "node test/fx.e2e.js" }
+          - { name: layout and saved data, run: "node test/ui.e2e.js && node test/round2.e2e.js" }
+          - { name: small moments and champion tabs, run: "node test/micro.e2e.js && node test/records.e2e.js && node test/skills.e2e.js" }
+          - { name: website and builds, run: "node test/web.e2e.js && node test/picks.e2e.js && node test/smart.e2e.js && node test/combo.e2e.js" }
+          - { name: the live game and the desktop app, run: "node test/live.e2e.js && xvfb-run -a node test/app.e2e.js" }
+          - { name: saving and learning, run: "npm test && node test/sync.e2e.js && node test/learn.e2e.js && node test/words.e2e.js" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.group.run }}
+      - name: The tests didn't change what gets published
+        run: git diff --quiet -- web || { echo "::error::web/ changed during the tests, so what was tested isn't what would be published"; exit 1; }
+  # the installers build while the tests run; the draft below waits for both, so nothing untested reaches the Releases page
   build:
     needs: web
     strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, args: --win, name: windows }, { os: macos-15-intel, args: --mac, name: mac }] } }
@@ -97,8 +109,8 @@ jobs:
             dist/latest.yml
             dist/mac-screen.png
   draft:
-    needs: [web, build]
-    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    needs: [web, e2e, build]
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.e2e.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
