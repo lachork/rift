@@ -17,6 +17,9 @@ section strong{font-size:15px}.say{color:var(--muted);font-size:12px}.nx .say{co
 .facts{margin:0;display:flex;gap:4px 12px;justify-content:space-between;color:var(--muted);font-size:12px;min-width:0}.facts span{white-space:nowrap}.facts .sk{min-width:0;overflow:hidden;text-overflow:ellipsis}.facts .ob{flex:none}.facts b{color:var(--ink);font-variant-numeric:tabular-nums}
 .row{display:flex;gap:5px;flex-wrap:wrap}.it{border-radius:7px;padding:2px;opacity:.4}.it.own{opacity:1}.it.next{opacity:1;box-shadow:0 0 0 2px var(--blue)}
 @media (max-height:230px){.row,.wt{display:none}.facts{position:sticky;bottom:-10px;margin:-4px 0 -10px;padding:4px 0 8px;background:var(--bg)}}
+/* a figure that turns (mini.js) */
+.d{display:inline-block;position:relative}.d i{display:inline-block;font-style:normal;animation:din .34s cubic-bezier(.2,1.25,.4,1) var(--d,0ms) backwards}.d::before{content:attr(data-o);position:absolute;inset:0;text-align:center;animation:dout .34s cubic-bezier(.2,1.1,.4,1) var(--d,0ms) both}
+@keyframes din{from{transform:translateY(.7em) scaleY(.5);opacity:0}}@keyframes dout{to{transform:translateY(-.7em) scaleY(.5);opacity:0}}.dn i{animation-name:dind}.dn::before{animation-name:doutd}@keyframes dind{from{transform:translateY(-.7em) scaleY(.5);opacity:0}}@keyframes doutd{to{transform:translateY(.7em) scaleY(.5);opacity:0}}
 main::-webkit-scrollbar{width:6px}main::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
 </style></head>
 <body><header><b>RIFT</b><span id="gold"></span><span id="clk"></span></header>
