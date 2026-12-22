@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "f8a41e9adc02") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "0fdc2b5f629d") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -6829,6 +6829,7 @@ const KEEP = (() => {
   }
   /* backwards: the gold draws together into a point, which waits for its light to come home (after ms) and goes out with it */
   function drain(svg, from = 1, wait = 0){
+    if (wait < 20) wait = 0; /* a light that has barely left is home already: there is no time to wait in, and steps out of order are refused */
     const base = svg.querySelector("path"), g = put(svg, `<path class="kp-d" d="${DOTS}"/><path class="kp-f" d="${STARP}"/>`), [d, f] = g.children, A = 150, D = A + wait + 110, at = x => x / D;
     run(base, [{ transform: "none" }, { transform: "rotate(-72deg)" }], { duration: 260, easing: OUT });
     gone(run(f, [{ transform: `rotate(0deg) scale(${from})`, fill: GOLD, easing: "cubic-bezier(.5,0,.3,1)" }, { transform: "rotate(-60deg) scale(.2)", fill: HOT, offset: at(A) }, ...(wait ? [{ transform: "rotate(-72deg) scale(.16)", fill: HOT, offset: at(A + wait - 10) }, { transform: "rotate(-72deg) scale(.42)", fill: HOT, offset: at(A + wait + 40) }] : []), { transform: "rotate(-72deg) scale(0)", fill: HOT }], { duration: D, fill: "both", easing: "linear" }), g);

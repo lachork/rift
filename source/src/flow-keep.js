@@ -24,6 +24,7 @@ const KEEP = (() => {
   }
   /* backwards: the gold draws together into a point, which waits for its light to come home (after ms) and goes out with it */
   function drain(svg, from = 1, wait = 0){
+    if (wait < 20) wait = 0; /* a light that has barely left is home already: there is no time to wait in, and steps out of order are refused */
     const base = svg.querySelector("path"), g = put(svg, `<path class="kp-d" d="${DOTS}"/><path class="kp-f" d="${STARP}"/>`), [d, f] = g.children, A = 150, D = A + wait + 110, at = x => x / D;
     run(base, [{ transform: "none" }, { transform: "rotate(-72deg)" }], { duration: 260, easing: OUT });
     gone(run(f, [{ transform: `rotate(0deg) scale(${from})`, fill: GOLD, easing: "cubic-bezier(.5,0,.3,1)" }, { transform: "rotate(-60deg) scale(.2)", fill: HOT, offset: at(A) }, ...(wait ? [{ transform: "rotate(-72deg) scale(.16)", fill: HOT, offset: at(A + wait - 10) }, { transform: "rotate(-72deg) scale(.42)", fill: HOT, offset: at(A + wait + 40) }] : []), { transform: "rotate(-72deg) scale(0)", fill: HOT }], { duration: D, fill: "both", easing: "linear" }), g);
