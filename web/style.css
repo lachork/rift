@@ -1440,7 +1440,6 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   .panel-wrap{padding-bottom:calc(var(--sab) + 74px)}
   .wrap{padding-bottom:calc(var(--sab) + 96px)}
   .gs-show{bottom:calc(var(--sab) + 82px)!important;min-height:46px}.gs-show:disabled{display:none}
-  .toast{bottom:calc(var(--sab) + 88px);width:max-content;max-width:calc(100vw / var(--z,1) - 32px);border-radius:14px;text-align:center}
   .modal{padding:0;place-items:end stretch}.sc-box{width:100%;border-radius:18px 18px 0 0;border-width:1px 0 0;max-height:calc(94dvh / var(--z,1));padding:14px 16px calc(var(--sab) + 18px)}
   .back{padding:8px 16px 8px 13px;font-size:.94rem;border-width:1px}
   .role-btn{min-height:38px}.search input{min-height:42px;font-size:16px}
@@ -1570,8 +1569,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
 @keyframes glint2{0%,70%{transform:translateX(-180%) skewX(-20deg)}100%{transform:translateX(380%) skewX(-20deg)}}
 :root[data-fx="2"] .foe.empty.on{animation:pulse2 1.3s ease-in-out infinite}
 @keyframes pulse2{50%{transform:scale(1.045)}}
-:root:not([data-fx="2"]) .bar .patch.up::before{animation:none}
-:root.idle .bar .patch::before,:root.idle .hero img,:root.idle .foe.empty.on,:root.idle .bar::after,:root.idle .gs-show::after,:root.idle .icon-btn.start::after{animation-play-state:paused!important}
+:root.idle .hero img,:root.idle .foe.empty.on,:root.idle .bar::after,:root.idle .gs-show::after,:root.idle .icon-btn.start::after{animation-play-state:paused!important}
 :root[data-fx="0"] *:not(#intro):not(#intro *),:root[data-fx="0"] *::before,:root[data-fx="0"] *::after{animation:none!important;transition:none!important}
 :root:not([data-fx="0"]) .vs-mid{animation:none}
 /* everyday polish */
@@ -1583,11 +1581,6 @@ details[open] > *:not(summary){--o:1}
 @keyframes unfold{from{opacity:0;transform:translateY(-8px)}}
 :root:not([data-fx="0"]) .gpop:not([hidden]){animation:popin .16s cubic-bezier(.2,.9,.3,1)}
 @keyframes popin{from{opacity:0;transform:scale(.95) translateY(4px)}}
-:root:not([data-fx="0"]) .toast:not([hidden]){animation:toastin .34s cubic-bezier(.2,1.3,.4,1)}
-@keyframes toastin{from{opacity:0;transform:translate(-50%,26px) scale(.92)}}
-.toast.ann{top:calc(var(--sat) + 16px);bottom:auto;width:max-content;max-width:min(560px,calc(100vw - 24px));text-align:center;padding:14px 30px;border-radius:4px;font:700 1.08rem/1.3 var(--f-display);color:#F6EEDC!important;background:linear-gradient(90deg,rgb(6 15 32 / .9),#12305A 50%,rgb(6 15 32 / .9))!important;border-block:2px solid #D9B972;box-shadow:0 12px 40px rgb(0 0 0 / .55)}
-:root:not([data-fx="0"]) .toast.ann:not([hidden]){animation:annin .46s cubic-bezier(.16,1,.3,1)}
-@keyframes annin{from{opacity:0;transform:translate(-50%,-30px) scaleX(.35)}}
 @media (hover:hover) and (pointer:fine){
   .card-btn .pic{position:relative;overflow:hidden}
   :root[data-fx="2"] .card-btn .pic::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 42%,rgb(255 255 255 / .42) 50%,transparent 58%);transform:translateX(-70%);opacity:0}
@@ -1683,7 +1676,6 @@ details[open] > *:not(summary){--o:1}
 .adv-chips i:not(.gold):not(.g):not(.b):not(.n){display:none}
 .adv-n{display:none}
 .hero.versus{min-height:150px!important}.versus .title{font-size:.8rem}
-#patch{border-color:var(--line-gold);background:transparent}
 .setrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 body[data-tab="game"] .bar .roles,body[data-tab="game"]:not([data-q="1"]) :is(#list-h,#hint,.list-top,#grid){display:none}
 @media (min-width:900px){
@@ -1831,7 +1823,6 @@ html{overflow-x:clip}
 .stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 132px)}
 @media (max-width:899.98px){.stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 112px)}}
 /* the update bar sits low when the bottom tabs are hidden (a champion page fills the screen) */
-@media (max-width:899.98px){body.sheet-open .sh-bar{bottom:calc(16px + var(--sab,0px))}}
 /* the list's top row wraps instead of squeezing the Random button at narrow widths or with Larger text */
 .list-top{flex-wrap:wrap}#random{flex:none}
 /* breathing room above each Settings heading */
@@ -1884,7 +1875,6 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 /* tap targets: 44px everywhere */
 .gtabs button,#gadv-x,.swpx,.linkbtn{min-height:44px}.swpx{width:44px;height:44px}.help{min-width:44px;min-height:44px}
 .gpicks{align-items:stretch}.gpicks button{height:100%}.gpicks button[aria-disabled="true"]{opacity:.6}
-.toast{bottom:calc(96px + var(--sab))}@media (min-width:900px){.toast{bottom:28px}}
 .swpn{align-items:flex-start}.swpn .ico{flex:none;margin-top:2px}.swpn span{flex:1 1 200px}
 #gadv.done{display:none!important}
 .spv{font-size:.82rem;color:var(--ink);font-variant-numeric:tabular-nums}.spn{font-size:.76rem;color:var(--muted);align-self:center}.stall{margin-top:8px}.sttab .stb .ico{margin-right:2px;vertical-align:middle}
@@ -1973,7 +1963,6 @@ html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
 /* the plan's tick is drawn when you tick it, not each time the page opens */
 :is(html[data-fx="1"],html[data-fx="2"]) .plan li.done button.plk svg{animation:none}
 /* a new version on its way: a turning hexagon in place of the blinking dot */
-.bar .patch.busy::before{width:12px;height:13px;border-radius:0;box-shadow:none;background:conic-gradient(transparent 15%,var(--gold));clip-path:polygon(evenodd,50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%,50% 0,50% 22%,20% 37%,20% 63%,50% 78%,80% 63%,80% 37%,50% 22%);animation:mcturn 1.1s linear infinite}@keyframes mcturn{to{transform:rotate(1turn)}}
 /* ---- 1.6 smart builds: threat meters, skill order labels, shopping list, locks, patch stamp ---- */
 .thr{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 10px}
 .thc{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
@@ -2090,7 +2079,6 @@ html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
   body.sheet-open .nav{transform:translateY(calc(100% + 4px));visibility:hidden}
   .wrap{padding-bottom:calc(var(--sab) + 66px)!important}.panel-wrap{padding-bottom:calc(var(--sab) + 18px)!important}
   body:not(.sheet-open) .panel-wrap{padding-bottom:calc(var(--sab) + 66px)!important}
-  .toast:not(.ann){bottom:calc(var(--sab) + 62px)!important}body.sheet-open .toast:not(.ann){bottom:calc(var(--sab) + 16px)!important}
   .modal .sc-box{max-height:calc(100% - 10px)!important;padding-bottom:calc(var(--sab) + 16px)!important}
   /* your mains: one row you can swipe, not a wall of cards */
   #favsec .label{margin-bottom:6px}
@@ -2171,19 +2159,11 @@ html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
 
 /* ----- header ----- */
 .bar-end{display:flex;align-items:center;gap:6px;justify-self:end;margin-left:auto}
-.bar .patch{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-gold);background:rgb(200 170 110 / .08);color:var(--gold-hi);font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;cursor:pointer}
-.bar .patch::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgb(63 208 138 / .16);flex:none}
-.bar .patch:hover{background:rgb(200 170 110 / .16);color:#fff;border-color:var(--gold)}
-.bar .patch.up,.bar #patch.up{background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#B8924F);color:#1A1205;border-color:#F6ECD4}
-.bar .patch.old::before,.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
-.bar .patch.up::before{background:#1A1205;box-shadow:none;animation:upPulse 1.8s ease-in-out infinite}
-.bar .patch.busy::before{background:var(--gold);box-shadow:0 0 0 3px rgb(200 170 110 / .18);animation:upPulse 1.2s ease-in-out infinite}
-@keyframes upPulse{50%{opacity:.35}}
+.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
 .bar .icon-btn.gear{position:relative;width:40px;height:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);box-shadow:none}
 .bar .icon-btn.gear:hover{color:var(--gold-hi);border-color:var(--line-gold);background:rgb(200 170 110 / .08)}
 .bar .icon-btn.gear .dot{display:none;position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #0B172A}
 .bar .icon-btn.gear.up .dot{display:block}
-@media (prefers-reduced-motion:reduce){.bar .patch::before{animation:none!important}}
 @media (min-width:900px){
   .bar-in{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center;gap:10px 18px!important}
   .bar-in > .brand{justify-self:start;margin-right:0!important}
@@ -2222,8 +2202,6 @@ html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
 .list-top #random svg{width:19px;height:19px}
 .easybar{display:none!important}
 
-/* ----- the update notice: top right under the header, never over the cards or the bottom tabs ----- */
-@media (min-width:900px){.sh-bar{top:calc(var(--sat,0px) + var(--bar-h,64px) + 12px)!important;bottom:auto!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;transform:none!important}}
 
 /* ----- champion page: Back is calm (dark glass), so the champion is the loudest thing ----- */
 .back{background:rgb(8 16 30 / .66)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#F2F5F8!important;border:1px solid rgb(255 255 255 / .16)!important;box-shadow:0 4px 18px rgb(0 0 0 / .35)!important;font-weight:700}
@@ -2416,8 +2394,6 @@ body[data-tab="game"]:not([data-q="1"]) #list-h{display:none!important}
 .tgrid + .qsw{margin-top:12px}
 /* touch: the last few controls that were 36 to 41 px tall */
 @media (max-width:899.98px),(pointer:coarse){.sec .icon-btn,.copyrow button:not(.gq),.swpq select,.list-top #random{min-height:44px}.list-top #random{width:44px;min-width:44px;height:44px}.pk-search,.pk-search input{min-height:44px}.cv-ft a{display:inline-block;padding:12px 0;margin:-12px 0}.gq::after{inset:-14px}}
-/* phones: a short message sits above the update notice, not under it */
-@media (max-width:899.98px){body:has(.sh-bar:not(.bye)) .toast:not(.ann){bottom:calc(var(--sab) + 146px)!important}}
 /* phones: "few games" is left to the tooltip, so the ban chip isn't cut off at the edge */
 @media (max-width:480px){.hero .fewg{display:none}}
 /* tablets and up: an item's number sits on its picture's corner, not at the edge of its column */
@@ -2433,16 +2409,7 @@ body[data-tab="game"]:not([data-q="1"]) #list-h{display:none!important}
 @keyframes sheetup{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media (max-width:899.98px){:root:not([data-fx="0"]) .modal .sc-box{animation:sheetup2 var(--d-3) var(--e-out)}@keyframes sheetup2{from{transform:translateY(100%)}}}
 
-/* the toast rises a little and fades, and leaves the same way (no bounce) */
-:root:not([data-fx="0"]) .toast:not([hidden]){animation:toastin2 var(--d-2) var(--e-out)}
-@keyframes toastin2{from{opacity:0;transform:translate(-50%,10px)}}
-:root:not([data-fx="0"]) .toast.ann:not([hidden]){animation:toastin2 var(--d-3) var(--e-out)}
 
-/* the update notice slides in instead of popping */
-:root:not([data-fx="0"]) .sh-bar{animation:shin var(--d-3) var(--e-out)}
-@keyframes shin{from{opacity:0;translate:0 10px}}
-.sh-bar.bye{animation:shout var(--d-2) var(--e-exit) forwards!important}
-@keyframes shout{to{opacity:0;translate:0 6px}}
 
 /* champion cards: one hover, and only the lift animates (the glow ring switches on at once instead of being repainted every frame) */
 :root:not([data-fx="0"]) .card-btn .pic{transition:transform var(--d-1) var(--e-out)!important}
@@ -3040,14 +3007,100 @@ nm-beam{position:absolute;left:-1px;top:-6px;bottom:-6px;width:2px;border-radius
 .wrb span{animation:none!important}
 html:root:not([data-fx="0"]) :is(.cmp-b i,.dmgbar span,.recb i){transition:width var(--glide-t) var(--glide)}html:root:not([data-fx="0"]) .wrb span{transition:width var(--glide-t) var(--glide),left var(--glide-t) var(--glide)}
 html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) var(--glide)}html[data-fx]:not([data-fx="0"]) .fold[open] .cmpp-b i{animation:barIn var(--glide-t) var(--glide) backwards}
+/* ===== The capsule (see flow-isle.js): the pill in the top bar, and the same shape grown to say something ===== */
+/* the shape is drawn: dark glass (or gold), a fine edge, the lit part of the edge, and the sparks that light it */
+.is-g{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.is-g path{fill:none}.is-defs{position:absolute;width:0;height:0}
+.is-g .g-f{fill:url(#isGlass)}.is-g .g-u{fill:url(#isGold);opacity:0;transition:opacity .18s}.is-g .g-h{stroke:rgb(127 245 234 / .26);stroke-width:1;transition:stroke .2s}
+.is-g .g-l path{stroke:var(--teal);stroke-width:1.5;stroke-dasharray:0 300;opacity:.85}.is-g .g-s{opacity:0}.is-g.spark .g-s{opacity:1}.is-g .g-s path{stroke:var(--lt-hot);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:12 300;stroke-dashoffset:12}
+.is-g .g-r,.is-g .g-t{opacity:0;stroke-linecap:round;transition:opacity .35s}.is-g .g-r{stroke:var(--teal);stroke-width:1.6;stroke-dasharray:17 83}.is-g .g-t{stroke:var(--lt-hot);stroke-width:2;stroke-dasharray:4 96}.is-g.run .g-r{opacity:.8}.is-g.run .g-t{opacity:1}.is-g.hush .g-r,.is-g.hush .g-t{opacity:0}
+:is(html[data-fx="0"],html[data-fx="1"]) .is-g :is(.g-r,.g-t,.g-s){display:none}
 
+/* the pill */
+.bar .patch{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;min-height:34px;height:34px;padding:0;border:0;border-radius:0;background:none!important;color:var(--gold-hi);font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;cursor:pointer;overflow:visible;contain:layout;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bar .patch .is-c{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:100%;padding:0 17px;flex:none;box-sizing:border-box}.bar .patch .is-c.is-old{position:absolute;inset:0 0 0 auto}
+.bar .patch .g-h{stroke:rgb(217 185 114 / .5)}.bar .patch:hover{color:#fff}.bar .patch:hover .g-h{stroke:var(--gold)}.bar .patch.lit .g-h{stroke:rgb(127 245 234 / .34)}.bar .patch.lit:hover .g-h{stroke:var(--lt)}
+.bar .patch.up{color:#1A1205}.bar .patch.up:hover{color:#1A1205}.bar .patch.up .g-u{opacity:1}.bar .patch.up .g-h{stroke:#F6ECD4}
+.bar .patch.is-away{opacity:0;pointer-events:none;transition:none!important}
+.bar .patch:focus-visible{outline-offset:3px}
+.is-c .is-d,.is-ph .is-d{flex:none;width:8px;height:9px;background:var(--good);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.bar .patch.old .is-d{background:#F0A02E}.patch[data-kind="off"] .is-d{background:#7C8A9E}.patch.lit .is-d{background:var(--teal)}
+.is-c .dn{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.is-c .is-m{width:15px;height:15px;margin-left:-3px}.is-c .is-m .x{stroke-width:2.2}.is-c .is-m .y{stroke-width:2.8}
+/* in a match: the next buy, what's missing, and the next objective */
+.is-c .lv{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;color:#DCE6F2}.is-c .lv .ico{width:20px;height:20px;border-radius:4px;margin-left:-4px}.is-c .lv .can .gl,.is-c .lv.can .gl{color:var(--gd)}.is-c .gl{display:inline-block;min-width:2.2em;text-align:left}
+.is-c .sp{width:1px;height:14px;margin:0 3px;background:rgb(174 185 201 / .3);transform:rotate(24deg)}.is-c .ob{display:inline-flex;align-items:center;gap:5px;color:var(--muted);transition:color .3s}.is-c .ob svg{width:12px;height:12px;fill:none;stroke:rgb(127 245 234 / .25);stroke-width:3;overflow:visible}.is-c .ob .y{stroke:var(--teal);stroke-dasharray:100}.is-c .ob.near{color:var(--lt-hot)}
+@media (min-width:600px) and (max-width:899.98px){.bar .patch.lit{display:inline-flex!important}}
+@media (min-width:900px) and (max-width:1023.98px){.bar .patch.lit{display:inline-flex!important}}
+@media (max-width:899.98px),(pointer:coarse){.bar .patch{min-height:36px;height:36px}.bar .patch::after{content:"";position:absolute;inset:-5px 0}}
+.bar .search input{text-overflow:ellipsis}
 
+/* the same shape above the page */
+.isle{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;padding:0;border:0;z-index:190;box-sizing:border-box;width:0;height:0;max-width:none;max-height:none;overflow:visible;background:none;color:var(--ink);font:600 .93rem/1.34 var(--f-body,inherit);box-shadow:none;border-radius:0;text-align:left;contain:layout style;will-change:transform;cursor:default;transform-origin:50% 50%}
+#isle2{z-index:189}.isle::before{content:"";position:absolute;inset:14px 14px 4px;border-radius:12px;box-shadow:0 10px 34px 10px rgb(0 4 12 / .62)}
+.isle .is-g .g-h{stroke:rgb(127 245 234 / .3)}.isle[data-tone="gold"] .g-h{stroke:rgb(217 185 114 / .55)}.isle[data-tone="gold"] .g-l path{stroke:var(--gd)}.isle[data-tone="bad"] .g-h{stroke:rgb(255 170 90 / .4)}.isle[data-tone="bad"] .g-l path{stroke:#FFB267}
+.is-v{position:absolute;inset:0;overflow:hidden;overflow:clip;overflow-clip-margin:0px}
+.is-in{position:absolute;top:0;right:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:0 10px!important;box-sizing:border-box;min-height:42px;padding:6px 20px;white-space:nowrap}.mid > .is-v > .is-in{right:auto;left:50%}
+.is-in > .is-t{grid-column:2;color:#F2F6FB}.is-p{display:grid}.is-in > :is(.is-m,.is-p,.pic,.ico){grid-column:1;flex:none;margin-left:-4px}.is-in > .is-b{grid-column:3}.is-in > .sh-x{grid-column:4}
+.is-in.two{white-space:normal;padding:10px 22px}.is-in.two > .is-t{text-wrap:balance}.is-in.tall > .is-b{grid-column:2;grid-row:2;justify-self:start;margin:8px 0 2px}.is-in.tall > .sh-x{grid-column:4;grid-row:1;align-self:start}
+.is-in :is(.pic,.ico){border-radius:6px!important}
+.isle .is-b{position:relative;min-height:30px;padding:0 13px;border:0;border-radius:0;background:none;color:var(--lt);font:inherit;font-size:.88rem;font-weight:800;white-space:nowrap;cursor:pointer;isolation:isolate;margin-right:-6px}.isle .is-b::before{content:"";position:absolute;inset:0;z-index:-1;background:rgb(18 220 203 / .16);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);transition:background-color .15s}.isle .is-b:hover::before{background:rgb(18 220 203 / .32)}
+.isle .is-b::after,.isle .sh-x::after{content:"";position:absolute;inset:-7px -4px}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b{color:#1A1205}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b::before{background:linear-gradient(180deg,#F1DCA4,#D9B972 60%,#C29C58)}.isle:is([data-tone="gold"],[data-tone="up"]) .is-b:hover::before{background:#F6E6BC}
+.isle .sh-x{position:relative;display:grid;place-items:center;width:30px;height:30px;margin-right:-10px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}.isle .sh-x svg{width:16px;height:16px}.isle .sh-x:hover{color:#fff}
+:root:not([data-fx="0"]) .isle :is(.is-b,.sh-x){transition:transform .12s ease-out}:root:not([data-fx="0"]) .isle :is(.is-b,.sh-x):active{transform:scale(.94)}
+/* the marks */
+.is-m{display:inline-grid;width:22px;height:22px}.is-m svg{width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}.is-m .x{stroke:rgb(127 245 234 / .45);stroke-width:1.6}.is-m .y{stroke:var(--lt);stroke-width:2.2}.is-m.ok .x{fill:rgb(18 220 203 / .16)}.is-m.bad .x{stroke:#FFB267}.is-m.bad .y{stroke:#FFD2A3}.is-m.work .x{stroke:rgb(127 245 234 / .2)}.is-m.work .y{stroke:var(--lt);stroke-dasharray:26 74}[data-tone="gold"] .is-m.ok .x{stroke:var(--gd);fill:rgb(217 185 114 / .16)}[data-tone="gold"] .is-m.ok .y{stroke:var(--gd)}
+/* two lines during a match */
+.is-in.pk{grid-template-columns:auto auto;padding:9px 20px 9px 18px;column-gap:11px;cursor:pointer}.pk .pk-l{display:grid;gap:1px}.pk b{font-weight:800;color:#F2F6FB}.pk small{font-size:.86rem;color:var(--gd);font-weight:700}.pk .l2{font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}.pk .l2 b{color:var(--lt)}
+/* the pill's own words while the capsule grows out of it or folds back in */
+.is-ph{position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;letter-spacing:.02em;line-height:normal;color:var(--gold-hi);white-space:nowrap}.is-ph .is-c{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 17px;flex:none}.is-ph.up{color:#1A1205}.isle[data-tone="up"] .g-u{opacity:1}.isle[data-tone="up"] .g-h{stroke:#F6ECD4}
+/* ===== How screens flow, and the light (flow-page.js) ===== */
+/* the lamp: rims of light in a layer of their own */
+.pg-lamp{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.pg-rim{position:absolute;left:0;top:0;opacity:0;transition:opacity .16s ease-out}.pg-rim.lead.on{opacity:1}
+.pg-rim:not(.lead),.pg-rim b{-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:2px;box-sizing:border-box}
+.pg-rim:not(.lead){background:linear-gradient(var(--a,0deg),#A9FFF6,rgb(18 220 203 / .55) 30%,transparent 62%)}
+.pg-rim b,.pg-rim u{position:absolute;inset:0;border-radius:inherit;overflow:hidden}.pg-rim b{inset:-1px}
+.pg-rim s{position:absolute;left:-75px;top:-75px;width:150px;height:150px;background:radial-gradient(closest-side,#F4FFFE 22%,#7FF5EA 48%,rgb(18 220 203 / .28) 76%,transparent)}
+.pg-rim u s{left:-70px;top:-70px;width:140px;height:140px;background:radial-gradient(closest-side,rgb(200 255 250 / .2),rgb(127 245 234 / .07) 55%,transparent)}
+/* the leaning card and its deeper portrait */
+.card-btn .pic.pg-lean{transition:none!important;will-change:transform}
+.card-btn .pic{position:relative;overflow:hidden}.pg-ring{position:absolute;inset:0;border-radius:inherit;opacity:0;box-shadow:inset 0 0 0 2px #E9FFFC,inset 0 0 14px 2px rgb(127 245 234 / .8)}
+:root[data-fx="2"] .card-btn .pic::after{content:none}:root[data-fx="2"] .card-btn .pic.pg-lean:not(.fallback)::after{content:"";inset:0;background:inherit;opacity:1;transition:none;transform:var(--pd,none)} /* one light: the lamp replaces the shine that used to cross the portrait */
+/* the portrait that travels */
+.pg-up{position:absolute;z-index:3;will-change:transform}.pg-up .pic{box-shadow:0 0 0 2px #E9D29B,0 14px 34px rgb(0 0 0 / .55)}
+.pg-dim{position:fixed;left:0;right:0;bottom:0;z-index:39;pointer-events:none;background:#020812;opacity:0}
+.pg-go,.pg-go *{pointer-events:none!important}.pg-go .back{visibility:hidden}.pg-go,.pg-hold{will-change:transform;scrollbar-width:none}.pg-hold{border-radius:26px;box-shadow:0 0 0 1px rgb(127 245 234 / .22)}
+/* the list keeps one layout whether or not a champion lies over it, so nothing shifts when the page above it goes */
+@media (min-width:1200px) and (pointer:fine){body[data-view="sheet"][data-tab="champ"] .list-top{width:max-content;margin:-56px 0 18px auto!important;position:sticky;top:calc(var(--sat,0px) + var(--bar-h,64px) + 10px);z-index:16}body[data-view="sheet"][data-tab="champ"] .list-top .count{margin-right:10px}}
+/* dialogs: flow-page.js moves them */
+:root[data-fx="2"] .modal{animation-duration:.11s}:root[data-fx="2"] .modal .sc-box,:root[data-fx="2"] .rk-dlg[open]{animation:none}
+:root[data-fx="2"] body :is(.wrap > .col:first-child,#panel){transition:transform var(--soft-t) var(--soft);transform-origin:50% var(--pg-y,50vh)}:root[data-fx="2"] body.pg-back .wrap > .col:first-child{transform:scale(.97)}
+/* scrolling, drawn by the browser itself */
+.stabs::before{display:none}
+.panel-wrap{scroll-timeline:--pg block}
+@supports (animation-timeline:scroll()){
+  :root[data-fx="2"] .hero img{animation:kb2 12s ease-out both,pgpar linear both!important;animation-timeline:auto,--pg!important;animation-range:normal,0 260px!important}
+  :root[data-fx="2"] .hero.versus .vs-op img{animation-name:kbr2,pgpar!important}
+  @keyframes pgpar{to{translate:0 88px}}
+}
+@media (min-width:1200px){
+  body[data-view="sheet"] .stabs.stuck{padding-left:20px} /* the tabs are centred and clear of Back here, so they no longer jump sideways when they pin */
+  .stabs[data-nm]::before{content:attr(data-nm);content:attr(data-nm) / "";display:block;position:absolute;left:134px;top:0;bottom:0;margin-block:auto;height:1.05em;max-width:none;white-space:nowrap;font:800 21px/1.05 var(--f-display);background:linear-gradient(180deg,#FFFFFF 15%,#F3E3BC 60%,#D9B972);-webkit-background-clip:text;background-clip:text;color:transparent;transform-origin:0 50%;opacity:0;pointer-events:none}
+  .stabs.stuck[data-nm]::before{opacity:1}
+  @supports (animation-timeline:scroll()){
+    :root[data-fx="2"] .stabs[data-nm]::before{animation:pgname linear both,pgon linear both;animation-timeline:--pg;animation-range:0 var(--nm-h,118px),0 2px}
+    @keyframes pgname{from{transform:translate(var(--nm-x,86px),var(--nm-y,-116px)) scale(var(--nm-s,2.2))}42%{transform:translate(var(--nm-x,86px),calc(var(--nm-y,-116px) * .58)) scale(calc(1 + (var(--nm-s,2.2) - 1) * .58))}to{transform:none}}@keyframes pgon{from{opacity:0}to{opacity:1}}
+    :root[data-fx="2"] body[data-view="sheet"] .hero h2{animation:pgoff linear both;animation-timeline:--pg;animation-range:0 2px}@keyframes pgoff{to{opacity:0}}
+    :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in :is(.title,.chips){animation:pgfade linear both;animation-timeline:--pg;animation-range:0 34px}:root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in .title{animation-range:0 14px}
+    :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in > .pic{animation:pgpic linear both;animation-timeline:--pg;animation-range:0 56px;transform-origin:0 50%}
+    @keyframes pgfade{to{opacity:0}}@keyframes pgpic{to{opacity:0;transform:scale(.62)}}
+  }
+}
+/* phones: sections used to fade with your thumb both ways; now they settle in once (flow-page.js) */
+@media (max-width:899.98px){:root[data-fx="2"] .sheet-cols .sg > .sec:nth-child(n+2),:root[data-fx="2"] #panel > .sec:nth-of-type(n+3),:root[data-fx="2"] .ebe > .eb{animation:none}}
+/* the opening: the sigil stays lit until the screen parts, then flies into the logo's place */
+#intro.pg .in-c{animation:none}#intro.pg .in-word{animation:in-out .26s ease-in 2.02s forwards}#intro.pg .in-tag{animation:in-show .4s ease 1.58s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg .in-line{animation:in-grow .5s ease-out 1.42s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg.skip :is(.in-word,.in-line,.in-tag){animation:in-fade .15s ease-in forwards}
+#intro .pg-sig{position:fixed;z-index:4;margin:0;transform:none;opacity:1;animation:none}#intro .pg-sig *{opacity:1;animation:none}
 
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.sh-bar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:400;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface2);color:var(--ink);border:1px solid var(--line-gold);box-shadow:0 12px 40px rgb(0 0 0 / .45);font-size:.92rem}
-.sh-bar button{border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;background:var(--gold-soft);color:var(--gold-hi);cursor:pointer;min-height:36px;white-space:nowrap}.sh-bar .sh-x{background:transparent;padding:8px;min-width:36px}
-
-@media (max-width:899px){.sh-bar{bottom:calc(86px + var(--sab,0px))}}
 .live-cta{margin-bottom:10px;position:relative}
 .minibtn{display:flex;justify-content:center;margin:-2px 0 10px;width:auto;min-height:40px}
 /* before the match: picks that aren't final have a dashed edge; the ones that aren't showing are one small button each */

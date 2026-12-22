@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "059159200696") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "317217bd4130") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -916,7 +916,7 @@ function renderChampion(c){
       <div class="hero-in">${champPic(c, 76)}<div><h2>${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
         <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? `<span class="fewg"> · few games</span>` : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
     </header>
-    <div class="stabs" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
+    <div class="stabs" data-nm="${esc(c.n)}" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
     <div class="sheet-cols" data-on="${sheetTab}">
     <div class="sg" data-g="build">
       <div><section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}</section>
@@ -5359,21 +5359,21 @@ const FX = (() => {
     const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
-    const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
+    const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight * .42 - box / 2, x: innerWidth / 2, y: innerHeight * .42 }, ab = abilities(c);
     let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
     s.want = c.id;
     /* another champion tapped while the list is still in view: the last pick wins */
     s.early = e => { const b = !here && mode === "champ" && !current && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest("[data-pick]")).find(Boolean); if (b && b.dataset.pick !== c.id) { s.dropped = true; s.end(); open(b.dataset.pick); } };
-    s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
+    s.el.style.setProperty("--rc", col); const up = typeof PAGEFLOW !== "undefined" && PAGEFLOW.lift(s, c, from); /* the portrait you pressed, on its way to the middle */ const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     /* the picture is still on its way: the portrait you tapped is locked on to, so the tap is seen to have worked */
-    let ring = null; s.at(90, () => { if (!m.ok && seen(from)) ring = lock(from, col, 900); });
+    let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
     const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
-    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);
+    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s); if (up) up.go(box);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
-    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); }); s.at(1000, () => tear(s));
+    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); if (up) up.melt(); }); s.at(1000, () => tear(s));
   }
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
@@ -5411,7 +5411,7 @@ const FX = (() => {
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
     if (mode === "counter" && enemy && (enemy !== was.enemy || again)) return target(byId[enemy], "#FF5A6E", was);
     if (mode === "duo" && duoId && (duoId !== was.duoId || again)) return target(byId[duoId], TEAL, was);
-    if (was.current && !current && mode === was.mode && view === was.view) return home(byId[was.current], was.hero);
+    if (was.current && !current && mode === was.mode && view === was.view) return PAGEFLOW.gone() ? undefined : home(byId[was.current], was.hero);
     if (wiping && tab(was) !== tab({ mode, view })) return;
     if (tab(was) !== tab({ mode, view })) return swap(Math.sign(ORDER.indexOf(tab({ mode, view })) - ORDER.indexOf(tab(was))) || 1, fast);
     if (was.enemy && !enemy || was.duoId && !duoId) plan(0);
@@ -5707,7 +5707,7 @@ function renderRecent(){
   document.getElementById("recent").innerHTML = list.map(id => { const c = byId[id]; return `<button type="button" class="rv" data-pick="${c.id}" aria-current="${current === c.id}">${champPic(c, 32)}<span>${esc(c.n)}</span></button>`; }).join("");
   } catch { sec.hidden = true; }
 }
-document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared"); if (e.detail === 0) { const c = document.querySelector("#favs [data-pick],#grid [data-pick]"); if (c) c.focus(); } }); /* Clear disappears with the row: the keyboard moves on to the first champion */
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-rvclear]")) return; const was = recent; recent = []; store.set("rcs.recent", []); renderRecent(); toast("Recently viewed cleared", false, { btn: "Undo", fn(){ recent = [...recent, ...was.filter(id => !recent.includes(id))]; store.set("rcs.recent", recent); renderRecent(); } }); if (e.detail === 0) { const c = document.querySelector("#favs [data-pick],#grid [data-pick]"); if (c) c.focus(); } }); /* Clear disappears with the row: the keyboard moves on to the first champion */
 /* ===== The champion tabs stay at the top while you read a long page. Once they're stuck there they make room for the Back button beside them ===== */
 { let raf = 0;
   const look = () => { raf = 0; const w = document.getElementById("panelWrap"), off = w && getComputedStyle(w).position === "fixed" ? w.getBoundingClientRect().top : 0; /* a champion's page starts under the top bar on a computer */
@@ -7717,8 +7717,319 @@ const NUMS = (() => {
   addEventListener("click", e => { const t = q => e.target.closest && e.target.closest(q), d = t("summary") && t("summary").parentNode; if (t("[data-rkview]")) games(); if (d && !d.open) requestAnimationFrame(() => { if (d.open && d.isConnected) bars(d, { delay: 40 }); }); });
   return { roll, arrive, bars, keep, read };
 })();
+/* ===== The capsule =====
+   One living shape where the patch pill is, and the only place Rift speaks from. At rest it's the pill itself (#patch): the patch, "Finding a match", "Champion select", or in a match your next buy and the
+   next objective. When Rift has something to say, that same shape grows out of the pill (#toast), says it, and folds back into it. Its edge is the clock: the light that runs out along it when it opens
+   draws back while the message stands, and when it's home the capsule folds. The ends are always cut at 24 degrees, like the logo.
+   Two at once: an answer to your tap buds off below the one you're reading; two reminders take turns.
+   ISLE.say(text, important, { btn, fn, ms }) is what toast() does. ISLE.notice(text, button, action) is the update notice. ISLE.up(update, old) and ISLE.live() tell the pill what's true. */
+const ISLE = (() => {
+  const R = document.documentElement, $ = q => document.querySelector(q), T = document.getElementById("toast"), pillEl = () => document.getElementById("patch"), lv = () => FLOW.lv(), phone = () => innerWidth < 900;
+  const Z = () => parseFloat(getComputedStyle(document.body).zoom) || 1, sat = () => parseFloat(getComputedStyle(R).getPropertyValue("--sat")) || 0, cl = (x, a, b) => Math.min(b, Math.max(a, x));
+  /* where something is, in the page's own units (big screens are zoomed) */
+  const box = (e, z = Z()) => { const r = e && FX.rect(e); return r ? { r: (r.left + r.width) / z, y: r.top / z, w: r.width / z, h: r.height / z } : null; };
+  const pillBox = () => { const p = pillEl(); if (!p || p.closest("[inert]")) return null; const b = box(p); return b && b.y > -b.h && b.y * Z() < innerHeight && b.r > 0 ? b : null; };
 
+  /* ----- the shape: a glass bar whose ends are cut at 24 degrees, with every corner a little soft. Two halves run from where the light starts (the pill's side, or the top on phones) to the far end ----- */
+  const half = (P, r) => { let d = `M${P[0]}`; for (let i = 1; i < P.length - 1; i++) { const [a, b, c] = [P[i - 1], P[i], P[i + 1]], la = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, lc = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, q = Math.min(r, la / 2, lc / 2), u = (p, l) => [(b[0] + (p[0] - b[0]) / l * q).toFixed(2), (b[1] + (p[1] - b[1]) / l * q).toFixed(2)]; d += `L${u(a, la)}Q${b[0].toFixed(2)} ${b[1].toFixed(2)} ${u(c, lc)}`; } return d + `L${P[P.length - 1]}`; };
+  function shape(w, h, top){ const i = .75, x0 = i, y0 = i, x1 = Math.max(12, w - i), y1 = Math.max(8, h - i), m = (y0 + y1) / 2, ch = Math.min((y1 - y0 - 5) / 2, 17), cx = Math.max(0, ch * .4452), f = n => +n.toFixed(2);
+    const A = top ? [[(x0 + x1) / 2, y0], [x1 - cx, y0], [x1, y0 + ch], [x1, y1 - ch], [x1 - cx, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y0 + ch], [x1 - cx, y0], [x0 + cx, y0], [x0, y0 + ch], [x0, m]];
+    const B = top ? A.map(([x, y]) => [x0 + x1 - x, y]) : A.map(([x, y]) => [x, y0 + y1 - y]), g = l => l.map(p => p.map(f)); const a = half(g(A), 5), b = half(g(B), 5); return { a, b, full: a + half(g(B).reverse(), 5).replace(/^M/, "L") + "Z" }; }
+  const GLASS = '<svg class="is-g" aria-hidden="true"><path class="g-f"/><path class="g-u"/><path class="g-h"/><g class="g-l"><path pathLength="100"/><path pathLength="100"/></g><g class="g-s"><path pathLength="100"/><path pathLength="100"/></g><path class="g-r" pathLength="100"/><path class="g-t" pathLength="100"/></svg>';
+  document.body.insertAdjacentHTML("beforeend", '<svg class="is-defs" aria-hidden="true" width="0" height="0"><defs><linearGradient id="isGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3560"/><stop offset=".5" stop-color="#0E1F3D"/><stop offset="1" stop-color="#091630"/></linearGradient><linearGradient id="isGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1DCA4"/><stop offset=".55" stop-color="#D9B972"/><stop offset="1" stop-color="#B8924F"/></linearGradient></defs></svg>');
+  const paintGlass = (g, w, h, top) => { const k = `${w.toFixed(1)},${h.toFixed(1)},${top ? 1 : 0}`; if (g._k === k) return; g._k = k; const s = shape(w, h, top), p = g._p || (g._p = [...g.querySelectorAll("path")]); for (const i of [0, 1, 2, 7, 8]) p[i].setAttribute("d", s.full); p[3].setAttribute("d", s.a); p[4].setAttribute("d", s.b); p[5].setAttribute("d", s.a); p[6].setAttribute("d", s.b); };
+  /* how much of the edge is lit (0 to 1, from where it started), and where the two sparks at its tips are */
+  const light = (g, l, s) => { const p = g._p; if (!p) return; const d = `${(l * 100).toFixed(1)} 300`; p[3].style.strokeDasharray = p[4].style.strokeDasharray = d; const on = s != null && s < 1; g.classList.toggle("spark", on); if (on) p[5].style.strokeDashoffset = p[6].style.strokeDashoffset = (12 - s * 112).toFixed(1); };
+  /* one light running all the way round */
+  const lap = (g, f) => { const p = g._p; if (p) { p[7].style.strokeDashoffset = (-f * 100).toFixed(1); p[8].style.strokeDashoffset = (-f * 100 - 13).toFixed(1); } };
 
+  /* ----- a capsule that floats above the page: right edge, top, width and height each on their own spring, so it can be turned round at any moment ----- */
+  const OPEN = { r: [.38, .24], w: [.38, .24], y: [.36, .16], h: [.44, .2] }, FOLD = { r: [.3, .06], w: [.3, .06], y: [.32, .06], h: [.27, .06] };
+  function make(el){
+    el.classList.add("isle"); el.innerHTML = GLASS + '<div class="is-v"><div class="is-in"></div></div>';
+    const g = el.firstChild, view = el.lastChild, V = {}; for (const k of "rywh") V[k] = { x: 0, v: 0, to: 0 }; let run = null, last = 0, S = OPEN, done = null, ign = -1, stopDrain = null;
+    const C = { el, g, view, V, top: false, get in(){ return view.querySelector(".is-in:not(.is-old)"); },
+      draw(){ const w = Math.max(16, V.w.x), sq = lv() === 2 ? cl(Math.abs(V.w.v) / 9000, 0, .1) : 0, h = Math.max(12, V.h.x * (1 - sq)); el.style.width = w.toFixed(1) + "px"; el.style.height = h.toFixed(1) + "px"; el.style.transform = `translate3d(${(V.r.x - w).toFixed(2)}px,${(V.y.x + (V.h.x - h) / 2).toFixed(2)}px,0)`; paintGlass(g, w, h, C.top); },
+      set(b){ for (const k in b) if (V[k]) { V[k].x = V[k].to = b[k]; V[k].v = 0; } C.draw(); },
+      to(b, s, f){ S = s; done = f || null; for (const k in b) V[k].to = b[k]; if (lv() < 2) { C.set(b); const d = done; done = null; if (d) d(); return; } if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
+      /* the light leaves the pill's side and runs both ways round, meeting at the far end */
+      ignite(){ C.still(); if (lv() < 2) { light(g, 1); return; } ign = FLOW.now(); light(g, 0, 0); if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
+      still(keep){ if (stopDrain) stopDrain(); stopDrain = null; g.classList.remove("run"); if (!keep) { ign = -1; g.classList.remove("spark"); } },
+      /* what's left of a message's time is what's left of its light */
+      drain(f){ C.still(true); stopDrain = FLOW.loop(g, () => { if (ign < 0) light(g, f()); }, 30); }, run(){ C.still(true); g.classList.add("run"); stopDrain = FLOW.loop(g, t => lap(g, t / 1.9 % 1), 60); } };
+    const tick = t => { const dt = Math.min(.064, Math.max(.001, (t - last) / 1000)); last = t; let busy = false; for (let n = Math.ceil(dt / .004), h = dt / n; n--;) for (const k in V) { const c = V[k], w = 2 * Math.PI / S[k][0], z = 1 - S[k][1]; c.v += (-w * w * (c.x - c.to) - 2 * z * w * c.v) * h; c.x += c.v * h; }
+      for (const k in V) { const c = V[k]; if (Math.abs(c.x - c.to) > .15 || Math.abs(c.v) > 6) busy = true; else { c.x = c.to; c.v = 0; } } C.draw();
+      if (ign >= 0) { const p = cl((t - ign - 40) / 520, 0, 1), e = p < 1 ? 1 - Math.pow(1 - p, 2.2) : 1; light(g, e, e); if (p < 1) busy = true; else ign = -1; }
+      if (done && Math.abs(V.w.x - V.w.to) < 1.2 && Math.abs(V.h.x - V.h.to) < 1 && Math.abs(V.y.x - V.y.to) < 1) { const f = done; done = null; f(); }
+      if (!busy) { run = null; return false; } };
+    return C;
+  }
+  const MAIN = make(T), SIDE = make(document.body.appendChild(Object.assign(document.createElement("div"), { hidden: true, id: "isle2" })));
+
+  /* ----- what a message is about: its picture, or a mark ----- */
+  const BAD = /couldn't|can't|isn't|didn't|doesn't|offline|out of space|too big|n't enough|is full|newer version|newer Rift|No champions match|first\.$/i, OKAY = /^(copied|saved|added|got it|synced|you have the newest|item done)|copied|saved\b|added (to|from)|is back\b|ready\.$|filled in\.$/i, WORK = /…$/;
+  const HEX = FLOW.HEXP, mark = k => `<span class="is-m ${k}" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="x" d="${HEX}"/>${k === "ok" ? `<path class="y" d="${FLOW.TICKP}"/>` : k === "bad" ? '<path class="y" d="M12 7v6.200M12 16.400v.2"/>' : k === "clk" ? '<path class="y" d="M12 7.300V12l3.200 2"/>' : k === "work" ? `<path class="y" d="${HEX}" pathLength="100"/>` : ""}</svg></span>`;
+  /* the first champion or item named in it */
+  function named(m){ let best = null; const at = (n, f) => { let i = -1; while ((i = m.indexOf(n, i + 1)) >= 0) if (!/[\w']/.test(m[i - 1] || "") && !/\w/.test(m[i + n.length] || "")) { if (!best || i < best.i || i === best.i && n.length > best.n) best = { i, n: n.length, f }; return; } };
+    try { for (const c of CHAMPS) at(c.n, () => champPic(c, 26)); if (A && A.itemMeta) for (const n of Object.keys(A.itemMeta)) at(n, () => itemIco(n, 26)); } catch {} return best ? `<span class="is-p">${best.f()}</span>` : ""; }
+  const markOf = it => { const m = it.m; return WORK.test(m) ? mark("work") : /^(Dragon|Baron|Rift Herald|Elder Dragon) in about/.test(m) ? mark("clk") : BAD.test(m) ? mark("bad") : named(m) || (it.notice ? "" : OKAY.test(m) ? mark("ok") : ""); };
+
+  /* ----- one message inside a capsule: the old words leave upwards, the new ones follow from below, and nothing moves once you're reading ----- */
+  function fill(C, it){
+    const old = C.in, was = !C.el.hidden && old.textContent && lv() ? old : null, n = document.createElement("div"); n.className = "is-in" + (it.notice ? " sh-bar" : "") + (it.peek ? " pk" : "");
+    if (it.peek) n.innerHTML = it.html(); else n.innerHTML = `${markOf(it)}<span class="is-t">${esc(it.m)}</span>${it.btn ? `<button type="button" class="is-b"${it.act ? ` data-abt="${esc(it.act)}"` : ""}>${esc(it.btn)}</button>` : ""}${it.notice ? '<button type="button" class="sh-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : ""}`;
+    for (const o of C.view.querySelectorAll(".is-old")) if (!was || o !== was) o.remove(); C.view.append(n); C.el.dataset.tone = it.tone || ""; C.top = phone();
+    if (was) { was.classList.add("is-old"); was.setAttribute("aria-hidden", "true"); was.inert = true; const a = FLOW.go(was, [{ transform: "none", opacity: 1 }, { transform: "translateY(-14px)", opacity: 0 }], "snap", { duration: 110, easing: "ease-in", fill: "forwards" }); a ? a.finished.catch(() => {}).then(() => was.remove()) : was.remove(); } else if (old) old.remove();
+    return n;
+  }
+  /* its size: one line if it's short; otherwise the narrowest box that holds it in two even lines */
+  function size(n, max, one){
+    n.style.width = "max-content"; n.classList.remove("two", "tall"); const tx = n.querySelector(".is-t"); let w = Math.ceil(n.getBoundingClientRect().width / Z()) + 1; if (!tx) { n.classList.toggle("two", w > max); w = Math.min(w, max); n.style.width = w + "px"; return { w, h: n.offsetHeight }; }
+    if (w > Math.min(one, max)) { const t = tx.offsetWidth, rest = w - t, tall = !!n.querySelector(".is-b") && rest + 190 > max; n.classList.add("two"); if (tall) n.classList.add("tall"); const bt = tall ? n.querySelector(".is-b").offsetWidth + 12 : 0; w = cl(Math.ceil(t * .54 + rest - bt), 230, max); n.style.width = w + "px"; while (tx.offsetHeight > 46 && w < max) { w = Math.min(max, w + 18); n.style.width = w + "px"; }
+      const r = document.createRange(); r.selectNodeContents(tx); const z = Z(), lines = Math.max(...[...r.getClientRects()].map(q => q.width / z), 0), spare = tx.getBoundingClientRect().width / z - lines; if (spare > 6 && lines) { const h = n.offsetHeight; n.style.width = w - spare + 2 + "px"; if (n.offsetHeight > h) n.style.width = w + "px"; else w = w - spare + 2; } }
+    else n.style.width = w + "px"; return { w: Math.ceil(w), h: n.offsetHeight }; }
+  /* where it stands. Computers: its right end stays on the pill and it grows left and down. Phones: at the top, under the notch, in the middle. While you type it leaves your words in sight */
+  function place(n){
+    const z = Z(), W = innerWidth / z, p = pillBox(), q = document.activeElement === document.getElementById("q") && box($(".bar .search"), z);
+    if (phone()) { const s = size(n, W - 24, W - 24), y = q ? (box($(".bar"), z) || { y: 0, h: 50 }).h + 6 + sat() : sat() + 7; return { r: W / 2 + s.w / 2, y, w: s.w, h: s.h }; }
+    const g = p || box($(".bar .gear"), z), r = p ? p.r : g && g.y > 0 ? g.r - g.w - 6 : W - 16, max = q ? cl(r - q.r + q.w * .5, 230, 440) : Math.min(440, r - 16), s = size(n, max, Math.min(350, max)); return { r, y: p || g && g.y > 0 ? Math.max(5, (p || g).y + (p || g).h / 2 - 21) : sat() + 10, w: s.w, h: s.h };
+  }
+  /* where it comes from and goes back to: the pill, or just above the top edge when the pill isn't there */
+  const home = () => { const p = pillBox(); if (p) return p; const W = innerWidth / Z(), g = !phone() && box($(".bar .gear")); return phone() ? { r: W / 2 + 42, y: -29, w: 84, h: 30 } : g && g.y > 0 ? { r: g.r - 4, y: g.y + 5, w: 30, h: 30, gone: true } : { r: W - 16, y: -33, w: 100, h: 34 }; };
+
+  /* ----- who's speaking ----- */
+  let cur = null, sub = null, folding = false, ph = null; const wait = [];
+  const layer = C => { const d = document.querySelector("dialog[open]"), el = C.el; try { if (el.popover !== undefined && el.showPopover) { if (d && !el.hasAttribute("popover")) { el.setAttribute("popover", "manual"); } if (el.hasAttribute("popover")) { if (el.matches(":popover-open")) el.hidePopover(); if (d) el.showPopover(); else el.removeAttribute("popover"); } } } catch {} }; /* a dialog sits in a layer above everything; a message shown meanwhile joins it there */
+  const away = on => { const p = pillEl(); if (p) p.classList.toggle("is-away", on); };
+  const dim = (C, on) => { const a = C.fade; C.fade = null; if (on) C.fade = FLOW.go(C.el, [{ opacity: 1 }, { opacity: 0 }], "snap", { duration: 140, delay: 70, fill: "both", easing: "ease-in" }); if (a) a.cancel(); };
+  function open(it){
+    const first = T.hidden, from = first && home(), back = folding; cur = it; folding = false; it.born = Date.now(); T.hidden = false; dim(MAIN); layer(MAIN);
+    if (first) { MAIN.set({ r: from.r, y: from.y, w: from.w, h: from.h }); if (pillBox()) { ghost("out"); away(true); if (ph && ph.classList.contains("up")) FLOW.go(MAIN.g._p[1], [{ opacity: 1 }, { opacity: 0 }], "snap", { duration: 170, easing: "ease-out" }); } if (from.gone) FLOW.go(T, [{ opacity: 0 }, { opacity: 1 }], "snap", { duration: 90 }); } else if (back) { MAIN.in.textContent = ""; ghost("out"); }
+    const n = fill(MAIN, it); if (first) MAIN.view.querySelectorAll(".is-old").forEach(o => o.remove()); const to = place(n); T.classList.toggle("mid", phone()); T.classList.toggle("ann", !!it.ann); if (phone()) n.style.marginLeft = -to.w / 2 + "px"; if (phone() && first && !pillBox()) MAIN.set({ r: to.r - to.w / 2 + 42 });
+    MAIN.to(to, OPEN); if (sub) SIDE.to({ y: to.y + to.h + 7 }, OPEN); if (it.peek) { MAIN.still(); light(MAIN.g, 0); } else MAIN.ignite();
+    if (lv()) { FLOW.go(n, [{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }], "glide", { delay: first ? 70 : 45 }); inside(n); }
+    clearTimeout(it.t); if (it.ms) { it.end = Date.now() + it.ms; it.left = 0; ends(it); MAIN.drain(() => it.left ? it.left / it.ms : cl((it.end - Date.now()) / it.ms, 0, 1)); } else if (it.run) MAIN.run();
+  }
+  /* the small helpers arrive just behind the words: the mark lands, the tick draws itself */
+  const inside = n => { const m = n.querySelector(".is-m,.is-p"), y = n.querySelector(".is-m.ok .y,.is-m.bad .y,.is-m.clk .y"), w = n.querySelector(".is-m.work"); if (m) FLOW.go(m, [{ transform: "scale(.4) rotate(-24deg)" }, { transform: "none" }], "pop", { delay: 110 }); if (y) FLOW.draw(y, "glide", { delay: 190 }); n.querySelectorAll(".is-b,.sh-x").forEach((b, i) => FLOW.go(b, [{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], "snap", { delay: 130 + 35 * i })); if (w) FLOW.loop(w, t => { const p = w.querySelector(".y"); p.style.strokeDashoffset = (-t / 1.3 % 1 * 100).toFixed(1); }, 60); };
+  const ends = it => { clearTimeout(it.t); it.t = setTimeout(() => over(it), Math.max(0, it.end - Date.now())); };
+  const over = it => { if (it === sub) return subOff(); if (it === cur) next(); };
+  /* the pill's own words, inside the capsule while it grows or folds: they leave upwards and come back the same way */
+  function ghost(dir){ const was = ph && getComputedStyle(ph), o0 = was ? was.opacity : 1, t0 = was ? was.transform : "none"; if (ph) ph.remove(); ph = null; const p = pillEl(), c = p && (dir === "out" && p.querySelector(".is-c.is-old") || p.querySelector(".is-c")); if (!c || !lv() || !pillBox()) return; const h = box(p); ph = document.createElement("div"); ph.className = "is-ph" + (p.classList.contains("up") && !c.classList.contains("is-old") ? " up" : ""); ph.setAttribute("aria-hidden", "true"); ph.style.cssText = `width:${h.w}px;height:${h.h}px`; const k = c.cloneNode(true); k.className = "is-c"; k.querySelectorAll("[id]").forEach(e => e.removeAttribute("id")); ph.append(k); MAIN.view.append(ph); const me = ph, out = dir === "out";
+    const a = FLOW.go(me, out ? [{ transform: t0, opacity: o0 }, { transform: "translateY(-14px)", opacity: 0 }] : [{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], "glide", out ? { duration: 110, easing: "ease-in", fill: "forwards" } : { delay: 60 }); if (out) { if (a) a.finished.catch(() => {}).then(() => { me.remove(); if (ph === me) ph = null; }); else me.remove(); } }
+  function next(){ if (cur) clearTimeout(cur.t); const n = wait.shift(); if (n) return open(n); fold(); }
+  function fold(){
+    if (!cur && !folding && T.hidden) return; const was = cur, mine = T.contains(document.activeElement); cur = null; folding = true; MAIN.still(); light(MAIN.g, 0); const n = MAIN.in, h = home(), p = pillBox(); T.dataset.tone = p && pillEl().classList.contains("up") ? "up" : "";
+    const end = () => { if (!folding) return; folding = false; if (T.contains(document.activeElement)) mineBack(); T.hidden = true; dim(MAIN); away(false); if (ph) ph.remove(); ph = null; MAIN.view.querySelectorAll(".is-old").forEach(o => o.remove()); const c = MAIN.in; if (was && was.notice || c.classList.contains("sh-bar") || c.classList.contains("pk")) c.replaceChildren(), c.classList.remove("sh-bar", "pk"); layer(MAIN); paint(); }, mineBack = () => { const b = pillEl(); if (b && pillBox()) b.focus({ preventScroll: true }); };
+    if (mine) mineBack(); if (!lv()) { return end(); } if (lv() === 1) { const a = FLOW.go(T, [{ opacity: 1 }, { opacity: 0 }], "snap", {}); return a ? void a.finished.catch(() => {}).then(end) : end(); }
+    FLOW.go(n, [{ transform: "none", opacity: 1 }, { transform: "translateY(12px)", opacity: 0 }], "snap", { duration: 120, easing: "ease-in", fill: "forwards" }); if (p) ghost("in"); else dim(MAIN, true); MAIN.to(h, FOLD, end);
+  }
+  /* the second capsule: an answer to what you just did, while the first one is still being read. It drops out from behind it */
+  function bud(it){
+    const again = !SIDE.el.hidden && !SIDE.leaving; SIDE.leaving = false; if (sub) clearTimeout(sub.t); sub = it; it.born = Date.now(); SIDE.el.hidden = false; dim(SIDE); layer(SIDE); const n = fill(SIDE, it), a = { r: MAIN.V.r.to, y: MAIN.V.y.to, w: MAIN.V.w.to, h: MAIN.V.h.to }, W = innerWidth / Z(), s = size(n, phone() ? W - 24 : 420, 380), to = { r: phone() ? W / 2 + s.w / 2 : a.r, y: a.y + a.h + 7, w: s.w, h: s.h }; SIDE.el.classList.toggle("mid", phone()); if (phone()) n.style.marginLeft = -s.w / 2 + "px";
+    if (!again) { SIDE.set({ r: phone() ? W / 2 + 40 : a.r - 6, y: a.y + a.h - 34, w: 80, h: 30 }); } SIDE.to(to, OPEN); SIDE.ignite(); FLOW.go(n, [{ transform: "translateY(12px)", opacity: 0 }, { transform: "none", opacity: 1 }], "glide", { delay: 60 }); if (lv()) inside(n); it.end = Date.now() + it.ms; ends(it); SIDE.drain(() => cl((it.end - Date.now()) / it.ms, 0, 1));
+  }
+  function subOff(){ if (!sub) return; clearTimeout(sub.t); sub = null; SIDE.still(); light(SIDE.g, 0); SIDE.leaving = true; const end = () => { if (!SIDE.leaving) return; SIDE.leaving = false; SIDE.el.hidden = true; dim(SIDE); layer(SIDE); }; if (lv() < 2) return end(); const o = { r: SIDE.V.r.to - (phone() ? SIDE.V.w.to / 2 - 40 : 6), y: MAIN.V.y.to + Math.max(0, MAIN.V.h.to - 34), w: 80, h: 30 }; FLOW.go(SIDE.in, [{ opacity: 1 }, { opacity: 0 }], "snap", { duration: 90, fill: "forwards" }); dim(SIDE, true); SIDE.to(o, FOLD, end); }
+
+  /* how long it stays: what toast() always gave it, and longer when there's more to read or something went wrong */
+  const life = (m, ann) => { const read = 1000 + m.length * 52; return ann ? cl(read, 4600, 7000) : cl(Math.max(read, BAD.test(m) ? 3000 : 0), 1900, 6000); };
+  function say(m, ann, o = {}){
+    m = String(m == null ? "" : m); if (!m) return; const it = { m, ann: !!ann, btn: o.btn, fn: o.fn, act: o.act, ms: o.ms || life(m, ann) + (o.btn ? 1600 : 0), tone: /^Win saved|to your mains/.test(m) ? "gold" : BAD.test(m) ? "bad" : "" };
+    if (!cur || cur.peek) return open(it);
+    if (cur.m === m && !cur.notice) { it.btn = it.btn || cur.btn; clearTimeout(cur.t); return open(it); }
+    if (!ann) return cur.ann || cur.notice ? bud(it) : (clearTimeout(cur.t), open(it));
+    if (wait.some(x => x.m === m)) return; const age = Date.now() - cur.born;
+    if (cur.notice) { const c = cur; clearTimeout(c.t); if (!c.fold) wait.push(c); return open(it); } /* the notice comes back afterwards, or is already the gold pill */
+    wait.push(it); if (wait.length > 4) wait.shift(); cur.end = Math.min(cur.end, Date.now() + Math.max(0, (cur.ann ? 3200 : 1200) - age)); if (!cur.left) ends(cur);
+  }
+  /* the update notice and other things that stay until you've dealt with them. fold: it becomes the gold pill by itself after a while */
+  function notice(m, btn, act, f){
+    const old = cur && cur.notice ? cur : null, q = wait.findIndex(x => x.notice); if (q >= 0) wait.splice(q, 1); if (!m) { if (old) next(); return; }
+    const it = { m, btn, act, notice: true, fold: !!f, ms: f ? (btn ? 9000 : 5000) : 0, run: !btn && !f && WORK.test(m), tone: btn ? "gold" : BAD.test(m) ? "bad" : "" }; if (window.announce && !(old && old.m === m)) announce(m);
+    if (old && old.m === m && old.btn === btn) return; if (cur && !old && !cur.peek) { wait.push(it); return; } if (old) clearTimeout(old.t); open(it);
+  }
+
+  /* reading takes as long as it takes: the clock stands still while the mouse is on it or a button in it has focus. A tap folds it away */
+  const hold = (C, on) => { const it = C === MAIN ? cur : sub; if (!it || !it.ms) return; if (on && !it.left) { it.left = Math.max(1, it.end - Date.now()); clearTimeout(it.t); } else if (!on && it.left) { it.end = Date.now() + Math.max(900, it.left); it.left = 0; ends(it); } };
+  for (const C of [MAIN, SIDE]) { const el = C.el; el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hold(C, true); }); el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !el.contains(document.activeElement)) hold(C, false); }); el.addEventListener("focusin", () => hold(C, true)); el.addEventListener("focusout", e => { if (!el.contains(e.relatedTarget)) hold(C, false); });
+    el.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); C === MAIN ? next() : subOff(); } });
+    el.addEventListener("click", e => { const it = C === MAIN ? cur : sub; if (!it) return; const b = e.target.closest(".is-b,.sh-x"); if (b && b.classList.contains("is-b")) { if (it.fn) { C === MAIN ? next() : subOff(); it.fn(); } return; } /* the update's own buttons are handled where the update is */ if (b) return next(); if (it.peek) { go2game(); return; } if (it.notice && !it.fold) return;
+      const x = e.clientX, y = e.clientY; C === MAIN ? next() : subOff(); const pe = T.style.pointerEvents; T.style.pointerEvents = "none"; const under = document.elementFromPoint(x, y); T.style.pointerEvents = pe; const s = under && under.closest(".bar .search"); if (s) { const i = s.querySelector("input"); if (i) i.focus(); } }); } /* you were after the search box behind it */
+
+  /* ----- the pill at rest ----- */
+  let U = null, OLD = "", ref = null, tick = 0, kind = "", stopLap = null; const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const LIVE = ["find", "found", "pick", "load", "live"], isPlay = l => l.state === "game" && !l.over;
+  function now(){ const l = ref && ref.live, p = l && l.on ? l.phase : null; if (l && l.on && isPlay(l) && game.me) return "live"; if (l && l.on) { if (["GameStart", "InProgress", "Reconnect"].includes(p) && ["waiting", "loading"].includes(l.state) || l.state === "loading") return "load"; if (p === "ChampSelect") return "pick"; if (p === "ReadyCheck") return "found"; if (p === "Matchmaking") return "find"; } if (U) return U.btn ? "up" : "busy"; if (!navigator.onLine) return "off"; return "rest"; }
+  /* your next buy in a few characters, and in two lines */
+  function buy(){ let x = null; try { x = liveShop(game.me); } catch {} if (!x) return null; const P = liveShopParts(x), n = x.done ? null : x.open ? x.open.first && x.open.first[0] || x.item : liveShopPic(x), left = x.fb && !x.can ? x.left - x.money : x.goalLeft, can = x.open || x.can || x.full && x.sell || !x.fb && x.main && x.main.length; return { n, P, s: x.done ? "Done" : x.open ? "Start" : x.full && x.sell ? "Sell" : can ? "Buy" : gG(left), can: !!can }; }
+  const obj = () => { try { const x = objSoon(Infinity); return x && x.s > 0 ? x : null; } catch { return null; } };
+  const WORDS = { find: "Finding a match", found: "Match found", pick: "Champion select", load: "Loading in", off: "Offline" };
+  const itemOf = n => { try { return n ? itemIco(n, 20) : ""; } catch { return ""; } };
+  function html(k){ if (k === "live") { const b = buy(), o = obj(); return { k: `live|${b ? b.n : ""}|${b && b.can ? 1 : 0}|${o ? o.l : ""}`, h: `<span class="pt lv${b && b.can ? " can" : ""}">${b ? `${itemOf(b.n)}<b class="gl">${esc(b.s)}</b>` : `<i class="is-d"></i><b>In game</b>`}${o ? `<i class="sp"></i><span class="ob"><svg viewBox="0 0 24 24"><path d="${HEX}"/><path class="y" d="${HEX}" pathLength="100"/></svg><b class="ot"></b></span>` : ""}</span>` }; }
+    const w = WORDS[k] || (k === "up" ? U.act === "restart" ? "Restart to update" : "Update ready" : k === "busy" ? "Updating…" : `Patch ${META.patch}`), m = k === "busy" || k === "up" && U.act === "restart" ? ACT.dl(U) /* the ring that fills while it downloads */ : k === "find" ? mark("work") : k === "found" ? mark("ok") : k === "up" ? '<svg class="dn" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>' : '<i class="is-d"></i>'; return { k: k + "|" + w, h: `${m}<span class="pt">${esc(w)}</span>` }; }
+  /* the figures that change by themselves */
+  function figures(){ const p = pillEl(); if (kind !== "live" || !p) return; const o = obj(), b = buy(), g = p.querySelector(".gl"), t = p.querySelector(".ot"), c = `${b ? b.n : ""}|${b && b.can ? 1 : 0}|${o ? o.l : ""}`; if (p._h && p._h !== "live|" + c) return paint(); if (g && b && g.textContent !== b.s) FLOW.roll(g, b.s);
+    if (t && o) { const s = mmss(o.s); if (t.textContent !== s) t.textContent = s; const y = p.querySelector(".ob .y"); y.style.strokeDashoffset = (100 - cl(o.s / 300, 0, 1) * 100).toFixed(1); p.querySelector(".ob").classList.toggle("near", o.s <= 60); }
+    if (cur && cur.peek) { const h = peekHTML(), n = MAIN.in; if (n._h !== h) { n._h = h; const w = n.style.width; n.innerHTML = h; n.style.width = w; } } }
+  function paint(){
+    const p = pillEl(); if (!p || typeof META === "undefined" || !META) return; const k = now(), was = kind, d = html(k); kind = k; if (!p._g || p._g.parentNode !== p) { p._h = null; p.classList.add("isle-p"); p.innerHTML = GLASS + `<span class="is-c"></span>`; p._g = p.firstChild; if (!p._ro) p._ro = new ResizeObserver(() => { if (p.offsetWidth) paintGlass(p._g, p.offsetWidth, p.offsetHeight, false); }).observe(p); } /* the shape follows the button's real size */
+    const c = p.querySelector(".is-c"); if (p._h !== d.k) { const first = !p._h, w0 = p.offsetWidth, swap = !first && w0 && lv() === 2 && !p.classList.contains("is-away"), old = swap && was !== k ? c.cloneNode(true) : null; p._h = d.k; c.innerHTML = d.h; figures();
+      if (swap) { p.style.width = ""; const w1 = p.offsetWidth; if (Math.abs(w1 - w0) > 1) grow(p, w0, w1); if (old) { old.className = "is-c is-old"; old.setAttribute("aria-hidden", "true"); p.append(old); const a = FLOW.go(old, [{ transform: "none", opacity: 1 }, { transform: "translateY(-14px)", opacity: 0 }], "snap", { duration: 110, easing: "ease-in", fill: "forwards" }); a ? a.finished.catch(() => {}).then(() => old.remove()) : old.remove(); FLOW.go(c, [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], "glide", { delay: 40 }); } }
+      const w = c.querySelector(".is-m.work"); if (w && lv() === 2) FLOW.loop(w, t => { w.querySelector(".y").style.strokeDashoffset = (-t / 1.5 % 1 * 100).toFixed(1); }, 60); const y = c.querySelector(".is-m.ok .y"); if (y && swap) FLOW.draw(y, "glide", { delay: 160 }); }
+    else figures();
+    p.classList.toggle("up", k === "up"); p.classList.toggle("busy", k === "busy"); p.classList.toggle("old", !!OLD && k === "rest"); p.classList.toggle("lit", LIVE.includes(k)); p.dataset.kind = k;
+    const b = k === "live" && buy(), o = k === "live" && obj(), say = k === "up" ? `${U.text} Show the update` : k === "busy" ? `${U.text} Open Settings` : k === "live" ? `${b ? `${b.P.label}: ${b.P.head}. ` : ""}${o ? `${o.l} is the next objective. ` : ""}Open the In game tab` : LIVE.includes(k) ? `${WORDS[k]}. Open the In game tab` : k === "off" ? "You're offline. Everything in Rift still works. Open Settings" : OLD ? `${OLD} Open Settings and press Check for updates.` : `Patch ${META.patch}, up to date. Open Settings and updates`;
+    if (p.getAttribute("aria-label") !== say) p.setAttribute("aria-label", say); const tt = k === "live" ? "" : k === "rest" && !OLD ? `Patch ${META.patch}. Rift is up to date. Open Settings and updates` : say; if (p.title !== tt) p.title = tt;
+    /* the light goes round the edge while a match is coming or on: once round, then a rest */
+    const lit = ["pick", "load", "live"].includes(k); if (lit && !stopLap) { let hid = false; p._g.classList.add("run"); stopLap = FLOW.loop(p._g, t => { const q = t % (kind === "live" ? 9 : 4.2) / 2.2, off = q > 1; if (off && hid) return; hid = off; p._g.classList.toggle("hush", off); lap(p._g, off ? 0 : q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2); }, 60); } else if (!lit && stopLap) { stopLap(); stopLap = null; p._g.classList.remove("run"); }
+    if (k === "live" && !tick) tick = setInterval(() => { if (!document.hidden) figures(); }, 1000); else if (k !== "live" && tick) { clearInterval(tick); tick = 0; if (cur && cur.peek) next(); }
+  }
+  /* the pill changes width on a spring too: only its own box, for a third of a second */
+  let growing = null; function grow(p, a, b){ const was = growing; let x = was ? was.x : a, v = was ? was.v : 0; if (was) was.stop(); let last = FLOW.now(); const me = growing = {}; p.style.width = x.toFixed(1) + "px"; me.stop = FLOW.job(t => { const dt = cl((t - last) / 1000, .001, .034), w = 2 * Math.PI / .36; last = t; for (let n = Math.ceil(dt / .004), h = dt / n; n--;) { v += (-w * w * (x - b) - 1.6 * w * v) * h; x += v * h; } me.x = x; me.v = v; if (Math.abs(x - b) < .3 && Math.abs(v) < 8 || lv() < 2) { p.style.width = ""; if (growing === me) growing = null; return false; } p.style.width = x.toFixed(1) + "px"; }); }
+
+  /* ----- in a match: rest the mouse on it (or press and hold) for two lines, tap it for the In game tab ----- */
+  const peekHTML = () => { const b = buy(), o = obj(); let pic = ""; try { pic = b && b.n ? itemIco(b.n, 34) : b ? champPic(byId[game.me], 34) : ""; } catch {} return `${pic}<span class="pk-l"><span class="l1">${b ? `<b>${esc(b.P.head)}</b> <small>${esc(b.P.sub)}</small>` : `<b>Following your match</b>`}</span>${o ? `<span class="l2">${esc(o.l)} in <b>${mmss(o.s)}</b></span>` : `<span class="l2">No objective timer running</span>`}</span>`; };
+  let peekT = 0, noPeek = false; const peek = touch => { clearTimeout(peekT); if (kind !== "live" || cur || noPeek || !pillBox()) return; open({ peek: true, m: "", html: peekHTML }); if (touch) peekT = setTimeout(() => { if (cur && cur.peek) next(); }, 4500); };
+  const go2game = () => { noPeek = true; clearTimeout(peekT); if (mode !== "game") { go("game"); document.getElementById("panelWrap").scrollTop = 0; } if (cur && cur.peek) next(); };
+  document.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const p = pillEl(), on = !!p && p.contains(e.target); if (cur && cur.peek) { if (!T.contains(e.target) && !on) next(); return; } if (!on) { noPeek = false; clearTimeout(peekT); peekT = 0; } else if (kind === "live" && !cur && !noPeek && !peekT && (e.movementX || e.movementY)) peekT = setTimeout(() => { peekT = 0; peek(); }, 160); }, { passive: true });
+  document.addEventListener("pointerleave", () => { if (cur && cur.peek) next(); });
+  let held = 0, long = false; document.addEventListener("pointerdown", e => { const p = pillEl(); long = false; if (cur && cur.peek && !T.contains(e.target)) next(); if (e.pointerType === "mouse" || !p || !p.contains(e.target) || kind !== "live") return; held = setTimeout(() => { long = true; peek(true); }, 380); }, { passive: true }); for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => clearTimeout(held), { passive: true });
+  document.addEventListener("contextmenu", e => { if (kind === "live" && e.target.closest && e.target.closest("#patch")) e.preventDefault(); });
+  document.addEventListener("focusin", e => { if (e.target.id === "patch" && kind === "live" && e.target.matches(":focus-visible")) peek(); }); document.addEventListener("focusout", e => { if (e.target.id === "patch" && cur && cur.peek) next(); });
+  document.addEventListener("click", e => { const p = e.target.closest && e.target.closest("#patch"); if (!p) return; if (LIVE.includes(kind)) { e.preventDefault(); e.stopImmediatePropagation(); if (!long) go2game(); } else if (kind === "up") { e.preventDefault(); e.stopImmediatePropagation(); const key = p.matches(":focus-visible"); notice(U.text, U.btn, U.act, true); if (key) { const b = MAIN.in.querySelector(".is-b"); if (b) b.focus({ preventScroll: true }); } } long = false; }, true);
+
+  let rz = 0; const again = () => { if (!cur) { if (folding) MAIN.set(home()); return; } const n = MAIN.in, to = place(n); T.classList.toggle("mid", phone()); n.style.marginLeft = phone() ? -to.w / 2 + "px" : ""; MAIN.top = phone(); MAIN.set(to); if (sub) { clearTimeout(sub.t); subOff(); } }; addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(again); });
+  addEventListener("online", paint); addEventListener("offline", paint);
+  { const m = T.hidden ? "" : T.textContent; T.hidden = true; if (m) setTimeout(() => say(m), 0); }
+  toast = (m, ann, o) => { if (window.announce) announce(m); say(m, ann, o); }; paint();
+  return { say, notice, paint, up(u, old, r){ U = u || null; OLD = old || ""; ref = r || ref; paint(); }, live(){ paint(); }, get now(){ return cur ? cur.m || "peek" : ""; }, get kind(){ return kind; }, MAIN, SIDE, fold: next };
+})();
+/* ===== How screens flow, and the light =====
+   One lamp hangs over Rift. Your cursor carries it over the glass; a champion you press lifts into it and becomes the big picture; on Back the page closes round that same portrait and carries it home
+   to its card while the neighbours make room; and the opening hands its light to the cards. Everything here is drawn over or on top of a page that is already right, so any part of it can be cut short. */
+const PAGEFLOW = (() => {
+  const R = document.documentElement, $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], rect = FX.rect, seen = FX.seen, full = () => FLOW.lv() === 2, wide = () => innerWidth >= 900, mix = (a, b, p) => a + (b - a) * p, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const zoom = () => innerWidth < 1800 ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1, wrap = document.getElementById("panelWrap"), hero = () => $("#panel .hero .pic"), px = v => v.toFixed(2) + "px";
+  const cardOf = id => { const l = $$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`); return l.find(e => { const r = rect(e); return r && seen(r) && r.top > (wide() ? 40 : -10); }) || null; };
+
+  /* ----- 1. the lamp. A card and its direct neighbours get a thin rim each, drawn in a layer of their own; only the light inside the rims moves (one transform each), so nothing on the page is painted again ----- */
+  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear", NEAR = 170;
+  const lamp = document.createElement("div"); lamp.className = "pg-lamp"; lamp.setAttribute("aria-hidden", "true"); document.body.append(lamp);
+  let lead = null, rims = new Map(), sleepT = 0, pressed = false;
+  const face = e => e.matches(".card-btn") ? (e.closest(".fav") ? e : e.querySelector(".pic") || e) : e.matches(".lineup li") ? e.querySelector(".ico") || e : e;
+  let cols = { w: 0 }; const across = g => { const w = innerWidth; if (cols.g !== g || cols.w !== w || cols.v !== document.body.dataset.view) cols = { g, w, v: document.body.dataset.view, n: Math.max(1, getComputedStyle(g).gridTemplateColumns.split(" ").length) }; return cols.n; };
+  /* the ones beside it: in the grid the eight around it, elsewhere the ones before and after */
+  function beside(e){ const cell = e.matches(".card-btn") ? e.parentElement : e, l = [...cell.parentElement.children]; if (!e.matches(".card-btn")) return [cell.previousElementSibling, cell.nextElementSibling].filter(x => x && x.matches(LIT)); const i = l.indexOf(cell), n = across(cell.parentElement), at = []; for (const row of [-n, 0, n]) for (const d of [-1, 0, 1]) if (row || d) at.push(l[i + row + d]); return at.filter(Boolean).map(x => x.querySelector(".card-btn")).filter(Boolean); }
+  /* first everything is measured, then everything is written, so the browser lays the page out once and not eight times */
+  const size = e => { const f = face(e), r = rect(f); return r && { e, f, r, round: getComputedStyle(f).borderRadius }; };
+  function rim({ e, f, r, round }, first){ let m = rims.get(e); if (m && m.first !== !!first) { m.n.remove(); rims.delete(e); m = null; } if (!m) { const n = document.createElement("i"); n.className = "pg-rim"; n.innerHTML = first ? "<b><s></s></b><u><s></s></u>" : ""; lamp.append(n); m = { n, first: !!first, b: first && n.firstChild.firstChild, u: first && n.lastChild.firstChild }; rims.set(e, m); }
+    m.r = r; m.f = f; m.out = false; m.n.classList.toggle("lead", !!first); const g = first ? 0 : 1.5; m.n.style.cssText = `width:${px(r.width + g * 2)};height:${px(r.height + g * 2)};border-radius:${round};${first ? "" : `--a:${Math.round(Math.atan2(FLOW.ptr.x - r.x, r.y - FLOW.ptr.y) * 57.3 + 180)}deg;`}transform:translate(${px(r.left - g)},${px(r.top - g)})`; const n = m.n; m.up = false; requestAnimationFrame(() => { if (!m.out) { m.up = true; n.classList.add("on"); if (!first) shine(FLOW.ptr); } }); }
+  const drop = (e, m) => { if (m.out) return; m.out = true; m.n.classList.remove("on"); m.n.style.opacity = 0; setTimeout(() => { if (m.out) { m.n.remove(); if (rims.get(e) === m) rims.delete(e); } }, 240); };
+  function dark(){ if (lead) { rest(lead); lead = null; } for (const [e, m] of rims) drop(e, m); }
+  const out = () => { dark(); for (const m of rims.values()) m.n.remove(); rims.clear(); }; /* at once, when a whole screen is about to move */
+  /* a redraw that moved or replaced what is lit puts the light out; it comes back with the next move of the mouse */
+  const still = () => { for (const m of rims.values()) { const r = rect(m.f); if (!m.f.isConnected || !r || !leans.has(m.f) && Math.abs(r.top - m.r.top) + Math.abs(r.left - m.r.left) > 3) { out(); return; } } };
+  function shine(p){ for (const m of rims.values()) { if (m.out) continue; const lit = m.n.classList.contains("lead"); if (lit) { const t = `translate(${px(p.x - m.r.left)},${px(p.y - m.r.top)})`; m.b.style.transform = m.u.style.transform = t; } else { /* a neighbour's light stands still, on the side that faces the lamp; only its strength follows the distance */ const d = Math.hypot(Math.max(m.r.left - p.x, 0, p.x - m.r.left - m.r.width), Math.max(m.r.top - p.y, 0, p.y - m.r.top - m.r.height)); m.n.style.setProperty("opacity", m.up ? clamp(1.1 - d / 150, 0, .9).toFixed(2) : 0); } } }
+  FLOW.follow(p => {
+    if (!full() || !p.in) { dark(); return; } const t = p.el && p.el.isConnected && p.el.closest ? p.el.closest(LIT) : null;
+    if (t && t.closest("dialog,#fx,#intro")) { dark(); return; }
+    if (t && t !== lead) { if (lead) rest(lead); lead = t; const l = beside(t), at = size(t), bar = t.matches("#grid .card-btn") && rect(document.getElementById("tools")), near = l.map(size).filter(o => o && (!bar || o.r.top > bar.top + bar.height - 8)); if (!at) { dark(); return; } for (const [e, m] of rims) if (e !== t && !l.includes(e)) drop(e, m); lamp.style.zoom = 1 / zoom(); lamp.style.zIndex = t.closest(".modal") ? 81 : t.closest("#panelWrap") ? 46 : t.closest(".bar") ? 21 : 18; rim(at, true); near.forEach(o => rim(o)); }
+    else if (!t && lead) { const m = rims.get(lead), r = m && m.r; if (!r || !lead.isConnected || Math.hypot(Math.max(r.left - p.x, 0, p.x - r.left - r.width), Math.max(r.top - p.y, 0, p.y - r.top - r.height)) > 46) dark(); else rest(lead, true); }
+    if (lead) { if (!lead.isConnected) { dark(); return; } shine(p); if (t === lead && lead.matches(".card-btn")) lean(lead, p); }
+  });
+  addEventListener("scroll", dark, { passive: true, capture: true }); addEventListener("blur", dark); addEventListener("resize", dark); addEventListener("keydown", e => { if (e.key !== "Shift" && e.key !== "Control") dark(); }, true);
+
+  /* the card under the cursor leans towards it on a live spring; its portrait sits a little deeper than its frame, so it shifts the other way */
+  const leans = new Map(), KEYS = { rx: .1, ry: .1, y: .05, s: .001, z: .001, px: .03, py: .03 }; let leanJob = null, leanT = 0;
+  function lean(e, p){ const pic = e.querySelector(".pic"), m = rims.get(e); if (!pic || !m) return; let L = leans.get(pic); if (!L) { 
+      L = { pic, deep: !!pic.style.backgroundImage, e, v: {} }; for (const k in KEYS) { const x = k === "s" || k === "z" ? 1 : 0; L.v[k] = { x, v: 0, to: x }; } leans.set(pic, L); pic.classList.add("pg-lean"); }
+    const x = clamp((p.x - m.r.x) / (m.r.width * .75), -1, 1), y = clamp((p.y - m.r.y) / (m.r.height * .75), -1, 1); aim(L, { ry: x * 7, rx: -y * 7, y: -3, s: pressed ? .95 : 1.07, z: 1.13, px: -x * 2.4, py: -y * 2.4 }); }
+  function aim(L, t){ for (const k in t) L.v[k].to = t[k]; if (!leanJob) { leanT = FLOW.now(); leanJob = FLOW.job(leanTick); } }
+  function rest(e){ const pic = e.querySelector && e.querySelector(".pic"), L = pic && leans.get(pic); if (L) aim(L, { ry: 0, rx: 0, y: 0, s: 1, z: 1, px: 0, py: 0 }); }
+  function leanTick(t){ const d = Math.min(.034, Math.max(.001, (t - leanT) / 1000)); leanT = t; const w = 2 * Math.PI / .32, c = 2 * .8 * w;
+    for (const [pic, L] of leans) { if (!pic.isConnected) { leans.delete(pic); continue; } let busy = false; for (const k in L.v) { const q = L.v[k]; for (let n = Math.ceil(d / .004), h = d / n; n--;) { q.v += (-w * w * (q.x - q.to) - c * q.v) * h; q.x += q.v * h; } if (Math.abs(q.x - q.to) > KEYS[k] || Math.abs(q.v) > KEYS[k] * 20) busy = true; else { q.x = q.to; q.v = 0; } }
+      const v = L.v, home = v.s.to === 1; if (home && !busy) { pic.style.transform = ""; pic.style.removeProperty("--pd"); leans.delete(pic); const p = pic; requestAnimationFrame(() => { if (!leans.has(p)) p.classList.remove("pg-lean"); }); continue; }
+      const tf = `perspective(260px) translate3d(0,${v.y.x.toFixed(2)}px,0) rotateX(${v.rx.x.toFixed(2)}deg) rotateY(${v.ry.x.toFixed(2)}deg) scale(${v.s.x.toFixed(4)})`; pic.style.transform = tf; if (L.deep) pic.style.setProperty("--pd", `translate(${v.px.x.toFixed(2)}px,${v.py.x.toFixed(2)}px) scale(${v.z.x.toFixed(4)})`); const m = rims.get(L.e); if (m && m.f === pic) m.n.style.transform = `translate(${px(m.r.left)},${px(m.r.top)}) ${tf}`; L.busy = busy; }
+    if ([...leans.values()].some(L => L.busy)) return; leanJob = null; return false; }
+  addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || !lead) return; pressed = true; const L = leans.get(lead.querySelector(".pic")); if (L) aim(L, { s: .94, y: 0 }); }, true); addEventListener("pointerup", () => { if (!pressed) return; pressed = false; const L = lead && leans.get(lead.querySelector(".pic")); if (L) aim(L, { s: 1.07, y: -3 }); }, true);
+
+  /* ----- cards round a place make room, then close up again ----- */
+  const around = r => full() ? $$("#favs .card,#grid .card").map(e => [e, rect(e)]).filter(([, q]) => q && seen(q)).map(([e, q]) => ({ e, dx: q.x - r.x, dy: q.y - r.y })).filter(o => { o.d = Math.hypot(o.dx, o.dy); return o.d > r.width * .6 && o.d < 260; }).map(o => ({ e: o.e, d: o.d, t: `translate(${px(o.dx / o.d * 13 * (1 - o.d / 280))},${px(o.dy / o.d * 13 * (1 - o.d / 280))})` })) : [];
+
+  /* ----- 2. a champion opens: the portrait you pressed lifts off its card, travels to the middle as the picture arrives, and opens into it ----- */
+  function lift(s, c, from){
+    if (!full() || !from || !seen(from)) return null; const id = c.id, el = [...$$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)].find(e => { const r = rect(e); return r && Math.abs(r.x - from.x) < 12 && Math.abs(r.y - from.y) < 14; });
+    out(); const e = document.createElement("div"), n = Math.round(from.width); e.className = "pg-up"; e.style.cssText = `left:${from.left}px;top:${from.top}px;width:${n}px;height:${n}px`; e.innerHTML = champPic(c, n); s.el.append(e); if (el) { FX.run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: 1200 }); for (const o of around(from)) FX.run(o.e, [{ transform: "none" }, { transform: o.t, offset: .35 }, { transform: "none" }], { duration: 520, delay: o.d * .12, easing: "ease-in-out" }); }
+    const L = FLOW.on(e, "snap"); L.set({ x: 0, y: 0, s: el ? .95 : 1 }).to({ y: -8, s: 1.2 });
+    return { go(size){ L.k = "glide"; L.to({ x: innerWidth / 2 - from.x, y: innerHeight * .42 - from.y, s: size / n }); }, melt(){ const p = e.firstElementChild; if (p) FX.run(p, [{ transform: "none", opacity: 1 }, { transform: "scale(2.1)", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.3,.5,.3,1)", fill: "both" }); }, off(){ e.remove(); } };
+  }
+
+  /* ----- and closes: the page closes in round its own portrait, which lands on the card it came from. Worked out as twenty steps of one spring, so the browser plays it alone ----- */
+  let going = null, went = 0;
+  function closeTo(done, hand){
+    const c = byId[current], el = cardOf(c.id), card = rect(el), W = rect(wrap); if (!card || !W) return false; out(); const z = zoom(), s0 = hand ? hand.s : 1, hp = rect(hero()), cs = getComputedStyle(wrap), base = { x: hand ? W.x - W.width / s0 / 2 - hand.x : W.left, y: W.top - (hand ? hand.y : 0) };
+    /* scrolled down: its portrait is out of sight, so one comes up where the page's name was */
+    const up = hp && hp.top > W.top - hp.height * .3, size = up ? hp.width : 72, P0 = up ? { x: hp.x, y: hp.y } : { x: Math.max(W.left + 60, Math.min(W.left + 190, W.left + W.width * .3)), y: W.top + 48 }, hc = { x: (P0.x - W.left) / s0, y: (P0.y - W.top) / s0 };
+    const s1 = card.width / (size / s0), dist = Math.hypot(card.x - P0.x, card.y - P0.y) || 1, v = hand ? clamp((hand.vx * (card.x - P0.x) + hand.vy * (card.y - P0.y)) / dist / dist, -4, 9) : 0, ms = clamp(300 + dist * .09, 320, 400), N = 22, F = [], G = [], F0 = { l: Math.max(0, W.left), t: W.top, r: Math.min(innerWidth, W.left + W.width), b: Math.min(innerHeight, W.top + W.height) }, rad = parseFloat(getComputedStyle(el).borderRadius) || 11, r0 = hand ? 26 : 0;
+    for (let i = 0; i <= N; i++) { const t = i / N * ms / 1000, end = i === N, p = end ? 1 : FLOW.at({ time: ms / 1000, bounce: .06 }, t, v), q = end ? 1 : clamp(FLOW.at({ time: ms / 1000 * .66, bounce: 0 }, t, Math.max(0, v)), 0, 1), s = mix(s0, s1, clamp(p, 0, 1.02)), x = mix(P0.x, card.x, p), y = mix(P0.y, card.y, p) - Math.sin(Math.min(1, p) * Math.PI) * Math.min(30, dist * .06), ox = x - s * hc.x, oy = y - s * hc.y, h = card.width / 2, l = mix(F0.l, x - h, q), T = mix(F0.t, y - h, q), r = mix(F0.r, x + h, q), b = mix(F0.b, y + h, q), w0 = W.width / s0, h0 = W.height / s0, k = a => px(Math.max(0, a / s) / z);
+      F.push({ transform: `translate(${px((ox - base.x) / z)},${px((oy - base.y) / z)}) scale(${s.toFixed(4)})`, clipPath: `inset(${k(T - oy)} ${k(ox + w0 * s - r)} ${k(oy + h0 * s - b)} ${k(l - ox)} round ${px((mix(r0, rad, q) + Math.sin(q * Math.PI) * 10) / s / z)})` }); G.push({ transform: `translate(${px(x - P0.x)},${px(y - P0.y)}) scale(${(s / s0).toFixed(4)})`, opacity: Math.min(1, i / 5) }); }
+    const o = { duration: ms, easing: "linear", fill: "both" }, me = going = { done, over: false }; wrap.classList.add("pg-go"); if (hand) FLOW.on(wrap).off(); wrap.style.transformOrigin = "0 0"; if (!up) FX.spawn("pg-up", `left:${P0.x - size / 2}px;top:${P0.y - size / 2}px;width:${size}px;height:${size}px`, G, o, champPic(c, size));
+    /* what's behind comes forward out of the dark; the card's own picture waits for the one arriving */
+    const dim = document.createElement("i"); dim.className = "pg-dim"; dim.style.top = px(F0.t / z); document.body.append(dim); FX.run(dim, [{ opacity: hand ? hand.dim : .8 }, { opacity: 0 }], { duration: ms, easing: "ease-in", fill: "both" }); FX.run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: ms + 400 }); const ns = around(card); for (const n of ns) FX.run(n.e, [{ transform: "none" }, { transform: n.t }], { duration: ms * .5, delay: ms * .42, easing: "cubic-bezier(.3,0,.3,1)", fill: "both" });
+    const end = () => { if (me.over) return; me.over = true; if (going === me) going = null; went = performance.now(); dim.remove(); done(); clean(); land(c); };
+    me.end = end; FX.run(wrap, F, o).finished.catch(() => {}).then(end); return true;
+  }
+  /* the page may leave a moment later than asked (the browser's own Back answers in its own time): it stays out of sight until then */
+  function clean(n = 0){ if (current && n < 40) { requestAnimationFrame(() => clean(n + 1)); return; } for (const a of wrap.getAnimations()) a.cancel(); wrap.classList.remove("pg-go"); wrap.style.transformOrigin = ""; FLOW.on(wrap).off(); }
+  /* it lands: the card takes the weight, its rim flashes, the neighbours close up */
+  function land(c, n = 0){ if (current) { if (n < 40) requestAnimationFrame(() => land(c, n + 1)); return; } if (!full()) return; const el = cardOf(c.id), r = rect(el); if (!r) return; for (const a of el.getAnimations()) a.cancel(); for (const o of around(r)) { for (const a of o.e.getAnimations()) a.cancel(); FLOW.go(o.e, [{ transform: o.t }, { transform: "none" }], "pop"); } FLOW.go(el, [{ transform: "scale(1.09)" }, { transform: "none" }], "pop"); glint(el, 0, 520); FX.burst(r.x, r.y, r.width * .8, "#7FF5EA", .2); }
+  /* a ring of light on one card's edge, there and gone */
+  function glint(pic, delay = 0, ms = 460){ if (!pic) return; const i = document.createElement("i"); i.className = "pg-ring"; i.setAttribute("aria-hidden", "true"); pic.append(i); const a = FX.run(i, [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 0 }], { duration: ms, delay, easing: "ease-out", fill: "both" }); a ? a.finished.catch(() => {}).then(() => i.remove()) : i.remove(); }
+
+  /* where each step of the browser's history was, so Back only flies home when home is where it goes */
+  const steps = {}, h0 = histDepth, list = h => !h || h === "#" || !/^#(vs-|duo|game|games|counter|stats)/.test(h) && !byId[decodeURIComponent(h.slice(1))]; histDepth = () => { h0(); steps[histAt] = location.hash; };
+  const close0 = closePanel; closePanel = hand => { hand = hand && hand.vy != null ? hand : null; if (going) return; if (mode === "champ" && current && full() && wrap.dataset.open === "true" && document.body.dataset.view !== "split" && !$("#fx .cx") && (!cameIn() || histAt in steps && steps[histAt - 1] != null && list(steps[histAt - 1])) && closeTo(cameIn() ? () => history.back() : () => { const was = current; current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }, hand)) return; if (hand) FLOW.on(wrap).off(); close0(); };
+  /* a press while it is still on its way puts it down at once, so the press lands on the list */
+  addEventListener("pointerdown", () => { if (going) going.end(); }, true); addEventListener("keydown", e => { if (going && e.key !== "Escape") going.end(); }, true);
+
+  /* ----- phones: a champion's page and the sheets follow your finger down from their top edge, and leave with the speed you gave them ----- */
+  { let g = null; const target = t => { if (!t || !t.closest || t.closest("input,textarea,select,.tl,.lvl")) return null; const box = t.closest(".modal .sc-box"); if (box) return { el: box, top: () => box.scrollTop, box: true }; if (t.closest("#panelWrap") && mode === "champ" && current && !$(".modal:not([hidden])")) return { el: wrap, top: () => wrap.scrollTop }; return null; };
+    const move = e => { if (!g) return; const p = e.touches[0]; if (!p || e.touches.length > 1) { finish(); return; } const dx = p.clientX - g.x, dy = p.clientY - g.y; if (!g.on) { if (dy < 6 && Math.abs(dx) < 6) return; if (dy <= Math.abs(dx) * 1.2 || g.top() > 0) { stop(); return; } if (!e.cancelable) { stop(); return; } g.on = true; g.y = p.clientY; g.x = p.clientX; g.y0 = FLOW.on(g.el).get("y"); g.L = FLOW.on(g.el, "glide"); if (!g.box) { g.el.classList.add("pg-hold"); g.dim = document.createElement("i"); g.dim.className = "pg-dim"; g.dim.style.top = 0; document.body.append(g.dim); } }
+      if (e.cancelable) e.preventDefault(); const now = performance.now(), y = Math.max(0, g.y0 + p.clientY - g.y); g.h.push([now, p.clientX, p.clientY]); while (g.h.length > 2 && now - g.h[0][0] > 90) g.h.shift(); g.dy = y; const x = g.box ? 0 : (p.clientX - g.x) * .4, s = g.box ? 1 : 1 - Math.min(.16, y / innerHeight * .3); g.dx = x; g.s = s; g.L.set(g.box ? { y } : { x, y, s }); if (g.dim) g.dim.style.opacity = g.o = Math.max(0, .8 - y / innerHeight * .9); };
+    const stop = () => { removeEventListener("touchmove", move); g = null; };
+    const finish = () => { const s = g; removeEventListener("touchmove", move); g = null; if (!s || !s.on) return; const a = s.h[0], b = s.h[s.h.length - 1], dt = Math.max(8, b[0] - a[0]) / 1000, late = performance.now() - b[0] > 90, vy = late ? 0 : (b[2] - a[2]) / dt, vx = late ? 0 : (b[1] - a[1]) / dt, go = vy > 550 || s.dy > innerHeight * .2 && vy > -200; if (s.dim) s.dim.remove(); caughtAt = performance.now();
+      if (go && s.box) { const m = s.el.closest(".modal"), x = m.querySelector("[data-infoclose],[data-scclose]"); if (x) { hands.set(m, { y: s.dy, v: vy }); x.click(); return; } }
+      if (go && !s.box) { wrap.classList.remove("pg-hold"); closePanel({ x: s.dx, y: s.dy, s: s.s, vx, vy, dim: s.o }); return; }
+      s.L.set({ y: s.dy, ...(s.box ? {} : { x: s.dx, s: s.s }) }, { y: vy }).to(s.box ? { y: 0 } : { x: 0, y: 0, s: 1 }, () => { s.el.classList.remove("pg-hold"); if (!s.el.classList.contains("pg-go")) FLOW.on(s.el).off(); }); };
+    let caughtAt = 0; addEventListener("touchstart", e => { if (wide() || !full() || e.touches.length !== 1 || going) { return; } const t = target(e.target); if (!t || t.top() > 0) return; g = { ...t, x: e.touches[0].clientX, y: e.touches[0].clientY, h: [], dy: 0, on: false }; g.h.push([performance.now(), g.x, g.y]); addEventListener("touchmove", move, { passive: false }); }, { passive: true }); addEventListener("touchend", () => finish()); addEventListener("touchcancel", () => finish()); }
+
+  /* ----- a dialog grows out of the button that opened it and goes back into it; the page behind sinks a little ----- */
+  const from = new WeakMap(), hands = new WeakMap(), opener = () => FX.src && performance.now() - FX.src.t < 900 && FX.src.el.isConnected ? FX.src.el : null;
+  const small = (box, b) => { const r = rect(b), q = rect(box); if (!r || !q || !seen(r)) return "translateY(14px) scale(.96)"; const z = zoom(); return `translate(${px((r.x - q.x) / z)},${px((r.y - q.y) / z)}) scale(${clamp(r.width / q.width, .06, .4).toFixed(3)})`; };
+  function grow(box, b){ if (!full() || !box) return; if (!wide() && box.matches(".sc-box")) { FLOW.go(box, [{ transform: "translateY(100%)" }, { transform: "none" }], "soft"); return; } const a = small(box, b); FLOW.go(box, [{ transform: a, opacity: 0 }, { opacity: 1, offset: .16 }, { transform: "none", opacity: 1 }], "glide"); }
+  const behind = () => { document.body.classList.toggle("pg-back", full() && !!$(".modal:not([hidden]):not(.out)")); }, eye = new MutationObserver(l => { for (const m of l) { const t = m.target; if (t.nodeName === "DIALOG") { if (m.attributeName === "open" && t.open) grow(t, opener()); } else if (t.classList.contains("modal") && m.attributeName === "hidden" && !t.hidden && m.oldValue != null) { const b = opener(); from.set(t, b); R.style.setProperty("--pg-y", px((scrollY + innerHeight / 2) / zoom())); grow(t.querySelector(".sc-box"), b); } } behind(); });
+  for (const q of ["info", "scan"]) { const m = document.getElementById(q); if (m) eye.observe(m, { attributes: true, attributeFilter: ["hidden", "class"], attributeOldValue: true }); } const dlg = d => eye.observe(d, { attributes: true, attributeFilter: ["open"] }); $$("dialog").forEach(dlg); new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === "DIALOG") { dlg(n); if (n.open) grow(n, opener()); } }).observe(document.body, { childList: true });
+  const shut0 = FX.shut; FX.shut = (el, done) => { if (!full() || el.hidden) { shut0(el, done); return; } if (el.classList.contains("out")) return; const b = el.firstElementChild, h = hands.get(el), z = zoom(), o = from.get(el), end = () => { el.classList.remove("out"); done(); for (const a of el.getAnimations()) a.cancel(); if (b) FLOW.on(b).off(); }; if (!b) { done(); return; } hands.delete(el); el.classList.add("out"); const y = h ? h.y / z : 0, H = b.offsetHeight, ms = wide() ? 210 : h ? clamp((H - y) * 1000 / Math.max(900, h.v), 120, 260) : 240, now = getComputedStyle(b).transform;
+    FX.run(b, wide() ? [{ transform: now, opacity: 1 }, { opacity: 1, offset: .55 }, { transform: small(b, o && o.isConnected ? o : null), opacity: 0 }] : [{ transform: `translateY(${px(y)})` }, { transform: `translateY(${px(H)})` }], { duration: ms, easing: wide() ? "cubic-bezier(.5,0,.3,1)" : h ? "cubic-bezier(.25,.5,.5,1)" : "cubic-bezier(.4,0,.8,.7)", fill: "both" }); FX.run(el, [{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: ms + 20, easing: "linear", fill: "both" }).finished.catch(() => {}).then(end); };
+
+  /* ----- 3. scrolling. On a computer the champion's name stays where it is while the page slides up under it, and shrinks into the pinned tab row (flow-page.css moves it; here it is measured once) ----- */
+  const measure = () => { const h = $("#panel .hero h2"), t = $("#panel .stabs"), H = $("#panel .hero"); if (!h || !t || !wide()) return; const z = zoom(), a = h.offsetHeight ? h : null; if (!a) return; let x = 0, y = 0; for (let e = h; e && e !== H; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style; s.setProperty("--nm-x", px(x - 134)); s.setProperty("--nm-y", px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2)); s.setProperty("--nm-s", (fs / 21).toFixed(3)); s.setProperty("--nm-h", px(H.offsetHeight)); };
+  let mt = 0; const again = () => { if (!mt) mt = requestAnimationFrame(() => { mt = 0; measure(); arrive(); still(); }); }; new MutationObserver(again).observe(document.getElementById("panel"), { childList: true }); addEventListener("resize", again); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+
+  /* sections and cards settle into place the first time you scroll them into view. Nothing fades (text you scroll to is always readable), and nothing moves while you scroll fast */
+  let sv = 0, sy = 0, st = 0, sat = 0; addEventListener("scroll", e => { const t = e.target === document ? document.scrollingElement : e.target, now = performance.now(), y = t.scrollTop, d = now - st; if (sat === t && d > 0 && d < 200) sv = mix(sv, (y - sy) / d, .5); else sv = 0; sat = t; sy = y; st = now; }, { passive: true, capture: true });
+  const met = new WeakSet(), once = new Set(); let io = null;
+  if ("IntersectionObserver" in window) io = new IntersectionObserver(l => { let i = 0; const on = full() && performance.now() - st < 160 && sv > .02 && sv < 2.4; for (const x of l) { if (!x.isIntersecting) continue; const e = x.target, k = e.classList.contains("card") && e.firstElementChild ? e.firstElementChild.dataset.pick : 0; io.unobserve(e); if (k && once.has(k)) continue; if (k) once.add(k); if (on && x.boundingClientRect.top > x.rootBounds.bottom * .7 && !e.getAnimations().length) FLOW.go(e, [{ transform: k ? "translateY(26px) scale(.9)" : "translateY(26px)" }, { transform: "none" }], "glide", { delay: k ? 14 * (i++ % 12) : 0 }); } }, { rootMargin: "0px 0px 24px 0px" });
+  function arrive(){ if (!io || !full()) return; for (const e of $$("#grid .card,#panel .sg > .sec,#panel .sg > .fold,#panel .sg-main > *,#panel .sg-side > *,#panel > .sec,#panel .cf-row,#panel .mur")) if (!met.has(e)) { met.add(e); io.observe(e); } }
+  new MutationObserver(again).observe(document.getElementById("grid"), { childList: true }); again();
+
+  /* ----- 4. the opening hands over: the sigil flies into the logo's place, and the light of the cut runs outwards over the cards, each one's edge catching it as it passes ----- */
+  { const el = document.getElementById("intro"); if (el && full()) { const c = el.querySelector(".in-c"), a = c && c.getAnimations()[0]; if (!a || a.currentTime < 1950) el.classList.add("pg"); }
+    addEventListener("rift:open", () => { if (!full() || !el || !el.isConnected) return; const sg = el.querySelector(".in-sigil"), to = rect($("#home svg")), a = rect(sg); if (el.classList.contains("pg") && a && to) { const fast = el.classList.contains("skip"), ms = fast ? 330 : 560, e = sg.cloneNode(true); e.classList.add("pg-sig"); e.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; sg.style.visibility = "hidden"; el.append(e); FX.run(e, [{ transform: "none" }, { transform: `translate(${px(to.x - a.x)},${px(to.y - a.y)}) scale(${(to.width / a.width * 1.08).toFixed(4)})` }], { duration: ms, easing: "cubic-bezier(.5,0,.15,1)", fill: "both" }); FX.run($("#home svg"), [{ opacity: 0 }, { opacity: 0 }], { duration: ms }); setTimeout(() => { const r = rect($("#home svg")); if (r) FX.burst(r.x, r.y, 26, "#E9D29B", .3); }, ms); }
+      if (mode === "champ" && !current) { let n = 0; for (const p of $$("#favs .card .pic,#grid .card .pic")) { const r = rect(p); if (!r || !seen(r)) continue; if (n++ > 90) break; glint(p, 160 + Math.abs(r.x / innerWidth + r.y / innerHeight - 1) * 620, 620); } } }); }
+
+  return { lift, gone: () => performance.now() - went < 900, get going(){ return !!going; }, dark, glint };
+})();
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else { FIND.clear(); route(); } }
 function route(){
@@ -7745,10 +8056,9 @@ function closePanel(){ if (mode === "game") { FX.away(() => { gameSheet = false;
 function toggleFav(id){
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id); store.set("rcs.favs", [...favs]);
   justStarred = add ? id : null; renderAll(); justStarred = null;
-  if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`);
+  if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`, false, add ? {} : { btn: "Undo", fn(){ if (!favs.has(id)) toggleFav(id); } });
 }
-function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t); if (toast.a) { const o = toast.a; toast.a = null; o.cancel(); } /* a message that was just fading out makes way for this one */
-  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1, transform: "translate(-50%,0)" }, { opacity: 0, transform: "translate(-50%,6px)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "both" }); if (!a) { t.hidden = true; return; } toast.a = a; a.finished.catch(() => {}).then(() => { if (toast.a !== a) return; toast.a = null; t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }
+function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }
 async function copyText(text, msg){
   try { await navigator.clipboard.writeText(text); toast(msg); MICRO.copied(); }
   catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(msg); MICRO.copied(); } catch { toast("Couldn't copy here"); } ta.remove(); }
@@ -7910,7 +8220,7 @@ document.addEventListener("toggle", e => { if (e.target.classList && e.target.cl
   const bar = document.querySelector(".bar"), setH = () => document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
   setH(); try { new ResizeObserver(setH).observe(bar); } catch { addEventListener("resize", setH); }
 }
-document.getElementById("patch").textContent = "Patch " + META.patch;
+ISLE.paint();
 setTheme(theme, true);
 document.getElementById("foot").innerHTML = `<strong>Know the matchup.</strong>Builds for League of Legends patch ${META.patch} on Summoner's Rift. Last updated ${META.updated}. Your mains, builds and games are saved on this device. <button type="button" class="linkish" data-info>Sources and patch details</button> Champion, item and rune art © Riot Games via Data Dragon; this page isn't affiliated with Riot Games.`;
 renderRoles();
