@@ -10,4 +10,4 @@
 .fo.row{margin:0 0 16px}
 /* computers: the row is one line high, with its link at the end */
 @media (min-width:900px){.fo.row{align-items:center;padding:10px 14px}.fo.row .fo-t{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:22px}.fo.row .fo-t > *{grid-column:1}.fo.row .fo-go{grid-area:1/2/4/3;align-self:center;margin:0}.fo.row .fo-x{margin:0 -4px 0 0}}
-@media (max-width:899.98px){.fo.row{padding:12px 14px;gap:12px}.fo.row .fo-i{width:34px;height:38px}.fo.row .fo-i svg{width:17px;height:17px}}
+@media (max-width:899.98px){.fo.row{padding:12px 14px;gap:12px}.fo.row .fo-i{width:34px;height:38px}.fo.row .fo-i svg{width:17px;height:17px}.fo.row .fo-t b{font-size:1rem;line-height:1.3}.fo.row .fo-t p{font-size:.92rem;line-height:1.4}}
