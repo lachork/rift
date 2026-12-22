@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "7ff9a29787b4") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "6eea2c525394") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -51,7 +51,7 @@ const GLOSS = {
   kda:"Kills, deaths and assists. The one number is kills plus assists, divided by deaths, so 3.0 means you helped with three kills for every time you died. Higher is better.",
   kp:"Kill participation: the share of your team's kills that you got or helped with. 60% means you were part of 6 out of every 10.",
   vision:"How much you helped your team see the map. It goes up when you place wards and clear enemy ones.",
-  wave:"A group of minions walking down a lane together. A new one leaves each base about every 30 seconds.",
+  wave:"A group of minions walking down a lane together. A new one leaves each base every 30 seconds, and more often later in the game.",
   trade:"A short exchange of damage with your lane opponent. You win a trade when they lose more health than you do.",
   poke:"Hitting an enemy from far away, a little at a time, so they're low on health before the real fight starts.",
   engage:"Starting a fight, usually with a dash, a stun or a hook. An engage champion is one who's good at it.",
@@ -118,7 +118,7 @@ const GLOSS = {
   "t:Ranged team that kites":"They fight from range and walk away as you approach (kiting). Movement speed items help you reach them.",
   "t:Shields":"They shield their teammates. Serpent's Fang weakens shields."
 };
-const q = k => `<button class="gq" type="button" data-gl="${k}" aria-label="What does this mean?">?</button>`;
+const q = (k, n) => `<button class="gq" type="button" data-gl="${k}" aria-label="${n ? n + ": w" : "W"}hat does this mean?">?</button>`;
 const TREE_VAR = {Precision:"--t-precision",Domination:"--t-domination",Sorcery:"--t-sorcery",Resolve:"--t-resolve",Inspiration:"--t-inspiration"};
 const TREE_OF = {}; for (const [t, ks] of Object.entries(META.keystones)) ks.forEach(k => TREE_OF[k] = t);
 /* Champions whose skill points break the usual pattern (5 ranks for Q, W and E, 3 for the ultimate):
@@ -1942,7 +1942,9 @@ function renderBuild(me, foes){
   const on = gItem == null || !line[gItem] ? -1 : gItem, sel = line[on]; /* tap an item and its reason opens under the row; nothing is open until you do */
   if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps), fb: firstBackOf(steps), says: saysOf(steps) };
   const nxt = me.id === game.me ? liveShop(me.id) : null, opened = !pastOpening(me);
-  return `${verdictHTML(c, foes)}${nowHTML(me, foes, steps, line)}
+  /* a match Rift followed is over: how it went and the one thing for next time come first, and there is nothing left to buy */
+  const lc = logCard(me, foes), ended = !!(window.RIFT_SHELL && RIFT_SHELL.ref.live.over && logStep && logStep.key === gameKey());
+  return `${ended ? lc : ""}${verdictHTML(c, foes)}${ended ? "" : nowHTML(me, foes, steps, line)}
     <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order${q("path")}</span><span class="aside">tap one for why</span></h3>
       <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 42)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
@@ -1960,7 +1962,7 @@ function renderBuild(me, foes){
       <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
     ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} option${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
     ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
-    ${logCard(me, foes)}`;
+    ${ended ? "" : lc}`;
 }
 let gItem = null; /* which item in the row is open; null = none */
 
@@ -1993,7 +1995,7 @@ let savedB = cleanSaved(store.get("rcs.saved", []));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
-  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check} Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Your stats</b> tab.</p></section>`;
+  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check}<span>Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Stats</b> tab.</span></p></section>`;
   if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   const fo = done ? FOCUS.html(glog.find(g => g.k === done.key && g.me === me.id)) : ""; /* one thing for next game comes first (focus.js) */
@@ -3710,12 +3712,12 @@ function statsHTML(c){
   const trend = (k, up) => { if (l.length < 12) return ""; const all = N.map(x => x[k]).filter(Number.isFinite); if (all.length < 12) return ""; const m = all.reduce((t, x) => t + x, 0) / all.length, sd = Math.sqrt(all.reduce((t, x) => t + (x - m) ** 2, 0) / all.length); const r = avgOf(k, 0, 10); if (r == null || !(sd > 1e-6) || Math.abs(r - m) < sd * .5 || Math.abs(r - m) < Math.abs(m) * .03) return ""; const better = (r > m) === up; return ` <i class="trd ${better ? "g" : "b"}" title="Your last 10 games: ${stF1(r)}, against ${stF1(m)} overall">${r > m ? "▲" : "▼"}</i>`; };
   const tile = (v, t, sub = "", tr = "") => `<div class="stt"><b>${v}${tr}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const tiles = [tile(`${Math.round(w / l.length * 100)}%`, "Win rate", `${w}–${l.length - w}`)];
-  if (S.length) tiles.push(tile(stF1(S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))), `KDA${q("kda")}`, `${stF1(stAvg(S, g => g.st.k))} / ${stF1(stAvg(S, g => g.st.d))} / ${stF1(stAvg(S, g => g.st.a))}${avgOf("d10") != null ? `, ${stF1(avgOf("d10"))} deaths per 10 min` : ""}`, trend("kda", true)));
-  if (avgOf("cs") != null) tiles.push(tile(stF1(avgOf("cs")), `CS a minute${q("cs")}`, avgOf("cs10") != null ? `${Math.round(avgOf("cs10"))} at 10 minutes` : "", trend("cs", true)));
-  if (avgOf("kp") != null) tiles.push(tile(`${Math.round(avgOf("kp") * 100)}%`, `Kill participation${q("kp")}`, "", trend("kp", true)));
+  if (S.length) tiles.push(tile(stF1(S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))), `KDA${q("kda", "KDA")}`, `${stF1(stAvg(S, g => g.st.k))} / ${stF1(stAvg(S, g => g.st.d))} / ${stF1(stAvg(S, g => g.st.a))}${avgOf("d10") != null ? `, ${stF1(avgOf("d10"))} deaths per 10 min` : ""}`, trend("kda", true)));
+  if (avgOf("cs") != null) tiles.push(tile(stF1(avgOf("cs")), `CS a minute${q("cs", "CS")}`, avgOf("cs10") != null ? `${Math.round(avgOf("cs10"))} at 10 minutes` : "", trend("cs", true)));
+  if (avgOf("kp") != null) tiles.push(tile(`${Math.round(avgOf("kp") * 100)}%`, `Kill participation${q("kp", "Kill participation")}`, "", trend("kp", true)));
   if (avgOf("dmg") != null) tiles.push(tile(stF1(avgOf("dmg")), "Damage a minute", avgOf("share") != null ? `${Math.round(avgOf("share"))}% of your team's` : "", trend("dmg", true)));
   if (avgOf("gold") != null) tiles.push(tile(stF1(avgOf("gold")), "Gold a minute", "", trend("gold", true)));
-  if (avgOf("vis") != null) tiles.push(tile(stF1(avgOf("vis")), `Vision score${q("vision")}`, "a game", trend("vis", true)));
+  if (avgOf("vis") != null) tiles.push(tile(stF1(avgOf("vis")), `Vision score${q("vision", "Vision score")}`, "a game", trend("vis", true)));
   if (avgOf("first") != null) tiles.push(tile(stLen(avgOf("first")), "First item done", "on average", trend("first", false)));
   
   const form = `<div class="stform" aria-label="Your last ${Math.min(10, l.length)} games, newest first">${l.slice(0, 10).map(g => `<span class="${g.win ? "w" : "l"}" title="${g.win ? "Win" : "Loss"}">${g.win ? "W" : "L"}</span>`).join("")}</div>`;
@@ -5763,7 +5765,7 @@ function gamesHTML(){
       <span class="gm-kda">${has ? `<b>${s.k}/${s.d}/${s.a}</b><small>${dec1(stKda(s))} KDA</small>` : `<small>Logged by hand</small>`}</span>
       <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${dec1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
       <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
-      <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
+      <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? `${Math.max(1, Math.round(s.len / 60))} min` : ""}</small></span></button></li>`; };
   return `${head}${gamesMove()}<div class="gm-bar"><h2 class="gm-h">Recent games</h2>${host ? `<button type="button" class="icon-btn gm-imp" data-abt="hist">Import recent games</button>` : ""}${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
 }
 function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; REC.page(s, s.hidden); } /* which page it shows, and drawing it, is in records.js */
@@ -5811,19 +5813,21 @@ const FOCUS = (() => {
   }
   /* no numbers (logged by hand): the next lesson for this champion that isn't marked as learned */
   function lesson(g){ const c = byId[g.me], L = lsnOf(c), p = L && ["e", "m", "l"].find(k => Array.isArray(L[k]) && !learned[`${c.id}:${k}`]); return p ? { kind: "lesson", k: "lesson", to: "learn", say: /[.!?]$/.test(L[p][0]) ? L[p][0] : L[p][0] + ".", why: String(L[p][1]).split(/(?<=[.!?])\s/)[0] } : null; }
+  /* Swiftplay starts with more gold and levels, so its games are compared with Swiftplay games only (a match's key ends in |MODE@time) */
+  const modeIn = g => String(g.lk || "").split("@")[0].split("|")[1] || "";
   /* the one thing for this game: { kind: work | best | steady | goal | lesson, k, say, why, more, to }, or null when the game doesn't count */
   function of(g){
     if (!real(g)) return null; const lane = laneOf(g), N = nums(g), has = o => Object.keys(DEF).some(k => Number.isFinite(o[k]));
     if (!has(N)) return lesson(g);
-    const past = glog.filter(x => x !== g && tOf(x) < tOf(g) && real(x) && laneOf(x) === lane).sort((a, b) => tOf(b) - tOf(a)).map(nums).filter(has).slice(0, LAST); if (past.length < NEED) return first(g, N, lane, NEED - past.length - 1);
+    const past = glog.filter(x => x !== g && tOf(x) < tOf(g) && real(x) && laneOf(x) === lane && (!modeIn(x) || !modeIn(g) || modeIn(x) === modeIn(g))).sort((a, b) => tOf(b) - tOf(a)).map(nums).filter(has).slice(0, LAST); if (past.length < NEED) return first(g, N, lane, NEED - past.length - 1);
     let bad = null, good = null;
     for (const [k, d] of Object.entries(DEF)) {
-      if (k === "cs" && lane === "Support" || !Number.isFinite(N[k])) continue; const v = past.map(x => x[k]).filter(Number.isFinite); if (v.length < NEED) continue;
+      if ((k === "cs" || k === "first") && lane === "Support" || !Number.isFinite(N[k])) continue; /* supports leave the minions and buy their items later */ const v = past.map(x => x[k]).filter(Number.isFinite); if (v.length < NEED) continue;
       const u = v.reduce((t, x) => t + x, 0) / v.length, sd = Math.sqrt(v.reduce((t, x) => t + (x - u) ** 2, 0) / v.length), z = (N[k] - u) / Math.max(sd, u * .15, d.fl) * (d.low ? 1 : -1), a = count(k, N[k], N.m), b = count(k, u, N.m), far = Math.abs(a - b) >= d.gap, x = { k, a, b, z: Math.abs(z) };
       if (z >= .5 && far && (k !== "d" || a >= 4)) { if (!bad || x.z > bad.z + .1) bad = x; } else if (z < 0 && far && (!good || x.z > good.z + .1)) good = x; } /* within a tenth is a tie, and the more important one stays */
     if (bad) { const d = DEF[bad.k]; return { kind: "work", k: bad.k, to: d.to, say: lane === "Jungle" && d.jg || d.say, why: d.why(bad.a, bad.b, lane) }; }
     if (good) { const d = DEF[good.k]; return { kind: "best", k: good.k, say: d.up, why: d.why(good.a, good.b, lane) }; }
-    return { kind: "steady", k: "steady", say: "A steady game, right around your usual.", why: "Nothing was worse than you usually do, so play the next one the same way." };
+    return { kind: "steady", k: "steady", say: "A steady game, right around your usual.", why: "Nothing was far from your usual, so play the next one the same way." };
   }
   const newest = id => glog.filter(g => real(g) && (!id || g.me === id)).sort((a, b) => tOf(b) - tOf(a))[0] || null, idOf = g => gameIds(g)[0] || "", done = () => store.get(KEY, []).filter(x => typeof x === "string");
   /* one look in all three places: what to do, then why. row: the slim one on the Stats page, which can be put away until the next game */
@@ -6256,14 +6260,14 @@ function seek(text, lanes = true){
 const ITEM_NICK = { ie: "Infinity Edge", bork: "Blade of The Ruined King", botrk: "Blade of The Ruined King", ldr: "Lord Dominik's Regards", mr: "Mortal Reminder", ga: "Guardian Angel", bt: "Bloodthirster", kraken: "Kraken Slayer", pd: "Phantom Dancer", rfc: "Rapid Firecannon", er: "Essence Reaver", bc: "Black Cleaver", qss: "Quicksilver Sash", dcap: "Rabadon's Deathcap", triforce: "Trinity Force", tabi: "Plated Steelcaps", tabis: "Plated Steelcaps", mercs: "Mercury's Treads", roa: "Rod of Ages", rageblade: "Guinsoo's Rageblade", pinkward: "Control Ward" };
 /* the League words GLOSS (build_page.py) explains right now, each with the name on screen first, then other ways to type it. An entry is found by any of its names, so its key can be spelled
    any of these ways. Entries that only explain a part of a page (HELP) aren't words to look up; any other new entry is found by its key */
-const WORD_NAMES = [["KDA", "kills deaths assists"], ["CS", "creep score", "last hit", "last hitting", "farm", "farming", "cs a minute"], ["Kill participation", "kp", "kill part"], ["Vision score", "vision", "vis", "ward", "wards", "warding"], ["Wave", "waves", "minions", "minion wave"], ["Trade", "trades", "trading"], ["Poke", "poking"], ["Engage", "engaging"], ["Dive", "diving", "tower dive"], ["Burst"], ["Kite", "kiting"], ["Roam", "roaming"], ["Gank", "ganking"], ["Lethality"], ["Armor pen", "armor penetration", "armour pen", "arpen"], ["On-hit"], ["Recall", "recalling"], ["Peel", "peeling"], ["Snowball", "snowballing"], ["Sudden Death"], ["First item", "first item done"], ["Runes", "keystone"], ["Summoner spells", "summoners", "flash", "ignite", "teleport", "smite"], ["Objectives", "dragon", "baron"], ["Swiftplay", "queue"], ["Cooldowns"]];
+const WORD_NAMES = [["KDA", "kills deaths assists"], ["CS", "creep score", "last hit", "last hitting", "farm", "farming", "cs a minute"], ["Kill participation", "kp", "kill part"], ["Vision score", "vision", "vis", "ward", "wards", "warding"], ["Wave", "waves", "minions", "minion wave"], ["Trade", "trades", "trading"], ["Poke", "poking"], ["Engage", "engaging"], ["Dive", "diving", "tower dive"], ["Burst"], ["Kite", "kiting"], ["Roam", "roaming"], ["Gank", "ganking"], ["Lethality"], ["Armor pen", "armor penetration", "armour pen", "arpen"], ["On-hit"], ["Recall", "recalling"], ["Peel", "peeling"], ["Snowball", "snowballing"], ["Sudden Death"], ["First item", "first item done"], ["Runes", "keystone"], ["Summoner spells", "summoners", "flash", "ignite", "teleport", "smite"], ["Objectives", "dragon", "baron"], ["Swiftplay", "queue"], ["Cooldowns"], ["Crowd control", "cc", "stun", "stuns", "t:Lots of crowd control"]];
 const HELP = new Set("builds perks itemset verdict compare threats log patch back shop lessons lanelessons combo abilities skill items start swaps matchups power duo vs counter avoid damage setup keys order path buy boots full clock spells plan lane advisor bans team jclear".split(" "));
 const wordKey = l => { const s = new Set(l.map(norm)); return Object.keys(GLOSS).find(k => s.has(norm(k))); };
-const wordList = () => { const l = WORD_NAMES.map(names => ({ id: wordKey(names), names })).filter(x => x.id), got = new Set(l.map(x => x.id)); return [...l, ...Object.keys(GLOSS).filter(k => !HELP.has(k) && !got.has(k)).map(k => ({ id: k, names: [k[0].toUpperCase() + k.slice(1).replace(/[-_]/g, " ")] }))]; };
+const wordList = () => { const l = WORD_NAMES.map(names => ({ id: wordKey(names), names })).filter(x => x.id), got = new Set(l.map(x => x.id)); return [...l, ...Object.keys(GLOSS).filter(k => !HELP.has(k) && !got.has(k)).map(k => ({ id: k, names: [k.replace(/^t:/, "")].map(n => n[0].toUpperCase() + n.slice(1).replace(/[-_]/g, " ")) }))]; };
 /* what the smaller items are for (ITEM_WHY in best.js has the finished ones) */
 const PART_WHY = { "Boots": "You walk faster. Upgrade them later into the pair that suits the game.", "Berserker's Greaves": "Boots for champions who win by attacking fast.", "Boots of Swiftness": "The fastest walking boots, and slows bother you less.", "Ionian Boots of Lucidity": "Boots that bring your abilities and summoner spells back sooner.", "Mercury's Treads": "Boots against magic damage. Stuns and slows on you end sooner.", "Plated Steelcaps": "Boots against basic attacks: armor, and each attack hurts less.", "Sorcerer's Shoes": "Boots for magic damage: your abilities go through some magic resist.", "Gluttonous Greaves": "Boots that heal you a little from the damage you deal.",
   "Control Ward": "A ward you place yourself. It lights up a spot, and hidden enemy wards near it stop working.", "Health Potion": "Drink it to get health back over a few seconds.", "Doran's Blade": "A starting item for attackers: damage, health and a little healing.", "Doran's Ring": "A starting item for mages: ability power and health.", "Doran's Shield": "A starting item for a hard lane: it helps you get health back.", "Doran's Bow": "A starting item for attackers who want attack speed.", "Doran's Helm": "A starting item for tanks: health, armor and magic resist.", "Tear of the Goddess": "Buy it early: your mana grows as you use abilities, and it turns into a bigger item.",
-  "World Atlas": "The support starting item. It earns you gold and gives you wards.", "Mosstomper Seedling": "A jungle pet. It helps you clear camps.", "Gustwalker Hatchling": "A jungle pet. It helps you clear camps.", "Scorchclaw Pup": "A jungle pet. It helps you clear camps.", "Quicksilver Sash": "Press it to break out of crowd control.", "Executioner's Calling": "Cuts the healing of enemies you hit. Buy it early against champions who heal a lot.", "Oblivion Orb": "Your magic damage cuts healing. Buy it early against champions who heal a lot.", "Bramble Vest": "Cuts the healing of anyone who attacks you.", "Last Whisper": "Goes through part of the target's armor. Good once they start buying it.", "Serrated Dirk": "Cheap lethality, so you hit squishy enemies hard early.", "Seeker's Armguard": "Ability power with armor, on the way to Zhonya's Hourglass.", "Sheen": "Extra damage on the attack after each ability.", "Tiamat": "Your hits also reach enemies close by, so waves die faster.", "Vampiric Scepter": "Your attacks heal you a little." };
+  "World Atlas": "The support starting item. It earns you gold and gives you wards.", "Mosstomper Seedling": "A jungle pet. It helps you clear camps.", "Gustwalker Hatchling": "A jungle pet. It helps you clear camps.", "Scorchclaw Pup": "A jungle pet. It helps you clear camps.", "Quicksilver Sash": "Press it to break out of crowd control.", "Executioner's Calling": "Cuts the healing of enemies you hit. Buy it early against champions who heal a lot.", "Oblivion Orb": "Your magic damage cuts healing. Buy it early against champions who heal a lot.", "Bramble Vest": "Cuts the healing of anyone who attacks you.", "Last Whisper": "Goes through part of the target's armor. Buy it when enemies start buying armor.", "Serrated Dirk": "Cheap lethality, so you hit squishy enemies hard early.", "Seeker's Armguard": "Ability power and armor. Press it once a game to become untouchable for a moment, then build it into Zhonya's Hourglass.", "Bounty of Worlds": "World Atlas turns into this as you earn gold with it. Then you choose a finished support item for free.", ...Object.fromEntries(["Bloodsong", "Celestial Opposition", "Dream Maker", "Solstice Sleigh", "Zaz'Zak's Realmspike"].map(n => [n, "A finished support item. You choose one for free once World Atlas is fully upgraded."])), "Sheen": "Extra damage on the attack after each ability.", "Tiamat": "Your hits also reach enemies close by, so waves die faster.", "Vampiric Scepter": "Your attacks heal you a little." };
 const itemPlain = n => ITEM_WHY[n] || PART_WHY[n] || "A part for a bigger item. Buy it on the way when you can't afford the whole thing yet.";
 /* "75 Attack Damage 25% Critical Strike Chance" as separate pieces */
 const itemGives = n => [...((A.itemMeta[n] || {}).s || "").replace(/Per 10 Seconds/g, "every ten seconds").matchAll(/(\d+(?:\.\d+)?%?) (.+?)(?= \d|$)/g)].map(m => [m[1], m[2]]);
@@ -6294,11 +6298,12 @@ const CARD = (() => {
   function show(kind, id){ if (kind === "item" ? !A || !A.itemMeta[id] : !GLOSS[id]) return; at = { kind, id }; all = false; draw(); if (!d.open) d.showModal(); d.querySelector("#wc-h").focus({ preventScroll: true }); }
   d.addEventListener("click", e => { const t = q => e.target.closest(q); let x; e.stopPropagation(); if (e.target === d || t("[data-wcx]")) d.close(); else if ((x = t("[data-wcitem]"))) show("item", x.dataset.wcitem); else if (t("[data-wcall]")) { const y = d.scrollTop; all = true; draw(); d.scrollTop = y; const b = d.querySelectorAll("[data-wcopen]")[12]; if (b) b.focus({ preventScroll: true }); } else if ((x = t("[data-wcopen]"))) { d.close(); FX.open(x.dataset.wcopen); } });
   d.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); d.close(); } e.stopPropagation(); }); /* Escape closes the card, not the page under it */
+  d.addEventListener("close", () => rescue()); /* the button that opened it is gone: put the keyboard somewhere useful */
   return { show, isOpen: () => d.open };
 })();
 const FIND = (() => {
   const box = document.getElementById("qres"), lst = document.getElementById("qlist"), say = document.getElementById("qsay"), bar = document.querySelector("header.bar"), lab = qBox.closest("label"), phone = () => innerWidth < 900;
-  let at = 0, list = [], also = [], typedAt = -999;
+  let at = 0, list = [], also = [], typedAt = -999, wentAt = 0;
   /* a champion's page, In game and Stats have no list to filter, so the matches drop down instead */
   const covered = () => phone() && document.getElementById("panelWrap").dataset.open === "true", drops = () => mode === "game" || mode === "games" || (mode === "champ" && !!byId[current]) || covered();
   const isOpen = () => !box.hidden;
@@ -6325,7 +6330,8 @@ const FIND = (() => {
   function open(){ if (SC.open || infoOpen || CARD.isOpen()) return; if (drops()) { document.body.classList.add("finding"); bar.inert = false; } qBox.focus(); qBox.select(); }
   function clear(){ qBox.value = ""; if (query) query = ""; }
   /* going somewhere new empties the box, so a name typed on one tab never hides the champions on the next */
-  function moved(was){ if (was.mode !== mode || (current && current !== was.current) || (enemy && enemy !== was.enemy) || (duoId && duoId !== was.duoId)) { if (performance.now() - typedAt > 400) clear(); /* the first letters typed right after changing tabs stay */ shut(); } }
+  function moved(was){ if (was.mode !== mode || (current && current !== was.current) || (enemy && enemy !== was.enemy) || (duoId && duoId !== was.duoId)) { if (typedAt < wentAt || performance.now() - typedAt > 400) clear(); /* the first letters typed right after changing tabs stay; a name typed before that goes */ shut(); } }
+  { const went = () => { wentAt = performance.now(); }; document.addEventListener("click", went, true); document.addEventListener("keydown", e => { if (e.key.length > 1 && !/^(Shift|Backspace|Arrow|Dead|Process|Unidentified)/.test(e.key)) went(); }, true); addEventListener("popstate", went); } /* when you last asked to go somewhere */
   qBox.addEventListener("focus", draw); qBox.addEventListener("click", () => { if (!isOpen()) draw(); });
   qBox.addEventListener("input", () => { typedAt = performance.now(); if (drops()) draw(); else scrollTo(0, 0); }); /* the matches are at the top of the list */
   qBox.addEventListener("keydown", e => {
@@ -6392,7 +6398,7 @@ const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);
 function showGloss(btn){
   const key = btn.dataset.gl || btn.dataset.gx, pop = document.getElementById("gpop"), t = btn.dataset.gl ? GLOSS[btn.dataset.gl] : btn.dataset.gx; if (!t) return;
   if (!pop.hidden && pop.dataset.for === key) { hideGloss(); return; }
-  pop.textContent = t; pop.dataset.for = key; pop.hidden = false; showGloss.at = Date.now();
+  pop.textContent = t; pop.dataset.for = key; pop.hidden = false; showGloss.at = Date.now(); if (window.announce) announce(t);
   /* on 2K screens the page is zoomed, so screen positions are converted back to page units */
   const z = parseFloat(getComputedStyle(document.body).zoom) || 1, r0 = btn.getBoundingClientRect();
   const r = { left: r0.left / z, top: r0.top / z, bottom: r0.bottom / z }, vw = innerWidth / z, vh = innerHeight / z, w = Math.min(320, vw - 24);

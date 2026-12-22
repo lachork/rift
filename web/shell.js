@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "7ff9a29787b4") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "6eea2c525394") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* ===== Rift outside Claude: the installed app and the website =====
    Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
@@ -185,7 +185,7 @@ if (document.documentElement.dataset.stamp !== "7ff9a29787b4") { let n = 9; try 
     if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
     if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog); if (pendEog && pendEog.key === g.key) addEog(pendEog);
     done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
-    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Your stats.`, true); /* League's end screen is still in front, so it stays longer */
+    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Stats tab.`, true); /* League's end screen is still in front, so it stays longer */
   }
   /* numbers from the desktop app, kept only if they look like numbers */
   const ST_OK = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };

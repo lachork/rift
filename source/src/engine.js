@@ -185,7 +185,9 @@ function renderBuild(me, foes){
   const on = gItem == null || !line[gItem] ? -1 : gItem, sel = line[on]; /* tap an item and its reason opens under the row; nothing is open until you do */
   if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps), fb: firstBackOf(steps), says: saysOf(steps) };
   const nxt = me.id === game.me ? liveShop(me.id) : null, opened = !pastOpening(me);
-  return `${verdictHTML(c, foes)}${nowHTML(me, foes, steps, line)}
+  /* a match Rift followed is over: how it went and the one thing for next time come first, and there is nothing left to buy */
+  const lc = logCard(me, foes), ended = !!(window.RIFT_SHELL && RIFT_SHELL.ref.live.over && logStep && logStep.key === gameKey());
+  return `${ended ? lc : ""}${verdictHTML(c, foes)}${ended ? "" : nowHTML(me, foes, steps, line)}
     <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order</span><span class="aside">tap one for why</span></h3>
       <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${itemIco(it.n, 42)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
@@ -203,7 +205,7 @@ function renderBuild(me, foes){
       <div class="dmgkey"><span><i class="ad"></i>Physical ${100 - ap}%</span><span><i class="ap"></i>Magic ${ap}%</span></div></section>${teamOf(me).length ? compareHTML(me, foes) + teamHTML(me, foes, a) : ""}`)}
     ${spare.length ? fold("g-swap", "If the game changes", `${spare.length} option${spare.length > 1 ? "s" : ""}`, `<section class="sec"><div class="swaps">${spare.map(([w, n]) => `<div class="swap"><span class="w">Against ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div></section>`) : ""}
     ${fold("g-copy", "Copy or save", "", `<section class="sec gacts"><button class="icon-btn" type="button" data-cp="items" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Copy items</button><button class="icon-btn" type="button" data-cp="set" data-cg="1" data-cid="${me.id}:${me.bid}">${ICON.copy}Item set for League</button><button class="icon-btn" type="button" data-savegame>${ICON.save}Save this build</button><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}${esc(me.n)}'s page</button></section>`)}
-    ${logCard(me, foes)}`;
+    ${ended ? "" : lc}`;
 }
 let gItem = null; /* which item in the row is open; null = none */
 
@@ -236,7 +238,7 @@ let savedB = cleanSaved(store.get("rcs.saved", []));
 let logStep = null, savedOpen = null;
 const gameKey = () => [game.me, ...game.foes].join();
 function logCard(me, foes){
-  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check} Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Your stats</b> tab.</p></section>`;
+  if (window.RIFT_SHELL && RIFT_SHELL.ref.live.on && !(logStep && logStep.key === gameKey())) return `<section class="sec logc"><p class="lvh">${ICON.check}<span>Rift saves this game by itself when it ends: the win or loss, your K/D/A, CS, vision, damage and the items you bought. It's all in ${esc(me.n)}'s <b>Stats</b> tab.</span></p></section>`;
   if (!(logStep && logStep.key === gameKey()) && glog[0] && glog[0].k === gameKey()) logStep = { key: glog[0].k, win: !!glog[0].win, ok: glog[0].ok == null ? null : !!glog[0].ok }; /* a reload remembers this game was logged */
   const done = logStep && logStep.key === gameKey() ? logStep : null;
   const fo = done ? FOCUS.html(glog.find(g => g.k === done.key && g.me === me.id)) : ""; /* one thing for next game comes first (focus.js) */

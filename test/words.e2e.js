@@ -5,7 +5,7 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
 (async () => {
   const s = http.createServer((q, a) => { let u = decodeURIComponent(q.url.split("?")[0]).replace(/^\/rift/, ""); if (u === "/" || u === "") u = "/index.html"; const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f)] || "text/plain"); a.end(fs.readFileSync(f)); });
   await new Promise(r => s.listen(0, r)); const b = await chromium.launch(), errs = [], shot = process.env.SHOTS;
-  const st = { k: 7, d: 3, a: 10, cs: 210, vis: 22, len: 1830, kp: .6, dmg: 31415, share: 33, gold: 13000, lvl: 16 }, log = [1, 2, 3].map(i => ({ t: Date.now() - i * 864e5, me: "Ahri", foes: [], win: i !== 2, bld: "x", it: [], st }));
+  const st = { k: 7, d: 3, a: 10, cs: 210, vis: 22, tk: 28, len: 1830, kp: .6, dmg: 31415, share: 33, gold: 13000, lvl: 16 }, log = [1, 2, 3].map(i => ({ t: Date.now() - i * 864e5, me: "Ahri", foes: [], win: i !== 2, bld: "x", it: [], st }));
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block", bypassCSP: true }); p.on("pageerror", e => errs.push(String(e)));
   await p.addInitScript(l => { for (const [k, v] of Object.entries({ "rcs.fx": "off", "rcs.welcomed": true, "rcs.favs": ["Ahri"], "rcs.log": l })) localStorage.setItem(k, JSON.stringify(v)); }, log);
   await p.goto(`http://localhost:${s.address().port}/rift/`); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && LSN && !document.getElementById("intro"));

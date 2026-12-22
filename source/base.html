@@ -1388,7 +1388,7 @@ body[data-picking="1"] :is(#list-h,#hint,.list-top,#grid,#bansec,#easybar),body[
   <p class="foot" id="foot"></p>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<div class="gpop" id="gpop" role="status" hidden></div>
+<div class="gpop" id="gpop" hidden></div>
 
 <script>
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -1474,7 +1474,7 @@ const GLOSS = {
   "t:Ranged team that kites":"They fight from range and walk away as you approach (kiting). Movement speed items help you reach them.",
   "t:Shields":"They shield their teammates. Serpent's Fang weakens shields."
 };
-const q = k => `<button class="gq" type="button" data-gl="${k}" aria-label="What does this mean?">?</button>`;
+const q = (k, n) => `<button class="gq" type="button" data-gl="${k}" aria-label="${n ? n + ": w" : "W"}hat does this mean?">?</button>`;
 const TREE_VAR = {Precision:"--t-precision",Domination:"--t-domination",Sorcery:"--t-sorcery",Resolve:"--t-resolve",Inspiration:"--t-inspiration"};
 const TREE_OF = {}; for (const [t, ks] of Object.entries(META.keystones)) ks.forEach(k => TREE_OF[k] = t);
 /* Champions whose skill points break the usual pattern (5 ranks for Q, W and E, 3 for the ultimate):
@@ -3109,7 +3109,7 @@ const copyBuild = id => copyText(buildText(byId[id]), "Build copied");
 function showGloss(btn){
   const key = btn.dataset.gl || btn.dataset.gx, pop = document.getElementById("gpop"), t = btn.dataset.gl ? GLOSS[btn.dataset.gl] : btn.dataset.gx; if (!t) return;
   if (!pop.hidden && pop.dataset.for === key) { hideGloss(); return; }
-  pop.textContent = t; pop.dataset.for = key; pop.hidden = false; showGloss.at = Date.now();
+  pop.textContent = t; pop.dataset.for = key; pop.hidden = false; showGloss.at = Date.now(); if (window.announce) announce(t);
   /* on 2K screens the page is zoomed, so screen positions are converted back to page units */
   const z = parseFloat(getComputedStyle(document.body).zoom) || 1, r0 = btn.getBoundingClientRect();
   const r = { left: r0.left / z, top: r0.top / z, bottom: r0.bottom / z }, vw = innerWidth / z, vh = innerHeight / z, w = Math.min(320, vw - 24);

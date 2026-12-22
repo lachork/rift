@@ -232,6 +232,8 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 .lineup li.swp .ico{outline:2px solid var(--gold);outline-offset:1px}
 .swpt{display:block;font-size:.7rem;font-weight:700;letter-spacing:.02em;color:var(--gold-hi);text-transform:uppercase}
 .lineup.six li.nxt button::after{content:"Building";position:absolute;top:-2px;right:2px;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#01131A;background:var(--blue);border-radius:6px;padding:1px 5px}.lineup.six li.nxt .ico{box-shadow:0 0 0 2px var(--blue),0 0 14px rgb(18 220 203 / .45)}
+@media (max-width:899.98px){.lineup.six li.nxt button::after{content:"Next";top:auto;bottom:-7px;left:50%;right:auto;transform:translateX(-50%)}} /* phones: the squares are too narrow for the word beside the number */
+.logc .lvh:has(> svg){flex-wrap:nowrap;align-items:flex-start}.logc .lvh > svg{width:16px;height:16px;flex:none;margin-top:3px;color:var(--good)}
 .bk-live-l{display:grid;gap:10px}.bk-live-l .bk-say{margin:0;font-size:.95rem}.bk-live-l .bk-part{cursor:default}.bk-live-l > svg{color:var(--good)}
 .swpl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0;font-size:.85rem;color:var(--muted)}.swph{width:100%;font-weight:700;color:var(--ink)}
 .swpi{display:inline-flex;align-items:center;gap:5px;padding:3px 4px 3px 8px;border:1px solid var(--line);border-radius:999px}.swpi b{color:var(--ink)}

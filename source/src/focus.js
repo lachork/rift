@@ -35,19 +35,21 @@ const FOCUS = (() => {
   }
   /* no numbers (logged by hand): the next lesson for this champion that isn't marked as learned */
   function lesson(g){ const c = byId[g.me], L = lsnOf(c), p = L && ["e", "m", "l"].find(k => Array.isArray(L[k]) && !learned[`${c.id}:${k}`]); return p ? { kind: "lesson", k: "lesson", to: "learn", say: /[.!?]$/.test(L[p][0]) ? L[p][0] : L[p][0] + ".", why: String(L[p][1]).split(/(?<=[.!?])\s/)[0] } : null; }
+  /* Swiftplay starts with more gold and levels, so its games are compared with Swiftplay games only (a match's key ends in |MODE@time) */
+  const modeIn = g => String(g.lk || "").split("@")[0].split("|")[1] || "";
   /* the one thing for this game: { kind: work | best | steady | goal | lesson, k, say, why, more, to }, or null when the game doesn't count */
   function of(g){
     if (!real(g)) return null; const lane = laneOf(g), N = nums(g), has = o => Object.keys(DEF).some(k => Number.isFinite(o[k]));
     if (!has(N)) return lesson(g);
-    const past = glog.filter(x => x !== g && tOf(x) < tOf(g) && real(x) && laneOf(x) === lane).sort((a, b) => tOf(b) - tOf(a)).map(nums).filter(has).slice(0, LAST); if (past.length < NEED) return first(g, N, lane, NEED - past.length - 1);
+    const past = glog.filter(x => x !== g && tOf(x) < tOf(g) && real(x) && laneOf(x) === lane && (!modeIn(x) || !modeIn(g) || modeIn(x) === modeIn(g))).sort((a, b) => tOf(b) - tOf(a)).map(nums).filter(has).slice(0, LAST); if (past.length < NEED) return first(g, N, lane, NEED - past.length - 1);
     let bad = null, good = null;
     for (const [k, d] of Object.entries(DEF)) {
-      if (k === "cs" && lane === "Support" || !Number.isFinite(N[k])) continue; const v = past.map(x => x[k]).filter(Number.isFinite); if (v.length < NEED) continue;
+      if ((k === "cs" || k === "first") && lane === "Support" || !Number.isFinite(N[k])) continue; /* supports leave the minions and buy their items later */ const v = past.map(x => x[k]).filter(Number.isFinite); if (v.length < NEED) continue;
       const u = v.reduce((t, x) => t + x, 0) / v.length, sd = Math.sqrt(v.reduce((t, x) => t + (x - u) ** 2, 0) / v.length), z = (N[k] - u) / Math.max(sd, u * .15, d.fl) * (d.low ? 1 : -1), a = count(k, N[k], N.m), b = count(k, u, N.m), far = Math.abs(a - b) >= d.gap, x = { k, a, b, z: Math.abs(z) };
       if (z >= .5 && far && (k !== "d" || a >= 4)) { if (!bad || x.z > bad.z + .1) bad = x; } else if (z < 0 && far && (!good || x.z > good.z + .1)) good = x; } /* within a tenth is a tie, and the more important one stays */
     if (bad) { const d = DEF[bad.k]; return { kind: "work", k: bad.k, to: d.to, say: lane === "Jungle" && d.jg || d.say, why: d.why(bad.a, bad.b, lane) }; }
     if (good) { const d = DEF[good.k]; return { kind: "best", k: good.k, say: d.up, why: d.why(good.a, good.b, lane) }; }
-    return { kind: "steady", k: "steady", say: "A steady game, right around your usual.", why: "Nothing was worse than you usually do, so play the next one the same way." };
+    return { kind: "steady", k: "steady", say: "A steady game, right around your usual.", why: "Nothing was far from your usual, so play the next one the same way." };
   }
   const newest = id => glog.filter(g => real(g) && (!id || g.me === id)).sort((a, b) => tOf(b) - tOf(a))[0] || null, idOf = g => gameIds(g)[0] || "", done = () => store.get(KEY, []).filter(x => typeof x === "string");
   /* one look in all three places: what to do, then why. row: the slim one on the Stats page, which can be put away until the next game */

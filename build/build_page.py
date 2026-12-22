@@ -173,7 +173,7 @@ gl={'builds':"Every way this champion is really built in ranked games right now.
 gl.update({'kda':"Kills, deaths and assists. The one number is kills plus assists, divided by deaths, so 3.0 means you helped with three kills for every time you died. Higher is better.",
 'kp':"Kill participation: the share of your team's kills that you got or helped with. 60% means you were part of 6 out of every 10.",
 'vision':"How much you helped your team see the map. It goes up when you place wards and clear enemy ones.",
-'wave':"A group of minions walking down a lane together. A new one leaves each base about every 30 seconds.",
+'wave':"A group of minions walking down a lane together. A new one leaves each base every 30 seconds, and more often later in the game.",
 'trade':"A short exchange of damage with your lane opponent. You win a trade when they lose more health than you do.",
 'poke':"Hitting an enemy from far away, a little at a time, so they're low on health before the real fight starts.",
 'engage':"Starting a fight, usually with a dash, a stun or a hook. An engage champion is one who's good at it.",
