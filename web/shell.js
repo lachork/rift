@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "4d18fa936977") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* ===== Rift outside Claude: the installed app and the website =====
    Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
@@ -30,9 +30,9 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
     const can = HOST ? ["Shows builds, runes and lessons that are stored inside the app. It works with no internet.", "Checks GitHub for new patch data and new versions each time it opens, and installs them by itself. That's the only place it connects to.", "Opens a picture only when you choose one to scan. The picture stays on this computer.", ref.live.on ? "Reads the League client and game on this computer: your lobby picks, champion select, and your match. It only reads. You can turn this off above." : "Doesn't read your game. You can turn that on above.", "Never uses your camera, microphone, location, passwords or Riot account."]
       : ["Keeps a copy of itself on this device, so it works with no internet, and updates itself when a new version is out.", "Opens a picture only when you choose one to scan. The picture stays on this device.", "Has no account and sends nothing about you anywhere."];
     const d0 = daysOld(), age = d0 == null ? "" : d0 === 0 ? " (today)" : d0 === 1 ? " (yesterday)" : ` (${d0} days ago)`, u = ref.up;
-    const upd = document.createElement("section"); upd.className = "upd" + (u ? " has" : ""); upd.setAttribute("aria-label", "Updates");
+    const upd = document.createElement("section"); upd.className = "upd" + (u || oldSay() ? " has" : ""); upd.setAttribute("aria-label", "Updates");
     upd.innerHTML = `<span class="ui" aria-hidden="true">${u ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</span>
-      <strong>${u ? esc(u.text) : ref.checked ? "You have the newest version" : "Rift keeps itself up to date"}</strong>
+      <strong>${u ? esc(u.text) : oldSay() ? esc(oldSay()) : ref.checked ? "You have the newest version" : "Rift keeps itself up to date"}</strong>
       <small>Version ${esc(CFG.version)} · Patch ${esc(META.patch)} · data from ${esc(META.updated)}${age}${ref.checked && !u ? " · checked just now" : ""}</small>
       ${u && u.btn ? `<button type="button" class="icon-btn gold" data-abt="${u.act}">${esc(u.btn)}</button>` : u ? "" : `<button type="button" class="icon-btn" data-abt="check">Check for updates</button>`}`;
     const live = document.createElement("div");
@@ -68,9 +68,11 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
 
   /* ----- what to say when something isn't there ----- */
   /* the header pill: "Patch 26.24" with a green dot when all is well, gold "Update ready" when there's something to do; the gear gets a dot too */
-  const pill = () => { const p = document.getElementById("patch"), g = document.querySelector(".bar .gear"), u = ref.up; if (!p) return;
+  /* patches come every two weeks: past 16 days the builds are behind, and Rift says so instead of "up to date" */
+  const oldSay = () => { const d = daysOld(); return d != null && d > 16 ? `Builds are from patch ${META.patch}, ${d} days ago.` : ""; }, OLD_DO = "Open Settings and press Check for updates.";
+  const pill = () => { const p = document.getElementById("patch"), g = document.querySelector(".bar .gear"), u = ref.up, old = u ? "" : oldSay(); if (!p) return;
     p.innerHTML = `<span class="pt">${esc(u ? (u.act === "restart" ? "Restart to update" : u.btn ? "Update ready" : "Updating…") : `Patch ${META.patch}`)}</span>`;
-    p.classList.toggle("up", !!(u && u.btn)); p.classList.toggle("busy", !!(u && !u.btn)); p.title = u ? u.text : `Patch ${META.patch}. Rift is up to date. Open Settings and updates`; p.setAttribute("aria-label", u ? `${u.text} Open Settings` : `Patch ${META.patch}, up to date. Open Settings and updates`); if (g) g.classList.toggle("up", !!u); };
+    p.classList.toggle("up", !!(u && u.btn)); p.classList.toggle("busy", !!(u && !u.btn)); p.classList.toggle("old", !!old); p.title = u ? u.text : old ? `${old} ${OLD_DO}` : `Patch ${META.patch}. Rift is up to date. Open Settings and updates`; p.setAttribute("aria-label", u ? `${u.text} Open Settings` : old ? `${old} ${OLD_DO}` : `Patch ${META.patch}, up to date. Open Settings and updates`); if (g) { g.classList.toggle("up", !!u); g.classList.toggle("old", !!old); } };
   let bar = null; const say = (t, btn, act) => { pill(); if (!t) { if (bar) { const b = bar; b.classList.add("bye"); setTimeout(() => b.remove(), 220); } bar = null; return; } if (!bar) { bar = document.createElement("div"); bar.className = "sh-bar"; bar.setAttribute("role", "status"); document.body.append(bar); } bar.innerHTML = `<span>${esc(t)}</span>${btn ? `<button type="button" data-abt="${act}">${esc(btn)}</button>` : ""}<button type="button" class="sh-x" aria-label="Close">×</button>`; bar.querySelector(".sh-x").onclick = () => say(); };
   pill();
   addEventListener("offline", () => { say("You're offline. Everything in Rift still works."); setTimeout(() => ref.up ? say(ref.up.text, ref.up.btn, ref.up.act) : say(), 6000); }); /* the update offer comes back after the notice */
@@ -183,7 +185,7 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
     if (me.st && typeof me.st === "object") e.st = { ...cleanSt(me.st), len: Math.round(g.time) };
     if (!b) { e.bld = "own"; e.bl = "Your own mix"; } store.set("rcs.log", glog); if (pendEog && pendEog.key === g.key) addEog(pendEog);
     done = [g.key, ...done].slice(0, 20); store.set("rcs.lived", done); if (mode === "game" || mainsView()) renderAll();
-    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Your stats.`);
+    toast(`${g.result === "Win" ? "Win" : "Loss"} saved: ${c.n}, ${b ? b.label : "your own mix of items"}. It's in ${c.n}'s Stats tab.`, true); /* League's end screen is still in front, so it stays longer */
   }
   /* numbers from the desktop app, kept only if they look like numbers */
   const ST_OK = { gid: 1e13, k: 99, d: 99, a: 99, cs: 2000, w: 500, lv: 20, tk: 300, fb: 1, mk: 5, dr: 10, tw: 11, len: 7200, dmg: 1e6, dmgP: 1e6, dmgM: 1e6, dmgT: 1e6, mit: 1e6, heal: 1e6, gold: 1e5, vis: 500, cc: 1e4, obj: 1e6, share: 100 };
@@ -199,6 +201,8 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
     for (const i of ids) { const n = byNum[String(i)]; if (!n || !finished(n)) continue; if (buys.pre.includes(n)) continue; const k = buys.o.indexOf(n); if (k < 0) { buys.o.push(n); buys.at.push(Math.round(time)); buys.ls.push(Math.round(time)); ch = true; } else if (time - buys.ls[k] >= 5) { buys.ls[k] = Math.round(time); ch = true; } }
     if (ch) store.set("rcs.buys", buys);
   }
+  /* once a new plan is ready, the shopping list, the small window and the line at the top left follow it */
+  const after = () => { for (const f of [liveShopTick, miniPush, cta]) try { f(); } catch (e) { note("problem: " + String(e && e.message).slice(0, 80)); console.error(e); } };
   function onGame(g) {
     if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state, first = !ref.live.at || Date.now() - ref.live.at > 60000 || was !== "game"; ref.live.at = Date.now(); ref.live.over = !!g.result; ref.live.before = false;
     if (first) note(`match feed answered at ${Math.round(Number(g.time) || 0)}s: ${g.players.length} players, ${g.players.filter(p => p.lane).length} with a lane`);
@@ -227,7 +231,7 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ bag = setLiveInv(c.id, p.items); } } /* what you own changed: the build can ask about a swap */
     /* what the enemies have bought: the build for the rest of the game follows it */
     { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } bag = setLiveFoes(m) && !g.result || bag; } }
-    if (mode === "game") openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag && mode === "game") keepScroll();
+    if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after); /* someone bought something */
     if (g.result) finish(g);
   }
   /* ----- before the match, from the League client (desktop/queue.js): the lobby, champion select, the loading screen ----- */
@@ -357,24 +361,28 @@ if (document.documentElement.dataset.stamp !== "e552f897ec2d") { let n = 9; try 
   /* ----- the live game in its own window (desktop, for a second monitor): it shows what this sends it, once a second during a match ----- */
   let miniOpen = false, miniSent = "";
   const spr = (kind, i, d) => { const f = A && A.sprites && A.sprites[kind] && A.sprites[kind].file; return i == null || !f || !/^[\w.-]+$/.test(f) ? "" : String(spriteStyle(kind, i, d) || "").replace(/background-image:[^;]+/, `background-image:url(assets/${f})`); }; /* the small window has its own page: the picture is named, not borrowed from this page's styles */
+  /* one quiet line of facts: your next skill point, from the Build tab's own plan, and the next objective: a first spawn, or a timer you started. at: the match time it's due */
+  const miniSkill = me => { if (!liveLv || liveLv.c !== me.id) return null; const P = SKILL.plan(me, foesNow()), lv = (P.adapted || P.std).lv, at = Math.max(liveLv.lv, swift() ? 4 : 1), k = lv[at - 1], ab = abilities(me), n = k && ab ? ab.a["PQWER".indexOf(k)].n : ""; return k ? { lv: at, k, n: / \/ /.test(n) ? "" : n } : null; }; /* Swiftplay hands you the first three points */
+  const miniObj = t => { const x = objSoon(Infinity, t); return x ? { n: x.l, at: Math.round(t + x.s) } : null; };
   function miniState() {
     const st = ref.live.on ? ref.live.state : "off", me = byId[game.me]; if (st !== "game" || !me || !A) return { v: 1, state: st === "game" ? "waiting" : st };
     const x = liveShop(me.id), BL = buyLine(me.id), line = BL.names;
     const own = new Set(liveInv && liveInv.c === me.id ? liveInv.names : []), bootsDone = [...own].some(n => BOOTSN.test(n) && finished(n)), m = n => A.itemMeta[n] || {};
     return { v: 1, state: "game", clock: Math.round(Number(ref.live.time) || 0), gold: Number.isFinite(Number(ref.live.gold)) ? Number(ref.live.gold) : null,
-      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : (BL.says || {})[x.item] || "", ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.full && x.sell ? x.sell : x.can ? x.item : (x.main[0] || x.item)).i, 32) },
+      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : liveShopWhy(x, (BL.says || {})[x.item]), ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.open ? x.item : liveShopPic(x)).i, 32) },
       items: line.slice(0, 7).map(n => ({ n, ico: spr("item", m(n).i, 32), own: BOOTSN.test(n) ? bootsDone : own.has(n), next: !!x && x.item === n })),
+      skill: miniSkill(me), obj: miniObj(Number(ref.live.time) || 0),
       watch: (BL.watch || []).slice(0, 1).map(f => ({ n: f.n, why: f.why, pic: spr("champ", A.idx[f.id], 34) })) };
   }
   const miniPush = () => { if (!HOST || !HOST.mini || !miniOpen) return; const s = JSON.stringify(miniState()); if (s !== miniSent) { miniSent = s; HOST.mini("state", s); } };
-  const miniBtn = () => { const at = document.getElementById("livecta"); if (!HOST || !HOST.mini || !at) return; let b = document.getElementById("minibtn"); if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "minibtn"; b.className = "icon-btn minibtn"; b.addEventListener("click", () => HOST.mini(miniOpen ? "close" : "open")); at.after(b); } const t = miniOpen ? "Close the live game window" : "Open in its own window"; if (b.textContent !== t) b.textContent = t; b.setAttribute("aria-pressed", String(miniOpen)); b.title = "Your next buy, gold, build and the enemy to watch in a separate window, for a second monitor"; };
+  const miniBtn = () => { const at = document.getElementById("livecta"); if (!HOST || !HOST.mini || !at) return; let b = document.getElementById("minibtn"); if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "minibtn"; b.className = "icon-btn minibtn"; b.addEventListener("click", () => HOST.mini(miniOpen ? "close" : "open")); at.after(b); } const t = miniOpen ? "Close the live game window" : "Open in its own window"; if (b.textContent !== t) b.textContent = t; b.setAttribute("aria-pressed", String(miniOpen)); b.title = "Your next buy, gold, build, skill point, objective and the enemy to watch in a separate window, for a second monitor"; };
   window.RIFT_SHELL = { onGame, onDraft, onPhase, onLobby, onSeats, teamNote, get draft() { return ref.live.draft || null; }, get times() { return tlog.slice(); }, finish, pathBuilt, took, diag, ref, importHist, takeHist, miniState }; /* for the tests */
   if (HOST) {
     document.documentElement.dataset.host = HOST.info.os; /* each part on its own: a problem in one never stops the others */
     const part = (f, x) => { try { f(x); } catch (e) { note("problem: " + String(e && e.message).slice(0, 80)); console.error(e); } };
     HOST.onLive(m => { if ("phase" in m) part(onPhase, m.phase); if (m.lobby !== undefined) part(onLobby, m.lobby); if (m.seats) part(onSeats, m.seats);
       if (m.state) { if (m.state !== ref.live.state) note("feed: " + m.state); ref.live.state = m.state; if (m.state !== "game") { ref.live.over = false; ref.live.want = null; mark(); } /* "game" alone changes nothing yet: the match itself comes right behind it */ if (infoOpen) renderInfo(); }
-      if (m.game) { part(onGame, m.game); part(liveShopTick); } if (m.game || m.state) part(miniPush); if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") part(addEog, m.eog); if (m.draft) part(onDraft, m.draft); part(openerTick); part(cta); });
+      if (m.game) part(onGame, m.game); const busy = !!planSoon.t; if (m.game && !busy) part(liveShopTick); if ((m.game || m.state) && !busy) part(miniPush); if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") part(addEog, m.eog); if (m.draft) part(onDraft, m.draft); if (!busy) { part(openerTick); part(cta); } });
     document.addEventListener("click", () => { if (playing() && mode === "game") setTimeout(() => { part(cta); part(miniPush); }, 0); }); /* another pick, a swap, an undo: the line at the top left and the small window say the same as the card at once, not at League's next answer */
     setInterval(() => { if (playing() && Date.now() - ref.live.at > 15000) cta(); }, 5000); /* the match went quiet: say so */
     HOST.onUpdate(took); if (HOST.mini) HOST.mini("info").then(r => { if (r && r.open) { miniOpen = true; miniPush(); miniBtn(); } }).catch(() => {}); if (HOST.onMini) HOST.onMini(m => { if (m && typeof m.open === "boolean") { miniOpen = m.open; if (!m.open) miniSent = ""; else miniPush(); miniBtn(); } });

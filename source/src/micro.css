@@ -21,7 +21,7 @@
 /* one of a few: the highlight is its own layer, so it can travel */
 .seg button{position:relative;isolation:isolate}
 .seg button[aria-pressed="true"]{background:none;box-shadow:none}
-.seg button[aria-pressed="true"]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 0 0 1px var(--gold);transform-origin:0 0}
+.seg button[aria-pressed="true"]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:linear-gradient(180deg,#25477A,#122544);box-shadow:inset 0 0 0 1px var(--gold),inset 0 -2px 0 var(--blue),0 0 16px rgb(18 220 203 / .25);transform-origin:0 0}
 /* the search box: a line of light runs along the bottom while you type in it, and the glass leans in */
 .search::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#E9D29B,#12DCCB);transform:scaleX(0);transform-origin:0 50%;opacity:0;pointer-events:none}
 .search:focus-within::after{transform:none;opacity:1}.search:focus-within svg{stroke:#12DCCB}

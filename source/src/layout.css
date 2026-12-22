@@ -9,6 +9,7 @@
 .bar .patch::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgb(63 208 138 / .16);flex:none}
 .bar .patch:hover{background:rgb(200 170 110 / .16);color:#fff;border-color:var(--gold)}
 .bar .patch.up,.bar #patch.up{background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#B8924F);color:#1A1205;border-color:#F6ECD4}
+.bar .patch.old::before,.bar .icon-btn.gear.old:not(.up) .dot{display:block;background:#F0A02E;box-shadow:0 0 0 3px rgb(240 160 46 / .2)}
 .bar .patch.up::before{background:#1A1205;box-shadow:none;animation:upPulse 1.8s ease-in-out infinite}
 .bar .patch.busy::before{background:var(--gold);box-shadow:0 0 0 3px rgb(200 170 110 / .18);animation:upPulse 1.2s ease-in-out infinite}
 @keyframes upPulse{50%{opacity:.35}}
@@ -41,6 +42,11 @@
 /* the count row: how many, Sort, Random */
 .list-top{flex-wrap:nowrap!important;gap:8px;margin:0 0 12px!important}
 .list-top .count{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* on a wide window the count, Sort and Random share the filter row, so the first portraits start higher up */
+@media (min-width:1200px) and (pointer:fine){
+  body[data-view="list"][data-tab="champ"] .list-top{width:max-content;margin:-56px 0 18px auto!important;position:sticky;top:calc(var(--sat,0px) + var(--bar-h,64px) + 10px);z-index:16}
+  body[data-view="list"][data-tab="champ"] .list-top .count{margin-right:10px}
+}
 .sortbtn{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:.88rem;font-weight:700;white-space:nowrap;cursor:pointer}
 .sortbtn span{color:var(--muted);font-weight:600}
 .sortbtn svg{color:var(--muted)}
@@ -107,6 +113,10 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 @media (min-width:900px){
   body[data-view="split"] .pc-row{display:flex;justify-content:flex-end;align-items:center;position:sticky;top:0;z-index:7;height:52px;padding:0 10px;background:#0B172A;border-bottom:1px solid var(--line);margin:0}
   body[data-view="split"] .pc-row .pclose{position:static!important;margin:0!important;width:40px!important;height:40px!important;font-size:1.25rem;background:#0F1F38;box-shadow:none}
+  /* Counters and Duos: the row lies over the splash art, and gets its solid backing once the art has scrolled past */
+  body[data-view="split"]:not([data-tab="game"]) .pc-row{margin-bottom:-52px;background:transparent;border-color:transparent;pointer-events:none;transition:background-color .12s}
+  body[data-view="split"]:not([data-tab="game"]) .pc-row .pclose{pointer-events:auto}
+  body[data-view="split"]:not([data-tab="game"]) .pc-row.on{background:#0B172A;border-color:var(--line)}
 }
 /* touch screens: every control is at least 44 px to tap (small icons get an invisible tap area around them) */
 @media (pointer:coarse){
@@ -129,7 +139,7 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 body[data-tab="games"] .col > :not(#gamessec){display:none!important}
 body[data-tab="games"] .panel-wrap{display:none!important}
 body[data-tab="games"] .wrap{grid-template-columns:minmax(0,1fr)!important}
-.games{max-width:980px;margin:0 auto;padding:8px 0 24px;width:100%}
+.games{max-width:1200px;margin:0 auto;padding:8px 0 24px;width:100%}
 .gm-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
 .gm-sum .stt{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgb(11 23 42 / .7);display:flex;flex-direction:column;gap:2px}
 .gm-sum .stt b{font-size:1.5rem;color:#fff}.gm-sum .stt span{font-weight:700;color:var(--ink)}.gm-sum .stt small{color:var(--muted)}

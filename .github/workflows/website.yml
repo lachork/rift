@@ -14,46 +14,47 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Build web/ from source/
-        run: python3 build/build_web.py && find web -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum > web.sum
+        run: python3 build/build_web.py
       - name: The committed web/ matches source/ (so the data number always moves forward)
         run: git diff --quiet -- web build/last.json || { echo "::error::web/ in the repo doesn't match source/. Run python3 build/build_web.py and commit the result."; git diff --stat -- web build/last.json | tail -8; exit 1; }
       - name: Check the data
         run: python3 source/tools/builds_check.txt source/data
       - name: Unit tests
         run: npm test
-      - name: Browser for the end-to-end tests
-        run: npx playwright install --with-deps chromium
-      - name: Website end-to-end (install, offline, updates)
-        run: node test/web.e2e.js
-      - name: Navigation and animation end-to-end
-        run: node test/fx.e2e.js
-      - name: Small moments end-to-end (copy, star, bought items, switches)
-        run: node test/micro.e2e.js
-      - name: Layout, accessibility and keyboard end-to-end
-        run: node test/ui.e2e.js
-      - name: Review fixes end-to-end (saved data, addresses, Back, dialogs, memory)
-        run: node test/round2.e2e.js
-      - name: In game picks and swaps end-to-end
-        run: node test/picks.e2e.js
-      - name: Smart builds end-to-end (mirror seats, item gate, stage order, threats, skills, shopping list, locks)
-        run: node test/smart.e2e.js
-      - name: Skill order and combo for every champion
-        run: node test/skills.e2e.js
-      - name: Stats page records
-        run: node test/records.e2e.js
-      - name: Combo replays for every champion
-        run: node test/combo.e2e.js
-      - name: The In game tab fills itself in
-        run: node test/live.e2e.js
-      - name: Desktop app end-to-end
-        run: xvfb-run -a node test/app.e2e.js
-      - name: The tests didn't change what gets published
-        run: find web -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum > now.sum; cmp -s web.sum now.sum || { echo "::error::web/ changed during the tests, so what was tested isn't what would be published"; exit 1; }
+      - name: web/ is still exactly what's committed
+        run: test -z "$(git status --porcelain -- web build/last.json)" || { echo "::error::web/ isn't what's committed"; exit 1; }
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with: { path: web }
+  # every browser and desktop test, six groups side by side so an update doesn't wait for them one after another
+  e2e:
+    name: "test: ${{ matrix.group.name }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - { name: animations, suites: "fx" }
+          - { name: layout and saved data, suites: "ui round2" }
+          - { name: small moments and champion tabs, suites: "micro records skills" }
+          - { name: website and builds, suites: "web picks smart combo" }
+          - { name: the live game and the desktop app, suites: "live app" }
+          - { name: saving and learning, suites: "sync learn words search" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run them all, then fail if any of them did
+        run: |
+          bad=""; for t in ${{ matrix.group.suites }}; do echo "::group::$t"; case $t in unit) npm test;; app) xvfb-run -a node test/app.e2e.js;; *) node "test/$t.e2e.js";; esac || bad="$bad $t"; echo "::endgroup::"; done
+          if [ -n "$bad" ]; then echo "::error::These failed:$bad"; exit 1; fi
+      - name: The tests didn't change what gets published
+        run: git diff --quiet -- web || { echo "::error::web/ changed during the tests, so what was tested isn't what would be published"; exit 1; }
   publish:
-    needs: build
+    needs: [build, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }

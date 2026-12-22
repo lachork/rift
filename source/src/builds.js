@@ -113,19 +113,19 @@ function buildText(v){
   return [`${v.n} ${v.r} · ${v.blabel} · patch ${META.patch}`, itemsText(v).split("\n").slice(1).join("\n"), runesText(v).split("\n").slice(1).join("\n"), `Spells: ${v.ss.join(" + ")}`, `Skills: ${/>/.test(v.s) ? `max ${v.s}` : v.s}`, `Combo: ${COMBO.text(v)}`].join("\n");
 }
 /* an item set the League client can import: Collection > Items > Import item sets */
-function itemSet(v, extra){
+function itemSet(v, extra, back){
   const id = n => A && A.itemMeta[n] && A.itemMeta[n].id, blk = (type, l) => ({ hideIfSummonerSpell: "", showIfSummonerSpell: "", type, items: l.filter(id).map(n => ({ id: String(id(n)), count: 1 })) });
   return JSON.stringify({ title: `Rift: ${v.n} ${v.blabel}${extra ? " (this game)" : ""}`, type: "custom", map: "any", mode: "any", sortrank: 0, startedFrom: "blank", preferredItemSlots: [], associatedChampions: A && A.key ? [A.key[v.id]] : [], associatedMaps: [11],
-    blocks: [blk(swift() ? `Start: ${openingBuy(v).first}, then` : "Start", openingBuy(v).items), blk("First back", [bigComp(v.core[0]) || "Boots", "Control Ward"]), blk("Build in this order", extra || [v.core[0], v.b, ...v.core.slice(1)].filter(Boolean)), blk("Then finish with", extra ? [] : v.lt), blk("Situational", [...new Set([...v.sit.map(x => x[1]), ...(v.or || [])])])].filter(b => b.items.length) });
+    blocks: [blk(swift() ? `Start: ${openingBuy(v).first}, then` : "Start", openingBuy(v).items), blk("First back", back || firstBack(v).items), blk("Build in this order", extra || [v.core[0], v.b, ...v.core.slice(1)].filter(Boolean)), blk("Then finish with", extra ? [] : v.lt), blk("Situational", [...new Set([...v.sit.map(x => x[1]), ...(v.or || [])])])].filter(b => b.items.length) });
 }
 const copyRow = (v, g) => `<div class="copyrow"><span>Copy</span><button type="button" data-cp="items" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Items</button><button type="button" data-cp="runes" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Runes</button><button type="button" data-cp="all" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Everything</button><button type="button" data-cp="set" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Item set for League</button>${q("itemset")}</div>`;
 function doCopy(kind, cid, g){
   const [c0, b0] = cid.split(":"), c = byId[c0]; if (!c) return; const v = g && gameView() || viewOf(c, b0 === "odd" && oddOf(c) || buildsOf(c).find(b => b.id === b0) || defB(c));
-  let extra = null;
-  if (g) { const foes = game.foes.map(id => byId[id]).filter(Boolean); if (foes.length) extra = upgradePath(v, foes, analyze(v, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); }
+  let extra = null, back = null; /* in a match: the same first trip back as the card */
+  if (g) { const foes = game.foes.map(id => byId[id]).filter(Boolean); if (foes.length) { const st = upgradePath(v, foes, analyze(v, foes)), f = st.find(x => x.stage === "First back"); back = f && f.items.map(x => x.n); extra = st.filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n); } }
   if (kind === "runes") copyText(runesText(v), "Runes copied, perks included");
   else if (kind === "items") copyText(extra ? pathText(v, game.foes.map(id => byId[id]).filter(Boolean), upgradePath(v, game.foes.map(id => byId[id]).filter(Boolean), analyze(v, game.foes.map(id => byId[id]).filter(Boolean)))) : itemsText(v), "Items copied");
-  else if (kind === "set") copyText(itemSet(v, extra), "Item set copied. In League: Collection, Items, Import item sets.");
+  else if (kind === "set") copyText(itemSet(v, extra, back), "Item set copied. In League: Collection, Items, Import item sets.");
   else copyText(buildText(v), "Build copied");
 }
 /* items as one clear strip: first item, boots, the rest of the core, then the finishers */
@@ -190,7 +190,7 @@ function renderChampion(c){
     <div class="sg" data-g="runes">
       <section class="sec rsec">${multi ? buildTabs(c, b) : ""}${runePage(v)}</section>
       <div class="sg-side"><section class="sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(v)}</section>
-      ${fold("copyr", "Copy these runes", "", copyRow(v))}</div>
+      ${fold("copyr", "Copy these runes", "", copyRow(v), innerWidth >= 900)}</div>
     </div>
     <div class="sg" data-g="play">
       <div><p class="tip">${ICON.bulb}<span>${esc(c.tip)}</span></p>
@@ -210,9 +210,9 @@ function renderChampion(c){
     <div class="sg" data-g="learn">
       <div>${planHTML(c)}
       ${changesHTML(c)}
-      ${lessonsHTML(c)}
 </div>
-      <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}</div>
+      <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}
+      ${lessonsHTML(c)}</div>
     </div>
     </div>`;
 }

@@ -43,8 +43,8 @@ const REACT = (() => {
   const blank = foes => ({ k: "", m: {}, fw: {}, L: foes.map(f => look(f, [], [])), avg: 0, man: false, none: true });
 
   /* ----- words: short and plain. A reason names one enemy and one item, a second one only when it fits ----- */
-  let row = true; /* boots are second in the row on screen, so later items count one further: the words match the numbers you see */
-  const MAX = 96, label = n => n.replace(/^The /, "the "), top1 = (B, t) => (B.by[t] || [[""]])[0][0], nth = i => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"][i + (i > 0 && row ? 1 : 0)] || "last", when = (i, lock) => i <= lock ? "comes now" : `comes ${nth(i)}`;
+  let stay = false; /* the item was already in this place: say it stays next, not that it "comes now" */ let row = true; /* boots are second in the row on screen, so later items count one further: the words match the numbers you see */
+  const MAX = 96, label = n => n.replace(/^The /, "the "), top1 = (B, t) => (B.by[t] || [[""]])[0][0], nth = i => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"][i + (i > 0 && row ? 1 : 0)] || "last", when = (i, lock) => i <= lock ? stay ? "is still next" : "comes now" : `${stay ? "stays" : "comes"} ${nth(i)}`;
   const fit = (...l) => l.find(x => x && x.length <= MAX) || l[l.length - 1];
   /* "Darius bought Thornmail and Sejuani Frozen Heart", or "Darius is building armor" when you marked it */
   function who(N, rows, t, word, two){
@@ -99,7 +99,7 @@ const REACT = (() => {
       if (dealer && big.length) add({ t: "hp", s: cl((S - norm) / norm, 0, 1), at: Math.max(lock, critM ? 2 : 1), lo: 0, say: (i, n) => `${who(N, rows(B => big.includes(B) ? B.hp : 0), "hp", "a big health bar")}, and this hurts big health bars most`, ans: n => { const o = CALC.item(n); return critM ? n === "Lord Dominik's Regards" ? 1 : o.cur ? .4 : 0 : o.burn || o.cur ? 1 : n === "Lord Dominik's Regards" ? .6 : 0; } }); } /* a crit marksman answers health with Lord Dominik's, not by leaving crit */
     /* healing they've bought, on top of the champions who heal by themselves */
     { const v = B => Math.min(2.2, B.heal) * cl(N.fw[B.f.id] || 1, .8, 1.4), H = sum(v), C = foes.reduce((t, f) => t + (tag(f, "antiheal") || (has(f, "heal") ? .7 : 0)), 0), s = (.55 * H + .4 * C - .75) * (X.teamAH ? .8 : 1);
-      if (H >= .4 && k !== "E") add({ t: "heal", s: cl(s), at: Math.max(lock, s >= .7 ? 1 : 2), lo: 1, say: (i, n) => { const p = compsOf(n || "").find(c => CALC.AH_ALL.includes(c)), mine = liveInv && liveInv.c === me.id ? liveInv.names : [], a = who(N, rows(v), "heal", "healing"); return p && i <= lock && !mine.includes(p) ? fit(`${a}, so cut that healing now: start with ${p}`, `${a}: ${p} first cuts that healing`, `${a}, so cutting that healing ${when(i, lock)}`) : `${a}, so cutting that healing ${when(i, lock)}`; },
+      if (H >= .4 && k !== "E") add({ t: "heal", s: cl(s), at: Math.max(lock, s >= .7 ? 1 : 2), lo: 1, say: (i, n) => { const a = who(N, rows(v), "heal", "healing"); return `${a}, so cutting that healing ${when(i, lock)}`; }, /* which part to start with is the shop's to say (liveShopWhy, swap.js) */
         ans: n => CALC.ANTIHEAL.includes(n) ? (n === "Thornmail" && k !== "T" ? .6 : 1) : 0 }); }
     /* for the ones who take the hits: resist for the damage really coming at you, by who is ahead and how the balance moved from what the teams alone suggest */
     const RA = ranked(me).all, pure = n => { const o = CALC.item(n); return !o.ad && !o.ap && !o.as; }, soft = k === "F" && ![...RA].some(n => pure(n) && (CALC.item(n).ar || CALC.item(n).mr)) ? .65 : 1;
@@ -190,16 +190,20 @@ const REACT = (() => {
     const gone = start.filter(n => !cur.includes(n)), say = (a, n) => a.say(cur.indexOf(n), n) + ".", pick = (l, n) => l.filter(a => a.ans(n) >= .5).sort((p, q) => q.s * q.ans(n) - p.s * p.ans(n))[0];
     cur.forEach((n, i) => { if (i < lock) return; const was = start.indexOf(n), a = pick(need, n); if (was === i && !a) return;
       const up = was < 0 || i < was, x = up ? a || (was < 0 ? neg.find(y => y.t !== "nopen") : null) : was < i ? pick(neg, n) || a : a; if (!x) return;
-      if (!x.neg && i > x.at + 1 && was === i) return; out.why[n] = say(x, n); if (was !== i && (up || x.neg)) out.ch.push({ k: was < 0 ? "in" : up ? "up" : "down", n, out: was < 0 ? gone.shift() || null : null, from: was, to: i, why: out.why[n], t: x.t }); });
+      if (!x.neg && i > x.at + 1 && was === i) return; stay = was === i; out.why[n] = say(x, n); stay = false; if (was !== i && (up || x.neg)) out.ch.push({ k: was < 0 ? "in" : up ? "up" : "down", n, out: was < 0 ? gone.shift() || null : null, from: was, to: i, why: out.why[n], t: x.t }); });
     return out;
   }
+  /* what your own champion can do when someone jumps on them. Only real dashes, knockbacks and holds, by hand for bot laners; anyone else gets the line that is always true */
+  const JUMP = { Jinx: ["E", "drop {} at your feet"], Caitlyn: ["E", "save {} to jump back"], Ashe: ["W", "slow them with {} and step back"], MissFortune: ["E", "slow them with {} and step back"], Jhin: ["E", "leave {} at your feet"], Draven: ["E", "save {} to knock them aside"], Ezreal: ["E", "save {} to get away"], Vayne: ["E", "save {} to push them away"], Tristana: ["W", "save {} to get away"], Lucian: ["E", "save {} to get away"],
+    Kaisa: ["E", "save {} to run"], Sivir: ["E", "save {} to block it"], KogMaw: ["E", "slow them with {} and step back"], Varus: ["E", "slow them with {} and step back"], Zeri: ["E", "save {} to get away"], Senna: ["W", "save {} to hold them in place"], Ziggs: ["W", "save {} to knock them away"], Xayah: ["R", "save {}: nothing can hit you in it"], Smolder: ["E", "save {} to fly away"] };
+  const jumpSay = c => { const j = JUMP[c.id]; return j ? j[1].replace("{}", nameOf(c, j[0])) : (game.pos[c.id] || c.r) === "Support" || isFront(c) ? "stay close to your team" : myPos(c) === "Bot" ? "stand behind your support and save Flash" : "stay close to your team and save Flash"; };
   /* the biggest danger to you right now and what the build does about it, in one line */
   function threatLine(me, foes, v){
     const c = inSeat(me), N = now(foes) || blank(foes), X = nowCtx(me, foes); row = !!v.b; if (!X || !foes.length || !A.base[c.id]) return null;
     const K = killers(X, c, N), k = CALC.kitOf(c).k, sc = x => Math.max(x.hold * (k === "T" ? .4 : 1), x.hit), x = [...K.L].sort((p, q) => sc(q) - sc(p))[0]; if (!x || sc(x) < .1) return null;
     const t = x.hold >= x.hit ? "hold" : x.mg >= .5 ? "ap" : "ad", l = [...v.core, ...v.lt], own = mineNow(me) || [], ans = n => { const o = CALC.item(n); return isFront(c) ? t === "hold" ? (n === "Mercurial Scimitar" || o.ten ? 1 : 0) : res(o, t === "ap" ? "mr" : "ar") ? 1 : 0 : (((SAFE[k] || {})[t] || {})[n] || 0) + (t === "hold" && o.ten ? .3 : 0); };
     const it = l.filter(n => ans(n) >= .5).sort((p, q) => ans(q) - ans(p) || l.indexOf(p) - l.indexOf(q))[0], bt = v.b && (t !== "ad" ? v.b === "Mercury's Treads" : v.b === "Plated Steelcaps") ? v.b : null;
-    const does = it ? own.includes(it) ? `your ${label(it)} answers it` : `${label(it)} ${nth(l.indexOf(it))}` : bt ? `${bt}${t === "hold" ? " shorten it" : ""}` : t === "hold" ? "stay behind your team in fights" : has(x.f, "dive") ? "keep your escape for the jump" : "don't walk up alone";
+    const does = it ? own.includes(it) ? `your ${label(it)} answers it` : `${label(it)} ${nth(l.indexOf(it))}` : bt ? `${bt}${t === "hold" ? " shorten it" : ""}` : t === "hold" ? "stay behind your team in fights" : has(x.f, "dive") ? jumpSay(c) : "don't walk up alone";
     return { f: x.f, t, it, text: `${killSay(N, x, t)}: ${does}.` };
   }
   /* which items are new in this plan since the enemies' last purchase that mattered: at most two. It stays "new" until the plan changes again or you buy it */

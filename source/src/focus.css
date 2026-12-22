@@ -1,0 +1,13 @@
+/* ===== One thing for next game (focus.js): what to do, then why, in the three places it shows ===== */
+.fo{position:relative;display:flex;align-items:flex-start;gap:14px;margin:0 0 14px;padding:14px 16px;border:1px solid rgb(18 220 203 / .34);border-radius:14px;background:linear-gradient(100deg,rgb(18 220 203 / .1),rgb(18 220 203 / .03));text-align:left}
+.fo-i{flex:none;display:grid;place-items:center;width:42px;height:46px;background:rgb(18 220 203 / .2);color:#5FF0E2;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.fo-i svg{width:20px;height:20px}
+.fo-t{flex:1;min-width:0}.fo-t small{display:block;font-size:.84rem;font-weight:700;color:#5FF0E2}.fo-t small span{color:var(--muted);font-weight:500}.fo-t small span::before{content:"· "}
+.fo-t b{display:block;margin:2px 0 3px;font:700 1.08rem/1.35 var(--f-body);color:#fff;text-wrap:pretty}.fo-t p{margin:0;font-size:.95rem;line-height:1.45;color:#D5DCE5;text-wrap:pretty}.fo-t p span{color:var(--muted)}
+.fo-go{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin:2px 0 -8px;padding:0;border:0;background:none;color:var(--gold-hi);font:700 .95rem/1.2 var(--f-body);cursor:pointer}.fo-go i{width:7px;height:7px;border-top:2px solid var(--gold);border-right:2px solid var(--gold);transform:rotate(45deg)}
+.fo-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px -10px 0 0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}.fo-x svg{width:16px;height:16px}
+.fo.good{border-color:var(--line-gold);background:linear-gradient(100deg,rgb(217 185 114 / .12),rgb(217 185 114 / .03))}.fo.good .fo-i{background:rgb(217 185 114 / .2);color:var(--gold-hi)}.fo.good .fo-t small{color:var(--gold-hi)}.fo.good .fo-t small span{color:var(--muted)}
+@media (hover:hover){.fo-go:hover,.fo-x:hover{color:#fff}}
+.fo.row{margin:0 0 16px}
+/* computers: the row is one line high, with its link at the end */
+@media (min-width:900px){.fo.row{align-items:center;padding:10px 14px}.fo.row .fo-t{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:22px}.fo.row .fo-t > *{grid-column:1}.fo.row .fo-go{grid-area:1/2/4/3;align-self:center;margin:0}.fo.row .fo-x{margin:0 -4px 0 0}}
+@media (max-width:899.98px){.fo.row{padding:12px 14px;gap:12px}.fo.row .fo-i{width:34px;height:38px}.fo.row .fo-i svg{width:17px;height:17px}.fo.row .fo-t b{font-size:1rem;line-height:1.3}.fo.row .fo-t p{font-size:.92rem;line-height:1.4}}

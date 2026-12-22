@@ -4,14 +4,14 @@ MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 g = re.search(r'    <label class="search">.*?</label>\n', h, re.S)
 if not g: sys.exit('EDIT FAILED: search box')
 box = g.group(0).strip(); h = h.replace(g.group(0), '')
-box = box.replace('<input id="q" type="search" placeholder="Search champions" autocomplete="off">', '<input id="q" type="search" placeholder="Search champions" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="qlist" aria-autocomplete="list">')
+box = box.replace('<input id="q" type="search" placeholder="Search champions" autocomplete="off">', '<input id="q" type="search" placeholder="Search champions, items, words" aria-label="Search champions, items and words" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="qlist" aria-autocomplete="list">')
 if 'role="combobox"' not in box: sys.exit('EDIT FAILED: search input')
 rep('<div class="bar-end"><button class="patch"', '<div class="bar-end">' + box + '<button class="patch"')
 rep('''  </div>
 </header>''', '''  </div>
-  <div id="qres" hidden><div class="qbox"><p id="qsay"></p><div id="qlist" role="listbox" aria-label="Matching champions"></div></div></div>
+  <div id="qres" hidden><div class="qbox"><p id="qsay"></p><div id="qlist" role="listbox" aria-label="Matches"></div></div></div>
 </header>''')
-rep('mode === "game" ? "Or type the enemy team: zed, ahri, jinx… then Enter" : "Search champions";', 'mode === "counter" ? "Search an enemy" : mode === "duo" ? "Search a champion" : "Search champions";')
+rep('mode === "game" ? "Or type the enemy team: zed, ahri, jinx… then Enter" : "Search champions";', 'mode === "counter" ? "Search an enemy, item or word" : "Search champions, items, words";')
 # matching: the best match first (typing "vi" used to put Anivia ahead of Vi), and close spellings count; a search looks through everyone, whatever filter is on
 rep('''  const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const al = q && ALIAS[q];
@@ -20,7 +20,7 @@ rep('''  const q = query.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 rep('(!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n))', '(!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n) || q)')
 rep('(!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))\n    .sort((a, b) => ', '(!q || hit.has(c.id)))\n    .sort((a, b) => q ? hit.get(a.id) - hit.get(b.id) : ')
 rep('${easyOnly && mode === "champ" && !mainsView() ? " · easy to learn" : ""}`;', '${easyOnly && mode === "champ" && !mainsView() && !query.trim() ? " · easy to learn" : ""}`;')
-rep('`No champion matches “${esc(query)}”.`', '`No champion matches “${esc(query)}”. Try the first few letters.`')
+rep('`No champion matches “${esc(query)}”.`', '`Nothing matches “${esc(query)}”. Try the first few letters.`')
 rep('CHAMPS.find(c => norm(c.n).includes(k)) || null;', 'CHAMPS.find(c => norm(c.n).includes(k)) || seek(t, false)[0] || null;')
 rep('  const k = norm(pq), al = k && ALIAS[k];\n', '')
 rep('const list = CHAMPS.filter(c => !taken.has(c.id) && (!k || c.n === al || norm(c.n).includes(k)));', 'const list = seek(pq, false).filter(c => !taken.has(c.id));')

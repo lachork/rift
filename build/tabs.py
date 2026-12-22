@@ -25,7 +25,7 @@ rep('  else if (h === "game") { mode = "game"; }', '  else if (h === "game") { m
 rep('    if (want === "counter") {', '    if (want === "games") { if (mode !== "games") go("games"); return; }\n    if (want === "counter") {')
 rep('    <div class="grid" id="grid"></div>\n', '    <div class="grid" id="grid"></div>\n    <section class="games" id="gamessec" hidden aria-label="Your stats"></section>\n')
 rep('function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); }', 'function renderAll(){ renderFavs(); renderRecent(); renderGrid(); renderPanel(); renderGames(); }')
-h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + rd('records.js') + '\n/* Hash routes: #Ahri opens', 1)
+h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('games.js') + rd('focus.js') + rd('records.js') + '\n/* Hash routes: #Ahri opens', 1)
 # mains in lane order (Top, Jungle, Mid, Bot, Support), not alphabetical
 rep('const list = [...favs].map(id => byId[id]).filter(Boolean).sort((a, b) => a.n.localeCompare(b.n));', 'const list = [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
 rep('.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);', '.sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : mainsView() && !q ? laneSort(a, b) : 0);')
@@ -40,5 +40,5 @@ rep('${g.rows.length ? "Ban one of" : "No ban needed"}', '${g.rows.length ? "Ban
 rep('const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean);', 'const list = inGame ? [me] : [...favs].map(id => byId[id]).filter(Boolean).sort(laneSort);')
 rep('Your mains, builds, game results and settings are saved in this browser only.', 'Your mains, builds and games are saved on this device.')
 # ---- 1.7 Stats tab: the records wall's styles come last (records.css), and the link that opened the Games tab says where it goes now
-h = h[:h.index('</style>', h.index('<style data-rift-css>'))] + rd('records.css') + h[h.index('</style>', h.index('<style data-rift-css>')):]
+h = h[:h.index('</style>', h.index('<style data-rift-css>'))] + rd('records.css') + rd('focus.css') + h[h.index('</style>', h.index('<style data-rift-css>')):]
 rep('data-mode="games">See Games →</button>', 'data-mode="games">See your stats →</button>')
