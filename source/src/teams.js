@@ -1,5 +1,5 @@
 /* ===== Seats: every champion in a game, keyed by team + slot =====
-   Blind Pick and Swift Play allow the same champion on both teams (never twice on one team). So a champion in a game is a seat:
+   Blind Pick and Swiftplay allow the same champion on both teams (never twice on one team). So a champion in a game is a seat:
    its own copy of the champion with side ("me", "ally" or "foe"), slot (its lane) and key ("foe:Bot"). Your Caitlyn and their
    Caitlyn are two objects, and nothing worked out for one (lane, items, matchup, threat) can land on the other.
    game.foes / game.team still store champion ids per team (a team never has the same champion twice), with game.pos / game.apos

@@ -1,0 +1,79 @@
+/* ===== One search, in the top bar (Dec 21 review) =====
+   Search sits where people look for it: in the bar at the top, on every tab and on a champion's page. What it finds shows right under it.
+   The row on top of the champions keeps only the filters. */
+.bar .search{order:0;flex:1 1 auto;width:100%;max-width:none;min-width:0;margin:0}
+.bar .search input{min-height:40px;padding-block:0;font-size:.95rem}
+.bar .search input::-webkit-search-cancel-button{cursor:pointer}
+.bar .search:focus-within kbd,.bar .search:has(input:not(:placeholder-shown)) kbd{display:none}
+#qres{position:absolute;top:calc(100% + 8px);z-index:3}
+#qres .qbox{background:#0B172A;border:1px solid var(--line-gold);border-radius:14px;box-shadow:0 18px 50px rgb(0 0 0 / .6);padding:6px;max-height:calc(100vh - var(--bar-h,64px) - 24px);overflow:auto}
+#qsay{margin:0;padding:8px 10px;font-size:.86rem;color:var(--muted)}
+#qlist button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:5px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+#qlist button b{flex:1;font-weight:700;color:#fff;min-width:0}
+#qlist .rl{font-size:.84rem;font-weight:700}
+#qlist button[aria-selected="true"],#qlist button:hover{background:rgb(200 170 110 / .13)}
+@media (min-width:900px){
+  /* logo, the five places, then search, patch and Settings on the right */
+  .bar-end{flex:1 1 auto;width:100%;max-width:470px}
+  /* a champion's page opens under the bar, so the places and search stay in reach */
+  .bar{z-index:41}
+  body[data-view="sheet"] .panel-wrap{top:calc(var(--sat,0px) + var(--bar-h,64px))!important}
+  body[data-view="sheet"] .back{top:calc(var(--sat,0px) + var(--bar-h,64px) + 14px)!important}
+  .hero-actions [data-find]{display:none}
+}
+/* narrower windows: search gives way first; the patch button (updates) only steps aside on the narrowest, and comes back when there is one */
+@media (min-width:900px) and (max-width:1199.98px){.bar-in{grid-template-columns:auto auto minmax(0,1fr)!important}}
+@media (min-width:900px) and (max-width:1023.98px){.bar .patch:not(.up):not(.busy){display:none}}
+@media (min-width:900px) and (max-height:860px){body[data-view="sheet"] .hero:not(.versus){min-height:104px!important}body[data-view="sheet"] .hero:not(.versus) .hero-in{padding-top:10px!important;padding-bottom:8px!important}}
+@media (max-width:899.98px){
+  .bar .brand{flex:none;margin-right:0!important}
+  .bar-end{flex:1 1 0;min-width:0;margin-left:0} /* from nothing, so a 360 px phone keeps it beside the logo instead of on a second row */
+  .bar .search input{min-height:44px;font-size:16px}
+  .bar .icon-btn.gear{flex:none;margin-right:-8px}
+  body.finding .bar{z-index:60}
+  /* phones: the matches take the width of the screen, over a dimmed page */
+  #qres{position:fixed;inset:calc(var(--sat,0px) + var(--bar-h,56px)) 0 0;background:rgb(3 10 26 / .82);padding:8px 12px;overflow:auto}
+  #qres .qbox{max-height:none}
+}
+/* the filters above the list */
+.list-tools .ltchips{flex:1 1 100%}
+.list-tools{margin-bottom:6px}
+/* searching: the matches come first, everything that isn't a match steps aside */
+body[data-q="1"] :is(#favsec,#recentsec,#bansec,#welcome,#list-h,#hint,#pchgM,.duobest){display:none!important}
+/* phones: the star alone means My mains, so every lane down to Bot shows without swiping. A new player has no mains yet: the filter and its empty box appear with the first star */
+#favsec.none,.mainschip.none{display:none!important}.mainschip.none + .roles{padding-left:0!important;margin-left:0!important;border-left:0!important}
+@media (max-width:899.98px){.mainschip .mtxt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mainschip .mcount{display:none!important}.list-tools .mainschip{min-width:44px;justify-content:center;padding-inline:8px!important}.mainschip + .roles{padding-left:0!important;margin-left:0!important;border-left:0!important}.list-tools .role-btn,.list-tools .ezmode{padding-inline:7px;gap:3px;font-size:.86rem}.list-tools .role-btn[data-role="All"] svg{display:none}.list-tools .role-btn[data-role="All"]{padding-inline:10px}.list-tools .roles,.list-tools .ltchips{gap:3px}.list-tools .ltchips{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 18px),transparent)}}
+
+/* ----- first run: what this is and three ways in ----- */
+.welcome{position:relative;padding:16px 18px}
+.welcome h2{padding-right:44px}
+.welcome > p{margin:4px 0 12px;padding-right:32px;color:var(--ink);line-height:1.45}
+.wel-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1.4rem;line-height:1;cursor:pointer}.wel-x:hover{color:#fff}
+.wel-go{display:flex;flex-wrap:wrap;gap:8px}
+.wel-go .icon-btn{min-height:44px}
+.wel-go .icon-btn:first-child{background:linear-gradient(180deg,#E9D29B,#C8AA6E 55%,#A98548);color:#1A1205;border-color:#F0E6D2;font-weight:700}
+.wel-more{margin-top:10px}.wel-more summary{cursor:pointer;color:var(--muted);font-size:.9rem;min-height:32px;display:inline-flex;align-items:center}.wel-more .wel-steps{margin-top:8px}
+@media (max-width:520px){.wel-go .icon-btn{flex:1 1 40%;justify-content:center;padding-inline:8px}.wel-go .icon-btn:first-child{flex-basis:100%}}
+
+/* ----- Duos on a phone starts with your champion, like Counters; the overall ranking is one tap away ----- */
+.duobest{display:none;margin:2px 0 10px}
+body[data-tab="duo"][data-view="list"] .duobest{display:inline-flex}
+
+/* ----- In game ----- */
+.gqbox{width:min(620px,100%);margin:12px auto 4px}
+.gqbox .search{display:block;max-width:none}
+.gqbox .search input{min-height:44px;padding-block:0;font-size:16px}
+.gsug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body[data-picking="1"] .gqbox,body[data-tab="game"] .list-tools{display:none!important}
+/* why an item: the reason reads across the card (it was squeezed into a column one word wide, and ran off a phone's edge) */
+.buy .iwhy:not(:has(> .ico)){flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.buy .iwhy:not(:has(> .ico)) > p{flex-basis:100%}
+/* two long names face to face: each keeps to its own side of the win rate */
+.vs-mid .vs-more{display:none}
+.versus .vs-side h2{overflow-wrap:break-word;line-height:1.05}
+@media (min-width:900px){.versus .vs-side{flex:0 1 calc(50% - 64px)}.versus .vs-in{justify-content:space-between}}
+/* Auto-record fills the teams in by itself, so scanning a screenshot becomes a small button beside "Open in its own window" */
+.game:has(> #livecta[aria-checked="true"]) > :is(.scan-cta:not(.live-cta),#minibtn){display:inline-flex!important;width:auto;min-height:40px;margin:0 8px 10px 0;padding:6px 14px;border:1px solid var(--line-gold)!important;border-radius:12px;background:#0A1628!important;color:var(--ink)!important;box-shadow:none;vertical-align:top;align-items:center;gap:8px;font:600 .9rem/1.2 var(--f-body)}
+.game:has(> #livecta[aria-checked="true"]) > .scan-cta:not(.live-cta) :is(strong,svg){color:var(--ink)!important;font:inherit}.game:has(> #livecta[aria-checked="true"]) > .scan-cta:not(.live-cta) svg{width:18px;height:18px}.game:has(> #livecta[aria-checked="true"]) > .scan-cta:not(.live-cta) span span{display:none}
+/* the words under a combo's keys read the same on every tab */
+.combo .ct{display:inline-block}.combo .ct::first-letter{text-transform:uppercase}

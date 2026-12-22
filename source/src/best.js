@@ -36,8 +36,8 @@ function stickFill(me, X, have, order, boots, room){
 /* during a match (desktop): the finished items you already own stay in the build, and the rest is picked around them */
 /* or, on any device, the items you've marked as bought in this game (game.have, kept with the game until it's cleared) */
 const boughtNow = () => game.me && game.haveFor === game.me && Array.isArray(game.have) ? game.have.filter(n => typeof n === "string" && A && A.itemMeta[n]) : [];
-const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter(n => finished(n) && A.itemMeta[n]) : me && me.id === game.me && boughtNow().length ? boughtNow() : null;
-/* what you start with. Swift Play gives 1,400 gold and has Guardian's Orb, Blade and Hammer where ranked has Doran's items (they aren't in Riot's Summoner's Rift item list, so
+const mineNow = me => typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id ? liveInv.names.filter((n, i, l) => finished(n) && A.itemMeta[n] && l.indexOf(n) === i) : me && me.id === game.me && boughtNow().length ? boughtNow() : null;
+/* what you start with. Swiftplay gives 1,400 gold and has Guardian's Orb, Blade and Hammer where ranked has Doran's items (they aren't in Riot's Summoner's Rift item list, so
    Rift names them without a price); what's left goes toward the first part of item one. Jungle pets and the support item stay */
 const startOf = v => { const st = v.st || []; if (!swift()) return st; const c0 = v.core && v.core[0], part = c0 && [...new Set(compsOf(c0).flatMap(c => [c, ...compsOf(c)]))].filter(n => gold(n) >= 250 && gold(n) <= 450).sort((a, b) => gold(b) - gold(a))[0], keep = st.find(n => /Hatchling|Seedling|Pup|World Atlas/.test(n));
   return [keep || guardOf(v), part].filter(Boolean); };

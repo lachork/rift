@@ -1,6 +1,6 @@
 /* Skill order and combo for every champion, on the Build tab of the champion page and of In game: the level plan follows the game's own rules,
    the combo exists and uses real keys, each has one short sentence, and nothing is wider than its column at five screen sizes.
-   Also the opening card (Ranked and Swift Play) and the live level. node test/skills.e2e.js (build first: python3 build/build_web.py) */
+   Also the opening card (Ranked and Swiftplay) and the live level. node test/skills.e2e.js (build first: python3 build/build_web.py) */
 const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
 const dir = path.join(__dirname, "..", "web"); let fails = 0; const ok = (n, v, why = "") => { console.log(v ? "ok  " : "FAIL", n, v ? "" : why); if (!v) fails++; };
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -54,9 +54,9 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
     const doran = []; for (const c of CHAMPS) { const v = viewOf(c, buildsOf(c)[0]); if (/Doran's/.test(openingBuy(v).items.join()) || /Doran's/.test(itemsText(v)) || /Doran's/.test(itemStrip(v))) doran.push(c.n); } out.doran = doran;
     out.noIcon = !document.querySelector("#panel .nowc .ico:not([style*=background])"); toggleBought(gameView().core[0]); out.next = document.querySelector("#panel .nowc").textContent; queue = "ranked"; store.set("rcs.queue", queue); renderAll(); return out; });
   ok("ranked: Doran's, levels 1 to 3 and the first trip back", /Doran's/.test(O.r) && /Levels 1 to 3/.test(O.r) && /First trip back/.test(O.r) && !/Guardian/.test(O.r), O.r);
-  ok("Swift Play: a Guardian's starter, what the rest of the 1,400 gold buys, and three points at once", /Guardian's (Hammer|Blade)/.test(O.s) && /1,400 gold/.test(O.s) && /You start at level 3/.test(O.s) && !/Doran/.test(O.s), O.s);
-  ok("Swift Play: Orb for magic damage, the pet for junglers, World Atlas for supports", /Guardian's Orb/.test(O.ap) && /(Hatchling|Seedling|Pup)/.test(O.jg) && /World Atlas/.test(O.sup) && ![O.ap, O.jg, O.sup, O.top].some(t => /Doran/.test(t)), JSON.stringify([O.ap, O.jg, O.sup]));
-  ok("nothing says Doran's in Swift Play: champion page, copied items, start step (all champions)", !O.doran.length, O.doran.join());
+  ok("Swiftplay: a Guardian's starter, what the rest of the 1,400 gold buys, and three points at once", /Guardian's (Hammer|Blade)/.test(O.s) && /1,400 gold/.test(O.s) && /You start at level 3/.test(O.s) && !/Doran/.test(O.s), O.s);
+  ok("Swiftplay: Orb for magic damage, the pet for junglers, World Atlas for supports", /Guardian's Orb/.test(O.ap) && /(Hatchling|Seedling|Pup)/.test(O.jg) && /World Atlas/.test(O.sup) && ![O.ap, O.jg, O.sup, O.top].some(t => /Doran/.test(t)), JSON.stringify([O.ap, O.jg, O.sup]));
+  ok("nothing says Doran's in Swiftplay: champion page, copied items, start step (all champions)", !O.doran.length, O.doran.join());
   ok("no broken picture for an item Rift has no picture of", O.noIcon);
   ok("once you own your first item, the card says what to buy next", /Buy next/.test(O.next) && !/First two minutes/.test(O.next), O.next);
 
@@ -65,7 +65,7 @@ const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", 
     setLiveLv("Caitlyn", 7); out.now = q(".skc-lv .now b").textContent + "|" + q(".skc-s .skc-say").textContent; setLiveLv("Jinx", 9); out.other = !q(".now"); setLiveLv(null); out.off = !q(".now"); queue = "swift"; renderAll(); out.swift = !q(".skt.ad"); queue = "ranked"; renderAll(); return out; });
   ok("a dangerous lane shows Adapted, the reason and which levels changed", L.tag && /Draven/.test(L.why) && L.ch === 2, JSON.stringify(L));
   ok("in a live game it marks your level and says where the point goes", /^Q\|Level 7: put your point in .*\(Q\)/.test(L.now) && L.other && L.off, JSON.stringify(L));
-  ok("Swift Play doesn't move an ability to level 2: you start with all three", L.swift, JSON.stringify(L));
+  ok("Swiftplay doesn't move an ability to level 2: you start with all three", L.swift, JSON.stringify(L));
 
   /* ----- Watch it opens the replay in place, and closes it again ----- */
   await p.evaluate(() => { sheetTab = "build"; go("Ahri"); }); await p.click("[data-skcv]"); await p.waitForSelector(".skc .cv canvas"); await p.waitForTimeout(700);

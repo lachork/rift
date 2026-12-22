@@ -60,10 +60,12 @@ const finished = n => A.itemMeta[n] && (BOOTSN.test(n) ? gold(n) >= 900 && gold(
 /* items League turns into another once their quest is done: counted as the item they came from (one Manamune, not two) */
 /* the last six are the boots a finished mid-lane quest turns yours into: still Berserker's, Mercury's, Plated Steelcaps and so on for every rule here */
 const GROWN = { 3042: "3004", 3040: "3003", 3121: "3119", 3170: "3009", 3171: "3158", 3172: "3006", 3173: "3111", 3174: "3047", 3175: "3020" }, TRINKETS = new Set([3340, 3363, 3364, 3330, 3513]);
+/* Swiftplay's starters aren't in Rift's item data, but one of them still fills a slot you'll want back later */
+const GUARD = { 3184: "Guardian's Hammer", 3177: "Guardian's Blade", 3112: "Guardian's Orb", 2051: "Guardian's Horn" };
 function setLiveInv(c, ids){
   if (!A || !A.itemMeta) return false; const byNum = {}; for (const n of Object.keys(A.itemMeta)) byNum[A.itemMeta[n].id] = n;
   const list = (Array.isArray(ids) ? ids : []).map(Number).filter(i => Number.isInteger(i) && i > 0), names = list.map(i => byNum[GROWN[i] || String(i)]).filter(Boolean), slots = list.filter(i => !TRINKETS.has(i)).length;
-  const k = c + ":" + names.join() + ":" + slots; if (liveInv && liveInv.k === k) return false; liveInv = { c, names, slots, k }; return true;
+  const k = c + ":" + names.join() + ":" + slots; if (liveInv && liveInv.k === k) return false; liveInv = { c, names, slots, k, guard: list.map(i => GUARD[i]).find(Boolean) || null }; return true;
 }
 /* ===== Next buy, from your real game (desktop app) =====
    The desktop app sees what you own and how much gold you have. The next item is the first one in your build you haven't finished; the parts
@@ -110,7 +112,7 @@ function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first
   const res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward")), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
   const main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0), can = money >= res.finish;
   /* six slots full: a new part has nowhere to go unless it finishes the item */
-  const full = (liveInv.slots || 0) >= 6 && !can, sell = full ? owned.find(x => /^Doran's /.test(x)) || null : null;
+  const start = owned.find(x => /^Doran's /.test(x)) || liveInv.guard || can && !paid && comps.filter(x => !/World Atlas|Runic Compass|Bounty of Worlds/.test(x) && Object.values(A.itemMeta).some(m => (m.c || []).includes(x))).sort((a, b) => gold(a) - gold(b))[0] || null, full = (liveInv.slots || 0) >= 6 && (!can || !paid && !!start), sell = full ? start : null; /* enough gold but no slot: the starter goes first, or the cheapest part this item cannot use */
   return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first, fb: fbWhy, full, sell };
 }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
@@ -118,7 +120,7 @@ const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
-  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
+  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? x.can ? `Then finish ${x.item}` : `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
   if (x.fb) return { label: "First back", head: x.can ? x.item : x.main.length ? x.main.join(" + ") : x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left)} to go, for this enemy team` };
   if (x.can) return { label: "Buy next", head: `Finish ${x.item}`, sub: gG(x.left) };
   if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}` };
@@ -128,7 +130,7 @@ function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
-  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
+  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then ${x.can ? "finish" : "build toward"} ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
   if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
   if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after`;
   return `${lead}${x.item}: ${gG(x.left)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
@@ -143,7 +145,7 @@ function liveShopHTML(id){
     ${buys.length ? `<div class="bk-buys">${buys.map(b => `<span class="mi${b.done ? " game" : ""}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>` : x.full ? "" : `<p class="note">Not enough for any part yet. Farm a little longer before you back.</p>`}</div>`;
 }
 /* gold changes every second: only the small live parts are redrawn, not the whole page */
-function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } }
+function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); }
 /* the enemies' real items during a match (desktop). m: champion id -> finished items and boots; p: the parts they carry. Every pick answers these (react.js) */
 let liveFoes = null;
 function setLiveFoes(map){

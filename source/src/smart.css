@@ -19,7 +19,7 @@
 .skc-lv .r b{background:linear-gradient(180deg,#E3C98F,#B8924F);color:#1A1205;box-shadow:none}
 .skc-lv .ch b{outline:2px solid var(--gold-hi);outline-offset:1px}
 .skc-lv .done{opacity:.45}.skc-lv .now b{outline:2px solid #fff;outline-offset:1px}.skc-lv .now small{color:#fff;font-weight:700}
-.skc-lv .giv b{border-bottom:3px solid var(--gold-hi);border-radius:6px 6px 2px 2px} /* Swift Play: you start with these three */
+.skc-lv .giv b{border-bottom:3px solid var(--gold-hi);border-radius:6px 6px 2px 2px} /* Swiftplay: you start with these three */
 .skc-say{margin:8px 0 0;font-size:.88rem;line-height:1.4;color:var(--ink)}
 .skc .combo{gap:5px 3px}.skc .cstep{min-width:40px}.skc .cstep .ct{max-width:62px}.skc .keycap{width:36px;height:36px}.skc .carrow{margin-top:9px;font-size:1rem}.skc .cv{margin:0;grid-column:1/-1}
 .skc-w{margin-left:auto;position:relative}

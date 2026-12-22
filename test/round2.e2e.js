@@ -41,6 +41,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(() => closePanel()); await wait(600); ok("and gives it back when it closes", await p.evaluate(() => !document.querySelector("header.bar").inert)); await p.close(); }
   { const p = await page(); await p.evaluate(() => go("counter")); await wait(300); await p.evaluate(() => document.querySelector(".skiplink").click()); await wait(200); ok("the skip link stays in Counter", await p.evaluate(() => mode) === "counter"); await p.close(); }
 
+  /* ----- search: Enter and odd text ----- */
+  { const p = await page(); await p.focus("#q"); await p.keyboard.press("Enter"); await wait(300); ok("Enter in an empty search box opens nobody", await p.evaluate(() => current) === null); await p.fill("#q", "(?"); await wait(200); ok("only signs finds nobody, not everybody", await cards(p) === 0); await p.press("#q", "Enter"); await wait(300); ok("and Enter opens nobody", await p.evaluate(() => current) === null);
+    await p.evaluate(() => go("vs-Zed")); await wait(300); await p.fill("#q", "zed"); await p.press("#q", "Enter"); await wait(300); ok("picking the enemy that's already open empties the box and shows the whole list again", await p.inputValue("#q") === "" && await cards(p) === 173); await p.close(); }
+
   /* ----- a logged game stays logged ----- */
   { const p = await page(); await p.evaluate(() => { go("game"); game.me = "Ahri"; game.foes = ["Zed", "LeeSin", "Darius", "Jinx", "Thresh"]; saveGame(); gameSheet = true; renderAll(); }); await wait(400);
     await p.evaluate(() => document.querySelector('[data-log="win"]').click()); await wait(300); await p.reload(); await up(p); await p.evaluate(() => { gameSheet = true; renderAll(); }); await wait(400);
@@ -53,6 +57,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const n1 = await nodes(); ok("12 champions opened and closed leave the page about the same size", n1 < n0 * 1.5, `${n0} nodes before, ${n1} after`); await p.close(); }
 
   /* ----- layout ----- */
+  for (const w of [320, 360, 390]) { const p = await page([w, 700]); ok(`at ${w} px the top bar stays on one row`, await p.evaluate(() => document.querySelector("header.bar").offsetHeight < 80 && document.documentElement.scrollWidth <= innerWidth)); await p.close(); }
   { const p = await page([375, 667]); await p.fill("#q", "zzzzqq"); await wait(300); ok("no results spans the whole row", await p.evaluate(() => document.querySelector("#grid .none").getBoundingClientRect().width > 300)); await p.close(); }
   { const p = await page([390, 844]); await p.evaluate(() => go("Ahri")); await wait(400); await p.evaluate(() => { document.getElementById("panelWrap").scrollTop = 900; }); await wait(300);
     const r = await p.evaluate(() => { const t = document.querySelector("#panel .stabs"), b = document.getElementById("back").getBoundingClientRect(), f = t.querySelector("button").getBoundingClientRect(); return { top: t.getBoundingClientRect().top, clear: f.left >= b.right }; });

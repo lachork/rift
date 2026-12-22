@@ -359,6 +359,7 @@ exec(open(ROOT+'/build/tabs.py').read())
 exec(open(ROOT+'/build/ingame.py').read())
 exec(open(ROOT+'/build/smart.py').read())
 exec(open(ROOT+'/build/before.py').read())
+exec(open(ROOT+'/build/find.py').read())
 open(R+'index.html','w').write(h)
 k=h.index("<script>\n/* this page's own"); js=h[k+8:h.rindex('</script>')]
 print('ok',len(h))

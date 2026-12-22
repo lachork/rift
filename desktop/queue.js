@@ -62,7 +62,7 @@ function follower({ send, live, files = places, every = 5000, quick = 1000, now 
           const d = draftOf(await ask(PICK)); if (!mine()) return; if (d) ph = "ChampSelect"; else { if (++bad < 3) { wait = quick; return; } ph = null; } } else bad = 0; }
       if (!ph && START.includes(phase) && now() - hot < 600000) ph = phase; /* League can be set to close its client during a match: the match is still starting */
       if (START.includes(ph)) { if (!START.includes(phase)) { hot = now(); full = false; } } else hot = 0;
-      phase = ph; tell("phase", ph); live.pace(ph === "ReadyCheck" || hot && now() - hot < 600000 ? quick : l && ph ? every : Math.min(every, quick * 2));
+      phase = ph; tell("phase", ph); if (!["Lobby", "Matchmaking", "ReadyCheck"].includes(ph)) delete last.lobby; if (!START.includes(ph)) delete last.seats; /* the next lobby or loading screen is told again, even when it's the same as the last one: the page has moved on since */ live.pace(ph === "ReadyCheck" || hot && now() - hot < 600000 ? quick : l && ph ? every : Math.min(every, quick * 2));
       if (!l) return hang(); if (hear && (!ws || ws.dead) && now() - wsAt > every * 3) { wsAt = now(); ws = hear(l, nudge); }
       if (ph === "Lobby" || ph === "Matchmaking" || ph === "ReadyCheck") { const j = await ask(LOBBY); if (!mine()) return; if (j) { who = idOf(obj(j).localMember) || who; tell("lobby", lobbyOf(j)); } wait = ph === "Lobby" ? every : ph === "Matchmaking" ? Math.min(every, quick * 2) : quick; }
       else if (ph === "ChampSelect") { const d = draftOf(await ask(PICK)); if (!mine()) return; if (d) tell("draft", d); wait = quick; }

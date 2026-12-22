@@ -168,7 +168,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   .bar .modes{display:none}
   .bar-in{display:flex!important;gap:8px 10px!important}
   .brand{margin-right:auto!important}
-  body[data-tab="game"] .bar .roles,body[data-tab="game"] .bar .search,body[data-tab="game"] :is(#list-h,#hint,.list-top,#grid){display:none}
+  body[data-tab="game"] .bar .roles,body[data-tab="game"] :is(#list-h,#hint,.list-top,#grid){display:none}
   .panel-wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
   .wrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   .gs-show{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;min-height:46px}.gs-show:disabled{display:none}

@@ -1,3 +1,4 @@
+if (document.documentElement.dataset.stamp !== "d12d92a37f6e") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* ===== Rift outside Claude: the installed app and the website =====
    Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
@@ -49,7 +50,7 @@
     upd.after(...motion, ...reading, ...[...live.childNodes], ...[...sync.childNodes], hh, ...(help ? [help] : []), fold);
     if (y0) box.scrollTop = y0; /* changing a setting keeps your place */
   };
-  const LIVE_SAY = { off: "Turn this on and Rift follows your game: your Swift Play picks and your party's from the lobby, both teams from the loading screen, then whether you won and which upgrades you bought. It reads League on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", loading: "On. Your match is loading.", who: "On. You're in a match, but League isn't saying which player you are. Pick your champion on the In game tab.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
+  const LIVE_SAY = { off: "Turn this on and Rift follows your game: your Swiftplay picks and your party's from the lobby, both teams from the loading screen, then whether you won and which upgrades you bought. It reads League on this computer, and nothing leaves it.", waiting: "On. Waiting for a match to start.", loading: "On. Your match is loading.", who: "On. You're in a match, but League isn't saying which player you are. Pick your champion on the In game tab.", game: "On. Reading your match now.", spectating: "On. You're watching someone else's game, so nothing is filled in or saved.", other: "On. This match isn't tracked (ARAM, Arena, the Practice Tool or a rotating mode). Normal, ranked and Swiftplay games on Summoner's Rift are.", error: "League is running, but its game feed didn't answer. Rift will keep trying." };
   const open = u => HOST ? HOST.openLink(u) : window.open(u, "_blank", "noopener");
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-abt]"); if (!b) return; const a = b.dataset.abt; e.stopPropagation();
@@ -136,7 +137,7 @@
     if (!game.pin || typeof game.pin !== "object") game.pin = {}; game.team = w.team.map(x => x.id).filter(id => id !== game.me).slice(0, 4); lanes(w.team, game.apos, game.apin);
     if (w.foes) { game.foes = w.foes.map(x => x.id).slice(0, 5); lanes(w.foes, game.pos, game.pin); } arrange(game.foes, game.pos, game.pin, SLOTS); if (byId[game.me]) fixAllies(byId[game.me]);
     if (src === "seats" || src === "live" || activeSlot && (activeSide === "foe" ? !slotFree(activeSlot) : game.team.some(id => game.apos[id] === activeSlot))) { activeSlot = null; activeSide = "foe"; gameRole = "All"; }
-    if (src !== "lobby") delete game.may; game.src = src; game.auto = { me: game.me, lane: game.mePos, team: w.team.filter(x => !x.hand).map(x => x.id), foes: (w.foes || []).filter(x => !x.hand).map(x => x.id) }; saveGame();
+    if (src !== "lobby") delete game.may; if (src === "live" || src === "seats") { lobbySig = null; delete game.lbk; } /* the lobby after this match is a new one, even with the very same picks */ game.src = src; game.auto = { me: game.me, lane: game.mePos, team: w.team.filter(x => !x.hand).map(x => x.id), foes: (w.foes || []).filter(x => !x.hand).map(x => x.id) }; saveGame();
   }
   /* which match the tab shows; a build you picked before it began belongs to it */
   const keyed = k => { game.lk = k; if (game.bld) game.bld = { ...game.bld, m: k }; };
@@ -202,8 +203,8 @@
     if (!g || !CHAMPS.length || !BLD || !KIT) return; const was = ref.live.state, first = !ref.live.at || Date.now() - ref.live.at > 60000 || was !== "game"; ref.live.at = Date.now(); ref.live.over = !!g.result; ref.live.before = false;
     if (first) note(`match feed answered at ${Math.round(Number(g.time) || 0)}s: ${g.players.length} players, ${g.players.filter(p => p.lane).length} with a lane`);
     if (Number.isFinite(g.gold)) ref.live.gold = g.gold; if (Number.isFinite(g.time)) ref.live.time = g.time;
-    /* the game clock and the mode come from the game itself: no Start clock, no Ranked/Swift Play switch */
-    if (g.rift && Number.isFinite(g.time) && g.time > 0 && !g.result) { const st = Date.now() - g.time * 1000; if (!clock || Math.abs(clock.start - st) > 3000) { clock = { start: st }; store.set("rcs.clock", clock); } }
+    /* the game clock and the mode come from the game itself: no Start clock, no Ranked/Swiftplay switch */
+    const tick = () => { if (g.rift && Number.isFinite(g.time) && g.time > 0 && !g.result) { const st = Date.now() - g.time * 1000; if (!clock || Math.abs(clock.start - st) > 3000) { clock = { start: st }; store.set("rcs.clock", clock); } } }; tick();
     if (!g.rift) { ref.live.state = "other"; ref.live.mode = g.mode; if (infoOpen && was !== "other") renderInfo(); return; } /* ARAM, Arena, URF, practice: nothing to fill or save, and the button says so */
     let draw = typeof g.mode === "string" && setQueue(/SWIFT/i.test(g.mode) ? "swift" : "ranked"), open = false; ref.live.state = "game";
     const w = ref.live.want = wantOf(g), known = !!game.lk && sameMatch(game.lk, g.key), before = look(); { const p = g.players.find(x => x.me); ref.live.miss = w || !p ? "" : String(p.name || p.id || "a new champion"); }
@@ -212,7 +213,7 @@
     if (w && !done.some(k => sameMatch(k, g.key))) {
       if (!known && !(seen && sameMatch(seen, g.key))) {
         const early = PRE.includes(game.src) && !game.lk, right = early && game.me === w.me.id && [...game.foes].sort().join() === w.foes.map(x => x.id).sort().join() && [...game.team].sort().join() === w.team.map(x => x.id).sort().join();
-        put(w, "live", !early); keyed(g.key); game.ls = J(w); if (g.time < 90) gameSheet = true; saveGame(); open = true; draw = draw || mode !== "game" || look() !== before; if (!right) toast(`${byId[game.me].n} game found. ${w.foes.length >= 5 ? "Both teams are filled in." : "Filling in both teams."}`);
+        put(w, "live", !early); tick(); /* a match Rift joins late starts with its clock right, not with "First two minutes" */ keyed(g.key); game.ls = J(w); if (g.time < 90) gameSheet = true; saveGame(); open = true; draw = draw || mode !== "game" || look() !== before; if (!right) toast(`${byId[game.me].n} game found. ${w.foes.length >= 5 ? "Both teams are filled in." : "Filling in both teams."}`);
       } else if (known && game.ls !== J(w)) {
         let b = null; try { b = JSON.parse(game.ls); } catch {} if (b && b.me && Array.isArray(b.team) && Array.isArray(b.foes)) {
           const pin = (l, was, pos) => l.map(x => { const o = was.find(y => y.id === x.id); return o && o.lane === x.lane ? { id: x.id, lane: pos[x.id] || x.lane } : x; }), I = l => l.map(x => x.id);
@@ -374,9 +375,12 @@
     HOST.onLive(m => { if ("phase" in m) part(onPhase, m.phase); if (m.lobby !== undefined) part(onLobby, m.lobby); if (m.seats) part(onSeats, m.seats);
       if (m.state) { if (m.state !== ref.live.state) note("feed: " + m.state); ref.live.state = m.state; if (m.state !== "game") { ref.live.over = false; ref.live.want = null; mark(); } /* "game" alone changes nothing yet: the match itself comes right behind it */ if (infoOpen) renderInfo(); }
       if (m.game) { part(onGame, m.game); part(liveShopTick); } if (m.game || m.state) part(miniPush); if (m.eog && typeof m.eog === "object" && typeof m.eog.key === "string") part(addEog, m.eog); if (m.draft) part(onDraft, m.draft); part(openerTick); part(cta); });
+    document.addEventListener("click", () => { if (playing() && mode === "game") setTimeout(() => { part(cta); part(miniPush); }, 0); }); /* another pick, a swap, an undo: the line at the top left and the small window say the same as the card at once, not at League's next answer */
     setInterval(() => { if (playing() && Date.now() - ref.live.at > 15000) cta(); }, 5000); /* the match went quiet: say so */
     HOST.onUpdate(took); if (HOST.mini) HOST.mini("info").then(r => { if (r && r.open) { miniOpen = true; miniPush(); miniBtn(); } }).catch(() => {}); if (HOST.onMini) HOST.onMini(m => { if (m && typeof m.open === "boolean") { miniOpen = m.open; if (!m.open) miniSent = ""; else miniPush(); miniBtn(); } });
     const t = setInterval(() => { if (!CHAMPS.length || !KIT || !BLD) return; clearInterval(t); const on = store.get("rcs.live", false) === true; ref.live.on = on; ref.live.state = on ? "waiting" : "off"; HOST.setLive(on); if (on) note("Rift started"); cta(); HOST.ready(); if (on) histLater(); }, 120);
     HOST.onMenu(m => { if (m === "about" || m === "settings") { infoOpen = true; renderInfo(); if (m === "about") document.querySelector("#info .abt").scrollIntoView(); } else if (m === "diag") copyText(report(), "Copied. Paste it into your report."); else if (m === "issue") open(issue()); });
   }
 }
+
+try { sessionStorage.removeItem("rift.mixed"); } catch {}

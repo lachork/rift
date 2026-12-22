@@ -1,5 +1,5 @@
 <title>Rift</title>
-<meta name="claude:search" content="Rift is a League of Legends companion app styled like the game client: dark hextech panels with gold trim. Browse every champion's combo, skill order, items, runes, real ranked matchup win rates and how to beat them, star your mains and see what each patch changed for them, learn from three lessons per champion and per lane matchup, check when to back and how much gold to have, read a power spike timeline for Ranked or Swift Play, find counter picks, and use the In game tab to enter the enemy team by role for a game-specific buy order, lane cooldowns, objective and Flash timers. Also called a LoL build guide, champion cheat sheet or item build helper.">
+<meta name="claude:search" content="Rift is a League of Legends companion app styled like the game client: dark hextech panels with gold trim. Browse every champion's combo, skill order, items, runes, real ranked matchup win rates and how to beat them, star your mains and see what each patch changed for them, learn from three lessons per champion and per lane matchup, check when to back and how much gold to have, read a power spike timeline for Ranked or Swiftplay, find counter picks, and use the In game tab to enter the enemy team by role for a game-specific buy order, lane cooldowns, objective and Flash timers. Also called a LoL build guide, champion cheat sheet or item build helper.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1415,7 +1415,7 @@ const EASY = new Set(["Garen","Darius","Malphite","Nasus","Sett","Mordekaiser","
 const SHARE_URL = "https://claude.ai/artifact/En3aRpQCWPbFNZdut1eMHE";
 const GLOSS = {
   patch:"Riot updates League every two weeks with a patch that makes some champions, items and runes stronger (a buff) or weaker (a nerf). This box lists what changed for this champion since you last opened its sheet, and what that means when you play it.",
-  queue:"Ranked and normal games run on the usual timings. Swift Play is faster: you start at level 3 with 1,400 gold, Baron comes at 12:00 and Elder at 15:00, and Sudden Death starts at 25:00. The switch changes the back timings, the power spike timeline and the objective reminders everywhere on the page, and Rift remembers your choice.",
+  queue:"Ranked and normal games run on the usual timings. Swiftplay is faster: you start at level 3 with 1,400 gold, Baron comes at 12:00 and Elder at 15:00, and Sudden Death starts at 25:00. The switch changes the back timings, the power spike timeline and the objective reminders everywhere on the page, and Rift remembers your choice.",
   back:"Recalling (B) takes you to base to spend gold. Go back when you can afford something that matters, like a big piece of your first item, not when you'd buy only a small part. Amounts include a 75g Control Ward.",
   shop:"Open the scoreboard (Tab) to see your gold, then tap the closest amount. Rift tells you what to buy right now toward the item you're building, following your buy order for this enemy team. Tap I bought these afterward so it remembers.",
   lessons:"Three short lessons for playing this champion well: one for the early game, one for the mid game and one for the late game. Tap Got it when you know one and it folds away (saved in this browser). In Easy mode you see one at a time.",
@@ -1688,7 +1688,7 @@ function backHTML(c){
   const L = backLadder(c.core[0]); if (!L) return "";
   const g1 = gold(L.great) + 75, f1 = L.fine ? gold(L.fine) + 75 : null;
   const rung = (cls, amt, label, body) => `<li class="${cls}"><span class="bkg">${amt}</span><div><strong>${label}</strong>${body}</div></li>`;
-  const opener = swift() ? rung("start", "1,400g", "Opening buy", `<small>${c.r === "Jungle" ? "Swift Play starts you with 1,400g. Buy your jungle pet, then put the rest toward the parts below." : c.r === "Support" ? "Swift Play starts you with 1,400g. Buy World Atlas, then put the rest toward the parts below." : `Swift Play starts you with 1,400g at level 3. Buy ${esc(openingBuy(c).first)} (it replaces Doran's items), then put what's left toward ${esc(openingBuy(c).items[1] || L.fine || L.great)}.`}</small>`) : "";
+  const opener = swift() ? rung("start", "1,400g", "Opening buy", `<small>${c.r === "Jungle" ? "Swiftplay starts you with 1,400g. Buy your jungle pet, then put the rest toward the parts below." : c.r === "Support" ? "Swiftplay starts you with 1,400g. Buy World Atlas, then put the rest toward the parts below." : `Swiftplay starts you with 1,400g at level 3. Buy ${esc(openingBuy(c).first)} (it replaces Doran's items), then put what's left toward ${esc(openingBuy(c).items[1] || L.fine || L.great)}.`}</small>`) : "";
   return `<section class="sec"><h3><span class="h3t">When to back${q("back")}</span><span class="aside">toward ${esc(L.item)}</span></h3>
     ${queueSwitch()}
     <ol class="bkl">${opener}
@@ -1700,7 +1700,7 @@ function backHTML(c){
     ${L.tear || c.st.includes("Tear of the Goddess") || c.core.concat(c.lt).some(n => compsOf(n).includes("Tear of the Goddess")) ? `<p class="note">${esc(TEAR_TIP)}</p>` : ""}
     <p class="note">${esc(BACK_ROLE[c.r] || "")}${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
 }
-const SWIFT_GOLD = "In Swift Play gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and the game ends by 25:00, so don't sit on gold.";
+const SWIFT_GOLD = "In Swiftplay gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and the game ends by 25:00, so don't sit on gold.";
 
 /* In game shopping helper. rcs.buy keeps, for the current game: which item you're building (k), the parts you already bought (own) and whether you have Boots. */
 let bk = store.get("rcs.buy", null); if (!bk || typeof bk !== "object" || !Array.isArray(bk.own)) bk = { me: null, k: 0, item: null, own: [], boots: false };
@@ -1824,7 +1824,7 @@ function filtered(anyRole = false){
   return CHAMPS.filter(c => (!(easyOnly && mode === "champ" && !mainsView()) || EASY.has(c.n)) && (!mainsView() || favs.has(c.id)) && (anyRole || curRole() === "All" || c.r === curRole() || (mode === "game" && q)) && (!q || c.n === al || c.n.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q)))
     .sort((a, b) => sortWR && mode === "champ" ? wrAdj(b) - wrAdj(a) : 0);
 }
-/* With a role picked, everyone else is still listed underneath: Swift Play and off-role picks put champions in any lane. */
+/* With a role picked, everyone else is still listed underneath: Swiftplay and off-role picks put champions in any lane. */
 function offRole(){
   if (curRole() === "All") return [];
   const inRole = new Set(filtered().map(c => c.id));
@@ -1856,7 +1856,7 @@ function renderGrid(){
         const rest = offRole(); if (!rest.length) return "";
         return (mainsView()
           ? `<div class="grid-div" role="separator"><span>Your other mains</span><small>Starred champions from other roles.</small></div>`
-          : `<div class="grid-div" role="separator"><span>Other champions</span><small>Swift Play or an off-role pick? Everyone else can still go ${esc(curRole())}.</small></div>`) + rest.map(c => card(c, mainsView())).join("");
+          : `<div class="grid-div" role="separator"><span>Other champions</span><small>Swiftplay or an off-role pick? Everyone else can still go ${esc(curRole())}.</small></div>`) + rest.map(c => card(c, mainsView())).join("");
       })()
     : `<p class="none">${mainsView() ? "None of your mains match this filter." : `No champion matches “${esc(query)}”.`}</p>`;
   /* first time the list appears, the cards deal in one after another */
@@ -1957,18 +1957,18 @@ const pips = v => `<span class="pips" aria-label="${["weak","average","strong"][
 /* ===== Power spike timeline =====
    A 0–35 minute bar per champion. Strength comes from its early/mid/late rating (pw.c) plus short boosts at its spike levels (pw.lv)
    and its first item. Level and item times are typical for the role: item times come from this patch's item costs and a usual gold income. */
-/* Ranked (and normal draft) vs Swift Play. Swift Play (Riot's /dev "A Swifter Swiftplay"): start at level 3 with 1,400 gold, Guardian starters
+/* Ranked (and normal draft) vs Swiftplay. Swiftplay (Riot's /dev "A Swifter Swiftplay"): start at level 3 with 1,400 gold, Guardian starters
    instead of Doran's, a cannon minion every wave after the third, no Grubs or Herald, at most two dragons, Baron at 12:00, Elder at 15:00
-   then every 6 minutes, Sudden Death at 25:00. Riot gives no income or XP rates, so the Swift Play level and item times are estimates. */
+   then every 6 minutes, Sudden Death at 25:00. Riot gives no income or XP rates, so the Swiftplay level and item times are estimates. */
 let queue = store.get("rcs.queue", "ranked") === "swift" ? "swift" : "ranked";
 const swift = () => queue === "swift";
 const QM = () => swift()
   ? { max: 25, ph: [8, 15], start: 900, lv: { Top:[0,0,4,10,16], Mid:[0,0,4,10,16], Jungle:[0,0,4.5,11,17], Bot:[0,0,5,11.5,17.5], Support:[0,0,5.5,12.5,19] }, inc: { Top:[300,18], Mid:[300,18], Jungle:[285,17], Bot:[295,18], Support:[185,9] } }
   : { max: 35, ph: [14, 25], start: 0, lv: { Top:[1.8,2.9,6.5,15,25], Mid:[1.8,2.9,6.5,15,25], Jungle:[2.1,3.1,7,16,27], Bot:[2,3.3,8,17,28], Support:[2.1,3.5,8.5,18,30] }, inc: { Top:[250,12], Mid:[250,12], Jungle:[235,11], Bot:[245,12], Support:[150,6] } };
-const QNAME = () => swift() ? "Swift Play" : "Ranked";
+const QNAME = () => swift() ? "Swiftplay" : "Ranked";
 function queueSwitch(){
   if (typeof liveR === "function" && liveR() && liveR().state === "game") return ""; /* in a match the desktop app knows the mode */
-  return `<div class="qsw" role="group" aria-label="Game mode for gold and timings">${[["ranked", "Ranked"], ["swift", "Swift Play"]].map(([k, l]) => `<button type="button" data-queue="${k}" aria-pressed="${queue === k}">${l}</button>`).join("")}</div>${q("queue")}`;
+  return `<div class="qsw" role="group" aria-label="Game mode for gold and timings">${[["ranked", "Ranked"], ["swift", "Swiftplay"]].map(([k, l]) => `<button type="button" data-queue="${k}" aria-pressed="${queue === k}">${l}</button>`).join("")}</div>${q("queue")}`;
 }
 let TL_MAX = 35;
 const tForGold = (r, g) => { const Q = QM(), [a, b] = Q.inc[r] || Q.inc.Mid, need = Math.max(0, g - Q.start); return 1 + (-a + Math.sqrt(a * a + 2 * b * need)) / b; };
@@ -1994,7 +1994,7 @@ function tlBar(M){
 function lvWhy(M, L){
   const c = M.c, ab = abilities(c), R = ab ? ab.a[4].n : "Your ultimate", spike = M.spikeLv.has(L) || (L === 2 && M.spikeLv.has(3)) || (L === 3 && M.spikeLv.has(2));
   const big = spike ? ` One of ${c.n}'s spikes: look for a fight here.` : "";
-  if (L === 2 && swift()) return `Swift Play starts you at level 3 with all three basic abilities, so the first fight can happen right away.${big}`;
+  if (L === 2 && swift()) return `Swiftplay starts you at level 3 with all three basic abilities, so the first fight can happen right away.${big}`;
   if (L === 2) return `Levels 2–3, about ${mmss(M.lv[0][1])}–${mmss(M.lv[1][1])}: your second and third abilities. ${M.r === "Jungle" ? "Enough for a first skirmish or invade." : "Reaching level 2 first wins early trades, so push the first wave and a half."}${big}`;
   if (L === 6) return `Level 6, about ${mmss(M.lv[2][1])}: ${R} unlocks.${spike ? ` One of ${c.n}'s biggest spikes: look for all-ins and ganks, especially when their Flash is down.` : " A step up, but your bigger spike comes later."}`;
   return `Level ${L}, about ${mmss(M.lv[L === 11 ? 3 : 4][1])}: ${R} goes up a rank, stronger and back sooner.${big}`;
@@ -2002,7 +2002,7 @@ function lvWhy(M, L){
 function itemWhy(M, x){
   const n = ["First item", "Two items", "Three items"][x.k - 1];
   const tail = x.k === 1 ? " Your first item is your first big jump in power. Fight more once it's done." : x.k === 2 ? (M.c.pw && M.c.pw.c[2] >= 3 ? " This is where you start to take over." : " Most of your damage is online now.") : " You're close to full power.";
-  return `${n} (${x.n}), about ${mmss(x.t)} in a typical ${QNAME()} game${swift() ? " (an estimate: Riot doesn't publish Swift Play gold rates)" : ""}.${tail}`;
+  return `${n} (${x.n}), about ${mmss(x.t)} in a typical ${QNAME()} game${swift() ? " (an estimate: Riot doesn't publish Swiftplay gold rates)" : ""}.${tail}`;
 }
 /* one timeline; `dual` draws a second champion's bar underneath with your windows highlighted */
 function timelineHTML(M, O){
@@ -2940,9 +2940,9 @@ const PLAN = {
   Bot: [["Last-hit every minion you can.","Trade when their support's crowd control is on cooldown.","Back with gold for a full component, not leftovers."],["Take tower plates early when you're ahead: plate gold starts shrinking at 11:00.","Move to mid after bot tower falls.","Group for dragons with your support and jungler."],["Stay behind your front line.","Hit whoever is closest and safe to hit.","Don't face-check bushes; let your support ward first."]],
   Support: [["Ward river around 1:15 and again before scuttle spawns at 2:55.","Zone their bot lane off minions when your crowd control is up.","Finish your support item quest early."],["Sweep and ward the next objective a minute before it spawns.","Roam mid with your jungler when bot is pushed.","Buy a Control Ward every back."],["Keep vision on Baron and Elder.","Peel for your carry before you engage.","Use Oracle Lens to clear their wards before objectives."]]
 };
-/* the plan's lines are written for Ranked; Swift Play has no Herald and an early Baron */
+/* the plan's lines are written for Ranked; Swiftplay has no Herald and an early Baron */
 function swiftPlan(g){
-  return g.replace(/Teleport into dragon fights and the Rift Herald fight \(15:00, one time only\)\./, "Teleport into dragon fights; Baron spawns at 12:00 in Swift Play.")
+  return g.replace(/Teleport into dragon fights and the Rift Herald fight \(15:00, one time only\)\./, "Teleport into dragon fights; Baron spawns at 12:00 in Swiftplay.")
     .replace(/plate gold starts shrinking at 11:00/, "games are short, so take every plate you can")
     .replace(/Don't get caught alone before Baron spawns\./, "Don't get caught alone before Baron (12:00) or Elder (15:00).");
 }
@@ -2964,7 +2964,7 @@ function renderTimers(me, foes){
     <section class="sec" aria-live="off"><h3><span class="h3t">Enemy summoner spells${q("spells")}</span> <span class="aside">tap when used</span></h3>
       ${foes.length ? `<div class="srows">${foes.map(c => spellRow(c)).join("")}</div><p class="note">Spells come from each champion's usual setup and use base cooldowns from this patch. Ionian Boots and Cosmic Insight shorten them a little.</p>` : `<p class="note" style="margin:0">Add the enemy team to track their Flashes and other spells.</p>`}
     </section>
-    <section class="sec" aria-live="off"><h3><span class="h3t">Objectives and buffs${q("objectives")}</span> <span class="aside">tap when it dies</span></h3>${queueSwitch()}<div class="tgrid">${OBJECTIVES.map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div><p class="note">${swift() ? "Swift Play: no Grubs or Rift Herald · at most two dragons, both needed for Dragon Soul · Baron 12:00 · Elder Dragon 15:00, then every 6 minutes · Sudden Death 25:00." : "First spawns this season: buffs 0:55 · Scuttle 2:55 · Dragon 5:00 · Rift Herald 15:00 (once) · Baron 20:00."} Tap a running timer again to clear it.</p></section>
+    <section class="sec" aria-live="off"><h3><span class="h3t">Objectives and buffs${q("objectives")}</span> <span class="aside">tap when it dies</span></h3>${queueSwitch()}<div class="tgrid">${OBJECTIVES.map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div><p class="note">${swift() ? "Swiftplay: no Grubs or Rift Herald · at most two dragons, both needed for Dragon Soul · Baron 12:00 · Elder Dragon 15:00, then every 6 minutes · Sudden Death 25:00." : "First spawns this season: buffs 0:55 · Scuttle 2:55 · Dragon 5:00 · Rift Herald 15:00 (once) · Baron 20:00."} Tap a running timer again to clear it.</p></section>
     ${renderPlan(me, t)}
     <section class="sec gacts"><button class="icon-btn" type="button" data-copytimers>${ICON.copy}Copy timers for chat</button></section>`;
 }
@@ -3086,7 +3086,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-more]")) { more = !more; store.set("rcs.more", more); renderPanel(); return; }
   const lr = e.target.closest("[data-learn]"); if (lr) { const k = lr.dataset.learn; if (learned[k]) delete learned[k]; else learned[k] = 1; store.set("rcs.learned", learned); if (learned[k]) toast("Folded away. Tap Show to read it again."); renderPanel(); return; }
   if (e.target.closest("[data-lsnmore]")) { lsnMore = true; renderPanel(); return; }
-  const qs = e.target.closest("[data-queue]"); if (qs) { queue = qs.dataset.queue === "swift" ? "swift" : "ranked"; store.set("rcs.queue", queue); toast(queue === "swift" ? "Gold and timings now for Swift Play" : "Gold and timings now for Ranked"); renderPanel(); return; }
+  const qs = e.target.closest("[data-queue]"); if (qs) { queue = qs.dataset.queue === "swift" ? "swift" : "ranked"; store.set("rcs.queue", queue); toast(queue === "swift" ? "Gold and timings now for Swiftplay" : "Gold and timings now for Ranked"); renderPanel(); return; }
   const bg = e.target.closest("[data-bkgold]"); if (bg) { const v = +bg.dataset.bkgold; bkGold = bkGold === v ? null : v; renderPanel(); return; }
   const bs = e.target.closest("[data-bkstep]"); if (bs) { bk.k = Math.max(0, Math.min(bkLine.length - 1, bk.k + (+bs.dataset.bkstep))); bk.item = bkLine[bk.k]; bk.own = []; bkGold = null; saveBk(); renderPanel(); return; }
   const bo = e.target.closest("[data-bkown]"); if (bo) { const n = bo.dataset.bkown, i = bk.own.indexOf(n);

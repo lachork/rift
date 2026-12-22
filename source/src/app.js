@@ -32,7 +32,8 @@ function buildClick(e){
   return false;
 }
 /* re-draw the panel without losing your place; the new content fades in so a change of build is easy to see */
-function keepScroll(){ const w = document.getElementById("panelWrap"), y = w.scrollTop; renderPanel(); w.scrollTop = y; }
+function keepScroll(){ const w = document.getElementById("panelWrap"), y = w.scrollTop, a = document.activeElement, d = a && w.contains(a) && !a.id ? Object.entries(a.dataset)[0] : null; renderPanel(); w.scrollTop = y;
+  /* the button you were on was replaced (its item changed): you're on the one that took its place */ if (d && !a.isConnected) { const n = [...w.querySelectorAll(`[data-${d[0].replace(/[A-Z]/g, x => "-" + x.toLowerCase())}]`)].find(e => e.dataset[d[0]] === d[1]); if (n) n.focus({ preventScroll: true }); } }
 
 /* ===== Dark only ===== */
 const theme = "dark";

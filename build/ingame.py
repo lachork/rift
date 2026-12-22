@@ -8,11 +8,11 @@ rep('''if (w.specific && w.tag === "stasis" && !["Zhonya's Hourglass","Guardian 
 rep('''  if (ah && opp && me.r !== "Jungle" && (opp.f || []).includes("heal")) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb") || null; if (fb) fbWhy = `${opp.n} heals in lane, so early anti-heal hurts them most.`; }''',
 '''  const healers = foes.filter(f => (f.f || []).includes("heal")), laneHeal = opp && me.r !== "Jungle" && (opp.f || []).includes("heal");
   const buysHeal = (me.asks || []).some(x => x.t === "heal" && x.s >= .5); /* they've bought healing themselves (react.js) */
-  if (ah && (laneHeal || healers.length >= 2 || buysHeal)) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb" || c === "Bramble Vest") || null; if (fb) fbWhy = laneHeal ? `${opp.n} heals in lane, so early anti-heal hurts them most.` : healers.length < 2 ? "They've bought items that heal them: this cuts that healing early." : `${healers.slice(0, 3).map(f => f.n).join(", ")} all heal: this cuts their healing from your first back.`; }
+  if (ah && (laneHeal || healers.length >= 2 || buysHeal)) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb" || c === "Bramble Vest") || null; if (fb) fbWhy = laneHeal ? `${opp.n} heals in lane, so early anti-heal hurts them most.` : healers.length < 2 ? "They've bought items that heal them: this cuts that healing early." : `${nameList(healers.slice(0, 3).map(f => f.n))} ${healers.length > 2 ? "all " : ""}heal: this cuts their healing from your first back.`; }
   /* a mage laning against a physical assassin: Seeker's Armguard early, and it turns into Zhonya's later */
   const seek = !fb && opp && me.r !== "Jungle" && a.kd === "mage" && opp.dt === "AD" && (opp.f || []).includes("burst") && gold("Seeker's Armguard") && [me.core[0], ...pl.picks.map(p => p.n)].slice(0, 3).includes("Zhonya's Hourglass");
   if (seek) { fb = "Seeker's Armguard"; fbWhy = `${opp.n} can kill you in one combo: Seeker's Armguard gives armor now and becomes Zhonya's later.`; }''')
-# ---- the same champion on both teams (Blind Pick and Swift Play allow mirror matches; only one team can't have it twice)
+# ---- the same champion on both teams (Blind Pick and Swiftplay allow mirror matches; only one team can't have it twice)
 rep('''  const taken = new Set([...game.foes, ...(game.team || []), ...(game.me ? [game.me] : [])]);
   const list = CHAMPS.filter(c => !taken.has(c.id)''','''  const taken = new Set(activeSide === "foe" ? game.foes : [...(game.team || []), ...(game.me ? [game.me] : [])]); /* only the team you're picking for: the other team can have the same champion */
   const list = CHAMPS.filter(c => !taken.has(c.id)''')
@@ -27,7 +27,7 @@ rep('''  else if ((game.team || []).includes(id)) { toast(`${byId[id].n} is on y
 rep('''const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me && !game.foes.includes(c.id)).slice(0, 4);''','''const teamOf = me => (game.team || []).map(id => byId[id]).filter(c => c && c !== me).slice(0, 4);''')
 rep('''if (game.foes.includes(c.id) || game.team.includes(c.id) || (toAlly && c.id === game.me)) { had.push(c.n); continue; }''','''if (toAlly ? game.team.includes(c.id) || c.id === game.me : game.foes.includes(c.id)) { had.push(c.n); continue; }''')
 rep('''if (game.me === f.id || game.foes.includes(f.id) || (game.team || []).includes(f.id)) toast(`${f.n} is already in this game`); else pickGame(f.id);''','''if (activeSide === "foe" ? game.foes.includes(f.id) : game.me === f.id || (game.team || []).includes(f.id)) toast(`${f.n} is already on ${activeSide === "foe" ? "the enemy team" : "your team"}`); else pickGame(f.id);''')
-# the pick advisor: in ranked draft each champion can only be picked once per game, so an enemy's champion isn't offered; in Swift Play it can be
+# the pick advisor: in ranked draft each champion can only be picked once per game, so an enemy's champion isn't offered; in Swiftplay it can be
 rep('''  return CHAMPS.filter(c => c.r === role && !game.foes.includes(c.id)).map(c => {''','''  return CHAMPS.filter(c => c.r === role && (queue === "swift" || !game.foes.includes(c.id))).map(c => {''')
 rep('''  const taken = new Set([...game.foes, ...al.map(c => c.id)]);''','''  const taken = new Set([...(queue === "swift" ? [] : game.foes), ...al.map(c => c.id)]);''')
 # the "just placed" pop plays only on the team it was placed on

@@ -2,7 +2,7 @@
    One pattern everywhere: what to do, then one short sentence on why. At the start of a match: what to buy first, where your first points go and what
    to buy on the first trip back. Once you own a part: the next item. Everything longer sits in a fold or on another tab. */
 
-/* ----- what to buy first, by mode. Swift Play starts you at level 3 with 1,400 gold and has Guardian's items where ranked has Doran's
+/* ----- what to buy first, by mode. Swiftplay starts you at level 3 with 1,400 gold and has Guardian's items where ranked has Doran's
    (support.riotgames.com, Swiftplay, checked Dec 21, 2026). Rift's item data has no picture or price for Guardian's items, so only the name shows.
    Everything that says "start with" reads this: the In game view, the champion page, copied builds and the item set. ----- */
 const PET_RE = /(Hatchling|Seedling|Pup)$/;
@@ -11,7 +11,7 @@ const leftoverPart = n => [...new Set(compsOf(n).flatMap(c => [c, ...compsOf(c)]
 /* { items: what to buy with your opening gold, first: the one that matters most } */
 function openingBuy(v){
   const st = v.st || []; if (!swift()) return { items: st, first: st[0] };
-  /* the item side of Rift may bring its own Swift Play starters (startOf in best.js): then those are used, so there is only ever one answer */
+  /* the item side of Rift may bring its own Swiftplay starters (startOf in best.js): then those are used, so there is only ever one answer */
   if (typeof startOf === "function") { const l = startOf(v); return { items: l, first: l[0] }; }
   /* Orb for magic damage, Hammer if you fight with basic attacks (it heals you on hit) or stand in front, Blade if you fight with abilities */
   const guard = v.dt === "AP" || st.includes("Doran's Ring") ? "Guardian's Orb" : (v.f || []).includes("aa") || ["crit", "onhit", "tank"].includes(v.btype) ? "Guardian's Hammer" : "Guardian's Blade";
@@ -21,7 +21,7 @@ function openingBuy(v){
 const START_WHY = { "Doran's Blade": "Damage and health, so you win early trades.", "Doran's Bow": "Damage and attack speed for early trades.", "Doran's Helm": "Health, armor and magic resist, so early trades hurt less.",
   "Doran's Ring": "Ability power and health for your first trades.", "Doran's Shield": "It heals back some of what they hit you for in lane.", "World Atlas": "It earns you gold without taking your bot laner's minions.", "Long Sword": "Cheap damage that turns into part of a later item." };
 const startWhy = v => { const s = openingBuy(v); return swift() ? "1,400 gold: the rest goes toward your first item." : START_WHY[s.first] || (PET_RE.test(s.first || "") ? "Your jungle pet makes your camps faster and safer." : "Buy these before leaving base."); };
-/* the quest notes: Swift Play has no role quests, so boots don't upgrade by themselves and Control Wards have no slot of their own */
+/* the quest notes: Swiftplay has no role quests, so boots don't upgrade by themselves and Control Wards have no slot of their own */
 const slotNote = r => swift() ? r === "Support" ? "Your support item keeps one of your six slots, so this is five." : "" : SLOT_NOTE[r] || "";
 
 /* ----- one short sentence for an item. If the build data gives a step its own sentence (step.say) that is used as it is;
@@ -61,10 +61,14 @@ function nowHTML(me, foes, steps, line){
       ${fb.length ? row("First trip back", nwPlus(fb), fbS && !/^The biggest piece of/.test(fbS.why) ? whyItem(fbS) : "The biggest part of your first item.") : ""}</ol></section>`;
   }
   /* the next buy: what the live game says, or the first item you haven't marked as bought */
-  const x = me.id === game.me ? liveShop(me.id) : null, own = mineNow(me) || [], s = x && !x.done ? line.find(l => l.items[0].n === x.item) : line.find(l => l.items[0].cls !== "quest" && !own.includes(l.items[0].n) && !(BOOTSN.test(l.items[0].n) && own.some(n => BOOTSN.test(n))));
+  nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; /* a first back item (Executioner's Calling) isn't in the row: it is still the next buy */
+  const x = me.id === game.me ? liveShop(me.id) : null, own = mineNow(me) || [], s = x && !x.done ? line.find(l => l.items[0].n === x.item) || { items: [{ n: x.item }] } : line.find(l => l.items[0].cls !== "quest" && !own.includes(l.items[0].n) && !(BOOTSN.test(l.items[0].n) && own.some(n => BOOTSN.test(n))));
   if (x && x.done || !s) return `<section class="sec nowc"><ol class="nw one"><li><span class="nw-k">Buy next</span><div class="nw-w"><b>Elixir and Control Wards</b></div><p>Your build is done, so spend gold before every Baron and Dragon fight.</p></li></ol></section>`;
   const n = s.items[0].n, L = x && liveShopParts(x), live = !!(typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id);
-  return `<section class="sec nowc" aria-label="Next buy"><ol class="nw one"><li><span class="nw-k">${L ? esc(L.label) : "Buy next"}</span><div class="nw-w">${itemIco(n, 40)}<span><b>${esc(L ? L.head : n)}</b><small>${esc(L ? L.sub : `${gold(n).toLocaleString()}g`)}</small></span>${live ? "" : boughtBtn(me, n)}</div><p>${esc(x && x.fb ? "This part helps against this enemy team right away." : whyItem(s))}</p></li></ol></section>`;
+  return `<section class="sec nowc" data-nextbuy aria-label="Next buy"><ol class="nw one"><li><span class="nw-k">${L ? esc(L.label) : "Buy next"}</span><div class="nw-w">${itemIco(n, 40)}<span><b>${esc(L ? L.head : n)}</b><small>${esc(L ? L.sub : `${gold(n).toLocaleString()}g`)}</small></span>${live ? "" : boughtBtn(me, n)}</div><p>${esc(x && x.fb ? whyItem(steps.find(l => l.stage === "First back")) || "This part helps against this enemy team right away." : whyItem(s))}</p></li></ol></section>`;
 }
+/* gold grows every second and the page is redrawn only when someone buys something: the card follows the gold by itself (liveShopTick, swap.js) */
+let nowDraw = null;
+function nowTick(){ const e = document.querySelector("#panel [data-nextbuy]"), N = nowDraw; if (!e || !N || N.id !== game.me || !liveShop(game.me)) return; const h = N.html(), old = N.last; if (nowDraw !== N) nowDraw = { ...N, last: h }; if (h === old || !h.includes("data-nextbuy")) return; e.outerHTML = h; }
 /* the first sentence of a longer reason */
 const shortOf = t => String(t || "").split(/(?<=[.!?])\s+(?=[A-Z])/)[0];

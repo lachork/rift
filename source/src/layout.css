@@ -1,6 +1,6 @@
 /* ===== Layout (Dec 18 review): where everything lives =====
-   Header: logo · the five places · patch/update status and Settings at the far right (like Discord, Spotify, op.gg).
-   Toolbar right on top of the champions: search, lanes and Easy to learn, staying under the header while you scroll the list.
+   Header: logo · the five places · search, patch/update status and Settings at the far right (search: find.css).
+   Toolbar right on top of the champions: lanes and Easy to learn, staying under the header while you scroll the list.
    Count row: how many, Sort, Random. Settings opens with Updates first. */
 
 /* ----- header ----- */
@@ -27,8 +27,6 @@
 .list-tools{display:flex;align-items:center;gap:10px 14px;margin:0 0 12px;position:sticky;top:calc(var(--sat,0px) + var(--bar-h,64px));z-index:15;padding:10px 0;background:linear-gradient(180deg,rgb(5 13 26 / .96),rgb(5 13 26 / .9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .list-tools::before,.list-tools::after{content:"";position:absolute;top:0;bottom:0;width:16px;background:inherit;pointer-events:none}
 .list-tools::before{right:100%}.list-tools::after{left:100%}
-.list-tools .search{flex:0 1 380px;max-width:none;width:auto;min-width:220px;margin:0}
-.list-tools .search input{min-height:40px;padding-block:0;font-size:.95rem}
 .list-tools .ltchips{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto;overflow-x:auto;scrollbar-width:none;padding:2px}
 .list-tools .ltchips::-webkit-scrollbar{display:none}
 .list-tools .roles{display:flex;flex-wrap:nowrap;gap:6px;margin:0!important;padding:0!important;width:auto!important;overflow:visible!important;justify-content:flex-start!important;flex:none;min-width:auto!important;max-width:none!important}
@@ -51,11 +49,6 @@
 .list-top #random{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;display:inline-grid;place-items:center;font-size:0;gap:0;border-radius:10px}
 .list-top #random svg{width:19px;height:19px}
 .easybar{display:none!important}
-/* In game: the box takes a whole team; the lanes aren't used there. While a square is open, its own picker has the search */
-body[data-tab="game"] .list-tools .ltchips{display:none}
-body[data-tab="game"] .list-tools{position:static;margin:12px 0 4px;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}body[data-tab="game"] .list-tools::before,body[data-tab="game"] .list-tools::after{display:none}
-body[data-tab="game"] .list-tools .search{flex:1 1 100%;max-width:620px;margin-inline:auto}
-body[data-picking="1"] .list-tools{display:none}
 
 /* ----- the update notice: top right under the header, never over the cards or the bottom tabs ----- */
 @media (min-width:900px){.sh-bar{top:calc(var(--sat,0px) + var(--bar-h,64px) + 12px)!important;bottom:auto!important;left:auto!important;right:max(16px,env(safe-area-inset-right,0px))!important;transform:none!important}}
@@ -74,8 +67,6 @@ body[data-picking="1"] .list-tools{display:none}
   .bar .icon-btn.gear svg{width:22px;height:22px}
   body[data-tab="game"] .home h1{display:block}
   .list-tools{flex-wrap:wrap;gap:8px;padding:8px 0;margin:0 0 8px}
-  .list-tools .search{flex:1 1 100%;min-width:0}
-  .list-tools .search input{min-height:44px;font-size:16px}
   .list-tools .ltchips{flex:1 1 100%;margin:0 -16px;padding:2px 16px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
   .list-tools .role-btn,.list-tools .ezmode{min-height:38px}
   /* each place says what it is (Champions doesn't need to: the toolbar says it) */

@@ -59,7 +59,7 @@ function skillGameHTML(me, foes, inGame = true){
   const ico = k => { const st = abilIco(me, k, 24), ab = abilities(me); return `<span class="o" title="${esc(ab ? ab.a["PQWER".indexOf(k)].n : k)}">${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span>`; };
   const was = `Standard order: ${P.std.s}, starting ${std.slice(0, 3).join(", ")}`, diff = i => a && std[i] !== lv[i] && i < 9, given = inGame && swift() ? 3 : 0;
   return `<h3><span class="h3t">Skill order${q("skill")}</span><span class="order" title="${a ? "Adapted for this game. " : ""}${esc(was)}">${o.slice(0, 3).map(ico).join('<span class="gt" aria-hidden="true">›</span>')}</span>${a ? `<span class="skt ad" title="${esc(was)}">Adapted</span>` : ""}</h3>
-    <ol class="skc-lv" aria-label="Which ability to level up at each level">${lv.map((k, i) => `<li class="${rank(k)}${diff(i) ? " ch" : ""}${now === i + 1 ? " now" : now > i ? " done" : ""}${i < given ? " giv" : ""}"${diff(i) ? ` title="Usually ${std[i]}"` : i < given ? ' title="Swift Play starts you at level 3 with these"' : ""}><small>${i + 1}</small><b>${k}</b></li>`).join("")}</ol>
+    <ol class="skc-lv" aria-label="Which ability to level up at each level">${lv.map((k, i) => `<li class="${rank(k)}${diff(i) ? " ch" : ""}${now === i + 1 ? " now" : now > i ? " done" : ""}${i < given ? " giv" : ""}"${diff(i) ? ` title="Usually ${std[i]}"` : i < given ? ' title="Swiftplay starts you at level 3 with these"' : ""}><small>${i + 1}</small><b>${k}</b></li>`).join("")}</ol>
     <p class="skc-say">${now ? `<b>Level ${now}: put your point in ${esc(nameOf(me, lv[now - 1]))}.</b>` : esc(a ? shortOf(a.why) : maxWhy(me, o[0]))}</p>`;
 }
 /* when to use the combo, in one short sentence: written by hand where it needs it (COMBO_WHEN), otherwise from what the first step does (moves.json).
@@ -157,7 +157,7 @@ function skillComboHTML(v, foes){
 /* Watch it: the replay opens under the keys and starts by itself (with motion off it waits for you) */
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-skcv]"); if (!b) return;
   const id = b.dataset.skcv; skcOpen = skcOpen === id ? null : id; keepScroll(); if (!skcOpen) return;
-  let n = 0; const go = () => { const el = document.querySelector(`.skc .cv[data-cv="${CSS.escape(id)}"]`); if (!el) return; if (!el.P) { if (++n < 40) setTimeout(go, 50); return; } el.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); if (FX.level) el.P.play(0); }; go(); });
+  let n = 0; const go = () => { const el = document.querySelector(`.skc .cv[data-cv="${CSS.escape(id)}"]`); if (!el) return; if (!el.P) { if (++n < 40) setTimeout(go, 50); return; } el.scrollIntoView({ block: "nearest", behavior: FX.level ? "smooth" : "auto" }); if (FX.level) { el.P.play(0); setTimeout(() => el.isConnected && el.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120); } }; go(); }); /* once it plays it has a caption, so it is taller: the second look brings that and the buttons into view on a phone */
 /* the level you're on, from the same game feed that fills in your teams. Only the level line is redrawn, so a replay that's playing isn't disturbed */
 function setLiveLv(c, lv){
   const was = liveLv; liveLv = c && lv >= 1 ? { c, lv: Math.min(18, Math.round(lv)) } : null; if ((was && was.lv) === (liveLv && liveLv.lv) && (was && was.c) === (liveLv && liveLv.c)) return;
