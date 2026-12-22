@@ -7,8 +7,6 @@
 const MICRO = (() => {
   const run = FX.run, lv = FX.lv, rect = FX.rect, OUT = "cubic-bezier(.16,1,.3,1)", SET = "cubic-bezier(.3,1.45,.5,1)", GOLD = "#E9D29B", vis = e => !!e && FX.seen(rect(e));
   const TICK = '<svg class="mc-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
-  /* the loading mark: the logo's hexagon and cut, with a spark of light running round the edge */
-  const HEXP = "M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500z", MARK = `<svg class="mc-i mc-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${HEXP}" opacity=".28"/><path class="go" d="${HEXP}" pathLength="100"/><path d="M9 15 15 9" stroke="#E9D29B" stroke-linecap="round"/></svg>`;
 
   /* ----- the building blocks ----- */
   const pop = (el, k = 1) => el && lv() && run(el, lv() === 2 ? [{ transform: `scale(${1 - .1 * k})` }, { transform: `scale(${1 + .06 * k})`, offset: .5 }, { transform: "none" }] : [{ transform: "scale(.96)" }, { transform: "none" }], { duration: lv() === 2 ? 220 : 140, easing: "ease-out" });
@@ -55,6 +53,6 @@ const MICRO = (() => {
   { let saved = null; const draw = renderGames, box = () => { const s = [...document.querySelectorAll("#gamessec .gm-sum .stt")].find(e => (e.querySelector("span") || {}).textContent === "Games saved"); return s && s.querySelector("b"); };
     renderGames = function () { draw(); if (mode !== "games") { saved = null; return; } const b = box(), n = b ? +b.textContent : 0, was = saved; saved = n; if (b && was != null && n > was) { count(b, was, n); pop(b, .6); } }; }
   /* the very first load on a slow connection */
-  setTimeout(() => { const c = document.getElementById("count"); if (c && !CHAMPS.length && /^Loading/.test(c.textContent)) c.insertAdjacentHTML("afterbegin", MARK); });
-  return { done, loading, keyOf, find, pressed, flip, pop, tick, count, copied, MARK };
+  setTimeout(() => { const c = document.getElementById("count"); if (c && !CHAMPS.length && /^Loading/.test(c.textContent)) c.insertAdjacentHTML("afterbegin", WAIT.mark("trace", 18)); });
+  return { done, loading, keyOf, find, pressed, flip, pop, tick, count, copied, get MARK(){ return WAIT.mark("trace", 18); } };
 })();

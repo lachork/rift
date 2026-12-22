@@ -13,7 +13,7 @@ rep('''<span>Add the enemy team and this becomes a plan for that exact game.</sp
 rep('''const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k);
   let out = null;''', '''const k = bestKey(me, foes); if (bestCache.has(k)) return bestCache.get(k); if (bestHold) return null;
   let out = null;''')
-rep(''': "Adjusts when enemies are in", "", false, "gbest")''', ''': foes.length && bestHold ? "Working it out…" : liveR() && liveR().before ? "Adjusts at the loading screen" : "Adjusts when enemies are in", "", false, "gbest")''')
+rep(''': "Adjusts when enemies are in", "", false, "gbest")''', ''': foes.length && bestHold ? WAIT.mark("grid", 15) + "Working it out…" : liveR() && liveR().before ? "Adjusts at the loading screen" : "Adjusts when enemies are in", "", false, "gbest")''')
 # a new game also forgets where its teams came from (planReset in react.js forgets what was in everyone's bag)
 rep('delete game.lk; delete game.dk; saveGame(); }', 'for (const k of ["lk", "ls", "dk", "src", "lbk", "may", "auto"]) delete game[k]; saveGame(); }')
 rep('BK_SKIP = ["rcs.game",', 'BK_SKIP = ["rcs.tlog", "rcs.game",')

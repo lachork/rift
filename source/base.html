@@ -2966,7 +2966,7 @@ function leftText(key, secs){
 }
 function timerState(key){ const tm = timers[key]; return !tm ? "idle" : tm.end <= Date.now() ? "up" : "run"; }
 function timerBtn(key, label, secs, icon = ""){
-  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span><span class="tleft" data-left="${esc(key)}" data-secs="${secs}">${esc(leftText(key, secs))}</span></button>`;
+  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span>${timerState(key) === "idle" ? "" : WAIT.mark(timerState(key) === "up" ? "tick" : "pendulum", 18, { key: "t-" + esc(key), cls: clock ? "ck" : "" })}<span class="tleft" data-left="${esc(key)}" data-secs="${secs}">${esc(leftText(key, secs))}</span></button>`;
 }
 function csGoal(me, t){
   if (t == null || me.r === "Support" || me.r === "Jungle") return "";
