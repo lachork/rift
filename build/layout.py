@@ -50,8 +50,6 @@ h = h.replace('\n/* Hash routes: #Ahri opens', '\n' + rd('layout.js') + '\n/* Ha
 rep('document.getElementById("q").placeholder = mode === "game" ? "Search, or type a team" : "Search champions";', 'document.getElementById("q").placeholder = mode === "game" ? "Or type the enemy team: zed, ahri, jinx… then Enter" : "Search champions";')
 # ---- motion polish (Dec 18 review)
 h = h[:h.index('</style>', h.index('<style data-rift-css>'))] + rd('polish.css') + h[h.index('</style>', h.index('<style data-rift-css>')):]
-# the toast leaves the way it came in (a small drop and fade), not a plain fade
-rep('const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" });', 'const a = FX.run(FX.lv() ? t : null, [{ opacity: 1, transform: "translate(-50%,0)" }, { opacity: 0, transform: "translate(-50%,6px)" }], { duration: 150, easing: "cubic-bezier(.4,0,1,1)", fill: "both" });')
 # the list's first deal-in waits until the opening scene is gone (it used to play unseen underneath and make the opening stutter)
 rep('if (!booted && list.length) { booted = true;', 'if (!booted && list.length && document.getElementById("intro")) booted = true; if (!booted && list.length) { booted = true;')
 # the welcome card names things where they now are

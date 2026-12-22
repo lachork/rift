@@ -9,16 +9,7 @@
 @keyframes sheetup{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media (max-width:899.98px){:root:not([data-fx="0"]) .modal .sc-box{animation:sheetup2 var(--d-3) var(--e-out)}@keyframes sheetup2{from{transform:translateY(100%)}}}
 
-/* the toast rises a little and fades, and leaves the same way (no bounce) */
-:root:not([data-fx="0"]) .toast:not([hidden]){animation:toastin2 var(--d-2) var(--e-out)}
-@keyframes toastin2{from{opacity:0;transform:translate(-50%,10px)}}
-:root:not([data-fx="0"]) .toast.ann:not([hidden]){animation:toastin2 var(--d-3) var(--e-out)}
 
-/* the update notice slides in instead of popping */
-:root:not([data-fx="0"]) .sh-bar{animation:shin var(--d-3) var(--e-out)}
-@keyframes shin{from{opacity:0;translate:0 10px}}
-.sh-bar.bye{animation:shout var(--d-2) var(--e-exit) forwards!important}
-@keyframes shout{to{opacity:0;translate:0 6px}}
 
 /* champion cards: one hover, and only the lift animates (the glow ring switches on at once instead of being repainted every frame) */
 :root:not([data-fx="0"]) .card-btn .pic{transition:transform var(--d-1) var(--e-out)!important}

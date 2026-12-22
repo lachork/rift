@@ -62,7 +62,6 @@
 .adv-chips i:not(.gold):not(.g):not(.b):not(.n){display:none}
 .adv-n{display:none}
 .hero.versus{min-height:150px!important}.versus .title{font-size:.8rem}
-#patch{border-color:var(--line-gold);background:transparent}
 .setrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 body[data-tab="game"] .bar .roles,body[data-tab="game"]:not([data-q="1"]) :is(#list-h,#hint,.list-top,#grid){display:none}
 @media (min-width:900px){
@@ -210,7 +209,6 @@ html{overflow-x:clip}
 .stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 132px)}
 @media (max-width:899.98px){.stabs.stuck{padding-left:calc(env(safe-area-inset-left,0px) + 112px)}}
 /* the update bar sits low when the bottom tabs are hidden (a champion page fills the screen) */
-@media (max-width:899.98px){body.sheet-open .sh-bar{bottom:calc(16px + var(--sab,0px))}}
 /* the list's top row wraps instead of squeezing the Random button at narrow widths or with Larger text */
 .list-top{flex-wrap:wrap}#random{flex:none}
 /* breathing room above each Settings heading */
@@ -263,7 +261,6 @@ body:has(#info:not([hidden]) [role="dialog"]),body:has(#scan:not([hidden]) [role
 /* tap targets: 44px everywhere */
 .gtabs button,#gadv-x,.swpx,.linkbtn{min-height:44px}.swpx{width:44px;height:44px}.help{min-width:44px;min-height:44px}
 .gpicks{align-items:stretch}.gpicks button{height:100%}.gpicks button[aria-disabled="true"]{opacity:.6}
-.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}@media (min-width:900px){.toast{bottom:28px}}
 .swpn{align-items:flex-start}.swpn .ico{flex:none;margin-top:2px}.swpn span{flex:1 1 200px}
 #gadv.done{display:none!important}
 .spv{font-size:.82rem;color:var(--ink);font-variant-numeric:tabular-nums}.spn{font-size:.75rem;color:var(--muted);align-self:center}.stall{margin-top:8px}.sttab .stb .ico{margin-right:2px;vertical-align:middle}

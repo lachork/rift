@@ -118,7 +118,7 @@ addEventListener("paste", e => { const f = [...((e.clipboardData && e.clipboardD
 rep('''  if (e.key === "/" && document.activeElement !== qEl''','''  if (e.key === "Escape" && (SC.open || infoOpen)) { SC.open = infoOpen = false; renderScan(); renderInfo(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".sc-drop")) { e.preventDefault(); e.target.click(); return; }
   if (e.key === "/" && !SC.open && document.activeElement !== qEl''')
-rep('document.getElementById("patch").textContent = "Patch " + META.patch;','document.getElementById("patch").textContent = "Patch " + META.patch;\nsetTheme(theme, true);')
+rep('document.getElementById("patch").textContent = "Patch " + META.patch;','ISLE.paint();\nsetTheme(theme, true);')
 # my mains + profile
 rep('renderGameSetup(); renderAdvisor(); renderPicker(); renderBans();','renderGameSetup(); renderAdvisor(); renderPicker(); renderBans();\n  const pf0 = document.getElementById("profsec"); pf0.hidden = !mainsView() || !CHAMPS.length; pf0.innerHTML = pf0.hidden ? "" : profileHTML();')
 rep('''  <p class="foot" id="foot"></p>
@@ -282,8 +282,6 @@ rep('    activeSlot = null; if (gameRole !== "All") { gameRole = "All"; renderRo
 rep('if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); return; }','if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); FX.placed(game.me, "me"); return; }')
 rep('/* Intro: plays once per browser tab','/* Intro (off when motion is off): plays once per browser tab')
 rep('if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) el.remove();','let fx = null; try { fx = JSON.parse(localStorage.getItem("rcs.fx")); } catch {}\n  if (seen || fx === "off" || (fx !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches)) el.remove();')
-rep('function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }','''function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t); if (toast.a) { const o = toast.a; toast.a = null; o.cancel(); } /* a message that was just fading out makes way for this one */
-  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } toast.a = a; a.finished.catch(() => {}).then(() => { if (toast.a !== a) return; toast.a = null; t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }''')
 rep('if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll();\n}\n/* The picker under','if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll(); if (i < 0) FX.placed(id, "ally");\n}\n/* The picker under')
 rep('  /* optional extras that only exist when Rift','  FX.ready();\n  /* optional extras that only exist when Rift')
 i=h.index('  const m = e.target.closest("[data-mode]");'); j=h.index('  if (m) {',i); e0=h.index('\n  }\n});',j)

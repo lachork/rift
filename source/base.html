@@ -3087,7 +3087,7 @@ function closePanel(){ if (mode === "game") { gameSheet = false; renderPanel(); 
 function toggleFav(id){
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id); store.set("rcs.favs", [...favs]);
   justStarred = add ? id : null; renderAll(); justStarred = null;
-  if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`);
+  if (byId[id]) toast(add ? `${byId[id].n} added to your mains` : `${byId[id].n} removed from your mains`, false, add ? {} : { btn: "Undo", fn(){ if (!favs.has(id)) toggleFav(id); } });
 }
 function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }
 function buildText(c){
