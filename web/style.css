@@ -2769,6 +2769,15 @@ body[data-qx="1"] #grid .none{display:none}body[data-qx="1"] #qmore{margin-top:0
 @keyframes flin{from{transform:translateY(1em)}}@keyframes flout{to{transform:translateY(-1.05em)}}
 .fl-d.dn i{animation-name:flind}.fl-d.dn::before{animation-name:floutd}@keyframes flind{from{transform:translateY(-1em)}}@keyframes floutd{to{transform:translateY(1.05em)}}
 :is(html[data-fx="0"],html[data-fx="1"]) .fl-d i{animation:none}:is(html[data-fx="0"],html[data-fx="1"]) .fl-d::before{display:none}
+/* ===== Dragons and Baron (drakes.js) ===== */
+.dk h3{margin:16px 0 8px;font-size:.95rem;color:var(--gold-hi)}.dk h3:first-child{margin-top:0}.dk p{margin:0}
+.dk-w{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;gap:9px}.dk-w li{counter-increment:d;position:relative;padding-left:30px;font-size:.92rem;line-height:1.45;color:var(--muted)}.dk-w b{color:var(--ink)}
+.dk-w li::before{content:counter(d);position:absolute;left:0;top:1px;width:20px;height:20px;display:grid;place-items:center;font-size:.75rem;font-weight:800;color:#01131A;background:var(--gold-hi);clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}
+.dk-l{margin:0;padding:0;list-style:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.dk-l + .note,.dk .note + .dk-l{margin-top:10px}
+.dk-l li{display:flex;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(100deg,color-mix(in srgb,var(--dc) 11%,transparent),transparent 60%),#0A1628;font-size:.88rem;line-height:1.42;color:var(--muted)}
+.dk-l i{flex:none;width:20px;height:22px;margin-top:1px;background:linear-gradient(160deg,color-mix(in srgb,var(--dc) 60%,#fff),var(--dc) 55%,color-mix(in srgb,var(--dc) 55%,#04101F));clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}
+.dk-l b{color:var(--ink);font-size:.95rem}.dk-l small{color:var(--dc);font-weight:700}.dk-l p{margin-top:3px}.dk-s span{color:var(--gold-hi);font-weight:700}
+#wcard .dk{margin-top:14px}
 
 
 
