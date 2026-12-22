@@ -1,8 +1,8 @@
-<!doctype html><html lang="en" data-stamp="e552f897ec2d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en" data-stamp="7ff9a29787b4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><title>Rift</title><meta name="description" content="Builds, runes, matchups and a plan for the League of Legends game you're in. Unofficial, and not endorsed by Riot Games.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-dark.svg" media="(prefers-color-scheme: dark)"><link rel="icon" href="icons/icon-light.svg" media="(prefers-color-scheme: light)"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rift"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#010A13">
-<link rel="preload" href="champions.json" as="fetch" crossorigin><link rel="preload" href="assets/meta.json" as="fetch" crossorigin><link rel="preload" href="builds.json" as="fetch" crossorigin><link rel="preload" href="stats.json" as="fetch" crossorigin><link rel="preload" href="kits.json" as="fetch" crossorigin><link rel="preload" href="changes.json" as="fetch" crossorigin><link rel="stylesheet" href="style.css"><script src="boot.js"></script></head><body>
+<link rel="preload" href="champions.json" as="fetch" crossorigin><link rel="preload" href="assets/meta.json" as="fetch" crossorigin><link rel="preload" href="builds.json" as="fetch" crossorigin><link rel="preload" href="stats.json" as="fetch" crossorigin><link rel="preload" href="kits.json" as="fetch" crossorigin><link rel="preload" href="moves.json" as="fetch" crossorigin><link rel="preload" href="changes.json" as="fetch" crossorigin><link rel="stylesheet" href="style.css"><script src="boot.js"></script></head><body>
 <div id="intro" aria-hidden="true">
   <div class="in-p in-a"></div><div class="in-p in-b"></div><div class="in-hex"></div>
   <div class="in-beam"></div><div class="in-beam b2"></div>
@@ -33,11 +33,11 @@
     </div>
     <div class="bar-end"><label class="search"><span class="sr">Search champions</span>
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search champions" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="qlist" aria-autocomplete="list">
+      <input id="q" type="search" placeholder="Search champions, items, words" aria-label="Search champions, items and words" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="qlist" aria-autocomplete="list">
       <kbd>/</kbd>
     </label><button class="patch" type="button" id="patch" data-info title="Patch and updates"><span class="pt">PATCH</span></button><button class="icon-btn gear" type="button" data-info title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="dot" aria-hidden="true"></i></button></div>
   </div>
-  <div id="qres" hidden><div class="qbox"><p id="qsay"></p><div id="qlist" role="listbox" aria-label="Matching champions"></div></div></div>
+  <div id="qres" hidden><div class="qbox"><p id="qsay"></p><div id="qlist" role="listbox" aria-label="Matches"></div></div></div>
 </header>
 
 <main class="wrap">
@@ -68,7 +68,7 @@
       <div class="picker" id="gpick" hidden>
         <div class="pk-top"><strong id="gpick-h">Pick a champion</strong>
           <label class="pk-search"><span class="sr">Search champions by name</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gpq" type="search" placeholder="Search name" autocomplete="off"></label>
-          <button class="pk-x" type="button" data-pkclose aria-label="Close the champion picker" title="Close">×</button></div>
+          <button class="pk-x" type="button" data-pkclose aria-label="Close the champion picker" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
         <div class="grid" id="gpgrid"></div>
       </div>
       <div class="gs-acts"><button class="icon-btn gs-show" id="gshow" type="button">Show my build</button><button class="icon-btn" type="button" data-gclear>New game</button></div>
@@ -111,7 +111,7 @@
     <section class="prof" id="profsec" hidden></section>
   </div>
   <div class="col panel-wrap" id="panelWrap" data-open="false">
-    <button class="pclose" id="pclose" type="button" aria-label="Close this panel" title="Close this panel">×</button>
+    <button class="pclose" id="pclose" type="button" aria-label="Close this panel" title="Close this panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <button class="back" id="back" type="button" aria-label="Back"><span aria-hidden="true">←</span> Back</button>
     <article class="panel" id="panel" aria-label="Details"></article>
   </div>
