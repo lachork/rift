@@ -2,7 +2,7 @@
 function buildClick(e){
   const t = s => e.target.closest(s); let x;
   if ((x = t("[data-bt]"))) { const [c, b] = x.dataset.bt.split(":"); selB[c] = b; FX.gl(keepScroll); return true; }
-  if ((x = t("[data-stab]"))) { const ST = SHEET_TABS.map(t => t[0]), dr = Math.sign(ST.indexOf(x.dataset.stab) - ST.indexOf(sheetTab)); if (!dr) return true; sheetTab = x.dataset.stab; const w = document.getElementById("panelWrap"), h = document.querySelector(".stabs"); FX.gl(renderPanel); if (h && w.scrollTop > h.offsetTop) w.scrollTop = document.querySelector(".stabs").offsetTop; FX.tabIn(dr); return true; }
+  if ((x = t("[data-stab]"))) { const ST = SHEET_TABS.map(t => t[0]), dr = Math.sign(ST.indexOf(x.dataset.stab) - ST.indexOf(sheetTab)); if (!dr) return true; sheetTab = x.dataset.stab; FX.gl(renderPanel); tabStart(".stabs"); FX.tabIn(dr); return true; }
   if (t("[data-chgjump]")) { sheetTab = "learn"; renderPanel(); const b = document.querySelector("#panel .pbox"); if (b) b.scrollIntoView({ block: "center" }); return true; }
   if ((x = t("[data-pinb]"))) { const [c, b] = x.dataset.pinb.split(":"), on = pinned[c] === b; if (on) delete pinned[c]; else pinned[c] = b; store.set("rcs.bpin", pinned); selB[c] = b; toast(on ? "Back to Rift's top pick" : "Saved. This is now your build for " + byId[c].n + "."); renderPanel(); return true; }
   if ((x = t("[data-cp]"))) { doCopy(x.dataset.cp, x.dataset.cid, x.dataset.cg); return true; }

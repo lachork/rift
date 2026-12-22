@@ -237,7 +237,7 @@ k=h.index('</style>\n',h.index('data-rift-css')); h=h[:k]+rd('new.css')+rd('fx.c
 # ---- motion hooks
 rep('''  const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("vs-")''','''  hideGloss(); histDepth(); let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch {} /* a broken address (#%) is just the list */
-  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || {}).id || id)); /* #ahri works too */
+  h = h.replace(/^(vs-|duo-)?(.+)$/, (_, pre, id) => (pre || "") + ((CHAMPS.find(c => c.id.toLowerCase() === id.toLowerCase()) || CHAMPS.find(c => norm(c.n) === norm(id)) || {}).id || id)); /* #ahri works too, and so do names as people write them (#wukong, #Miss Fortune) */
   const was = FX.snap();
   if (h.startsWith("vs-")''')
 rep('document.getElementById("panelWrap").scrollTop = 0;\n}\nfunction closePanel(){','document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was); keyFocus(was.current);\n}\nfunction closePanel(){')
@@ -251,7 +251,7 @@ rep('wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]);','wra
 rep('wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame();','wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
 rep('wrap.dataset.open = String(duoSheet); p.innerHTML = renderDuo();','wrap.dataset.open = String(duoSheet); FX.paint(p, renderDuo(), "d:" + duoId);')
 rep('else { wrap.dataset.open = "false"; p.innerHTML = `<div class="empty-panel">','else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">')
-rep('gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); renderPanel(); return; }','const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); const w = document.getElementById("panelWrap"), g = document.querySelector("#panel .gtabs"); if (g && w.scrollTop > g.offsetTop) w.scrollTop = g.offsetTop - 8; FX.tabIn(d); return; }')
+rep('gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); renderPanel(); return; }','const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); tabStart(".gtabs"); FX.tabIn(d); return; }')
 rep('duoBoard = bd.dataset.board; renderPanel(); return; }','duoBoard = bd.dataset.board; FX.gl(renderPanel); FX.tabIn(1); return; }')
 rep('role = r.dataset.role; store.set("rcs.role", role); renderRoles(); renderGrid(); return; }','role = r.dataset.role; store.set("rcs.role", role); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')
 rep('sortWR = !sortWR; store.set("rcs.sort", sortWR); renderRoles(); renderGrid(); return; }','sortWR = !sortWR; store.set("rcs.sort", sortWR); FX.shuffle(() => { renderRoles(); renderGrid(); }); return; }')

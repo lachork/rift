@@ -203,7 +203,7 @@ html{overflow-x:clip}
 /* a search with no results spans the whole grid instead of one champion's column */
 .grid > .none{grid-column:1/-1}
 /* phones with a notch: sheets start below the status bar; landscape keeps text clear of the side notches */
-@media (max-width:899.98px){.modal .sc-box{max-height:calc(100% - var(--sat,0px) - 10px)!important}.hero.versus .hero-in{padding-top:calc(var(--sat,0px) + 54px)!important}}
+@media (max-width:899.98px){.modal .sc-box{max-height:calc(100% - var(--sat,0px) - 10px)!important}.hero.versus .hero-in{padding-top:calc(var(--sat,0px) + 30px + 1.5rem)!important}}
 @media (max-width:899.98px) and (orientation:landscape){.panel .sec{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}.modal .sc-box{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 /* champion and in-game tabs really stay at the top while you scroll (the panel used to clip them into its own box) */
 .panel{overflow:clip}

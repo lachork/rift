@@ -36,13 +36,14 @@
   .foot{padding-bottom:0}
 }
 @media (max-width:600px){
-  #grid:not(:has(.card.big)){grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px 4px}
+  /* five across, fewer when the phone's own text is set bigger, so names never run into each other */
+  #grid:not(:has(.card.big)){grid-template-columns:repeat(auto-fill,minmax(max(3.4rem,min(76px,(100% - 17px) / 5)),1fr))!important;gap:10px 4px}:is(#grid,#favs) .card .nm,.lineup .lnm{overflow-wrap:anywhere}#favs .card{flex-basis:max(74px,4.2rem)}
   #grid:not(:has(.card.big)) .card-btn{padding:2px 0!important}
-  #grid:not(:has(.card.big)) .card .star{width:30px;height:30px;top:-6px;right:-3px}#grid:not(:has(.card.big)) .card .star::after{inset:-3px}
+  #grid:not(:has(.card.big)) .card .star{width:30px;height:30px;top:-6px;right:-3px}#grid:not(:has(.card.big)) .card .star{pointer-events:none} /* a badge here: the tap opens the champion, and the star on its page adds or removes it */
   #grid:not(:has(.card.big)) .card .star[aria-pressed="false"]{display:none}
   /* champion page: a short banner, then straight to the build */
   .hero:not(.versus){min-height:0!important;padding-top:var(--sat)}
-  .hero:not(.versus) .hero-in{padding:54px 14px 10px!important;gap:12px!important;align-items:center!important}
+  .hero:not(.versus) .hero-in{padding:calc(30px + 1.5rem) 14px 10px!important;gap:12px!important;align-items:center!important}
   .hero:not(.versus) .pic{width:60px!important;height:60px!important;flex:none}
   .hero:not(.versus) h2{font-size:1.45rem!important;line-height:1.05!important}.hero:not(.versus) .title{display:none}
   .hero:not(.versus) .meta,.hero:not(.versus) .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-top:5px!important}
@@ -67,7 +68,7 @@
 @media (min-width:600.02px) and (max-width:899.98px) and (max-height:500px){
   /* champion page: a short banner, then straight to the build */
   .hero:not(.versus){min-height:0!important;padding-top:var(--sat)}
-  .hero:not(.versus) .hero-in{padding:54px 14px 10px!important;gap:12px!important;align-items:center!important}
+  .hero:not(.versus) .hero-in{padding:calc(30px + 1.5rem) 14px 10px!important;gap:12px!important;align-items:center!important}
   .hero:not(.versus) .pic{width:60px!important;height:60px!important;flex:none}
   .hero:not(.versus) h2{font-size:1.45rem!important;line-height:1.05!important}.hero:not(.versus) .title{display:none}
   .hero:not(.versus) .meta,.hero:not(.versus) .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin-top:5px!important}
@@ -78,3 +79,20 @@
 }
 /* wide but short (a big phone on its side): the header scrolls away instead of taking half the screen */
 @media (min-width:900px) and (max-height:520px){.bar{position:static!important}}
+/* In game's champion picker: a tap anywhere on a champion picks it. The star only marks your mains there */
+#gpgrid .star{pointer-events:none}#gpgrid .star:not([aria-pressed="true"]){display:none}
+/* In game: once its tabs stick, the same solid strip as on a champion's page sits behind them and Back, up to the top of the screen */
+@media (max-width:899.98px){#panel .gtabs.stuck::before{content:"";position:absolute;z-index:-1;inset:calc(-7px - var(--sat)) -14px -5px -140px;background:#0B172A;border-bottom:1px solid var(--line)}}
+/* a phone on its side: a slim menu, and your mains and the last ones you opened share one row of small portraits, so champions show without scrolling */
+@media (max-width:899.98px) and (max-height:480px) and (orientation:landscape) and (pointer:coarse){
+  .nav button{flex-direction:row!important;gap:8px!important;height:44px!important}
+  .wrap{padding-top:8px!important}body:not(.sheet-open) .panel-wrap,.wrap{padding-bottom:calc(var(--sab) + 60px)!important}
+  #favsec .label,#recentsec .rv-head{display:none}
+  #favsec{float:left;max-width:50%;margin:0!important}#recentsec{margin:0!important;padding:0!important;overflow:hidden}#recent{margin:0!important}.list-tools{clear:both;padding:4px 0!important;margin-bottom:4px!important}
+  #favs .fav-row{margin:0!important;padding:2px 8px 2px 0!important}#favs .card{flex:0 0 46px!important}#favs .card-btn{padding:2px!important}#favs .card-btn .pic{width:40px!important;height:40px!important}
+  #favs .card-btn .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #grid .card:not(.big) .star{pointer-events:none}#grid .card:not(.big) .star[aria-pressed="false"]{display:none}
+}
+@media (min-width:740px) and (max-width:899.98px) and (max-height:480px) and (orientation:landscape) and (pointer:coarse){body[data-tab="champ"][data-view="list"] .list-top{width:max-content;margin:-52px 0 12px auto!important;position:relative;z-index:16}body[data-tab="champ"][data-view="list"] .list-top .count{display:none}}
+/* opening a page on a phone moves a screen reader to its name; a name isn't a button, so it gets no outline */
+@media (max-width:899.98px) and (pointer:coarse){#panel :is(h2,h3):focus{outline:none}}

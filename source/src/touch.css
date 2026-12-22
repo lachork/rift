@@ -6,7 +6,7 @@
   .star{width:44px;height:44px}.lgot{padding-inline:14px}
   .patch{padding-inline:10px;position:relative}.patch::after{content:"";position:absolute;inset:-9px 0}.card .star::after{content:"";position:absolute;inset:-4px}
   .linkish{display:inline-flex;align-items:center}.foot .linkish{display:inline;min-height:0;padding:12px 2px}
-  .gq{position:relative}.gq::after{content:"";position:absolute;inset:-12px}
+  .gq{position:relative}button.gq::after{content:"";position:absolute;inset:-13px} /* "button" so it beats the smaller area new.css gives it */
   /* no grey flash, no double-tap zoom delay, no text selection while tapping timers */
   button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.tbtn,.btabs button,.gtabs button{user-select:none;-webkit-user-select:none}
 }

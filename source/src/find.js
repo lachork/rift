@@ -21,7 +21,7 @@ function seek(text, lanes = true){
 }
 const FIND = (() => {
   const box = document.getElementById("qres"), lst = document.getElementById("qlist"), say = document.getElementById("qsay"), bar = document.querySelector("header.bar"), lab = qBox.closest("label"), phone = () => innerWidth < 900;
-  let at = 0, list = [];
+  let at = 0, list = [], typedAt = -999;
   /* a champion's page, In game and Stats have no list to filter, so the matches drop down instead */
   const covered = () => phone() && document.getElementById("panelWrap").dataset.open === "true", drops = () => mode === "game" || mode === "games" || (mode === "champ" && !!byId[current]) || covered();
   const isOpen = () => !box.hidden;
@@ -40,9 +40,9 @@ const FIND = (() => {
   function open(){ if (SC.open || infoOpen) return; if (drops()) { document.body.classList.add("finding"); bar.inert = false; } qBox.focus(); qBox.select(); }
   function clear(){ qBox.value = ""; if (query) query = ""; }
   /* going somewhere new empties the box, so a name typed on one tab never hides the champions on the next */
-  function moved(was){ if (was.mode !== mode || (current && current !== was.current) || (enemy && enemy !== was.enemy) || (duoId && duoId !== was.duoId)) { clear(); shut(); } }
+  function moved(was){ if (was.mode !== mode || (current && current !== was.current) || (enemy && enemy !== was.enemy) || (duoId && duoId !== was.duoId)) { if (performance.now() - typedAt > 400) clear(); /* the first letters typed right after changing tabs stay */ shut(); } }
   qBox.addEventListener("focus", draw); qBox.addEventListener("click", () => { if (!isOpen()) draw(); });
-  qBox.addEventListener("input", () => { if (drops()) draw(); else scrollTo(0, 0); }); /* the matches are at the top of the list */
+  qBox.addEventListener("input", () => { typedAt = performance.now(); if (drops()) draw(); else scrollTo(0, 0); }); /* the matches are at the top of the list */
   qBox.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (qBox.value) { clear(); if (drops()) draw(); else renderGrid(); } else { shut(); qBox.blur(); } return; } /* the first Escape empties the box, the next leaves it */
     if (e.key === "Tab") { shut(); return; }
