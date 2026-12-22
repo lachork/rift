@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "6eea2c525394") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "0eeccf4570f3") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -133,7 +133,7 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\'t be kept"); if (typeof mode !== "undefined" && mode === "games") renderGames(); }, 0); } return false; } }
 };
-let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));
+let favs = new Set([].concat(store.get("rcs.favs", [])).filter(x => typeof x === "string"));
 let sortWR = store.get("rcs.sort", false) === true;
 /* Win rate pulled toward 50% when few games were played, so tiny samples do not top the list */
 const wrAdj = c => c.wr ? 50 + (c.wr[0] - 50) * c.wr[4] / (c.wr[4] + 2000) : 0;
@@ -3865,11 +3865,14 @@ function readFile(f, then){ if (!f) return; if (f.size > SYNC_MAX) { toast("That
 /* Add games from a file: joins it with what's here */
 function statsOpen(f){ readFile(f, o => { if (o && o.rift === "stats" && o.v > 1) { toast("That file is from a newer Rift. Update Rift on this device, then add it again."); return; } const r = statsMerge(asStats(o)); toast(r ? mergeSay(r) : "That isn't a Rift file."); if (r && r.changed) { renderAll(); statsChanged(); if (infoOpen) renderInfo(); } }); }
 /* Restore everything from a file: replaces this device's mains, builds, games and settings with the file's. The file is read first, then Settings
-   asks with both numbers in front of you. What was here is kept in this window's own memory, so Undo restore works until Rift closes */
+   asks with both numbers in front of you. What was here is kept in this window's own memory, so Undo restore works until Rift closes. A second restore keeps
+   the first copy: Undo always goes back to what was here before the first one */
 const UNDO_KEY = "rift.undo"; let restoreAsk = null; /* the file waiting for your answer: { data, n: its games, keep: is there room for an undo copy } */
 const undoText = () => { try { return sessionStorage.getItem(UNDO_KEY); } catch { return null; } }, undoSet = t => { try { t == null ? sessionStorage.removeItem(UNDO_KEY) : sessionStorage.setItem(UNDO_KEY, t); return true; } catch { return false; } };
 /* is there room to keep what's here now? Tried for real, then put back as it was */
-const undoFits = () => { const was = undoText(), fits = undoSet(JSON.stringify(backupData())); undoSet(was); return fits; };
+const undoCopy = () => { try { const o = JSON.parse(undoText()); return o && o.data && typeof o.data === "object" ? o : null; } catch { return null; } };
+const undoKeep = () => !!undoCopy() || undoSet(JSON.stringify({ ...backupData(), ...(store.full ? { disk: backupData(true).data } : {}) })); /* disk: what fits for sure, if the unsaved games don't */
+const undoFits = () => { const was = undoText(), fits = undoKeep(); if (fits) undoSet(was); return fits; };
 const showAsk = () => { infoOpen = true; renderInfo(); const b = document.querySelector('#info [data-sync="no"]'); if (b) { b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } };
 function statsRestore(f){ readFile(f, o => {
   const all = o && o.rift === "stats" && o.all && typeof o.all === "object" ? o.all : o && o.rift === 1 && o.data && typeof o.data === "object" ? o.data : null;
@@ -3879,22 +3882,30 @@ const gamesN = n => n === 1 ? "1 game" : `${n} games`;
 /* puts a file's data in place of what's here. exact: also removes everything the file doesn't have (used by Undo); otherwise only the games, mains, builds and swaps it lacks */
 function putData(data, exact){
   const n = loadBackup(JSON.stringify({ rift: 1, data })); if (n < 1) return n;
-  try { for (const k of Object.keys(localStorage)) if (!has(data, k) && (exact ? BK_KEY.test(k) && !BK_SKIP.includes(k) : SYNC_KEYS.has(k))) localStorage.removeItem(k); } catch {} return n;
+  try { for (const k of Object.keys(localStorage)) if (!has(data, k) && (exact ? BK_KEY.test(k) && !BK_SKIP.includes(k) : SYNC_KEYS.has(k))) localStorage.removeItem(k); } catch {}
+  /* what Rift has in memory follows at once, so a game saved before the page reloads joins the new data and never writes the old over it */
+  const gone = goneLog; for (const f of Object.values(RELOAD)) f();
+  /* games and builds deleted here that are back now: marked as brought back, or the sync folder would delete them again */
+  const at = Date.now(); let back = false; for (const k of [...glog.flatMap(gameIds), ...savedB.map(s => "s" + s.t)]) if (gone[k] > 0) { goneLog[k] = -at; back = true; } if (back) store.set("rcs.gone", goneLog);
+  return n;
 }
+/* a restore or its Undo turns the sync folder off, or the folder would change the data again as soon as Rift opens. True if it was on */
+function syncDrop(){ if (!syncInfo.on) return false; syncInfo = { on: false }; clearTimeout(syncT); syncFine(); const H = window.riftHost; if (H && H.sync) H.sync("off").catch(() => {}); return true; }
+const reopen = (say, off) => { toast(off ? `${say} Syncing with your folder is now off. You can turn it on again in Settings.` : `${say} Opening Rift with it.`, off); setTimeout(() => location.reload(), off ? 3500 : 900); }; /* longer when there is more to read */
 function restoreYes(){
-  const r = restoreAsk; if (!r) return; const was = undoText(), kept = undoSet(JSON.stringify(backupData()));
+  const r = restoreAsk; if (!r) return; const was = undoText(), kept = undoKeep();
   if (!kept && r.keep) { r.keep = false; showAsk(); return; } /* the room went away since the question was asked: ask again, saying so */
   if (!kept) undoSet(null); const n = putData(r.data); restoreAsk = null;
   if (n < 1) { undoSet(was); toast(n === -1 ? "There isn't enough space on this device to load it. Nothing was changed." : "That file can't restore everything. Use Add games from a file instead."); renderInfo(); return; }
-  toast("Restored. Opening Rift with that file's data."); setTimeout(() => location.reload(), 900);
+  reopen("Your file is restored.", syncDrop());
 }
 function restoreUndo(){
-  let o = null; try { o = JSON.parse(undoText()); } catch {} const n = o && o.data ? putData(o.data, true) : 0;
+  const o = undoCopy(); let n = o ? putData(o.data, true) : 0; if (n === -1 && o.disk) n = putData(o.disk, true);
   if (n < 1) { toast(n === -1 ? "There isn't enough space on this device to put it back. Nothing was changed." : "Rift couldn't read the copy it kept. Nothing was changed."); return; }
-  undoSet(null); toast("Your old data is back. Opening Rift with it."); setTimeout(() => location.reload(), 900);
+  undoSet(null); reopen("Your old data is back.", syncDrop());
 }
 /* the question itself, or Undo restore after one, for the settings section */
-const restoreHTML = () => restoreAsk ? `<div class="sync-ask" role="group" aria-labelledby="syncask"><p class="inf-d" id="syncask"><b>This file has ${gamesN(restoreAsk.n)}. This device has ${glog.length}. Replace them?</b> ${restoreAsk.keep ? "Your mains, saved builds and settings here are replaced too. You can undo it here in Settings until Rift closes." : "Your mains, saved builds and settings here are replaced too. There is no room to keep a copy of what is here now, so this can't be undone. Choose Save to a file first if you want to keep it."}</p><div class="setrow"><button type="button" class="icon-btn gold" data-sync="yes">Replace</button><button type="button" class="icon-btn" data-sync="no" aria-describedby="syncask">Cancel</button></div></div>`
+const restoreHTML = () => restoreAsk ? `<div class="sync-ask" role="group" aria-labelledby="syncask"><p class="inf-d" id="syncask"><b>This file has ${gamesN(restoreAsk.n)}. This device has ${glog.length}. Replace them?</b> ${restoreAsk.keep ? "Your mains, saved builds and settings here are replaced too. You can undo it here in Settings until Rift closes." : "Your mains, saved builds and settings here are replaced too. There is no room to keep a copy of what is here now, so this can't be undone. Choose Save to a file first if you want to keep it."}${undoCopy() ? " Undo goes back to what was here before your first restore, without anything saved since." : ""}${syncInfo.on ? " Syncing with your folder is turned off." : ""}</p><div class="setrow"><button type="button" class="icon-btn gold" data-sync="yes">Replace</button><button type="button" class="icon-btn" data-sync="no" aria-describedby="syncask">Cancel</button></div></div>`
   : undoText() ? `<div class="sync-ask"><p class="inf-d">You restored this device from a file. What was here before is kept until Rift closes. Undo also drops anything saved since.</p><div class="setrow"><button type="button" class="icon-btn" data-sync="undo">Undo restore</button></div></div>` : "";
 document.addEventListener("change", e => { const i = e.target; if (!i || !i.matches || !i.matches("input[data-syncfile]")) return; const f = i.files && i.files[0]; i.value = ""; if (i.dataset.syncfile === "all") statsRestore(f); else statsOpen(f); });
 /* desktop: a folder you sync. Rift reads it when it starts, when another computer changes it, and writes it when your stats change */
@@ -3906,14 +3917,14 @@ const syncFine = () => { syncBad = false; clearTimeout(syncRetry); };
 async function syncNow(byHand){
   const H = window.riftHost; if (!H || !H.sync || !syncInfo.on || !CHAMPS.length || !A) return; if (syncBusy) { syncAgain = true; return; } syncBusy = true;
   try {
-    const t = await H.sync("read").catch(() => ({ error: true }));
+    const t = await H.sync("read").catch(() => ({ error: true })); if (!syncInfo.on) return; /* turned off while it was reading */
     /* locked, still downloading, or unreadable: leave the file alone and try again later */
     if (!t || t.error) { syncFail(byHand); return; }
     let o = null; if (typeof t === "string" && t.length <= SYNC_MAX) { try { o = JSON.parse(t); } catch {} }
     if (o && o.rift === "stats" && o.v !== 1) { if (byHand || !syncNow.newer) toast("Your sync folder was written by a newer Rift. Update Rift on this computer to keep syncing."); syncNow.newer = true; return; }
     if (o && o.kind === "stats" && o.rift === 2) o = asStats(o); /* written by Rift 1.3.0 on another computer: read it, then write the new kind */
     const r = isStats(o) ? statsMerge(o) : null; syncForeign = r ? r.foreign.slice(0, 2000) : []; if (r && r.changed) { renderAll(); if (r.added || r.removed) toast(mergeSay(r).replace(/\.$/, " from your sync folder.")); }
-    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!ok) { syncFail(byHand); return; } }
+    if (!isStats(o) || fileBehind(o)) { const ok = await H.sync("write", JSON.stringify(statsPack())).catch(() => false); if (!syncInfo.on) return; if (!ok) { syncFail(byHand); return; } }
     syncFine(); syncLast = Date.now(); if (byHand) toast(r && r.changed ? mergeSay(r) : "Synced. Everything matches."); if (infoOpen) renderInfo();
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(); } }
 }
@@ -3943,7 +3954,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
    save doesn't write old data over it. Only reads here, never saves, so two tabs can't answer each other forever */
 const RELOAD = {
   "rcs.log": () => { glog = cleanLog(store.get("rcs.log", [])); }, "rcs.gone": () => { goneLog = cleanGone(store.get("rcs.gone", {})); }, "rcs.saved": () => { savedB = cleanSaved(store.get("rcs.saved", [])); },
-  "rcs.favs": () => { favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string" && (!CHAMPS.length || byId[x]))); }, "rcs.swaps": () => { mySwaps = CHAMPS.length && A && A.itemMeta ? cleanSwaps(store.get("rcs.swaps", {})) : store.get("rcs.swaps", {}); },
+  "rcs.favs": () => { favs = new Set([].concat(store.get("rcs.favs", [])).filter(x => typeof x === "string" && (!CHAMPS.length || byId[x]))); }, "rcs.swaps": () => { mySwaps = CHAMPS.length && A && A.itemMeta ? cleanSwaps(store.get("rcs.swaps", {})) : store.get("rcs.swaps", {}); },
   "rcs.favsAt": () => { favsAt = Number(store.get("rcs.favsAt", 0)) || 0; }, "rcs.swapsAt": () => { swapsAt = Number(store.get("rcs.swapsAt", 0)) || 0; } };
 let tabT = null;
 addEventListener("storage", e => {
@@ -4424,8 +4435,11 @@ function renderInfo(){
   </div>`;
 }
 /* your data as one small file, so a new phone or computer can pick up where this one stopped */
-const BK_KEY = /^rcs\.[a-z0-9]{1,20}$/, BK_SKIP = ["rcs.tlog", "rcs.game", "rcs.clock", "rcs.timers"];
-function backupData(){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); } return { rift: 1, saved: new Date().toISOString(), data: d }; }
+const BK_KEY = /^rcs\.[a-zA-Z0-9]{1,20}$/, BK_SKIP = ["rcs.tlog", "rcs.game", "rcs.clock", "rcs.timers", "rcs.histAt"];
+/* when the device is full, your newest games are only in memory, so they are taken from there. disk: only what is really stored */
+function backupData(disk){ const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (BK_KEY.test(k) && !BK_SKIP.includes(k)) d[k] = localStorage.getItem(k); }
+  if (store.full && !disk) for (const [k, v] of Object.entries({ "rcs.log": glog, "rcs.gone": goneLog, "rcs.saved": savedB, "rcs.favs": [...favs], "rcs.favsAt": favsAt, "rcs.swaps": mySwaps, "rcs.swapsAt": swapsAt })) d[k] = JSON.stringify(v);
+  return { rift: 1, saved: new Date().toISOString(), data: d }; }
 async function saveBackup(){
   let txt; try { txt = JSON.stringify(backupData()); } catch { toast("This browser doesn't let Rift keep data"); return; }
   if (!DL) { copyText(txt, "Your data is copied. Paste it into a note to keep it."); return; }
@@ -4435,8 +4449,8 @@ async function saveBackup(){
 function loadBackup(txt){
   let j; try { j = JSON.parse(txt); } catch { return 0; } if (!j || j.rift !== 1 || !j.data || typeof j.data !== "object") return 0;
   const ok = Object.entries(j.data).filter(([k, v]) => { if (!BK_KEY.test(k) || BK_SKIP.includes(k) || typeof v !== "string" || v.length > 3e6) return false; try { JSON.parse(v); return true; } catch { return false; } });
-  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was */
-  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k, v] of before) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } return -1; } return ok.length;
+  const before = ok.map(([k]) => [k, localStorage.getItem(k)]); /* if the device fills up halfway, everything goes back as it was: the new values leave first, so the old ones always fit */
+  try { for (const [k, v] of ok) localStorage.setItem(k, v); } catch { for (const [k] of before) localStorage.removeItem(k); for (const [k, v] of before) if (v != null) try { localStorage.setItem(k, v); } catch {} return -1; } return ok.length;
 }
 function pickBackup(){
   const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.addEventListener("change", async () => { const f = i.files && i.files[0]; if (!f) return; const n = f.size < 4e6 ? loadBackup(await f.text()) : 0; if (n === -1) { toast("There isn't enough space on this device to load it"); return; } if (!n) { toast("That isn't a Rift data file"); return; } toast("Loaded. Opening Rift with your data."); setTimeout(() => location.reload(), 900); }); i.click();

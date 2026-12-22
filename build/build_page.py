@@ -338,7 +338,7 @@ rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("
 # ---- saved data: a stored value of the wrong kind (from a backup file, another page on this address, or damage) is ignored and the default used,
 # so no setting can stop Rift opening. The default says the kind: list, object, true/false, text; null means anything goes
 rep('  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },','  get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },')
-rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set(store.get("rcs.favs", []).filter(x => typeof x === "string"));')
+rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set([].concat(store.get("rcs.favs", [])).filter(x => typeof x === "string"));')
 # ---- win rates name the patch they come from, in the official numbering, instead of saying "this patch"
 rep('patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+','patch ${esc(pfix(w0[1]))} → ${esc(pfix(c.wr[5]))}, Emerald+')
 rep('Win rate this patch: <strong class="${wrCls(c.wr[0])}">','Win rate, patch ${esc(pfix(c.wr[5]))}: <strong class="${wrCls(c.wr[0])}">')
