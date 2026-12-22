@@ -1,7 +1,7 @@
 /* ===== Motion =====
    One film language for the whole app: the logo's diagonal teal cut. Things fly to where they belong, land with a hit, and big moments tear open along the cut.
    Rules that keep it smooth everywhere: only transform and opacity move, layers are few and removed the moment they finish, the page underneath has
-   already changed (motion never makes you wait), any tap skips a scene, and nothing loops while you're not looking at Rift, so it never costs your game frames.
+   already changed (motion never makes you wait), any tap skips a scene once you've seen it, and nothing loops while you're not looking at Rift, so it never costs your game frames.
    Levels: 2 cinematic, 1 light, 0 off. rcs.fx holds the choice (auto/full/lite/off); on auto, reduced-motion turns it off and a slow device drops to light by itself. */
 const FX = (() => {
   const OUT = "cubic-bezier(.16,1,.3,1)", IO = "cubic-bezier(.65,0,.2,1)", IN = "cubic-bezier(.6,0,.9,.3)", HIT = "cubic-bezier(.2,1.5,.4,1)", TEAL = "#7FF5EA", GOLD = "#E9D29B";
@@ -12,7 +12,7 @@ const FX = (() => {
   const pick = () => !Element.prototype.animate || pref === "off" ? 0 : pref === "full" ? 2 : pref === "lite" ? 1 : RM.matches ? 0 : slow || weak ? 1 : 2;
   const lv = () => document.hidden ? 0 : pick();
   const mark = () => { R.dataset.fx = pick(); }; mark(); try { RM.addEventListener("change", mark); } catch {}
-  const idle = () => R.classList.toggle("idle", document.hidden || !document.hasFocus()); addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true);
+  let left = -1; const idle = () => { left = performance.now(); R.classList.toggle("idle", document.hidden || !document.hasFocus()); }; addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true);
 
   /* ----- small tools ----- */
   const live = new Set(), layer = () => document.getElementById("fx");
@@ -24,8 +24,10 @@ const FX = (() => {
   function spawn(cls, css, kf, o, html = ""){ const e = document.createElement("div"); e.className = cls; e.style.cssText = css; e.innerHTML = html; layer().appendChild(e); if (kf) { const a = run(e, kf, { fill: "both", ...o }); a.finished.catch(() => {}).then(() => e.remove()); } return e; }
   /* stop everything now. A scene that hasn't opened its page yet is dropped, so it can't pull you back to a champion you just left */
   function kill(){ if (cur) { cur.dropped = true; cur.end(); } for (const a of [...live]) a.cancel(); live.clear(); const l = layer(); if (l) l.textContent = ""; }
-  /* watch the frame rate while something plays; three poor runs out of a row and Rift switches itself to light */
-  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2) return; let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) requestAnimationFrame(f); else if (document.hidden || n < 8) return; else if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
+  /* watch the frame rate while something plays; three poor runs in a row and Rift switches itself to light. One run at a time (several things starting together
+     used to count one hiccup three times), and a run where you left the window doesn't count: your game had the graphics card, or nothing was drawn at all */
+  let watching = false;
+  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2 || watching || !document.hasFocus()) return; watching = true; const from = performance.now(); let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) { requestAnimationFrame(f); return; } watching = false; if (document.hidden || left > from || n < 8) return; if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
   const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
 
@@ -64,7 +66,10 @@ const FX = (() => {
     for (const [e, r] of rs) { if (!seen(r)) continue; if (n >= max) break; const dl = o.from ? Math.min(220, Math.hypot(r.x - o.from.x, r.y - o.from.y) * .2) : n * (o.step || 34);
       run(e, [{ transform: `translate(${o.x || 0}px,${o.y == null ? 18 : o.y}px) scale(${o.s || 1})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: o.ms || 420, delay: (o.delay || 0) + (L === 2 ? dl : dl * .4) }); n++; }
   }
-  function count(el, ms = 620){ if (!el || lv() < 2) return; const m = el.textContent.match(/^(\d+\.\d)%$/); if (!m) return; const v = +m[1], t0 = performance.now(), from = v > 50 ? v - 9 : v + 9; const f = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), q = 1 - (1 - k) ** 4; el.textContent = (from + (v - from) * q).toFixed(1) + "%"; if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  /* a number counts up to its value. told() puts the real number back at once: before the page is redrawn and before another count starts, so a half-way
+     number is never taken for the real one, and an old count never writes over a new number */
+  let num = null; const told = () => { if (num) { num.el.textContent = num.txt; num = null; } };
+  function count(el, ms = 620){ told(); if (!el || lv() < 2) return; const m = el.textContent.match(/^(\d+\.\d)%$/); if (!m) return; const v = +m[1], t0 = performance.now(), from = v > 50 ? v - 9 : v + 9, me = num = { el, txt: m[0] }; const f = t => { if (num !== me) return; const k = Math.min(1, (t - t0) / ms), q = 1 - (1 - k) ** 4; if (k === 1 || !el.isConnected) { told(); return; } el.textContent = (from + (v - from) * q).toFixed(1) + "%"; requestAnimationFrame(f); }; requestAnimationFrame(f); }
   const bars = root => { if (lv()) root.querySelectorAll(".cmp-b i,.dmgbar,.recb i,.tlv i,.tl-bar").forEach((b, i) => { if (seen(rect(b))) run(b, [{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 560, delay: 160 + Math.min(i, 14) * 24 }); }); };
 
   /* ----- highlights that glide from the old choice to the new one ----- */
@@ -85,6 +90,7 @@ const FX = (() => {
   function kids(a, b){ const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => { if (x[i]) morph(x[i], n); else a.appendChild(n); }); for (let i = y.length; i < x.length; i++) x[i].remove(); }
   const names = p => [...p.querySelectorAll(".lineup li .lnm")].map(e => e.textContent), lit = p => new Set([...p.querySelectorAll(".rp-i.on")].map(e => e.dataset.gx));
   function paint(p, html, key, sub = ""){
+    told();
     const same = p.dataset.k === key, n0 = same && names(p), r0 = same && lit(p), sub0 = p.dataset.sub; p.dataset.k = key; p.dataset.sub = sub;
     if (!same) { p.innerHTML = html; return; }
     const t = document.createElement("template"); t.innerHTML = html;
@@ -109,17 +115,21 @@ const FX = (() => {
     run(e, [{ transform: "scale(.45) rotate(-30deg)", opacity: 0 }, { transform: "scale(1.28) rotate(4deg)", opacity: 1, offset: .55 }, { transform: "none", opacity: 1 }], { duration: quick ? (key ? 360 : 300) : key ? 520 : 400, delay: d, easing: "cubic-bezier(.3,.7,.3,1)" });
     if (key) setTimeout(() => { const n = rect(e); if (n && e.isConnected) burst(n.x, n.y, n.width, getComputedStyle(e).getPropertyValue("--tc") || GOLD, .5); }, d + 250); }); }
 
-  /* ----- scenes: full-screen moments. Any tap or key skips to the end ----- */
-  let cur = null; const art = new Map();
+  /* ----- scenes: full-screen moments. Any tap or key skips to the end, but not in the first half second or before the picture is up: that is the second half of
+     a double-click (or Enter held down), which lands on the scene its first half started and used to end it before the champion was ever seen. Escape always skips ----- */
+  const GRACE = 500; let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
   function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
   const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
-    const s = { el, flat, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], at: (ms, f) => T.push(setTimeout(() => over || f(), ms)), show, end(fast){ if (over) return; over = true; T.forEach(clearTimeout); removeEventListener("keydown", key, true); if (cur === s) cur = null; show(true); if (fast) { el.style.pointerEvents = "none"; run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "both" }).finished.catch(() => {}).then(() => el.remove()); } else el.remove(); } };
-    const key = e => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; if (e.key === "Escape" || e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); } s.end(true); };
-    el.addEventListener("pointerdown", e => { e.preventDefault(); s.end(true); }); addEventListener("keydown", key, true); cur = s; return s;
+    const s = { el, flat, taps: performance.now() + GRACE, up(){ s.taps = Math.max(s.taps, performance.now() + 360); }, $: q => el.querySelector(q), $$: q => [...el.querySelectorAll(q)], at: (ms, f) => T.push(setTimeout(() => over || f(), ms)), show, end(fast){ if (over) return; over = true; T.forEach(clearTimeout); removeEventListener("keydown", key, true); if (cur === s) cur = null; show(true); if (fast) { el.inert = true; el.style.pointerEvents = "none"; run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "both" }).finished.catch(() => {}).then(() => el.remove()); } else el.remove(); } };
+    const key = e => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; if (e.key === "Escape" || e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); } if (e.key !== "Escape" && (e.repeat || performance.now() < s.taps)) return; s.end(true); };
+    el.addEventListener("pointerdown", e => { e.preventDefault(); if (performance.now() >= s.taps) s.end(true); else if (s.early) s.early(e); }); addEventListener("keydown", key, true); cur = s; return s;
   }
+  /* a press that lands on a scene (or on the panel that covers a tab change) ends there. On a phone the rest of the tap used to go on to whatever button was underneath */
+  let caught = false; addEventListener("pointerdown", e => { caught = !!(e.target.closest && e.target.closest("#fx")); }, true);
+  addEventListener("click", e => { if (!caught || !e.detail) return; caught = false; e.preventDefault(); e.stopImmediatePropagation(); }, true);
   const embers = (n, col) => Array.from({ length: n }, () => `<i class="cx-em" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(45 + Math.random() * 60).toFixed(1)}%;--s:${(3 + Math.random() * 6).toFixed(1)}px;color:${col}"></i>`).join("");
   const drift = s => s.$$(".cx-em").forEach(e => run(e, [{ transform: "translate(0,0) scale(.4)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${(Math.random() - .4) * 120}px,${-160 - Math.random() * 320}px) scale(1)`, opacity: 0 }], { duration: 1100 + Math.random() * 1100, delay: Math.random() * 500, easing: "linear", fill: "both" }));
   const tap = p => { try { if (innerWidth < 900 && navigator.vibrate) navigator.vibrate(p); } catch {} };
@@ -133,7 +143,7 @@ const FX = (() => {
   function tear(s, ms = 380){
     s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
     s.show(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; s.$$(s.flat ? ".cx-h" : ".cx-cam").forEach(e => { e.style.pointerEvents = "auto"; }); /* taps go to the page as soon as the picture is off it, never to a button still hidden under it */ const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
       if (s.flat) { const bg = s.$(".cx-bg"); if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
       else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
       a.finished.catch(() => {}).then(() => s.end()); }));
@@ -152,10 +162,11 @@ const FX = (() => {
     deal(panelBits(), { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
   }
   const panelBits = () => [...document.querySelectorAll("#panel > .stabs,#panel > .gtabs,#panel > .sec,#panel > .tip,#panel > .pbox")].concat([...document.querySelectorAll("#panel .sheet-cols .sg > *")]);
-  /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once */
+  /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once. Picking the champion whose page is already open plays it
+     again over the same page: nothing is rebuilt, so its tab and its scroll stay where they are */
   function open(id){
-    const c = byId[id], m = c && lv() === 2 && current !== id && !cur && !document.hidden && load(id); if (!m || m.bad) { go(id); return; }
-    kill(); enter(c, srcFor(id), () => go(id));
+    const c = byId[id], here = mode === "champ" && current === id, m = c && lv() === 2 && !cur && !document.hidden && load(id); if (!(here ? c && lv() && !cur : m && !m.bad)) { go(id); return; }
+    kill(); enter(c, srcFor(id), here ? () => {} : () => go(id));
   }
   async function enter(c, from, later){
     const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
@@ -165,8 +176,12 @@ const FX = (() => {
     let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
     s.want = c.id;
+    /* another champion tapped while the list is still in view: the last pick wins */
+    s.early = e => { const b = !here && mode === "champ" && !current && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest("[data-pick]")).find(Boolean); if (b && b.dataset.pick !== c.id) { s.dropped = true; s.end(); open(b.dataset.pick); } };
     s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
-    const t0 = performance.now(), ok = await within(m.p, 450); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; }
+    /* the picture is still on its way: the portrait you tapped is locked on to, so the tap is seen to have worked */
+    let ring = null; s.at(90, () => { if (!m.ok && seen(from)) ring = lock(from, col, 900); });
+    const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
     hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
@@ -191,19 +206,24 @@ const FX = (() => {
   /* ----- moving between screens ----- */
   let src = null, pre = null, booted = false;
   const snap = () => ({ mode, view, current, enemy, duoId, hero: current && rect(heroPic()), g: snapG() });
+  /* the second half of a double-click never presses something that has only just appeared under the pointer. After Back, that something is the logo, which starts Rift again */
+  let hit = null; const tagOf = b => b ? b.id + JSON.stringify(b.dataset) : "";
+  addEventListener("click", e => { if (!e.detail) return; const b = e.target.closest && e.target.closest("button"), now = performance.now(), h = hit; if (h && now - h.t < GRACE && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 8 && tagOf(b) !== h.k) { e.preventDefault(); e.stopImmediatePropagation(); return; } hit = b && { t: now, x: e.clientX, y: e.clientY, k: tagOf(b) }; }, true);
   addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); pre = { t: performance.now(), s: snap() }; if (!b) { src = null; return; } const p = b.querySelector(".pic,.fpic"), d = b.dataset; src = { t: performance.now(), el: b, x: e.clientX || (rect(b) || {}).x || innerWidth / 2, y: e.clientY || (rect(b) || {}).y || innerHeight / 2, pic: rect(p), id: d.pick || d.open || d.adv || d.gme || d.openDuo || d.scme || d.play || d.scset || null };
     if (lv() === 2 && b.matches(".gold,.scan-cta,.ng,.gs-show")) { spawn("fx-hex", `left:${src.x - 40}px;top:${src.y - 40}px;width:80px;height:80px;color:${GOLD}`, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420 }, HEX); } }, true);
-  addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (b && mode !== "game" && lv() === 2) load(b.dataset.pick || b.dataset.open); }, true);
+  addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open],[data-gmgame],[data-gmchamp],[data-planopen],[data-oddopen]"), d = b && b.dataset; if (b && (mode !== "game" || d.open) && lv() === 2) load(d.pick || d.open || d.gmgame || d.gmchamp || d.planopen || d.oddopen); }, true);
   const srcFor = id => src && performance.now() - src.t < 900 && src.pic && seen(src.pic) && (src.id === id || !src.id) ? src.pic : (r => seen(r) ? r : null)(rect(cardPic(id)));
   const ORDER = ["champ", "counter", "duo", "game", "games"], tab = s => s.mode;
   function nav(was){
     if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
+    /* the enemy or partner that is already up, picked again: a double-click leaves the first entrance alone, a later click plays it again */
+    const id = mode === "counter" ? enemy : mode === "duo" ? duoId : null, again = id && was.mode === mode && id === (mode === "counter" ? was.enemy : was.duoId) && src && src.id === id && src.el.dataset.pick && performance.now() - src.t < 300; if (again && performance.now() - last < GRACE) return;
     const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") { glide(was.g); return; } kill(); glide(was.g);
     /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
     if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
-    if (mode === "counter" && enemy && enemy !== was.enemy) return target(byId[enemy], "#FF5A6E", was);
-    if (mode === "duo" && duoId && duoId !== was.duoId) return target(byId[duoId], TEAL, was);
+    if (mode === "counter" && enemy && (enemy !== was.enemy || again)) return target(byId[enemy], "#FF5A6E", was);
+    if (mode === "duo" && duoId && (duoId !== was.duoId || again)) return target(byId[duoId], TEAL, was);
     if (was.current && !current && mode === was.mode && view === was.view) return home(byId[was.current], was.hero);
     if (wiping && tab(was) !== tab({ mode, view })) return;
     if (tab(was) !== tab({ mode, view })) return swap(Math.sign(ORDER.indexOf(tab({ mode, view })) - ORDER.indexOf(tab(was))) || 1, fast);
@@ -217,7 +237,7 @@ const FX = (() => {
     if (lv() === 2) setTimeout(() => { const h = rect(heroPic()); if (!seen(h) || (mode !== "counter" && mode !== "duo")) return; [...document.querySelectorAll(mode === "counter" ? "#panel .cf-row .pic" : "#panel .mur .pic")].slice(0, 3).forEach((e, i) => { const p = rect(e); if (!seen(p)) return; setTimeout(() => { if (mode === "counter") beam(p, h, "#FFB0BA", "#FF5A6E"); else beam(h, p, "#D8FFFA", TEAL); }, i * 130); }); }, 820); watch();
   }
   function beam(a, b, hot, col){ const d = Math.hypot(b.x - a.x, b.y - a.y), g = Math.atan2(b.y - a.y, b.x - a.x); spawn("fx-beam", `left:${a.x}px;top:${a.y}px;width:${d}px;background:linear-gradient(90deg,transparent,${col} 55%,${hot} 96%);box-shadow:0 0 12px ${col}`, [{ transform: `rotate(${g}rad) scaleX(0)`, opacity: 1 }, { transform: `rotate(${g}rad) scaleX(1)`, opacity: 1, offset: .42 }, { transform: `rotate(${g}rad) scaleX(1)`, opacity: 0 }], { duration: 420, easing: "cubic-bezier(.4,0,.2,1)" }); setTimeout(() => burst(b.x, b.y, b.width * .8, col, .35), 170); }
-  function lock(r, col, ms = 620){ const p = 9; spawn("fx-lock", `left:${r.left - p}px;top:${r.top - p}px;width:${r.width + 2 * p}px;height:${r.height + 2 * p}px;color:${col}`, [{ transform: "scale(1.9) rotate(45deg)", opacity: 0 }, { transform: "none", opacity: 1, offset: .45 }, { transform: "none", opacity: 1, offset: .8 }, { transform: "scale(.96)", opacity: 0 }], { duration: ms }, "<i></i><i></i><i></i><i></i>"); }
+  function lock(r, col, ms = 620){ const p = 9; return spawn("fx-lock", `left:${r.left - p}px;top:${r.top - p}px;width:${r.width + 2 * p}px;height:${r.height + 2 * p}px;color:${col}`, [{ transform: "scale(1.9) rotate(45deg)", opacity: 0 }, { transform: "none", opacity: 1, offset: .45 }, { transform: "none", opacity: 1, offset: .8 }, { transform: "scale(.96)", opacity: 0 }], { duration: ms }, "<i></i><i></i><i></i><i></i>"); }
   /* a main tab: a slanted navy panel with a gold edge sweeps across. The page changes while it is covered, so the work is never seen, and only that one
      panel ever moves. Taps still go through while it leaves */
   let wiping = 0;
@@ -279,7 +299,7 @@ const FX = (() => {
     if (side === "me" && $("#panelWrap").dataset.open === "true") plan(120);
   }
   /* new game: everyone recalls, rising away in a column of light */
-  function recall(fn){ const L = lv(); if (!L) { fn(); return; } const g = [...document.querySelectorAll("#gteam .filled,#gfoes .filled")].map(e => [rect(e), e.querySelector(".fpic")]).filter(x => seen(x[0])); const gh = g.map(([r, p], i) => { const e = spawn("fx-gh", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`, [{ transform: "none", opacity: 1 }, { transform: "translateY(-70px) scaleX(.3) scaleY(1.5)", opacity: 0 }], { duration: 480, delay: i * 30, easing: "cubic-bezier(.5,0,.8,.6)" }); if (p) e.appendChild(p.cloneNode(true)); if (L === 2) spawn("fx-col", `left:${r.x - r.width * .4}px;top:${r.top - 160}px;width:${r.width * .8}px;height:${r.height + 160}px`, [{ transform: "scaleX(.1)", opacity: 0 }, { transform: "none", opacity: .9, offset: .4 }, { transform: "scaleX(0)", opacity: 0 }], { duration: 560, delay: i * 30 }); }); fn(); }
+  function recall(fn){ shown.clear(); const L = lv(); if (!L) { fn(); return; } const g = [...document.querySelectorAll("#gteam .filled,#gfoes .filled")].map(e => [rect(e), e.querySelector(".fpic")]).filter(x => seen(x[0])); const gh = g.map(([r, p], i) => { const e = spawn("fx-gh", `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`, [{ transform: "none", opacity: 1 }, { transform: "translateY(-70px) scaleX(.3) scaleY(1.5)", opacity: 0 }], { duration: 480, delay: i * 30, easing: "cubic-bezier(.5,0,.8,.6)" }); if (p) e.appendChild(p.cloneNode(true)); if (L === 2) spawn("fx-col", `left:${r.x - r.width * .4}px;top:${r.top - 160}px;width:${r.width * .8}px;height:${r.height + 160}px`, [{ transform: "scaleX(.1)", opacity: 0 }, { transform: "none", opacity: .9, offset: .4 }, { transform: "scaleX(0)", opacity: 0 }], { duration: 560, delay: i * 30 }); }); fn(); }
 
   /* ----- the loading screen: ten champions, VS, and the cut that opens onto your plan. Once per game ----- */
   const shown = new Set();
@@ -290,7 +310,7 @@ const FX = (() => {
     const cardH = (c, s) => `<div class="mx-c${c === me ? " you" : ""}" style="--rc:${roleCol({ r: s === "f" ? game.pos[c.id] : c === me ? myPos(me) : game.apos[c.id] })}">${A.splashSet.has(c.id) && !OFF ? `<img src="assets/splash/${encodeURIComponent(c.id)}.webp" alt="">` : fillPic(c)}<span>${c === me ? "<b>You</b>" : ""}${esc(c.n)}</span></div>`;
     const s = scene("cx-mx", `<i class="cx-bg"></i><div class="cx-cam"><div class="cx-h a"><div class="mx-r f">${foes.map(c => cardH(c, "f")).join("")}</div></div><div class="cx-h b"><div class="mx-r y">${ally.map(c => cardH(c, "a")).join("")}</div></div></div><i class="cx-cut"></i>${LB}<div class="cx-vs"><strong>VS</strong></div><span class="mx-s">Tap to skip</span>`, () => { reveal(); sheetIn(); });
     run(s.$(".cx-bg"), [{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: "both" }); letterbox(s); watch(1800); const F = s.$$(".mx-r.f .mx-c"), Y = s.$$(".mx-r.y .mx-c"), vs = s.$(".cx-vs"), hold = [...F, ...Y, vs].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 5000 }));
-    await within(Promise.all(s.$$("img").map(i => i.decode().catch(() => {}))), 500); if (cur !== s) return; hold.forEach(a => a.cancel());
+    await within(Promise.all(s.$$("img").map(i => i.decode().catch(() => {}))), 500); if (cur !== s) return; s.up(); hold.forEach(a => a.cancel());
     const h = innerHeight * .62; if (L === 2) { F.forEach((e, i) => run(e, [{ transform: `translateY(${-h}px) rotate(${(i - 2) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 60 + Math.abs(i - 2) * 70 })); Y.forEach((e, i) => run(e, [{ transform: `translateY(${h}px) rotate(${(2 - i) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 170 + Math.abs(i - 2) * 70 })); } else { run(s.$(".mx-r.f"), [{ transform: `translateY(${-h}px)` }, { transform: "none" }], { duration: 460 }); run(s.$(".mx-r.y"), [{ transform: `translateY(${h}px)` }, { transform: "none" }], { duration: 460, delay: 80 }); }
     const hit = L === 2 ? 760 : 420; run(vs, [{ transform: "scale(5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, delay: hit - 200, easing: IN });
     s.at(hit + 70, () => { tap([18, 30, 40]); burst(innerWidth / 2, innerHeight / 2, 130, TEAL, 2); spawn("fx-flash", "", [{ opacity: .6 }, { opacity: 0 }], { duration: 240 }); shake(s.$(".cx-cam"), 10); const p = L === 2 ? 14 : 6, k = { duration: 420, easing: OUT }; run(s.$(".mx-r.f"), [{ transform: `translateY(${-p}px)` }, { transform: "none" }], k); run(s.$(".mx-r.y"), [{ transform: `translateY(${p}px)` }, { transform: "none" }], k); const y = s.$(".mx-c.you"); if (y && L === 2) setTimeout(() => { if (y.isConnected) lock(rect(y), GOLD, 700); }, 180); });

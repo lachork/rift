@@ -1,14 +1,21 @@
-/* ===== Games: every game Rift has saved, newest first, across all your champions =====
+/* ===== Recent games: every game Rift has saved, newest first, across all your champions. The Stats tab's second page (its first is records.js) =====
    The same saved games as each champion's Stats tab (rcs.log, see stats.js), filled by auto-record, by hand (Won/Lost) and by importing
    your past games from the League client. Tap a game to open that champion on its Stats tab. */
 let gamesShown = 25, gamesWho = "all"; /* how many rows, and which result: all, w, l */
+const dec1 = v => Number.isFinite(v) ? v.toFixed(1) : "–"; /* one decimal every time, so 7.0 lines up with 5.9 in the list */
 const LANE_N = { Top: 0, Jungle: 1, Mid: 2, Bot: 3, Support: 4 };
 const laneSort = (a, b) => (LANE_N[a.r] ?? 9) - (LANE_N[b.r] ?? 9) || a.n.localeCompare(b.n);
+/* no games yet: how to bring them in, in words and buttons (both pages of the Stats tab use it) */
+function gamesStart(){
+  const host = !!(window.riftHost && window.riftHost.history), live = host && window.RIFT_SHELL && RIFT_SHELL.ref.live.on;
+  return { say: host ? `Bring in your last 20 games from the League client, ${live ? "and Auto-record saves every match from now on." : "or turn on Auto-record and Rift saves every match from now on."}` : "The desktop app saves your games by itself. Bring them here with Add from a file (save the file from Settings on your computer), or log a win or loss on the In game tab.",
+    act: host ? `<button class="icon-btn gold" type="button" data-abt="hist">Import recent games</button>${live ? "" : `<button class="icon-btn" type="button" data-abt="liveon">Turn on Auto-record</button>`}` : `<label class="icon-btn gold sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label>` };
+}
 function gamesHTML(){
   const all = glog.filter(g => g && byId[g.me]).map(g => ({ ...g, st: stOf(g) })).sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
-  const host = !!(window.riftHost && window.riftHost.history), live = host && window.RIFT_SHELL && RIFT_SHELL.ref.live.on;
-  if (!all.length) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${host ? `Bring in your last 50 games from the League client, ${live ? "and Auto-record saves every match from now on." : "or turn on Auto-record and Rift saves every match from now on."}` : "The desktop app saves your games by itself. Bring them here with Add from a file (save the file from Settings on your computer), or log a win or loss on the In game tab."}</span>
-    <div class="setrow">${host ? `<button class="icon-btn gold" type="button" data-abt="hist">Import recent games</button>${live ? "" : `<button class="icon-btn" type="button" data-abt="liveon">Turn on Auto-record</button>`}` : `<label class="icon-btn gold sync-file">Add games from a file<input type="file" accept="application/json,.json" data-syncfile></label>`}</div></div>`;
+  const host = !!(window.riftHost && window.riftHost.history), start = !all.length && gamesStart();
+  if (start) return `<div class="gm-empty">${ICON.trophy}<strong>No games yet</strong><span>${start.say}</span>
+    <div class="setrow">${start.act}</div></div>`;
   const l = all.filter(g => gamesWho === "all" || (gamesWho === "w") === !!g.win), last = all.slice(0, 20), w20 = last.filter(g => g.win).length, S = last.filter(g => g.st && !g.st.partial);
   const kda = S.length ? (S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))) : null;
   const champs = {}; for (const g of all.slice(0, 50)) { const x = champs[g.me] || (champs[g.me] = { n: 0, w: 0 }); x.n++; if (g.win) x.w++; }
@@ -20,13 +27,13 @@ function gamesHTML(){
   const row = g => { const c = byId[g.me], s = g.st || {}, has = !!g.st && !s.partial, items = (Array.isArray(g.ord) && g.ord.length ? g.ord : Array.isArray(g.it) ? g.it : []).filter(n => typeof n === "string" && A && A.itemMeta[n] && !BOOTSN.test(n)).slice(0, 6), d = new Date(Number(g.t));
     return `<li><button type="button" class="gm-row ${g.win ? "w" : "l"}" data-gmgame="${esc(c.id)}" aria-label="${esc(c.n)}, ${g.win ? "win" : "loss"}${has ? `, ${s.k} ${s.d} ${s.a}` : ""}, ${d.toLocaleDateString()}. Open ${esc(c.n)}'s stats">
       <span class="gm-res">${g.win ? "Win" : "Loss"}</span>${champPic(c, 40)}<span class="gm-who"><b>${esc(c.n)}</b><small>${esc(g.pos || c.r)}${g.opp && byId[g.opp] ? ` · vs ${esc(byId[g.opp].n)}` : ""}${g.imp ? " · imported" : ""}</small></span>
-      <span class="gm-kda">${has ? `<b>${s.k}/${s.d}/${s.a}</b><small>${stF1(stKda(s))} KDA</small>` : `<small>Logged by hand</small>`}</span>
-      <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${stF1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
+      <span class="gm-kda">${has ? `<b>${s.k}/${s.d}/${s.a}</b><small>${dec1(stKda(s))} KDA</small>` : `<small>Logged by hand</small>`}</span>
+      <span class="gm-cs">${has && s.len && Number.isFinite(s.cs) ? `<b>${s.cs}</b><small>${dec1(stPer(s.cs, s.len))} CS/m</small>` : ""}</span>
       <span class="gm-it">${items.map(n => `<span title="${esc(n)}">${itemIco(n, 24)}</span>`).join("")}</span>
       <span class="gm-when"><b>${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</b><small>${s.len ? stLen(s.len) : ""}</small></span></button></li>`; };
   return `${head}<div class="gm-bar"><h2 class="gm-h">Recent games</h2>${host ? `<button type="button" class="icon-btn gm-imp" data-abt="hist">Import recent games</button>` : ""}${seg}</div>${l.length ? `<ol class="gm-list">${l.slice(0, gamesShown).map(row).join("")}</ol>` : `<p class="note">No ${gamesWho === "w" ? "wins" : "losses"} saved yet.</p>`}${l.length > gamesShown ? `<button type="button" class="linkbtn gm-more" data-gmmore>Show ${Math.min(25, l.length - gamesShown)} more</button>` : ""}`;
 }
-function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; if (s.hidden) { s.innerHTML = ""; return; } s.innerHTML = gamesHTML(); }
+function renderGames(){ const s = document.getElementById("gamessec"); if (!s) return; s.hidden = mode !== "games"; REC.page(s, s.hidden); } /* which page it shows, and drawing it, is in records.js */
 document.addEventListener("click", e => {
   const t = s => e.target.closest && e.target.closest(s); let x;
   if ((x = t("[data-gmgame],[data-gmchamp]"))) { e.preventDefault(); sheetTab = "stats"; const id = x.dataset.gmgame || x.dataset.gmchamp; if (typeof FX !== "undefined" && FX.open) FX.open(id); else go(id); return; }

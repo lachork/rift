@@ -124,7 +124,7 @@ app.whenReady().then(async () => { if (!LOCK) return;
       auto.on("update-downloaded", i => send("update", { auto: { state: "ready", v: String(i.version).slice(0, 20) } }));
       auto.on("error", x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });
       const look = () => auto.checkForUpdates().catch(x => { lastErr = "auto-update: " + String(x && x.message || x).slice(0, 200); });
-      setTimeout(look, 10000); setInterval(look, 4 * 3600e3);
+      setTimeout(look, 10000); setInterval(look, 20 * 60e3); /* every 20 minutes while it is open: a new version is ready by the time your game ends */
     } catch (x) { auto = null; lastErr = "auto-update: " + x.message; }
   }
   /* your stats in a folder you sync (OneDrive, Dropbox, iCloud Drive…): only one file, rift-stats.json, in the one folder you chose.

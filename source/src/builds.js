@@ -108,15 +108,15 @@ function runePage(v){
     <p class="note">${kr ? `${esc(v.k)} with ${esc(v.t)} is taken in ${Math.round(kr[2])}% of games and wins ${kr[4].toFixed(1)}% of ${kr[3].toLocaleString()} (op.gg, patch ${esc(st.kp || META.patch)}).` : "Ranked sites don't split runes by build, so this page is matched to the build by Rift."}</p>`;
 }
 const runesText = v => `${v.n} runes (${v.blabel})\n${TREE_OF[v.k]}: ${v.k}, ${v.p.join(", ")}\n${v.t}: ${v.sp.join(", ")}${v.sh ? `\nPerks: ${v.sh.join(", ")}` : ""}`;
-const itemsText = v => `${v.n} items (${v.blabel}, patch ${META.patch})\nStart: ${v.st.join(", ")}${v.q ? `\nSupport item: ${v.q} (free)` : ""}\nBuild: ${[v.core[0], v.b, ...v.core.slice(1)].filter(Boolean).join(" > ")}\nThen: ${v.lt.join(", ")}\nSituational: ${v.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`;
+const itemsText = v => `${v.n} items (${v.blabel}, patch ${META.patch})\nStart: ${openingBuy(v).items.join(", ")}${v.q ? `\nSupport item: ${v.q} (free)` : ""}\nBuild: ${[v.core[0], v.b, ...v.core.slice(1)].filter(Boolean).join(" > ")}\nThen: ${v.lt.join(", ")}\nSituational: ${v.sit.map(([w, i]) => `${w} → ${i}`).join("; ")}`;
 function buildText(v){
-  return [`${v.n} ${v.r} · ${v.blabel} · patch ${META.patch}`, itemsText(v).split("\n").slice(1).join("\n"), runesText(v).split("\n").slice(1).join("\n"), `Spells: ${v.ss.join(" + ")}`, `Skills: max ${v.s}`, `Combo: ${v.c}`].join("\n");
+  return [`${v.n} ${v.r} · ${v.blabel} · patch ${META.patch}`, itemsText(v).split("\n").slice(1).join("\n"), runesText(v).split("\n").slice(1).join("\n"), `Spells: ${v.ss.join(" + ")}`, `Skills: ${/>/.test(v.s) ? `max ${v.s}` : v.s}`, `Combo: ${COMBO.text(v)}`].join("\n");
 }
 /* an item set the League client can import: Collection > Items > Import item sets */
 function itemSet(v, extra){
   const id = n => A && A.itemMeta[n] && A.itemMeta[n].id, blk = (type, l) => ({ hideIfSummonerSpell: "", showIfSummonerSpell: "", type, items: l.filter(id).map(n => ({ id: String(id(n)), count: 1 })) });
   return JSON.stringify({ title: `Rift: ${v.n} ${v.blabel}${extra ? " (this game)" : ""}`, type: "custom", map: "any", mode: "any", sortrank: 0, startedFrom: "blank", preferredItemSlots: [], associatedChampions: A && A.key ? [A.key[v.id]] : [], associatedMaps: [11],
-    blocks: [blk("Start", v.st), blk("First back", [bigComp(v.core[0]) || "Boots", "Control Ward"]), blk("Build in this order", extra || [v.core[0], v.b, ...v.core.slice(1)].filter(Boolean)), blk("Then finish with", extra ? [] : v.lt), blk("Situational", [...new Set([...v.sit.map(x => x[1]), ...(v.or || [])])])].filter(b => b.items.length) });
+    blocks: [blk(swift() ? `Start: ${openingBuy(v).first}, then` : "Start", openingBuy(v).items), blk("First back", [bigComp(v.core[0]) || "Boots", "Control Ward"]), blk("Build in this order", extra || [v.core[0], v.b, ...v.core.slice(1)].filter(Boolean)), blk("Then finish with", extra ? [] : v.lt), blk("Situational", [...new Set([...v.sit.map(x => x[1]), ...(v.or || [])])])].filter(b => b.items.length) });
 }
 const copyRow = (v, g) => `<div class="copyrow"><span>Copy</span><button type="button" data-cp="items" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Items</button><button type="button" data-cp="runes" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Runes</button><button type="button" data-cp="all" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Everything</button><button type="button" data-cp="set" data-cg="${g || ""}" data-cid="${v.id}:${v.bid}">Item set for League</button>${q("itemset")}</div>`;
 function doCopy(kind, cid, g){
@@ -130,11 +130,11 @@ function doCopy(kind, cid, g){
 }
 /* items as one clear strip: first item, boots, the rest of the core, then the finishers */
 function itemStrip(v){
-  const line = [v.core[0], ...(v.b ? [v.b] : []), ...v.core.slice(1)], or = (v.or || []).filter(n => !v.sit.some(x => x[1] === n)), tile = n => `<span class="mi" data-gx="${esc(itemTip(n))}">${itemIco(n, 20)}${esc(n)}</span>`, g = line.reduce((t, n) => t + gold(n), 0);
+  const line = [v.core[0], ...(v.b ? [v.b] : []), ...v.core.slice(1)], or = (v.or || []).filter(n => !v.sit.some(x => x[1] === n)), tile = n => `<span class="mi" data-gx="${esc(itemTip(n))}">${A && A.itemMeta[n] ? itemIco(n, 20) : ""}${esc(n)}</span>`, g = line.reduce((t, n) => t + gold(n), 0);
   return `<ol class="lineup up">${line.map((n, i) => `<li class="${v.core.includes(n) ? "corei" : ""}" data-gx="${esc(itemTip(n))}"><span class="ln">${i + 1}</span>${itemIco(n, 48)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
     <div class="upl">Then finish with</div><ol class="lineup up fin">${v.lt.map(n => `<li data-gx="${esc(itemTip(n))}">${itemIco(n, 40)}<span class="lnm">${esc(n)}</span></li>`).join("")}</ol>
-    ${v.q ? `<p class="strip-n slotn sqst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 22)}<span>Your support item turns into <b>${esc(v.q)}</b> for free when its quest is done. It keeps its own slot, so you buy five.</span></p>` : SLOT_NOTE[v.r] ? `<p class="strip-n slotn">${SLOT_NOTE[v.r]}</p>` : ""}
-    <p class="strip-n">Start with ${v.st.map(tile).join(" ")} <span class="gold-t">${g.toLocaleString()}g for the first ${line.length}</span></p>${or.length ? `<p class="strip-n alsog">Also good ${or.map(tile).join(" ")}</p>` : ""}`;
+    ${v.q ? `<p class="strip-n slotn sqst" data-gx="${esc(itemTip(v.q))}">${itemIco(v.q, 22)}<span>Your support item turns into <b>${esc(v.q)}</b> for free when its quest is done. It keeps its own slot, so you buy five.</span></p>` : slotNote(v.r) ? `<p class="strip-n slotn">${slotNote(v.r)}</p>` : ""}
+    <p class="strip-n">Start with ${openingBuy(v).items.map(tile).join(" ")} <span class="gold-t">${g.toLocaleString()}g for the first ${line.length}</span></p>${or.length ? `<p class="strip-n alsog">Also good ${or.map(tile).join(" ")}</p>` : ""}`;
 }
 const swapsOf = v => v.sit.filter(([, n]) => !v.core.includes(n) && !v.lt.includes(n)); /* never offer a swap for something already in the build */
 const swapsHTML = v => swapsOf(v).length ? `<div class="swaps">${swapsOf(v).map(([w, n]) => `<div class="swap"><span class="w">If they have ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div>` : "";
@@ -170,19 +170,21 @@ function renderChampion(c){
     <header class="hero">${splashImg(c.id)}
       <div class="hero-actions"><button class="round" type="button" data-share="${c.id}" title="Copy a link to this champion" aria-label="Copy a link to ${esc(c.n)}">${ICON.link}</button><button class="round" type="button" data-play="${c.id}" title="Play ${esc(c.n)} in the In game tab" aria-label="Play ${esc(c.n)} in the In game tab">${ICON.swords}</button>${starBtn(c, "round")}</div>
       <div class="hero-in">${champPic(c, 76)}<div><h2>${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
-        <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? " · few games" : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
+        <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? `<span class="fewg"> · few games</span>` : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
     </header>
     <div class="stabs" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
     <div class="sheet-cols" data-on="${sheetTab}">
     <div class="sg" data-g="build">
-      <section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}${proCon(b)}<p class="bsrc">${bSource(b)}</p>
-        <div class="gacts"><button type="button" class="icon-btn" data-pinb="${c.id}:${b.id}" aria-pressed="${mine}">${ICON.save}${mine ? "Your build" : "Make this my build"}</button></div>${mine ? savedNews(v) : ""}</section>
+      <div><section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}</section>
+      ${skillComboHTML(v, null)}</div>
       <div class="sg-side">
+      <section class="sec bsec"><h3><span class="h3t">About this build</span></h3>${proCon(b)}<p class="bsrc">${bSource(b)}</p>
+        <div class="gacts"><button type="button" class="icon-btn" data-pinb="${c.id}:${b.id}" aria-pressed="${mine}">${ICON.save}${mine ? "Your build" : "Make this my build"}</button></div>${mine ? savedNews(v) : ""}</section>
       ${swapsOf(v).length ? `<section class="sec"><h3><span class="h3t">Swap in when needed</span></h3>${swapsHTML(v)}</section>` : ""}
       ${multi ? fold("cmpp", "Compare the paths", "", folds.cmpp ? pathsHTML(c) : `<div data-lazy="cmpp"></div>`) : ""}
       ${oddOf(c) ? fold("odd", "Off the beaten path", oddOf(c).label, oddHTML(c)) : ""}
       ${fold("back", "When to go back to base", `toward ${v.core[0]}`, backHTML(v))}
-      ${fold("shop", "Shopping list", "what to buy with 800g, 1,300g or 2,100g", shopListHTML(v, [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), null))}
+      ${fold("shop", "Shopping list", "with 800g, 1,300g or 2,100g", shopListHTML(v, [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), null))}
       ${fold("copy", "Copy this build", "", copyRow(v))}</div>
     </div>
     <div class="sg" data-g="runes">
@@ -192,8 +194,7 @@ function renderChampion(c){
     </div>
     <div class="sg" data-g="play">
       <div><p class="tip">${ICON.bulb}<span>${esc(c.tip)}</span></p>
-      <section class="sec"><h3><span class="h3t">Main combo</span></h3>${COMBO.html(c)}<div class="combo">${comboHTML(c)}</div><p class="note cv-ft">An animation by Rift, not game footage. <a href="${esc(footage(c))}" target="_blank" rel="noopener">See real ${esc(c.n)} combos on YouTube</a></p></section>
-      <section class="sec"><h3><span class="h3t">Skill order</span></h3>${levelGrid(v, true)}</section></div>
+      <section class="sec"><h3><span class="h3t">Main combo</span></h3>${COMBO.html(c)}<div class="combo">${comboHTML(c)}</div><p class="skc-say">${esc(comboWhen(c, true))}</p><p class="note cv-ft">An animation by Rift, not game footage. <a href="${esc(footage(c))}" target="_blank" rel="noopener">See real ${esc(c.n)} combos on YouTube</a></p></section></div>
       <div class="sg-side">${fold("power", "When you're strong", `${scaleTag(c)} game`, powerHTML(v), innerWidth >= 900)}
       ${ab ? fold("abil", "Abilities", "", `<section class="sec"><div class="abil">${ab.a.map((a, i) => {
         const st = spriteStyle("abil", A.idx[c.id] * 5 + i, 34);

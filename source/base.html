@@ -172,16 +172,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .carrow{color:var(--gold);font-size:1.2rem;line-height:1;margin-top:11px}
 .keycap{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:var(--key-bg);border:1px solid var(--key-edge);border-bottom-width:3px;font-family:var(--f-mono);font-weight:700;font-size:.8rem}
 
-/* Skill order grid */
-.lvl{overflow-x:auto;padding-bottom:2px}
-.lvl table{border-collapse:separate;border-spacing:3px;font-family:var(--f-mono);font-size:.68rem;min-width:500px;width:100%}
-.lvl th{color:var(--muted);font-weight:600;text-align:center;padding:0}
-.lvl td{height:24px;border-radius:5px;background:var(--sunk);text-align:center;font-weight:700;padding:0}
-.lvl td.on{background:var(--blue);color:var(--surface)}
-.lvl td.on.r{background:var(--gold)}
-.lvl th[scope="row"]{text-align:left;white-space:nowrap;padding-right:4px}
-.lvl th[scope="row"] span{display:inline-flex;align-items:center;gap:5px}
-.lvl .ico{border-radius:4px}
 .note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .order{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .order .ico{border-radius:8px}
@@ -250,10 +240,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .gmw{font-family:var(--f-mono);font-size:.68rem;font-weight:700}
 .banc{border-color:rgb(232 64 87 / .6)!important;color:#FF8794!important}
 .banc svg{width:14px;height:14px}
-.gbest{margin:10px 0 4px;border:1px dashed #2A3B55;border-radius:12px;padding:0 12px}
-.gbest summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:.88rem;color:var(--gold-hi,var(--gold))}
-.gbest[open]{padding-bottom:10px}
-.gbest-n{margin:8px 0 0;font-size:.76rem;color:var(--muted)}
 .gbm{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:0 5px;align-self:flex-start;line-height:1.5}
 .gmw.g{color:var(--good)}.gmw.b{color:#FF6B7E}
 .gm-empty{font-size:.88rem;color:var(--muted);display:flex;align-items:center;gap:8px}
@@ -594,9 +580,6 @@ body::before{background:#04101C}
 .abil .k.r,.kb.r{color:var(--gold);border-color:var(--gold)}
 .carrow,.order .gt{color:var(--gold)}
 .ctxt{border-color:#2A3A52}
-.lvl td{background:#0A1628}
-.lvl td.on{background:linear-gradient(180deg,#14B8AA,#0A8F86);color:#01131A}
-.lvl td.on.r{background:linear-gradient(180deg,#E3C98F,#A8874C);color:#1A1205}
 .num{background:#06101D;border-color:var(--gold-deep);color:var(--gold)}
 .item{background:#081524;border-color:#22324A;color:var(--ink)}
 .item.core{background:linear-gradient(180deg,rgb(200 170 110 / .18),rgb(200 170 110 / .06));border-color:var(--gold-deep)}
@@ -749,7 +732,6 @@ body[data-view="list"] .panel-wrap{display:none}
 .game .gs-sub,.game .foes{max-width:560px;margin-inline:auto}
 .game .gs-sub{margin-top:16px}
 .game .gmains,.game .gs-me,.game .gs-acts{justify-content:center}
-.game .gbest{max-width:620px;margin-inline:auto}
 .game .foes{gap:10px}
 .foe{position:relative;aspect-ratio:1;justify-content:center}
 .foe.empty{min-height:0}
@@ -773,9 +755,6 @@ body[data-view="list"] .panel-wrap{display:none}
 .game .gm{font-size:.98rem}
 .game .gm-empty{justify-content:center;text-align:center;font-size:.95rem}
 /* "Still choosing?" only as wide as its text until opened */
-.game .gbest{width:fit-content;max-width:min(620px,100%);margin:14px auto 0;padding:0 16px}
-.game .gbest summary{text-align:center;font-size:.95rem}
-.game .gbest-n{text-align:center;font-size:.82rem}
 .game .foes{max-width:600px;gap:12px}
 .foe.empty .fadd{font-size:.86rem}
 .foe .fr{font-size:.68rem}
@@ -1108,7 +1087,7 @@ body[data-view="list"] .grid:has(.card.big){grid-template-columns:repeat(auto-fi
 .pk-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold-deep);background:#06101D;color:var(--gold-hi);font-size:1.1rem;line-height:1;padding:0}
 .pk-x:hover{border-color:var(--gold);color:#fff}
 #gpgrid{max-height:min(56vh / var(--z,1),540px);overflow:auto;padding:4px 2px;scrollbar-width:thin}
-body[data-picking="1"] :is(#list-h,#hint,.list-top,#grid,#bansec,#easybar,.gbest),body[data-picking="1"] .game .gs-sub > span + span{display:none}
+body[data-picking="1"] :is(#list-h,#hint,.list-top,#grid,#bansec,#easybar),body[data-picking="1"] .game .gs-sub > span + span{display:none}
 /* Side panel close button: the rest of the page then takes the full width */
 .pclose{display:none}
 @media (min-width:900px){
@@ -1490,7 +1469,13 @@ const GLOSS = {
 const q = k => `<button class="gq" type="button" data-gl="${k}" aria-label="What does this mean?">?</button>`;
 const TREE_VAR = {Precision:"--t-precision",Domination:"--t-domination",Sorcery:"--t-sorcery",Resolve:"--t-resolve",Inspiration:"--t-inspiration"};
 const TREE_OF = {}; for (const [t, ks] of Object.entries(META.keystones)) ks.forEach(k => TREE_OF[k] = t);
-const R_AT_ONE = new Set(["Jayce","Elise","Nidalee","Karma"]);
+/* Champions whose skill points break the usual pattern (5 ranks for Q, W and E, 3 for the ultimate):
+   max = most points an ability can take, have = ranked for free at the start, first = what goes in at levels 1 to 3 (Azir has to start with W;
+   Leona's W does nothing alone). free = the ultimate already works at level 1. Checked against the League wiki, Dec 2026. */
+const SKILL_X = {
+  Jayce: { max: { Q: 6, W: 6, E: 6, R: 0 }, free: 1 }, Udyr: { max: { Q: 6, W: 6, E: 6, R: 6 } }, Yuumi: { max: { Q: 6 }, have: { W: 1 } },
+  Elise: { free: 1 }, Nidalee: { free: 1 }, Karma: { free: 1 }, Azir: { first: "WQE" }, Leona: { first: "QEW" }
+};
 
 const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -1703,8 +1688,7 @@ function backHTML(c){
   const L = backLadder(c.core[0]); if (!L) return "";
   const g1 = gold(L.great) + 75, f1 = L.fine ? gold(L.fine) + 75 : null;
   const rung = (cls, amt, label, body) => `<li class="${cls}"><span class="bkg">${amt}</span><div><strong>${label}</strong>${body}</div></li>`;
-  const guard = c.st.includes("Doran's Ring") ? "Guardian's Orb" : c.st.some(n => /Doran's (Shield|Helm)/.test(n)) ? "Guardian's Horn" : c.st.includes("Doran's Blade") || c.st.includes("Doran's Bow") ? "Guardian's Blade or Hammer" : null;
-  const opener = swift() ? rung("start", "1,400g", "Opening buy", `<small>${c.r === "Jungle" ? "Swift Play starts you with 1,400g. Buy your jungle pet, then put the rest toward the parts below." : c.r === "Support" ? "Swift Play starts you with 1,400g. Buy World Atlas, then put the rest toward the parts below." : `Swift Play starts you with 1,400g at level 3. Buy ${guard ? `a ${guard}` : "your Guardian starter"} (it replaces Doran's items), then put what's left toward ${esc(L.fine || L.great)}.`}</small>`) : "";
+  const opener = swift() ? rung("start", "1,400g", "Opening buy", `<small>${c.r === "Jungle" ? "Swift Play starts you with 1,400g. Buy your jungle pet, then put the rest toward the parts below." : c.r === "Support" ? "Swift Play starts you with 1,400g. Buy World Atlas, then put the rest toward the parts below." : `Swift Play starts you with 1,400g at level 3. Buy ${esc(openingBuy(c).first)} (it replaces Doran's items), then put what's left toward ${esc(openingBuy(c).items[1] || L.fine || L.great)}.`}</small>`) : "";
   return `<section class="sec"><h3><span class="h3t">When to back${q("back")}</span><span class="aside">toward ${esc(L.item)}</span></h3>
     ${queueSwitch()}
     <ol class="bkl">${opener}
@@ -1887,59 +1871,41 @@ function renderGrid(){
   document.getElementById("random").hidden = mode === "game";
 }
 
-/* Skill points by level, worked out from the max order */
+/* Skill points by level, worked out from the max order and the game's own rules: one point in each ability first, the ultimate at 6, 11 and 16,
+   and no ability above half your level, rounded up (so its 3rd point waits for level 5, the 4th for 7 and the 5th for 9) */
 function levelPlan(c){
-  const order = c.s.split(">").map(s => s.trim()[0]);
-  const rBasic = order.includes("R");
-  const rLv = rBasic ? [] : R_AT_ONE.has(c.n) ? [1, 6, 11, 16] : [6, 11, 16];
-  const pri = rBasic ? order.concat(["Q","W","E","R"].filter(k => !order.includes(k))) : order;
-  const cap = k => (k === "R" && !rBasic ? 3 + (R_AT_ONE.has(c.n) ? 1 : 0) : 5);
-  const pts = {Q:0, W:0, E:0, R:0}, lv = [];
+  const order = String(c.s || "").split(">").map(s => s.trim()[0]).filter(k => "QWER".includes(k)), rBasic = order.includes("R");
+  if (order.length < 3) return { lv: [], rBasic }; /* Aphelios: his points go into stats */
+  const x = SKILL_X[c.n] || {}, max = { Q: 5, W: 5, E: 5, R: 3, ...x.max }, pts = { Q: 0, W: 0, E: 0, R: 0, ...x.have }, lv = [];
+  const pri = [...order, ...["Q", "W", "E", "R"].filter(k => !order.includes(k) && (k !== "R" || rBasic))], first = x.first ? [...x.first] : pri;
   for (let L = 1; L <= 18; L++) {
-    let k;
-    if (rLv.includes(L)) k = "R";
-    else k = pri.find(x => pts[x] === 0) || pri.find(x => pts[x] < cap(x)) || "R";
+    const fits = k => pts[k] < max[k] && pts[k] < Math.ceil(L / 2);
+    const k = !rBasic && max.R && [6, 11, 16].includes(L) ? "R" : first.find(k => !pts[k] && fits(k)) || pri.find(fits) || pri.find(k => pts[k] < max[k]);
     pts[k]++; lv.push(k);
   }
   return { lv, rBasic };
 }
-function levelGrid(c, full = true){
-  if (!/>/.test(c.s)) return `<p class="note" style="margin:0">${esc(c.s)}</p>`;
-  const { lv, rBasic } = levelPlan(c);
-  const ab = abilities(c);
-  const order = c.s.split(">").map(s => s.trim()[0]);
-  const ordHTML = order.map(k => { const st = abilIco(c, k, 30); const nm = ab ? ab.a["PQWER".indexOf(k)].n : k;
-    return `<span class="o" title="${esc(nm)}">${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span>`; }).join('<span class="gt" aria-hidden="true">›</span>');
-  const head = `<tr><th></th>${lv.map((_, i) => `<th scope="col">${i + 1}</th>`).join("")}</tr>`;
-  const rows = ["Q","W","E","R"].map(k => {
-    const st = abilIco(c, k, 18);
-    return `<tr><th scope="row"><span>${st ? `<span class="ico" style="${st}"></span>` : ""}${k}</span></th>${lv.map(x => `<td class="${x === k ? "on" + (k === "R" ? " r" : "") : ""}">${x === k ? k : ""}</td>`).join("")}</tr>`;
-  }).join("");
-  const rNote = `<p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
-  if (!full) return `<div class="order">${ordHTML}</div>${rNote.replace("</p>", " Level the first ability whenever you can.</p>")}`;
-  return `<div class="order">${ordHTML}</div><div class="lvl"><table aria-label="Skill points by champion level">${head}${rows}</table></div><p class="note">${rBasic ? "Udyr has no ultimate; rank stances in this order." : "Ultimate at every chance (levels " + (R_AT_ONE.has(c.n) ? "1, " : "") + "6, 11, 16)."}</p>`;
-}
 
-const STEP_KEY = /^(?:(Q|W|E|R)([1-3])?|AA|Flash)$/;
-function comboHTML(c){
-  const ab = abilities(c);
-  return c.c.split(">").map(s => s.trim()).filter(Boolean).map(step => {
-    const m = step.match(/^(.*?)(\s*\(.*\))?$/);
-    const main = m[1].trim(), note = m[2] ? m[2].trim().replace(/^\(|\)$/g, "") : "";
-    const tokens = main.split(/\s+/);
-    const keyTok = tokens.find(t => STEP_KEY.test(t.replace(/[,.:]$/, "")));
-    if (!keyTok) return `<span class="cstep"><span class="ctxt">${esc(main)}</span>${note ? `<span class="ct">${esc(note)}</span>` : ""}</span>`;
-    const label = [tokens.filter(t => t !== keyTok).join(" "), note].filter(Boolean).join(" · ");
-    const k = keyTok.replace(/[,.:]$/, "");
-    let pic;
-    if (k === "AA") pic = `<span class="keycap" title="Basic attack">AA</span>`;
-    else if (k === "Flash") pic = `<span class="cico" title="Flash">${sumIco("Flash", 40)}</span>`;
-    else {
-      const st = abilIco(c, k[0], 40);
-      const nm = ab ? ab.a["PQWER".indexOf(k[0])].n : "";
-      pic = st ? `<span class="cico" title="${esc(nm)}"><span class="ico" style="${st}"></span><span class="kb${k[0] === "R" ? " r" : ""}">${esc(k)}</span></span>` : `<span class="keycap">${esc(k)}</span>`;
-    }
-    return `<span class="cstep">${pic}${label ? `<span class="ct">${esc(label)}</span>` : ""}</span>`;
+/* The combo as a row of keys. It reads the same steps as the animated replay (COMBO.steps in combo.js), so the two can't disagree.
+   One .cstep per step: the replay lights them up by number. */
+const FORM_SAY = { Human: "human form", Spider: "spider form", Ranged: "cannon form", Hammer: "hammer form", Mini: "small Gnar", Mega: "big Gnar", Attached: "riding an ally", Burrowed: "underground" };
+function comboHTML(c, d = 40){ /* d: how big the pictures are */
+  const ab = abilities(c), nth = ["", "1st", "2nd", "3rd"];
+  const key = k => {
+    if (k === "AA") return `<span class="keycap" title="Basic attack">AA</span>`;
+    if (k === "Flash") return `<span class="cico" title="Flash">${sumIco("Flash", d)}</span>`;
+    const K = k[0].toUpperCase(), st = abilIco(c, K, d), nm = ab ? ab.a["PQWER".indexOf(K)].n : "";
+    return st ? `<span class="cico" title="${esc(nm)}"><span class="ico" style="${st}"></span><span class="kb${K === "R" ? " r" : ""}">${K}</span></span>` : `<span class="keycap">${K}</span>`;
+  };
+  return COMBO.steps(c).map(s => {
+    const runs = []; for (const a of s.acts) { const l = runs[runs.length - 1]; if (l && l.k === a.k) l.n++; else runs.push({ k: a.k, n: 1 }); }
+    const real = runs.filter(r => /^([QWERqwer]\d?|AA|Flash)$/.test(r.k)), word = s.main.replace(/\b(Human|Spider|Ranged|Hammer|Mini|Mega|Attached|Burrowed):?/g, (_, f) => FORM_SAY[f] + ",");
+    if (!real.length || /barrel/i.test(s.main)) return `<span class="cstep"><span class="ctxt">${esc(s.main)}</span>${s.note ? `<span class="ct">${esc(s.note)}</span>` : ""}</span>`;
+    /* what's left once the keys are drawn: "E (charm)" leaves charm, "AA x3 (stun)" leaves stun */
+    const rest = word.replace(/\bAA spears x N\b/, "stack spears").replace(/\b(?:[QWER][1-3]?|AA|Flash)\b(?:\s*x\s?\d\b)?/g, " ").replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/^[\s,+]+|[\s,+]+$/g, "");
+    const nums = [...new Set(real.map(r => +r.k[1] || 0).filter(Boolean))], note = /^[QWER](\s*x\s?\d)?$/.test(s.note) ? "" : s.note;
+    const label = [rest, nums.length === 1 && !real.some(r => r.k === "AA") ? nth[nums[0]] : "", note].filter(Boolean).join(", ") || (real.every(r => r.k === "AA") ? "attack" : "");
+    return `<span class="cstep"><span class="ckeys">${real.map(r => key(r.k) + (r.n > 1 ? `<span class="cx">×${r.n}</span>` : "")).join('<span class="cp">+</span>')}</span>${label ? `<span class="ct">${esc(label)}</span>` : ""}</span>`;
   }).join('<span class="carrow" aria-hidden="true">›</span>');
 }
 function itemChip(n, cls = ""){
@@ -2166,7 +2132,7 @@ function renderCounter(e){
     ${e.vs ? `<p class="tip vs">${ICON.swords}<span><strong>How to beat ${esc(e.n)}:</strong> ${esc(e.vs)}</span></p>` : ""}
     <section class="sec"><h3><span class="h3t">Pick one of these${q("counter")}</span> <span class="aside">${picks.length} found</span></h3>${picks.length ? `<div class="cf-list">${picks.map(row).join("")}</div>` : `<p class="hint">No counters listed for ${esc(e.n)} yet.</p>`}</section>
     ${avoid.length ? `<section class="sec"><h3><span class="h3t">Avoid picking${q("avoid")}</span></h3><div class="mu">${avoid.map(c => muBtn(c.n)).join("")}</div></section>` : ""}
-    <section class="sec"><button class="icon-btn" type="button" data-open="${e.id}">${ICON.swords}Open the full ${esc(e.n)} sheet</button></section>`;
+    <section class="sec"><button class="icon-btn" type="button" data-open="${e.id}">${ICON.swords}Open ${esc(e.n)}'s page</button></section>`;
 }
 
 
@@ -2207,12 +2173,12 @@ function renderDuo(){
   const order = PARTNER_ORDER[c.r] || [];
   const lanes = order.map(l => ({ l, rows: partners(c, l) })).filter(x => x.rows.length);
   const main = lanes[0];
-  const prow = (x, big) => `<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}" title="${esc(c.n)} + ${esc(x.c.n)}: ${x.wr}% over ${x.g.toLocaleString()} games">${champPic(x.c, big ? 38 : 30)}<span class="mun">${esc(x.c.n)}${favs.has(x.c.id) ? `<span class="fav-tag">Your main</span>` : ""}<small>${fmtG(x.g)} games</small></span>${wrBar(x.wr)}<span class="muv ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}%</span></button>`;
+  const prow = (x, big) => `<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}" title="${esc(c.n)} + ${esc(x.c.n)}: ${x.wr}% over ${x.g.toLocaleString()} games">${champPic(x.c, big ? 38 : 30)}<span class="mun"><span class="mun-n">${esc(x.c.n)}${favs.has(x.c.id) ? `<span class="fav-tag">Your main</span>` : ""}</span><small>${fmtG(x.g)} games</small></span>${wrBar(x.wr)}<span class="muv ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}%</span></button>`;
   return `<header class="hero" style="min-height:180px">${splashImg(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for</div><h2>${esc(c.n)}</h2><div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span></div></div></div></header>
-    ${main ? `<section class="sec keys"><h3><span class="h3t">Best ${esc(main.l)} partners${q("duo")}</span><span class="aside">${main.rows.length} ranked</span></h3><div class="mul">${main.rows.slice(0, 6).map(x => prow(x, true)).join("")}</div>
+    ${main ? `<section class="sec keys"><h3><span class="h3t">Best ${esc(main.l.toLowerCase())} partners${q("duo")}</span><span class="aside">${main.rows.length} ranked</span></h3><div class="mul">${main.rows.slice(0, 6).map(x => prow(x, true)).join("")}</div>
       ${main.rows.length > 8 ? `<div class="upl" style="margin-top:12px">Avoid pairing with</div><div class="mul">${main.rows.slice(-3).reverse().map(x => prow(x, false)).join("")}</div>` : ""}</section>` : `<section class="sec"><p class="note" style="margin:0">Not enough games yet for ${esc(c.n)}'s partners.</p></section>`}
     ${lanes.slice(1).map(x => `<section class="sec"><h3><span class="h3t">With a ${esc(x.l)} laner</span></h3><div class="mul">${x.rows.slice(0, 4).map(r => prow(r, false)).join("")}</div></section>`).join("")}
-    <section class="sec"><p class="note" style="margin:0 0 10px">Win rate when both are on the same team, ranked Emerald+ (op.gg, patch ${esc((c.sy || {}).p || "")}). Small samples are pulled toward 50%.</p><div class="gacts"><button class="icon-btn" type="button" data-open="${c.id}">${ICON.swords}Open the full ${esc(c.n)} sheet</button><button class="icon-btn" type="button" data-mode="duo-home">All best duos</button></div></section>`;
+    <section class="sec"><p class="note" style="margin:0 0 10px">Win rate when both are on the same team, ranked Emerald+ (op.gg, patch ${esc(pfix((c.sy || {}).p || ""))}). Small samples are pulled toward 50%.</p><div class="gacts"><button class="icon-btn" type="button" data-open="${c.id}">${ICON.swords}Open ${esc(c.n)}'s page</button><button class="icon-btn" type="button" data-mode="duo-home">All best duos</button></div></section>`;
 }
 
 /* ===== Ban helper: enemies in the same role that beat your champions most, weighted by how often they are picked ===== */
@@ -2641,7 +2607,7 @@ function renderGame(){
   const head = vo && A && A.splashSet.has(me.id) && A.splashSet.has(vo.id) ? `<header class="hero versus">
       <div class="vs-half vs-me">${splashImg(me.id)}</div><div class="vs-half vs-op">${splashImg(vo.id)}</div>
       <svg class="vs-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="56" y1="0" x2="44" y2="100" vector-effect="non-scaling-stroke"/></svg>
-      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? "ranked win rate in this matchup" : "no data yet"}</small></div>
+      <div class="vs-mid"><span class="vs-wr ${vx ? (vx.wr >= 51.5 ? "g" : vx.wr < 48.5 ? "b" : "") : ""}">${vx ? vx.wr.toFixed(1) + "%" : "VS"}</span><small>${vx ? `ranked win rate<span class="vs-more"> in this matchup</span>` : "no data yet"}</small></div>
       <div class="hero-in vs-in"><div class="vs-side">${champPic(me, 56)}<div><div class="title">You · ${esc(myPos(me))}</div><h2>${esc(me.n)}</h2></div></div>
         <div class="vs-side r"><div><div class="title">Enemy ${esc(game.pos[vo.id] || vo.r)} · ${foes.length}/5 picked</div><h2>${esc(vo.n)}</h2></div>${champPic(vo, 56)}</div></div></header>` : plainHead;
   const active = Object.values(timers).filter(t => t.end > Date.now()).length;
@@ -2814,8 +2780,8 @@ function planBuild(me, foes, a){
 function upgradePath(me, foes, a){
   const pl = planBuild(me, foes, a), opp = pl.opp, steps = [];
   const meleeLane = ["tank","fighter","assassin","apfighter"].includes(a.kd) && (me.r === "Top" || me.r === "Mid");
-  const shieldStart = meleeLane && opp && (opp.f || []).includes("ranged") && me.st.includes("Doran's Blade") && gold("Doran's Shield");
-  steps.push({ stage:"Start", items: me.st.map(n => shieldStart && n === "Doran's Blade" ? { n: "Doran's Shield", game: true } : { n }), why: shieldStart ? `Doran's Shield instead of Doran's Blade: ${opp.n} will poke you from range all lane and the shield heals it back.` : "Buy these before leaving base." });
+  const shieldStart = !swift() && meleeLane && opp && (opp.f || []).includes("ranged") && me.st.includes("Doran's Blade") && gold("Doran's Shield");
+  steps.push({ stage:"Start", items: openingBuy(me).items.map(n => shieldStart && n === "Doran's Blade" ? { n: "Doran's Shield", game: true } : { n }), why: shieldStart ? `Doran's Shield instead of Doran's Blade: ${opp.n} will poke you from range all lane and the shield heals it back.` : startWhy(me) });
   let fb = null, fbWhy = "";
   const ah = pl.picks.find(p => (ITEMX[p.n] || {}).antiheal);
   if (ah && opp && me.r !== "Jungle" && (opp.f || []).includes("heal")) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb") || null; if (fb) fbWhy = `${opp.n} heals in lane, so early anti-heal hurts them most.`; }
@@ -2935,7 +2901,7 @@ function renderBuild(me, foes){
       <div class="ebe">${steps.answers.map(x => `<div class="eb"><button type="button" class="ebf" data-open="${x.f.id}" title="Open ${esc(x.f.n)}'s sheet">${champPic(x.f, 38)}<span><strong>${esc(x.f.n)}</strong><small data-r="${esc(game.pos[x.f.id] || x.f.r)}">${esc(game.pos[x.f.id] || x.f.r)}${x.lane ? " · your lane" : ""}</small></span></button><div class="eba">${x.item ? `<span class="ebi" data-gx="${esc(itemTip(x.item))}">${itemIco(x.item, 26)}${esc(x.item)}</span>` : `<span class="ebi none">No item needed in this build</span>`}<p>${esc(x.note)}${x.f.wd ? " Keep a Control Ward or Oracle Lens ready for their stealth." : ""}</p></div></div>`).join("")}</div>
     </section>
     ${setupBlock(me, false)}
-    <section class="sec gacts"><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}Open the full ${esc(me.n)} sheet</button><button class="icon-btn" type="button" data-gclear>New game</button></section>`;
+    <section class="sec gacts"><button class="icon-btn" type="button" data-open="${me.id}">${ICON.swords}Open ${esc(me.n)}'s page</button><button class="icon-btn" type="button" data-gclear>New game</button></section>`;
 }
 
 
@@ -3024,7 +2990,7 @@ function renderLane(me, foes){
     <section class="sec"><h3><span class="h3t">${esc(o.n)}'s cooldowns${q("cooldowns")}</span> <span class="aside">rank 1 → 5</span></h3><div class="abil cdt">${cds}</div><p class="note">Trade right after they use their big cooldown; back off when it's ready again.</p></section>
     <section class="sec"><h3>How ${esc(o.n)} plays</h3><div class="combo">${comboHTML(o)}</div>${o.vs ? `<p class="tip vs" style="margin:12px 0 0">${ICON.swords}<span><strong>How to beat ${esc(o.n)}:</strong> ${esc(o.vs)}</span></p>` : `<p class="tip" style="margin:12px 0 0">${ICON.bulb}<span>${esc(o.tip)}</span></p>`}</section>
     <section class="sec" aria-live="off"><h3><span class="h3t">Their spells${q("spells")}</span> <span class="aside">tap when used</span></h3>${spellRow(o)}</section>
-    <section class="sec gacts"><button class="icon-btn" type="button" data-open="${o.id}">${ICON.swords}Open the full ${esc(o.n)} sheet</button></section>`;
+    <section class="sec gacts"><button class="icon-btn" type="button" data-open="${o.id}">${ICON.swords}Open ${esc(o.n)}'s page</button></section>`;
 }
 function timersText(){
   const out = [];
@@ -3066,6 +3032,7 @@ function route(){
   else if (h === "duo") { mode = "duo"; duoId = null; }
   else if (h.startsWith("duo-") && byId[h.slice(4)]) { mode = "duo"; duoId = h.slice(4); duoSheet = true; }
   else { mode = "champ"; current = null; }
+  if (mode !== "champ") current = null; /* on another tab no champion page is open, so opening the same one again is a fresh pick, with its entrance */
   syncModes(); renderRoles();
   renderAll();
   if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;

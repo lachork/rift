@@ -86,7 +86,8 @@
 @keyframes glint2{0%,70%{transform:translateX(-180%) skewX(-20deg)}100%{transform:translateX(380%) skewX(-20deg)}}
 :root[data-fx="2"] .foe.empty.on{animation:pulse2 1.3s ease-in-out infinite}
 @keyframes pulse2{50%{transform:scale(1.045)}}
-:root.idle .hero img,:root.idle .foe.empty.on,:root.idle .bar::after,:root.idle .gs-show::after,:root.idle .icon-btn.start::after{animation-play-state:paused!important}
+:root:not([data-fx="2"]) .bar .patch.up::before{animation:none}
+:root.idle .bar .patch::before,:root.idle .hero img,:root.idle .foe.empty.on,:root.idle .bar::after,:root.idle .gs-show::after,:root.idle .icon-btn.start::after{animation-play-state:paused!important}
 :root[data-fx="0"] *:not(#intro):not(#intro *),:root[data-fx="0"] *::before,:root[data-fx="0"] *::after{animation:none!important;transition:none!important}
 :root:not([data-fx="0"]) .vs-mid{animation:none}
 /* everyday polish */

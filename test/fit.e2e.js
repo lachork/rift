@@ -49,7 +49,9 @@ function measure() {
     const look = async (what, fn) => { if (fn) { await p.evaluate(fn); await wait(350); } const o = await p.evaluate(measure); checks++; if (o.length) { fails++; bad.push(`${w}x${h} ${what}: ${o.join("; ")}`); } };
     await look("champion list");
     await look("My mains", () => { const m = document.querySelector("[data-mainsview]"); if (m) m.click(); });
-    await look("Games", () => { glog.unshift({ t: Date.now() - 3600e3, me: "Jinx", pos: "Bot", foes: ["Garen"], team: [], win: true, ok: null, k: "Jinx,Garen", auto: 1, it: ["Infinity Edge", "Berserker's Greaves"], st: { k: 7, d: 2, a: 9, cs: 210, len: 1800 } }); go("games"); });
+    await look("Stats, records", () => { glog.unshift({ t: Date.now() - 3600e3, me: "Jinx", pos: "Bot", foes: ["Garen"], team: [], win: true, ok: null, k: "Jinx,Garen", auto: 1, it: ["Infinity Edge", "Berserker's Greaves"], st: { k: 7, d: 2, a: 9, cs: 210, len: 1800 } }); go("games"); });
+    await look("Stats, a record's window", () => document.querySelector("#gamessec [data-rkrec]").click());
+    await look("Stats, recent games", () => { document.querySelector("#rkdlg [data-rkclose]").click(); document.querySelector('[data-rkview="games"]').click(); });
     await look("Champions again", () => { const m = document.querySelector("[data-mainsview]"); if (m && m.getAttribute("aria-pressed") === "true") m.click(); go("home"); });
     for (const t of ["build", "runes", "play", "lane", "learn", "stats"]) await look(`Jinx sheet, ${t}`, `(() => { go("Jinx"); sheetTab = ${JSON.stringify(t)}; renderAll(); })()`);
     await look("Counter finder vs Ahri", () => go("vs-Ahri"));

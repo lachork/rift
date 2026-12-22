@@ -4,7 +4,7 @@ const dir = path.join(__dirname, "..", "web"), AXE = fs.readFileSync(require.res
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 /* every main screen, reached the way the app itself gets there */
 const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: runes", "document.querySelector('[data-stab=runes]').click()"], ["champion: play", "document.querySelector('[data-stab=play]').click()"], ["champion: matchups", "document.querySelector('[data-stab=lane]').click()"], ["champion: learn", "document.querySelector('[data-stab=learn]').click()"],
-  ["counter", "go('vs-Yasuo')"], ["duos", "go('duo-Jinx')"], ["in game", "go('game'); game.me = 'Ahri'; game.foes = ['Zed', 'LeeSin', 'Darius', 'Jinx', 'Thresh']; saveGame(); gameSheet = true; renderAll()"], ["settings", "go(''); infoOpen = true; renderInfo()"], ["scan", "infoOpen = false; renderInfo(); document.querySelector('[data-scan]').click()"]];
+  ["counter", "go('vs-Yasuo')"], ["duos", "go('duo-Jinx')"], ["in game", "go('game'); game.me = 'Ahri'; game.foes = ['Zed', 'LeeSin', 'Darius', 'Jinx', 'Thresh']; saveGame(); gameSheet = true; gameTab = 'build'; renderAll()"], ["in game, an item open", "document.querySelector('[data-gitem=\"2\"]').click()"], ["in game, Swift Play", "gItem = null; queue = 'swift'; renderAll()"], ["in game, next buy", "toggleBought(gameView().core[0]); document.getElementById('toast').hidden = true"], ["champion: build, replay open", "toggleBought(gameView().core[0]); queue = 'ranked'; document.getElementById('toast').hidden = true; sheetTab = 'build'; go('Ahri'); setTimeout(() => document.querySelector('[data-skcv]').click(), 60)"], ["settings", "go(''); infoOpen = true; renderInfo()"], ["scan", "infoOpen = false; renderInfo(); document.querySelector('[data-scan]').click()"]];
 
 (async () => {
   const s = http.createServer((q, a) => { let u = decodeURIComponent(q.url.split("?")[0]).replace(/^\/rift/, ""); if (u === "/" || u === "") u = "/index.html"; const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f)] || "text/plain"); a.end(fs.readFileSync(f)); });
@@ -26,6 +26,14 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     const p = await page(vp, { "rcs.favs": ["Ahri", "Jinx"] }), wide = [];
     for (const [k, js] of SCREENS) { if (js) await p.evaluate(js); await p.waitForTimeout(250); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) wide.push(k); }
     ok(`no sideways scrolling at ${vp.join("x")}`, !wide.length, wide.join(", ")); await p.close(); }
+
+  /* ----- formatting that once went wrong: crooked cards, a shine in the wrong corner, a title with nothing under it, names over each other ----- */
+  { const p = await page([390, 844], { "rcs.welcomed": true, "rcs.favs": ["Jinx"] }); const F = await p.evaluate(async () => { const box = e => e.getBoundingClientRect(), out = {};
+      resetGame(); game.me = "AurelionSol"; game.foes = ["Garen", "LeeSin", "TwistedFate", "Jinx", "Renata"]; game.team = []; autoSlots(); saveGame(); gameTab = "build"; mode = "game"; gameSheet = true; renderAll(); await new Promise(r => setTimeout(r, 300));
+      out.tops = new Set([...document.querySelectorAll(".gpicks button")].map(e => Math.round(box(e).top))).size; const m = box(document.querySelector(".vs-mid small")), t = [...document.querySelectorAll(".vs-side h2")].map(box); out.names = t.every(x => x.top >= m.bottom - 1 || x.right <= m.left || x.left >= m.right);
+      gameSheet = false; renderAll(); await new Promise(r => setTimeout(r, 200)); out.shine = getComputedStyle(document.getElementById("gshow")).position === "relative"; out.show = box(document.getElementById("gshow")).left >= 0 && box(document.getElementById("gshow")).right <= innerWidth && document.getElementById("gshow").offsetHeight >= 44; out.title = document.getElementById("list-h").offsetParent === null; return out; });
+    ok("the three picks line up, long names keep clear of the win rate", F.tops === 1 && F.names, JSON.stringify(F)); ok("phone, In game: Show my build stays in place with its shine inside, no title without a list", F.shine && F.show && F.title, JSON.stringify(F));
+    await p.close(); }
 
   /* ----- the Back button never covers the champion's portrait ----- */
   { const bad = []; for (const vp of [[900, 700], [1100, 800], [1366, 768], [1440, 900], [1920, 1080]]) { const p = await page(vp); await p.evaluate(() => go("Ahri")); await p.waitForTimeout(300);

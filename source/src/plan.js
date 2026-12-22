@@ -3,7 +3,7 @@
 let planDone = store.get("rcs.plan", {}); if (!planDone || typeof planDone !== "object" || Array.isArray(planDone)) planDone = {};
 function planSteps(c){
   const done = planDone[c.id] || {}, J = c.r === "Jungle", S = c.r === "Support", bn = banPick(c), foe = bn ? bn.o : byName[(c.w || [])[0]], L = foe && lsnOf(foe), tip = L && L.vs && L.vs[0], n = myRec(c.id).n, out = [];
-  out.push({ k: "combo", t: "Learn the combo by feel", b: `In the Practice Tool, play ${c.c} until you land it five times in a row without looking at your keys.` });
+  out.push({ k: "combo", t: "Learn the combo by feel", b: `In the Practice Tool, play ${COMBO.text(c)} until you land it five times in a row without looking at your keys.` });
   out.push(J ? { k: "farm", t: "Clear every camp in one go", b: "In the Practice Tool, take all your camps once without going back to base. Then try to beat your own time." }
     : S ? { k: "farm", t: "Always have a Control Ward out", b: "Buy one every time you go back, and put it where the next dragon or Baron fight will be." }
     : { k: "farm", t: "Get 70 minions by 10:00", b: "Play ten minutes in the Practice Tool with nobody else there. If 70 is far off, aim for 50 first and add five each try." });

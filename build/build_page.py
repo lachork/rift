@@ -22,7 +22,7 @@ rep('/* Loading-screen checklist: the setup you lock in before the game starts *
 rep('const copyBuild = id => copyText(buildText(byId[id]), "Build copied");','const copyBuild = id => doCopy("all", `${id}:${defB(byId[id]).id}`);')
 cut('function renderBuild(me, foes){',rd('engine.js'))
 rep('${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}</button>${starBtn(c)}</div>`;','${fav && mainsView() ? ` · ${esc(c.wr[3])} tier` : ""}</span>` : ""}${fav && mainsView() && mode === "champ" ? (t => t ? `<span class="cst">You: ${t}</span>` : "")(statLine(c)) : ""}</button>${starBtn(c)}</div>`;')
-rep('/* Hash routes: #Ahri opens',rd('teams.js')+rd('calc.js')+rd('gate.js')+rd('best.js')+rd('threat.js')+rd('skills.js')+rd('shop.js')+rd('swap.js')+rd('stats.js')+rd('sync.js')+rd('mine.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
+rep('/* Hash routes: #Ahri opens',rd('teams.js')+rd('calc.js')+rd('gate.js')+rd('best.js')+rd('threat.js')+rd('skills.js')+rd('opening.js')+rd('shop.js')+rd('swap.js')+rd('stats.js')+rd('sync.js')+rd('mine.js')+rd('access.js')+rd('plan.js')+rd('scan.js')+rd('read.js')+rd('app.js')+rd('combo.js')+rd('fx.js')+rd('smooth.js')+rd('recent.js')+rd('stick.js')+'\n/* Hash routes: #Ahri opens')
 # ---- game
 rep('''function renderGame(){
   const me = byId[game.me];
@@ -94,7 +94,7 @@ const load = f => OFF ? Promise.resolve(OFF.json[f] || null) : fetch(f).then(r =
 (async () => {
   /* Champion data is small''')
 rep('const metaP = fetch("assets/meta.json").then(r => r.ok ? r.json() : null).catch(() => null).then(a','const metaP = load("assets/meta.json").then(a')
-rep('  fetch("lessons.json").then(r => r.ok ? r.json() : null).catch(() => null).then(x','''  const bldP = Promise.all([load("builds.json"), load("stats.json"), load("kits.json")]).then(([b, s, kt]) => { if (b && b.c) BLD = b; if (s && s.c) STAT = s; if (kt && kt.c) loadKits(kt); VIEWS.clear(); return true; });
+rep('  fetch("lessons.json").then(r => r.ok ? r.json() : null).catch(() => null).then(x','''  const bldP = Promise.all([load("builds.json"), load("stats.json"), load("kits.json"), load("moves.json")]).then(([b, s, kt, mv]) => { if (mv && mv.c) MOVES = mv; /* the combo tips on the Build tab read it too */ if (b && b.c) BLD = b; if (s && s.c) STAT = s; if (kt && kt.c) loadKits(kt); VIEWS.clear(); return true; });
   load("lessons.json").then(x''')
 rep('const chgP = fetch("changes.json").then(r => r.ok ? r.json() : null).catch(() => null);','const chgP = load("changes.json");')
 rep('const champs = await fetch("champions.json").then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => null);','const champs = await load("champions.json");')
@@ -264,8 +264,8 @@ rep('    activeSlot = null; if (gameRole !== "All") { gameRole = "All"; renderRo
 rep('if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); return; }','if (activeSide === "me") activeSide = "foe"; saveGame(); renderAll(); FX.placed(game.me, "me"); return; }')
 rep('/* Intro: plays once per browser tab','/* Intro (off when motion is off): plays once per browser tab')
 rep('if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) el.remove();','let fx = null; try { fx = JSON.parse(localStorage.getItem("rcs.fx")); } catch {}\n  if (seen || fx === "off" || (fx !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches)) el.remove();')
-rep('function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }','''function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t);
-  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } a.finished.catch(() => {}).then(() => { if (t.textContent === msg) t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }''')
+rep('function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800); }','''function toast(msg, ann){ const t = document.getElementById("toast"); t.hidden = true; void t.offsetWidth; t.textContent = msg; t.classList.toggle("ann", !!ann); t.hidden = false; clearTimeout(toast.t); if (toast.a) { const o = toast.a; toast.a = null; o.cancel(); } /* a message that was just fading out makes way for this one */
+  toast.t = setTimeout(() => { const a = FX.run(FX.lv() ? t : null, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); if (!a) { t.hidden = true; return; } toast.a = a; a.finished.catch(() => {}).then(() => { if (toast.a !== a) return; toast.a = null; t.hidden = true; a.cancel(); }); }, ann ? 4600 : 1900); }''')
 rep('if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll();\n}\n/* The picker under','if (gameRole !== "All") { gameRole = "All"; renderRoles(); }\n  }\n  saveGame(); renderAll(); if (i < 0) FX.placed(id, "ally");\n}\n/* The picker under')
 rep('  /* optional extras that only exist when Rift','  FX.ready();\n  /* optional extras that only exist when Rift')
 i=h.index('  const m = e.target.closest("[data-mode]");'); j=h.index('  if (m) {',i); e0=h.index('\n  }\n});',j)
@@ -306,7 +306,7 @@ rep('<article class="panel" id="panel" aria-live="polite">','<article class="pan
 for a,b in (("Open this again with the gold ? next to the logo.","Open this again from the settings button next to the logo."),
  ("Every way this champion is really built in ranked games right now. The first one is the strongest overall. The percentage is how often players who finished its three main items won. That number runs high for every build, because you usually finish three items in games that go well, so use it to compare builds with each other. Save the one you like and Rift opens it first.","Two main paths and one that is only about damage. The first is the strongest in ranked games, the second plays differently. A percentage is how often players who finished those three items won. It runs high for every build, because you usually finish three items in games that go well, so use it to compare builds with each other. Paths marked Rift's own or Damage only have no win rate. Save the one you like and Rift opens it first."),
  ("Step by step from the start of the game. Items are chosen for the specific champions on the enemy team: each one names who it's for and what it does against them. Your first item and any core items they don't threaten stay.","Step by step from the start of the game. Best for this game scores every sensible item against these exact enemies and picks the six that work best together, whatever is popular. The other paths keep their plan and swap an item or two for this team.")): rep(a,b)
-rep('With a ${esc(x.l)} laner','${x.l === "Jungle" ? "With a jungler" : x.l === "Support" ? "With a support" : `With a ${esc(x.l)} laner`}')
+rep('With a ${esc(x.l)} laner','${x.l === "Jungle" ? "With a jungler" : x.l === "Support" ? "With a support" : `With a ${esc(x.l.toLowerCase())} laner`}')
 h=h.replace('&family=JetBrains+Mono:wght@600;700','') # numbers use the body font now
 h=h.replace('<strong>Scan a screenshot</strong>','<strong>Scan your game</strong>')
 h=h.replace('games together${favs.has','games${favs.has').replace('has your main','your main')
@@ -352,8 +352,6 @@ rep('<div class="wrap">','<main class="wrap">')
 rep('''  <p class="foot" id="foot"></p>
 </div>''','''  <p class="foot" id="foot"></p>
 </main>''')
-rep('const head = `<tr><th></th>','const head = `<tr><th scope="col"><span class="sr">Ability</span></th>')
-rep('<div class="lvl"><table aria-label="Skill points by champion level">','<div class="lvl" tabindex="0" role="region" aria-label="Skill points by champion level"><table>')
 # ---- light mode
 # light mode was removed: Rift is dark only
 exec(open(ROOT+'/build/layout.py').read())
