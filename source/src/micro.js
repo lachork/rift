@@ -27,8 +27,6 @@ const MICRO = (() => {
     ["#roles [data-role],[data-easy]", null, b => pop(icon(b), 1.8)],
     ["[data-sortwr]", null, b => turn(icon(b), -180)],
     ["[data-timer]", null, b => pop(b, .4)],
-    /* play and pause turn into each other */
-    [".cv-b[data-cvp]", null, b => { const s = icon(b); if (lv() === 2) run(s, [{ transform: "scale(.55) rotate(-50deg)", opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 180, easing: SET }); }],
   ];
 
   let last = null; const key = b => b.matches("label") ? ".sync-file" + (b.matches(".sync-all") ? ".sync-all" : ":not(.sync-all)") : b.id ? "#" + CSS.escape(b.id) : (a => a ? `[${a.name}="${CSS.escape(a.value)}"]` : null)([...b.attributes].find(x => x.name.startsWith("data-")));

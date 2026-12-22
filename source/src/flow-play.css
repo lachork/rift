@@ -1,0 +1,36 @@
+/* ===== Flow: play and pause (see flow-play.js) ===== */
+/* the mark: two pieces that change shape, and the line that comes back round for "again" */
+.pm{overflow:visible}.pm path{fill:currentColor}.pm .pm-l,.pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:miter;opacity:0}.pm .pm-l{stroke-dasharray:100 100;stroke-dashoffset:100}.pm .pm-h{stroke-linecap:square}
+.pm[data-m="again"] :is(.pm-l,.pm-h){opacity:1;stroke-dashoffset:0}
+.pm-ring{color:var(--lt)}.pm-ring.in{position:absolute;z-index:2;pointer-events:none}button .pm-ring svg,.pm-ring svg{display:block;width:100%!important;height:100%!important;overflow:visible;filter:drop-shadow(0 0 3px currentColor)}.pm-ring path{fill:none;stroke:color-mix(in srgb,currentColor 45%,var(--lt-hot));stroke-width:1.5;vector-effect:non-scaling-stroke}
+.skc-w .pm{width:15px;height:15px;margin:-1px 0}
+/* the bar */
+.cv-st{z-index:0}.cv-st::after{content:"";position:absolute;inset:0;background:rgb(2 7 16 / .38);opacity:0;pointer-events:none}
+.cv-bar{position:relative;z-index:1;gap:8px}.cv-b{position:relative;touch-action:manipulation}.cv-b:not([data-cvp]){background:var(--glass);border-color:var(--edge)}
+.cv-bar [data-cvp]{width:46px;height:46px;padding:0;border:0;background:none;color:var(--lt-hot)}.cv-bar [data-cvp] .pm{position:relative;z-index:1;width:26px;height:26px}
+.cv-bar [data-cvp]::before,.cv-bar [data-cvp]::after{content:"";position:absolute;inset:0 2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 46'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%231C3862'/%3E%3Cstop offset='1' stop-color='%230A172D'/%3E%3C/linearGradient%3E%3Cpath d='M21 1.200 39.800 12v22L21 44.800 2.200 34V12z' fill='url(%23a)' stroke='%237FF5EA' stroke-opacity='.55' stroke-width='1.500'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.cv-bar [data-cvp]::after{opacity:0;background:linear-gradient(180deg,#F3E3B8,#E9D29B 45%,#B28E45);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+@media (hover:hover){.cv-bar [data-cvp]:hover{color:#fff}.cv-bar [data-cvp]:hover::before{filter:brightness(1.25)}}
+/* the line. The real slider is still there for the keyboard and screen readers; it's just not what you see */
+.cv-tl{position:relative;flex:1;min-width:0;height:46px;cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none}.cv-tl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.cv-tl:has(input:focus-visible)::before{content:"";position:absolute;inset:3px -5px;border:2px solid var(--gold);border-radius:10px}
+.cv-ln{position:absolute;inset:0}.cv-ln .sg0{position:absolute;inset:0;transform-origin:50% 50%}.cv-ln u{position:absolute;top:50%;height:4px;margin-top:-2px;overflow:hidden;background:rgb(150 184 214 / .24);transform-origin:0 50%;clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%);text-decoration:none}
+.cv-ln u i{position:absolute;inset:0;background:rgb(var(--c,127 245 234));transform:scaleX(0);transform-origin:0 50%}
+.cv-ln s{position:absolute;left:-1.5px;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:2px;background:var(--lt-hot);box-shadow:0 0 8px 1px var(--lt),0 0 2px #fff;opacity:0;transition:opacity .16s}.cv-ln s::before{content:"";position:absolute;right:2px;top:8px;width:34px;height:4px;background:linear-gradient(90deg,transparent,rgb(233 255 252 / .85))}
+.cv-ln b{position:absolute;top:50%;width:var(--b);height:calc(var(--b) * 1.12);margin:calc(var(--b) * -.56) 0 0 calc(var(--b) * -.5);display:grid;place-items:center;color:#93A9C2;font:700 calc(var(--b) * .5)/1 var(--f-mono)}.cv-ln b em{position:relative;font-style:normal;z-index:2;letter-spacing:-.04em}
+.cv-ln b::before,.cv-ln b::after,.cv-ln .hx{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.cv-ln b::before{background:#48607F}.cv-ln b::after{inset:1.5px;background:#0B1A32}.cv-ln .hx{z-index:2;background:var(--lt-hot);opacity:0}
+.cv-ln b.on{color:#fff}.cv-ln b.on::before{background:rgb(var(--c))}.cv-ln b.on::after{background:linear-gradient(180deg,rgb(var(--c) / .5),rgb(var(--c) / .28)),#0B1A32}
+.cv-hm{position:absolute;left:0;top:50%;width:46px;height:4px;margin-top:-2px;border-radius:2px;transform-origin:0 50%;background:linear-gradient(90deg,#fff,var(--gd) 30%,transparent);filter:drop-shadow(0 0 5px var(--gd));z-index:3}
+/* on a phone the line gets the whole width, so there's room for a finger and for the longest combos */
+.cv{container-type:inline-size}@container (max-width:440px){.cv-bar{flex-wrap:wrap;gap:0 8px;margin-top:4px}.cv-tl{flex:1 0 100%;order:-1}.cv-bar [data-cvp]{margin-right:auto}}
+/* the time, while you hold the line */
+.cv-tm{position:absolute;left:0;bottom:calc(100% - 4px);width:0;pointer-events:none;z-index:4}.cv-tm span{position:absolute;bottom:0;left:-26px;width:52px;padding:7px 0 8px;text-align:center;opacity:0;transform-origin:50% 130%;font:700 .84rem/1 var(--f-body);font-variant-numeric:tabular-nums;color:#fff;background:linear-gradient(180deg,#2A5583,#122B4C);clip-path:polygon(7px 0,100% 0,100% calc(100% - 11px),calc(100% - 7px) calc(100% - 4px),56% calc(100% - 4px),50% 100%,44% calc(100% - 4px),0 calc(100% - 4px),0 7px)}
+.held .cv-tm span{opacity:1}
+.cv-gh{overflow:hidden;background:#0A1B26;transform-origin:50% 50%}.cv-gh canvas{display:block;width:100%;height:100%}
+/* the keys in the row: they stand on a base and go down onto it */
+.combo{position:relative;isolation:isolate}.cs-tap .ckeys > :is(.cico,.keycap){position:relative;transform:translateY(calc(var(--p,0) * 3px))}.cs-tap .ckeys > .cico::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:9px;background:#050D19;box-shadow:0 0 0 1px #35507A;transform:translateY(calc(3px - var(--p,0) * 3px))}
+.cs-tap .ckeys > :is(.cico,.keycap)::after{content:"";position:absolute;inset:-1px;border-radius:10px;pointer-events:none;background:rgb(233 255 252 / calc(var(--g,0) * .62));box-shadow:0 0 0 2px rgb(var(--c,233 210 155)),0 0 16px rgb(var(--c,233 210 155) / .55);opacity:0;transition:opacity .16s}.cs-on .ckeys > :is(.cico,.keycap)::after{opacity:1}
+.cs-on > .ctxt{outline:2px solid rgb(var(--c,233 210 155));outline-offset:1px}.cs-tap .cico .kb{z-index:1}
+.carrow{transition:color .18s,transform .18s}.carrow.lt{color:var(--lt-hot);transform:translateX(2px)}
+.cb-lt{position:absolute;left:0;top:0;width:20px;height:2.5px;border-radius:2px;transform-origin:100% 50%;background:linear-gradient(90deg,transparent,var(--teal) 45%,var(--lt-hot));box-shadow:5px 0 8px -2px var(--lt);opacity:0;pointer-events:none;z-index:-1}
+:root[data-fx="0"] :is(.carrow,.cv-ln s,.cs-tap,.cs-tap *,.cs-tap *::after){transition:none}
