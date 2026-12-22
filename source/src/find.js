@@ -53,11 +53,11 @@ const CARD = (() => {
   const part = n => `<button type="button" class="wc-i" data-wcitem="${esc(n)}">${itemIco(n, 28)}<span>${esc(n)}</span><small>${gold(n)}g</small></button>`;
   function item(n){
     const from = compsOf(n).filter(x => A.itemMeta[x]), into = Object.keys(A.itemMeta).filter(x => GATE.available(x) && compsOf(x).includes(n)), u = users(n), few = all ? u : u.slice(0, 12), g = itemGives(n);
-    return `<div class="wc-t">${itemIco(n, 52)}<div><h2 id="wc-h" tabindex="-1">${esc(n)}</h2><p class="wc-g">${gold(n)} gold</p></div><button type="button" class="pk-x" data-wcx aria-label="Close">×</button></div><p class="wc-w">${esc(itemPlain(n))}</p>${g.length ? `<ul class="wc-s" aria-label="What it gives">${g.map(([v, s]) => `<li><b>${esc(v)}</b> ${esc(s)}</li>`).join("")}</ul>` : ""}
+    return `<div class="wc-t">${itemIco(n, 52)}<div><h2 id="wc-h" tabindex="-1">${esc(n)}</h2><p class="wc-g">${gold(n)} gold</p></div><button type="button" class="pk-x" data-wcx aria-label="Close">${ICON.x}</button></div><p class="wc-w">${esc(itemPlain(n))}</p>${g.length ? `<ul class="wc-s" aria-label="What it gives">${g.map(([v, s]) => `<li><b>${esc(v)}</b> ${esc(s)}</li>`).join("")}</ul>` : ""}
       ${from.length ? `<h3>Built from</h3><div class="wc-l">${from.map(part).join("")}</div>` : ""}${!u.length && into.length ? `<h3>Builds into</h3><div class="wc-l">${into.map(part).join("")}</div>` : ""}
       ${u.length ? `<h3>Champions who build it</h3><div class="wc-c">${few.map(c => `<button type="button" data-wcopen="${esc(c.id)}">${champPic(c, 30)}<span>${esc(c.n)}</span></button>`).join("")}</div>${few.length < u.length ? `<button type="button" class="linkish" data-wcall>Show all ${u.length}</button>` : ""}` : ""}`;
   }
-  const word = w => `<div class="wc-t"><div><h2 id="wc-h" tabindex="-1">${esc((wordList().find(x => x.id === w) || { names: [w] }).names[0])}</h2></div><button type="button" class="pk-x" data-wcx aria-label="Close">×</button></div>${w === "objectives" ? DRAKES.html(true) : `<p class="wc-w">${esc(GLOSS[w])}</p>`}`;
+  const word = w => `<div class="wc-t"><div><h2 id="wc-h" tabindex="-1">${esc((wordList().find(x => x.id === w) || { names: [w] }).names[0])}</h2></div><button type="button" class="pk-x" data-wcx aria-label="Close">${ICON.x}</button></div>${w === "objectives" ? DRAKES.html(true) : `<p class="wc-w">${esc(GLOSS[w])}</p>`}`;
   let at = null; const draw = () => { d.innerHTML = `<div class="wc-in">${at.kind === "item" ? item(at.id) : word(at.id)}</div>`; d.scrollTop = 0; };
   function show(kind, id){ if (kind === "item" ? !A || !A.itemMeta[id] : !GLOSS[id]) return; at = { kind, id }; all = false; draw(); if (!d.open) d.showModal(); d.querySelector("#wc-h").focus({ preventScroll: true }); }
   d.addEventListener("click", e => { const t = q => e.target.closest(q); let x; e.stopPropagation(); if (e.target === d || t("[data-wcx]")) d.close(); else if ((x = t("[data-wcitem]"))) show("item", x.dataset.wcitem); else if (t("[data-wcall]")) { const y = d.scrollTop; all = true; draw(); d.scrollTop = y; const b = d.querySelectorAll("[data-wcopen]")[12]; if (b) b.focus({ preventScroll: true }); } else if ((x = t("[data-wcopen]"))) { d.close(); FX.open(x.dataset.wcopen); } });
@@ -71,8 +71,10 @@ const FIND = (() => {
   /* a champion's page, In game and Stats have no list to filter, so the matches drop down instead */
   const covered = () => phone() && document.getElementById("panelWrap").dataset.open === "true", drops = () => mode === "game" || mode === "games" || (mode === "champ" && !!byId[current]) || covered();
   const isOpen = () => !box.hidden;
-  function shut(){ if (box.hidden && !document.body.classList.contains("finding")) return; box.hidden = true; document.body.classList.remove("finding"); qBox.setAttribute("aria-expanded", "false"); qBox.removeAttribute("aria-activedescendant"); if (covered()) bar.inert = true; }
-  function mark(){ [...lst.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === at))); if (list.length) qBox.setAttribute("aria-activedescendant", "qo" + at); else qBox.removeAttribute("aria-activedescendant"); }
+  function shut(){ if (box.hidden && !document.body.classList.contains("finding")) return; FINDFX.fold(); box.hidden = true; document.body.classList.remove("finding"); qBox.setAttribute("aria-expanded", "false"); qBox.removeAttribute("aria-activedescendant"); if (covered()) bar.inert = true; }
+  function mark(){ [...lst.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === at))); if (list.length) qBox.setAttribute("aria-activedescendant", "qo" + at); else qBox.removeAttribute("aria-activedescendant"); FINDFX.mark(at); }
+  const near = () => { const b = lst.children[at]; if (b) b.scrollIntoView({ block: "nearest" }); };
+  lst.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest("button"), i = b ? [...lst.children].indexOf(b) : -1; if (i >= 0 && i !== at) { at = i; mark(); } }); /* one highlight: the mouse and the arrow keys move the same one */
   /* an item or a word in the matches */
   const moreBtn = (x, at = "") => `<button type="button" ${at} data-more="${x.kind}" data-id="${esc(x.id)}">${x.kind === "item" ? itemIco(x.id, 34) : `<span class="qw" aria-hidden="true">?</span>`}<b>${esc(x.n)}</b><span class="rl">${x.kind === "item" ? "Item" : "Word"}</span></button>`;
   /* Champions, Counters and Duos filter their list, so items and words sit under the champions that match */
@@ -86,10 +88,11 @@ const FIND = (() => {
     const t = qBox.value.trim(); at = 0;
     list = t ? [...seek(t).slice(0, 7), ...seekMore(t)] : [...new Set([...favs, ...recent])].filter(id => isChamp(id) && id !== current).slice(0, 6).map(id => byId[id]);
     say.textContent = t ? (list.length ? "" : `Nothing matches “${t}”. Try the first few letters.`) : list.length ? "Your mains and the last champions you opened" : "Type a champion, an item or a word like “gank”"; say.hidden = !say.textContent;
-    lst.innerHTML = list.map((c, i) => c.kind ? moreBtn(c, `role="option" tabindex="-1" id="qo${i}"`) : `<button type="button" role="option" tabindex="-1" id="qo${i}" data-open="${c.id}">${champPic(c, 34)}<b>${esc(c.n)}</b><span class="rl" data-r="${esc(c.r)}">${esc(c.r)}</span></button>`).join(""); lst.hidden = !list.length;
-    document.body.classList.add("finding"); bar.inert = false; box.hidden = false; qBox.setAttribute("aria-expanded", "true"); mark();
+    FINDFX.rows(list.map((c, i) => c.kind ? moreBtn(c, `role="option" tabindex="-1" id="qo${i}"`) : `<button type="button" role="option" tabindex="-1" id="qo${i}" data-open="${c.id}">${champPic(c, 34)}<b>${esc(c.n)}</b><span class="rl" data-r="${esc(c.r)}">${esc(c.r)}</span></button>`).join(""));
+    document.body.classList.add("finding"); bar.inert = false; box.hidden = false; qBox.setAttribute("aria-expanded", "true");
     /* computers: right under the search box, lined up with its right edge */
     box.style.cssText = phone() ? "" : `right:${bar.offsetWidth - lab.offsetLeft - lab.offsetWidth}px;width:${Math.max(300, lab.offsetWidth)}px`;
+    FINDFX.sheet(); mark();
   }
   function open(){ if (SC.open || infoOpen || CARD.isOpen()) return; if (drops()) { document.body.classList.add("finding"); bar.inert = false; } qBox.focus(); qBox.select(); }
   function clear(){ qBox.value = ""; if (query) query = ""; }
@@ -102,7 +105,7 @@ const FIND = (() => {
     if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (qBox.value) { clear(); if (drops()) draw(); else renderGrid(); } else { shut(); qBox.blur(); } return; } /* the first Escape empties the box, the next leaves it */
     if (e.key === "Tab") { shut(); return; }
     if (!isOpen()) { if (e.key === "Enter" && also.length && !seek(qBox.value).length) { e.preventDefault(); e.stopImmediatePropagation(); pick(also[0]); } return; } /* no champion matches: Enter opens the first item or word */
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.length) { at = (at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length; mark(); } }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.length) { at = (at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length; mark(); near(); } }
     else if (e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); const c = list[at]; if (c && c.kind) pick(c); else if (c && (qBox.value.trim() || at)) { shut(); clear(); qBox.blur(); FX.open(c.id); } }
   }, true);
   /* a click anywhere else closes it (on a phone that is the dimmed page behind it) */
