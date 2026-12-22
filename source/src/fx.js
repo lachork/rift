@@ -163,21 +163,21 @@ const FX = (() => {
     const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
-    const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight / 2 - box / 2, x: innerWidth / 2, y: innerHeight / 2 }, ab = abilities(c);
+    const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight * .42 - box / 2, x: innerWidth / 2, y: innerHeight * .42 }, ab = abilities(c);
     let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
     s.want = c.id;
     /* another champion tapped while the list is still in view: the last pick wins */
     s.early = e => { const b = !here && mode === "champ" && !current && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest("[data-pick]")).find(Boolean); if (b && b.dataset.pick !== c.id) { s.dropped = true; s.end(); open(b.dataset.pick); } };
-    s.el.style.setProperty("--rc", col); const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
+    s.el.style.setProperty("--rc", col); const up = typeof PAGEFLOW !== "undefined" && PAGEFLOW.lift(s, c, from); /* the portrait you pressed, on its way to the middle */ const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     /* the picture is still on its way: the portrait you tapped is locked on to, so the tap is seen to have worked */
-    let ring = null; s.at(90, () => { if (!m.ok && seen(from)) ring = lock(from, col, 900); });
+    let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
     const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
-    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s);
+    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s); if (up) up.go(box);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
-    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); }); s.at(1000, () => tear(s));
+    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); if (up) up.melt(); }); s.at(1000, () => tear(s));
   }
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
@@ -215,7 +215,7 @@ const FX = (() => {
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
     if (mode === "counter" && enemy && (enemy !== was.enemy || again)) return target(byId[enemy], "#FF5A6E", was);
     if (mode === "duo" && duoId && (duoId !== was.duoId || again)) return target(byId[duoId], TEAL, was);
-    if (was.current && !current && mode === was.mode && view === was.view) return home(byId[was.current], was.hero);
+    if (was.current && !current && mode === was.mode && view === was.view) return PAGEFLOW.gone() ? undefined : home(byId[was.current], was.hero);
     if (wiping && tab(was) !== tab({ mode, view })) return;
     if (tab(was) !== tab({ mode, view })) return swap(Math.sign(ORDER.indexOf(tab({ mode, view })) - ORDER.indexOf(tab(was))) || 1, fast);
     if (was.enemy && !enemy || was.duoId && !duoId) plan(0);
