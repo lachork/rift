@@ -43,7 +43,7 @@ jobs:
           - { name: small moments and champion tabs, run: "node test/micro.e2e.js && node test/records.e2e.js && node test/skills.e2e.js" }
           - { name: website and builds, run: "node test/web.e2e.js && node test/picks.e2e.js && node test/smart.e2e.js && node test/combo.e2e.js" }
           - { name: the live game and the desktop app, run: "node test/live.e2e.js && xvfb-run -a node test/app.e2e.js" }
-          - { name: saving and learning, run: "npm test && node test/sync.e2e.js && node test/learn.e2e.js && node test/words.e2e.js" }
+          - { name: saving and learning, run: "npm test && node test/sync.e2e.js && node test/learn.e2e.js && node test/words.e2e.js && node test/search.e2e.js" }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
