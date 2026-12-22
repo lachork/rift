@@ -51,12 +51,12 @@ function statsHTML(c){
   const trend = (k, up) => { if (l.length < 12) return ""; const all = N.map(x => x[k]).filter(Number.isFinite); if (all.length < 12) return ""; const m = all.reduce((t, x) => t + x, 0) / all.length, sd = Math.sqrt(all.reduce((t, x) => t + (x - m) ** 2, 0) / all.length); const r = avgOf(k, 0, 10); if (r == null || !(sd > 1e-6) || Math.abs(r - m) < sd * .5 || Math.abs(r - m) < Math.abs(m) * .03) return ""; const better = (r > m) === up; return ` <i class="trd ${better ? "g" : "b"}" title="Your last 10 games: ${stF1(r)}, against ${stF1(m)} overall">${r > m ? "▲" : "▼"}</i>`; };
   const tile = (v, t, sub = "", tr = "") => `<div class="stt"><b>${v}${tr}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const tiles = [tile(`${Math.round(w / l.length * 100)}%`, "Win rate", `${w}–${l.length - w}`)];
-  if (S.length) tiles.push(tile(stF1(S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))), "KDA", `${stF1(stAvg(S, g => g.st.k))} / ${stF1(stAvg(S, g => g.st.d))} / ${stF1(stAvg(S, g => g.st.a))}${avgOf("d10") != null ? `, ${stF1(avgOf("d10"))} deaths per 10 min` : ""}`, trend("kda", true)));
-  if (avgOf("cs") != null) tiles.push(tile(stF1(avgOf("cs")), "CS a minute", avgOf("cs10") != null ? `${Math.round(avgOf("cs10"))} at 10 minutes` : "", trend("cs", true)));
-  if (avgOf("kp") != null) tiles.push(tile(`${Math.round(avgOf("kp") * 100)}%`, "Kill participation", "", trend("kp", true)));
+  if (S.length) tiles.push(tile(stF1(S.reduce((t, g) => t + g.st.k + g.st.a, 0) / Math.max(1, S.reduce((t, g) => t + g.st.d, 0))), `KDA${q("kda")}`, `${stF1(stAvg(S, g => g.st.k))} / ${stF1(stAvg(S, g => g.st.d))} / ${stF1(stAvg(S, g => g.st.a))}${avgOf("d10") != null ? `, ${stF1(avgOf("d10"))} deaths per 10 min` : ""}`, trend("kda", true)));
+  if (avgOf("cs") != null) tiles.push(tile(stF1(avgOf("cs")), `CS a minute${q("cs")}`, avgOf("cs10") != null ? `${Math.round(avgOf("cs10"))} at 10 minutes` : "", trend("cs", true)));
+  if (avgOf("kp") != null) tiles.push(tile(`${Math.round(avgOf("kp") * 100)}%`, `Kill participation${q("kp")}`, "", trend("kp", true)));
   if (avgOf("dmg") != null) tiles.push(tile(stF1(avgOf("dmg")), "Damage a minute", avgOf("share") != null ? `${Math.round(avgOf("share"))}% of your team's` : "", trend("dmg", true)));
   if (avgOf("gold") != null) tiles.push(tile(stF1(avgOf("gold")), "Gold a minute", "", trend("gold", true)));
-  if (avgOf("vis") != null) tiles.push(tile(stF1(avgOf("vis")), "Vision score", "a game", trend("vis", true)));
+  if (avgOf("vis") != null) tiles.push(tile(stF1(avgOf("vis")), `Vision score${q("vision")}`, "a game", trend("vis", true)));
   if (avgOf("first") != null) tiles.push(tile(stLen(avgOf("first")), "First item done", "on average", trend("first", false)));
   
   const form = `<div class="stform" aria-label="Your last ${Math.min(10, l.length)} games, newest first">${l.slice(0, 10).map(g => `<span class="${g.win ? "w" : "l"}" title="${g.win ? "Win" : "Loss"}">${g.win ? "W" : "L"}</span>`).join("")}</div>`;

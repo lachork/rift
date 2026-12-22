@@ -325,6 +325,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .gq{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:700 .66rem/1 var(--f-body);color:var(--muted);display:inline-grid;place-items:center;padding:0;letter-spacing:0;text-transform:none;vertical-align:middle;flex:none}
 .gq:hover{color:var(--blue);border-color:var(--blue)}
 button.gq{position:relative} button.gq::after{content:"";position:absolute;inset:-8px}
+.gw{display:inline;margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;cursor:help;text-decoration:underline dotted var(--gold);text-decoration-thickness:1.5px;text-underline-offset:3px;position:relative}.gw::after{content:"";position:absolute;inset:-5px -3px}.gw:hover{color:var(--blue)}
 .gpop{position:fixed;z-index:70;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;font-size:.88rem;line-height:1.4;box-shadow:var(--shadow)}
 button.threat{cursor:help;font-family:inherit}
 .help{padding:4px 10px;font-weight:700;margin-left:2px}
@@ -1452,7 +1453,7 @@ const GLOSS = {
   bans:"Enemies in your role that beat your starred champions most often in ranked games, counting how often each one is actually picked. A ban removes that champion from the game for both teams.",
   team:"What your five champions do together: the kind of damage you deal, who starts fights, who needs protecting and when your team is strongest. Worked out from each champion's kit, not from statistics.",
   jclear:"Your first route through the jungle camps. A full clear is all six camps; a three-camp clear is quicker and gets you to a lane at level 3.",
-  gank:"A gank is walking into a lane to help your teammate kill their opponent. Lanes are ranked by how easy the enemy is to catch and whether your teammate can hold them in place.",
+  gank:"A gank is walking into a lane to help your teammate kill their opponent. The list in the In game tab ranks lanes by how easy the enemy is to catch and whether your teammate can hold them in place.",
   cs:"CS (creep score) is how many minions you've last-hit. Each gives gold, so more CS means items sooner. Check it on the Tab scoreboard.",
   "t:Heavy magic damage":"Most of their damage is magic. Magic Resist items and Mercury's Treads reduce it.",
   "t:Heavy physical damage":"Most of their damage is physical. Armor items and Plated Steelcaps reduce it.",
@@ -1616,9 +1617,21 @@ const lsnVs = {};
 let learned = store.get("rcs.learned", {}); if (!learned || typeof learned !== "object" || Array.isArray(learned)) learned = {};
 const LPH = { e: "Early", m: "Mid", l: "Late" };
 const lsnOf = c => (LSN && LSN.c && c && LSN.c[c.n]) || null;
+/* The words in a lesson that new players may not know: GLOSS key, then every way the word is written. The first time one comes up in a lesson it's a button that opens
+   the same popup as "?". Whole words only (not disengage or wave-clear). A capital in the middle of a sentence is an ability's name (Sonic Wave, Burst Fire), so it stays plain. */
+const GWORDS = [["kda", "kda"], ["cs", "cs"], ["kp", "kill participation"], ["vision", "vision score"], ["wave", "waves?"], ["trade", "trad(?:es?|ing)"], ["poke", "pok(?:es?|ing)"], ["engage", "engag(?:es?|ing)"], ["dive", "div(?:es?|ers?|ing)"], ["burst", "burst(?:s|ing)?"], ["kite", "kit(?:es?|ing)"], ["roam", "roam(?:s|ing)?"], ["lethality", "lethality"], ["armorpen", "armor pen(?:etration)?"], ["onhit", "on-hit"], ["recall", "recall(?:s|ing)?"], ["peel", "peel(?:s|ing)?"], ["snowball", "snowball(?:s|ing)?"], ["suddendeath", "sudden death"], ["gank", "gank(?:s|ing)?"], ["cooldowns", "cooldowns?"], ["t:Lots of crowd control", "crowd control|cc"]];
+const GWRE = new RegExp(`(^|[^\\w-])(?:${GWORDS.map(x => `(${x[1]})`).join("|")})(?![\\w-])`, "gi");
+/* raw text in, safe HTML out. seen: the words this lesson has already explained */
+function glossText(s, seen){
+  s = String(s); let out = "", at = 0;
+  for (const m of s.matchAll(GWRE)) { const i = m.slice(2).findIndex(Boolean), k = GWORDS[i][0], w = m[i + 2], from = m.index + m[1].length, to = from + w.length;
+    if (seen.has(k) || !GLOSS[k] || (/^[A-Z][a-z]/.test(w) && (/[\w'’,] $/.test(s.slice(0, from)) || /^ [A-Z][a-z]/.test(s.slice(to))))) continue;
+    seen.add(k); out += `${esc(s.slice(at, from))}<button type="button" class="gw" data-gl="${esc(k)}" aria-label="${esc(w)}: what does this mean?">${esc(w)}</button>`; at = to; }
+  return out + esc(s.slice(at));
+}
 function lessonLi(x){
-  const done = !!learned[x.key];
-  return `<li class="lsn${done ? " done" : ""}">${x.tag || ""}<strong class="lru">${esc(x.rule)}</strong>${done ? "" : `<span class="lbd">${esc(x.body)}</span>`}<button type="button" class="lgot" data-learn="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Show this lesson again" : "Got it: fold this lesson away"}" title="${done ? "Show this lesson again" : "I know this one: fold it away"}">${done ? "Show" : `${ICON.check}<span>Got it</span>`}</button></li>`;
+  const done = !!learned[x.key], seen = new Set();
+  return `<li class="lsn${done ? " done" : ""}">${x.tag || ""}<strong class="lru">${glossText(x.rule, seen)}</strong>${done ? "" : `<span class="lbd">${glossText(x.body, seen)}</span>`}<button type="button" class="lgot" data-learn="${esc(x.key)}" aria-pressed="${done}" aria-label="${done ? "Show this lesson again" : "Got it: fold this lesson away"}" title="${done ? "Show this lesson again" : "I know this one: fold it away"}">${done ? "Show" : `${ICON.check}<span>Got it</span>`}</button></li>`;
 }
 /* lessons you haven't marked come first; in Easy mode only the first one shows until you ask for more */
 function lessonList(items){

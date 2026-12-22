@@ -169,6 +169,25 @@ gl={'builds':"Every way this champion is really built in ranked games right now.
 'compare':"What each team's champions are naturally good at, added up from their kits. It isn't a win prediction. Use it to pick the kind of fight you want.",
 'threats':"How dangerous each enemy is to you: their damage and threat to your champion, the real lane matchup, and how strong they are this patch. Next to each is the item or plan that answers them.",
 'log':"Tap Won or Lost after the match. Rift keeps your record for each champion and build in this browser. After three games with a build, your results start to count when Rift picks a build."}
+# ---- the words players use: each one opens from the "?" on a stats tile and from the lessons (GWORDS in base.html says how each is written there)
+gl.update({'kda':"Kills, deaths and assists. The one number is kills plus assists, divided by deaths, so 3.0 means you helped with three kills for every time you died. Higher is better.",
+'kp':"Kill participation: the share of your team's kills that you got or helped with. 60% means you were part of 6 out of every 10.",
+'vision':"How much you helped your team see the map. It goes up when you place wards and clear enemy ones.",
+'wave':"A group of minions walking down a lane together. A new one leaves each base about every 30 seconds.",
+'trade':"A short exchange of damage with your lane opponent. You win a trade when they lose more health than you do.",
+'poke':"Hitting an enemy from far away, a little at a time, so they're low on health before the real fight starts.",
+'engage':"Starting a fight, usually with a dash, a stun or a hook. An engage champion is one who's good at it.",
+'dive':"Going deep to reach an enemy: under their tower, or past their front line to the champions at the back. It's risky, so know how you'll get out.",
+'burst':"A lot of damage in a second or two, usually from landing all your abilities at once.",
+'kite':"Attack, take a step back, attack again. You keep dealing damage while a slower or shorter-range enemy can't reach you.",
+'roam':"Leaving your lane for a moment to help somewhere else on the map. Push your minions to the enemy tower first, so you lose less gold.",
+'lethality':"A stat on assassin items that ignores a set amount of the enemy's Armor. It works best on squishy enemies, who don't have much Armor.",
+'armorpen':"Armor penetration ignores a percentage of the enemy's Armor, so your physical damage hits harder. Buy it against tanks.",
+'onhit':"An effect that happens each time a basic attack lands, like bonus damage. Attacking faster sets it off more often.",
+'recall':"Press B and stand still for 8 seconds to go back to base, where you heal and spend gold. Taking damage stops it.",
+'peel':"Keeping enemies off a teammate, usually your Bot carry, with stuns, slows, knockbacks or shields.",
+'snowball':"Turning a small early lead into a bigger and bigger one: the first kill buys an item, and the item helps you get the next kill.",
+'suddendeath':"In Swiftplay, towers and other defenses start losing health by themselves at 25:00, so games end sooner. Only the Nexus doesn't, so you still have to destroy it to win."})
 rep('const GLOSS = {\n','const GLOSS = {\n'+''.join(f'  {k}:{__import__("json").dumps(v,ensure_ascii=False)},\n' for k,v in gl.items()))
 g=re.search(r'\n  runes:"[^"]*",',h); h=h.replace(g.group(0),'\n  runes:"Bonuses you choose before the game. This is laid out like the rune page in League: your picks are lit, the rest are greyed out. The big one is your keystone. Then one rune from each row of the main tree, two from the second tree, and three small perks. Tap any rune to see what it does.",')
 g=re.search(r'\n  swaps:"[^"]*",',h); h=h.replace(g.group(0),'\n  swaps:"If the enemy team has what\'s on the left, buy the item on the right in place of one of your later items.",')
