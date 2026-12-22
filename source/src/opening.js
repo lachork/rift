@@ -52,23 +52,25 @@ const nwPlus = l => chipOf(l[0]) + (l.length > 1 ? `<span class="nw-m">+ ${l.sli
 function nowHTML(me, foes, steps, line){
   const row = (k, what, why) => `<li><span class="nw-k">${k}</span><div class="nw-w">${what}</div><p>${esc(why)}</p></li>`;
   if (!steps || !line || !pastOpening(me)) {
-    const fbS = steps && steps.find(x => x.stage === "First back"), big = bigComp(me.core[0]), fb = fbS ? fbS.items.map(x => x.n) : [big, "Control Ward"].filter(Boolean), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
+    /* in a match this row follows your gold, like the small window; before it, it's the plan for about 1,300g (firstBack, base.html) */
+    nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; const lx = me.id === game.me ? liveShop(me.id) : null, buyNow = lx && !lx.open && !lx.done && !lx.full && !lx.fb && (lx.main.length || lx.can), own = startLeft(me);
+    const fbS = steps && steps.find(x => x.stage === "First back"), fb = buyNow ? lx.can ? [lx.item] : lx.main : fbS ? fbS.items.map(x => x.n) : firstBack(me).items, fbGame = fbS && fbS.items.some(x => x.game), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
     const P = SKILL.plan(me, foes), lv = (P.adapted || P.std).lv, three = lv.slice(0, 3), keys = three.map(k => { const st = abilIco(me, k, 26); return `<span class="nw-i">${st ? `<span class="ico" style="${st}"></span>` : ""}<b>${k}</b></span>`; }).join(swift() ? "" : `<span class="gt" aria-hidden="true">›</span>`);
     const lvWhy = !lv.length ? "" : swift() ? `You start at level 3 with these. At 4, take ${lv[3]}.` : P.adapted && P.adapted.earlyChanged ? shortOf(P.adapted.why) : "One in each, so every ability is ready by level 3.";
     return `<section class="sec nowc" aria-label="Start of the match"><div class="nw-h"><h3><span class="h3t">First two minutes</span></h3>${queueSwitch() ? `<div class="nw-q">${queueSwitch()}</div>` : `<span class="aside">${QNAME()}</span>`}</div>
-      <ol class="nw">${row("Buy first", swift() ? start.map(chipOf).join(`<span class="gt" aria-hidden="true">+</span>`) : nwPlus(start), steps ? whyItem({ why: steps.find(x => x.stage === "Start").why }) : startWhy(me))}
+      <ol class="nw">${own && !own.length ? "" : row("Buy first", swift() ? start.map(chipOf).join(`<span class="gt" aria-hidden="true">+</span>`) : nwPlus(start), steps ? whyItem({ why: steps.find(x => x.stage === "Start").why }) : startWhy(me))}
       ${lv.length ? row(swift() ? "Your 3 points" : "Levels 1 to 3", keys, lvWhy) : row("Levels 1 to 3", `<span class="nw-i"><b>Attack damage</b></span>`, "His points go into stats, and attack damage helps every gun.")}
-      ${fb.length ? row("First trip back", nwPlus(fb), fbS && !/^The biggest piece of/.test(fbS.why) ? whyItem(fbS) : "The biggest part of your first item.") : ""}</ol></section>`;
+      ${fb.length ? row("First trip back", nwPlus(fb), buyNow ? "What your gold buys right now." : fbGame ? whyItem(fbS) : `With about 1,300g: the best start on ${me.core[0]}.`) : ""}</ol></section>`;
   }
   /* the next buy: what the live game says, or the first item you haven't marked as bought */
   nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; /* a first back item (Executioner's Calling) isn't in the row: it is still the next buy */
   const x = me.id === game.me ? liveShop(me.id) : null, own = mineNow(me) || [], s = x && !x.done ? line.find(l => l.items[0].n === x.item) || { items: [{ n: x.item }] } : line.find(l => l.items[0].cls !== "quest" && !own.includes(l.items[0].n) && !(BOOTSN.test(l.items[0].n) && own.some(n => BOOTSN.test(n))));
   if (x && x.done || !s) return `<section class="sec nowc"><ol class="nw one"><li><span class="nw-k">Buy next</span><div class="nw-w"><b>Elixir and Control Wards</b></div><p>Your build is done, so spend gold before every Baron and Dragon fight.</p></li></ol></section>`;
   const n = s.items[0].n, L = x && liveShopParts(x), live = !!(typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id);
-  return `<section class="sec nowc" data-nextbuy aria-label="Next buy"><ol class="nw one"><li><span class="nw-k">${L ? esc(L.label) : "Buy next"}</span><div class="nw-w">${itemIco(n, 40)}<span><b>${esc(L ? L.head : n)}</b><small>${esc(L ? L.sub : `${gold(n).toLocaleString()}g`)}</small></span>${live ? "" : boughtBtn(me, n)}</div><p>${esc(x && x.fb ? whyItem(steps.find(l => l.stage === "First back")) || "This part helps against this enemy team right away." : whyItem(s))}</p></li></ol></section>`;
+  return `<section class="sec nowc" data-nextbuy aria-label="Next buy"><ol class="nw one"><li><span class="nw-k">${L ? esc(L.label) : "Buy next"}</span><div class="nw-w">${itemIco(x && !x.open ? liveShopPic(x) : n, 40)}<span><b>${esc(L ? L.head : n)}</b><small>${esc(L ? L.sub : `${gold(n).toLocaleString()}g`)}</small></span>${live ? "" : boughtBtn(me, n)}</div><p>${esc(x && x.fb ? whyItem(steps.find(l => l.stage === "First back")) || "This part helps against this enemy team right away." : liveShopWhy(x, whyItem(s)))}</p></li></ol></section>`;
 }
 /* gold grows every second and the page is redrawn only when someone buys something: the card follows the gold by itself (liveShopTick, swap.js) */
 let nowDraw = null;
-function nowTick(){ const e = document.querySelector("#panel [data-nextbuy]"), N = nowDraw; if (!e || !N || N.id !== game.me || !liveShop(game.me)) return; const h = N.html(), old = N.last; if (nowDraw !== N) nowDraw = { ...N, last: h }; if (h === old || !h.includes("data-nextbuy")) return; e.outerHTML = h; }
+function nowTick(){ const e = document.querySelector("#panel [data-nextbuy],#panel [data-opener]"), N = nowDraw, kind = e && e.hasAttribute("data-opener") ? "data-opener" : "data-nextbuy"; if (!e || !N || N.id !== game.me || !liveShop(game.me)) return; const h = N.html(), old = N.last; if (nowDraw !== N) nowDraw = { ...N, last: h }; if (h === old || !h.includes(kind)) return; e.outerHTML = h; }
 /* the first sentence of a longer reason */
 const shortOf = t => String(t || "").split(/(?<=[.!?])\s+(?=[A-Z])/)[0];

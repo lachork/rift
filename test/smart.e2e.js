@@ -265,5 +265,33 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok("the small live window follows too, even with another tab open", BL2.a !== BL2.b && BL2.say >= 5 && !!BL2.w, JSON.stringify(BL2));
   ok(`re-planning after a purchase is quick (${BL2.ms.toFixed(0)} ms)`, BL2.ms < 250);
 
+  /* ===== One answer to "what do I buy next" =====
+     Marksmen, supports and a tank walked through a match with every kind of gold and bag: what it names fits the gold and the free slots, matches the reason beside it, and is the same
+     on the card, in the small window, in the line at the top left and in the shopping list */
+  const ONE = await p.evaluate(ID => { const bad = [], heads = {}; let n = 0; queue = "swift"; mode = "game"; gameTab = "build"; const LV = RIFT_SHELL.ref.live, keep = { ...LV };
+    for (const me of ["Jinx", "MissFortune", "Caitlyn", "Kaisa", "Leona", "Soraka", "Malphite"]) {
+      resetGame(); game.me = me; game.foes = ["Aatrox", "Sejuani", "Vladimir", me === "Caitlyn" ? "Jinx" : "Caitlyn", "Thresh"]; game.team = ["Garen", "Vi", "Ahri", "Lulu"].slice(0, 4); autoSlots(); Object.assign(LV, { on: true, state: "game", time: 60, gold: 1400 });
+      const sup = byId[me].r === "Support", st = sup ? [ID["World Atlas"]] : [3184], v0 = gameView(), line = [v0.core[0], v0.b, ...v0.core.slice(1), ...v0.lt].filter(x => x && ID[x]), plan = upgradePath(v0, foesNow(), analyze(v0, foesNow())).find(x => x.stage === "First back").items.map(x => x.n), core1 = plan.filter(x => x !== "Boots" && x !== "Control Ward");
+      if (core1.reduce((t, x) => t + gold(x), 0) > 1300 + 400 || JSON.stringify(itemSet(v0)).indexOf(ID[core1[0]]) < 0) bad.push(me + ": first trip back " + plan);
+      const see = (time, gold0, ids, foes) => { n++; Object.assign(LV, { time, gold: gold0 }); setLiveFoes(foes ? { Aatrox: [ID["Bloodthirster"], ID["Long Sword"]], Sejuani: [ID["Chain Vest"]] } : {}); setLiveInv(me, ids); renderPanel(); liveShopTick();
+        const x = liveShop(me), L = liveShopParts(x), m = RIFT_SHELL.miniState().next, e = document.querySelector("#panel [data-nextbuy]"), why = e ? e.querySelector("p").textContent : m.why, at = `${me} ${time}s ${gold0}g ${liveInv.names}: ${L.label} ${L.head}`;
+        if (m.head !== L.head || m.label !== L.label) bad.push(at + " | small window says " + m.head); if (e && e.querySelector(".nw-w b").textContent !== L.head) bad.push(at + " | card says " + e.querySelector(".nw-w b").textContent);
+        if (e && m.why && m.why !== why && !x.fb) bad.push(at + " | reasons differ"); if (x.done || x.open || x.full) return x;
+        const own = liveInv.names.filter(a => !finished(a)); let need = 0; for (const q of x.main) { const u = bkParts(x.item, own).find(a => a.n === q); need += 1 - (u ? u.subs.length : 0); }
+        if (x.cost > gold0) bad.push(at + " | costs " + x.cost); if (need > 6 - liveInv.slots) bad.push(at + ` | needs ${need} slots`); if (/^Finish /.test(L.head) && !x.paid) bad.push(at + " | nothing to finish yet");
+        if (!x.fb && !x.can && /heal/.test(why) && CALC.ANTIHEAL.includes(x.item) && !liveInv.names.some(a => CALC.AH_ALL.includes(a)) && !CALC.AH_ALL.some(a => L.head.includes(a))) bad.push(at + " | reason: " + why);
+        if (!x.can && !x.fb) { const r = SHOP.buy(x.item, gold0, own, null, [], 0, null, buyLine(me).says[x.item], 6 - liveInv.slots).buys.map(b => b.n).join(); if (r !== x.main.join()) bad.push(at + " | shopping list says " + r); } return x; };
+      const early = see(110, 1300, [...st, 1036]); heads[me] = [core1[0], early.main[0]]; const done = [];
+      for (let i = 0; i < line.length && st.length + done.length < 6; i++) { const own = done.map(x => ID[x]), c = compsOf(line[i]), t = 200 + i * 220; for (const g of [100, 900, 1300, 1700, 2400]) see(t, g, [...st, ...own], i > 0); for (const p of c) see(t + 60, 1000, [...st, ...own, ID[p]], true); if (st.length + own.length < 5) see(t + 90, 2300, [...st, ...own, 1036], true); done.push(line[i]); }
+      see(1200, 2300, [...st, ID[line[0]], ID[line[1]], ID[line[2]], 1036], true); }
+    setLiveInv("Jinx", [3184]); game.me = "Jinx"; const one = bkShop(2300, "Infinity Edge", [], false, true, { room: 1 }), two = bkShop(2300, "Infinity Edge", [], false, true, { room: 2 }); Object.assign(LV, keep); planReset(); queue = "ranked";
+    return { n, bad, heads, one: [one.buys.map(b => b.n).join(), one.more], two: two.buys.map(b => b.n).join() }; }, await p.evaluate(() => Object.fromEntries(Object.entries(A.itemMeta).map(([n, m]) => [n, +m.id]))));
+  ok(`the next buy fits the gold, the slots and its reason, and is the same everywhere (${ONE.n} moments, 7 champions)`, ONE.n > 200 && !ONE.bad.length, ONE.bad.length + ": " + ONE.bad.slice(0, 6).join("\n     "));
+  ok("one free slot: one part, and which one would fit too if a slot were free", ONE.one[0] === "B. F. Sword" && ONE.one[1] === "Pickaxe" && ONE.two === "B. F. Sword,Pickaxe", JSON.stringify([ONE.one, ONE.two]));
+  const TOP = await p.evaluate(() => { const out = []; for (const [me, foes] of [["Jinx", ["Darius", "Sejuani", "Vladimir", "Caitlyn", "Thresh"]], ["Kaisa", ["Garen", "LeeSin", "Zed", "Draven", "Leona"]], ["Ashe", ["Malphite", "Vi", "Ahri", "Jinx", "Lulu"]], ["Leona", ["Aatrox", "Khazix", "Syndra", "Vayne", "Nami"]]]) { resetGame(); game.me = me; game.foes = foes; autoSlots(); buyLineNow = { id: null, key: "", names: [], watch: [] };
+    const v = gameView(), F = foesNow(), a = analyze(v, F), s = upgradePath(v, F, a); s.big = REACT.threatLine(byId[me], F, v); const d = document.createElement("div"); d.innerHTML = threatsHTML(v, F, s); const first = d.querySelector(".eb"), key = winKeys(v, F, a, s).find(k => /^Biggest danger/.test(k.h)), w = buyLine(me).watch[0]; out.push({ me, list: first.querySelector("strong").textContent, lv: first.className, key: key && key.h, mini: w && w.n, big: s.big && s.big.text }); } return out; });
+  ok("the headline, the top of Who to watch, How to win and the small window name one biggest danger", TOP.every(x => (!x.key || x.key === "Biggest danger: " + x.list) && x.mini === x.list && (!x.big || /lv3/.test(x.lv) && x.big.startsWith(x.list))), JSON.stringify(TOP));
+  ok("nobody is told to save an escape they don't have", TOP.every(x => !/keep your escape/.test(x.big || "")) && TOP.filter(x => x.me === "Jinx").every(x => !/jump on you/.test(x.big || "") || /Chompers/.test(x.big)), JSON.stringify(TOP.map(x => x.big)));
+
   console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })();

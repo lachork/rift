@@ -76,6 +76,8 @@ let buyLineNow = { id: null, key: "", names: [], watch: [], says: {} };
 const buyKey = () => [(liveFoes && liveFoes.k) || JSON.stringify(game.fb || ""), (liveInv && liveInv.k) || (game.have || []).join(), game.me, ...game.foes, "|", ...(game.team || []), "|", game.bld ? game.bld.c + game.bld.b : "", JSON.stringify(mySwapsOf(game.me))].join();
 /* the enemies most dangerous to you, with what to do about it: one short line each */
 const shortWhy = t => { const s = String(t || "").split(/(?<=[.;])\s/)[0].replace(/[;.]$/, ""); return s.length > 90 ? s.slice(0, 87).replace(/\s+\S*$/, "") + "…" : s; };
+/* the one biggest danger, used by the headline, the top of Who to watch, How to win and the small window */
+const topDanger = steps => steps.big ? steps.big.f : ((steps.danger || [])[0] || {}).f || null;
 const watchOf = steps => steps.big ? [{ id: steps.big.f.id, n: steps.big.f.n, why: steps.big.text }] : (steps.danger || []).slice(0, 2).map(d => { const an = (steps.answers || []).find(x => x.f === d.f); return { id: d.f.id, n: d.f.n, why: shortWhy((an && an.note) || d.f.vs || "") }; });
 /* this game's first back, when the plan has one for this enemy team (the cheap anti-heal part, Seeker's Armguard against a lane assassin) */
 const saysOf = steps => Object.fromEntries((steps || []).filter(x => x.say).map(x => [x.items[0].n, x.say]));
@@ -107,42 +109,53 @@ function liveShop(id){
   const needBoots = !owned.some(n => BOOTSN.test(n) || n === "Boots") && line.some(n => BOOTSN.test(n)) && !BOOTSN.test(item) && line.indexOf(item) > 0;
   return liveShopFor(item, { k: line.indexOf(item), n: line.length, owned, comps, money, needBoots, first: item !== todo[0] });
 }
-/* what to buy toward one item, with what you carry and the gold you have */
-function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first = false, fbWhy = false }){
-  const res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward")), parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0);
-  const main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0), can = money >= res.finish;
-  /* six slots full: a new part has nowhere to go unless it finishes the item */
-  const start = owned.find(x => /^Doran's /.test(x)) || liveInv.guard || can && !paid && comps.filter(x => !/World Atlas|Runic Compass|Bounty of Worlds/.test(x) && Object.values(A.itemMeta).some(m => (m.c || []).includes(x))).sort((a, b) => gold(a) - gold(b))[0] || null, full = (liveInv.slots || 0) >= 6 && (!can || !paid && !!start), sell = full ? start : null; /* enough gold but no slot: the starter goes first, or the cheapest part this item cannot use */
-  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can, cost, after: res.finish - cost, main: main.map(b => b.n), first, fb: fbWhy, full, sell };
+/* the part the reason on screen asks for: cutting healing starts with the item's anti-heal part (nothing else in it touches healing), armor or magic pen with its pen part */
+function leadOf(item, comps, why){
+  const c = compsOf(item), t = String(why || ""); if (CALC.ANTIHEAL.includes(item) && /heal/i.test(t)) { const p = c.find(n => CALC.AH_ALL.includes(n)); return p && !comps.some(n => CALC.AH_ALL.includes(n)) ? { lead: p, strict: true } : {}; }
+  const p = /armor pen|magic pen|cuts? through/i.test(t) && c.find(n => /Penetration/.test((A.itemMeta[n] || {}).s || "")); return p && !comps.includes(p) ? { lead: p } : {};
 }
+/* what to buy toward one item, with what you carry, the slots you have left and the gold you have */
+function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first = false, fbWhy = false }){
+  const why = (buyLine(liveInv.c).says || {})[item] || "", L = fbWhy ? {} : leadOf(item, comps, why), slots = liveInv.slots || 0, res = bkShop(money, item, comps, needBoots, owned.includes("Control Ward"), { room: Math.max(0, (slots > 6 ? 7 : 6) - slots), ...L });
+  const parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0), main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0);
+  /* what can make way when a slot is missing: the starter, or the cheapest part this item can't use */
+  const used = new Set(parts.flatMap(p => p.have ? [p.n] : p.subs)), start = owned.find(x => /^Doran's /.test(x)) || liveInv.guard || comps.filter(x => !used.has(x) && !/World Atlas|Runic Compass|Bounty of Worlds/.test(x) && Object.values(A.itemMeta).some(m => (m.c || []).includes(x))).sort((a, b) => gold(a) - gold(b))[0] || null;
+  const full = !res.can && !main.length && !!res.more; /* the gold is there, a slot isn't */
+  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can: res.can, cost, after: res.finish - cost, main: main.map(b => b.n), sub: main.length && main.every(b => b.sub) ? main[0].sub : null, goal: res.goal, goalLeft: Math.max(0, res.goalLeft - (res.goal === item ? money : money)), lead: L.strict && !fbWhy && !res.can ? L.lead : null, first, fb: fbWhy, full, sell: full ? start : null, more: !full && res.more && start ? { n: res.more, sell: start } : null };
+}
+/* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part */
+function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
-  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? x.can ? `Then finish ${x.item}` : `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
-  if (x.fb) return { label: "First back", head: x.can ? x.item : x.main.length ? x.main.join(" + ") : x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left)} to go, for this enemy team` };
-  if (x.can) return { label: "Buy next", head: `Finish ${x.item}`, sub: gG(x.left) };
-  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}` };
-  return { label: "Save up", head: x.item, sub: `${gG(x.left)} to go` };
+  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
+  if (x.fb) return { label: "First back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
+  if (x.can) return { label: "Buy next", head: `${x.paid ? "Finish " : ""}${x.item}`, sub: gG(x.left) };
+  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}${x.more ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}` };
+  return { label: "Save up", head: x.goal, sub: `${gG(x.goalLeft)} to go${x.goal === x.item ? "" : `, toward ${x.item}`}` };
 }
+/* the picture: what you look for in the shop, so the part, not the finished item */
+const liveShopPic = x => x.full && x.sell && A.itemMeta[x.sell] ? x.sell : x.can || x.fb ? x.item : x.main[0] || x.goal || x.item;
 function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
-  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then ${x.can ? "finish" : "build toward"} ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
-  if (x.can) return `${lead}Finish ${x.item} now: ${gG(x.left)}`;
-  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after`;
-  return `${lead}${x.item}: ${gG(x.left)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
+  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
+  if (x.can) return `${lead}${x.paid ? "Finish" : "Buy"} ${x.item} now: ${gG(x.left)}`;
+  if (x.fb) return `${lead}${gG(x.left - x.money)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
+  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after${x.more && !short ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}`;
+  return `${lead}Save up for ${x.goal}: ${gG(x.goalLeft)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
 }
 function liveShopHTML(id){
   const x = liveShop(id); if (!x) return "";
   if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
   if (x.open) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
-  const buys = x.full ? [] : x.buys.filter(b => b.done || b.part || b.sub || b.boots || b.ward);
+  const extra = x.full ? [] : x.buys.filter(b => b.boots || b.ward).map(b => b.n);
   return `<div class="bk-live-l"><div class="bk-it">${itemIco(x.item, 40)}<div><small>Building now, from your game</small><strong>${esc(x.item)}</strong><span>${x.paid ? `${gp(x.left)} left (your parts paid ${gp(x.paid)})` : gp(x.left)}</span></div></div>
     <p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>${x.parts.length ? `<div class="bk-parts">${x.parts.map(p => `<span class="bk-part${p.have ? " on" : ""}">${itemIco(p.n, 22)}${esc(p.n)}<small>${p.have ? "you have it" : p.paid ? `${gp(gold(p.n) - p.paid)} left` : gp(gold(p.n))}</small></span>`).join("")}</div>` : ""}
-    ${buys.length ? `<div class="bk-buys">${buys.map(b => `<span class="mi${b.done ? " game" : ""}">${itemIco(b.n, 22)}${b.done ? "Finish " : ""}${esc(b.n)}<small>${gp(b.cost)}</small></span>`).join('<span class="gt" aria-hidden="true">+</span>')}</div>` : x.full ? "" : `<p class="note">Not enough for any part yet. Farm a little longer before you back.</p>`}</div>`;
+    ${extra.length ? `<p class="note">With what's left: ${esc(nameList(extra))}.</p>` : ""}</div>`;
 }
 /* gold changes every second: only the small live parts are redrawn, not the whole page */
 function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); }

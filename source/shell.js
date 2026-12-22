@@ -363,7 +363,7 @@
     const x = liveShop(me.id), BL = buyLine(me.id), line = BL.names;
     const own = new Set(liveInv && liveInv.c === me.id ? liveInv.names : []), bootsDone = [...own].some(n => BOOTSN.test(n) && finished(n)), m = n => A.itemMeta[n] || {};
     return { v: 1, state: "game", clock: Math.round(Number(ref.live.time) || 0), gold: Number.isFinite(Number(ref.live.gold)) ? Number(ref.live.gold) : null,
-      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : (BL.says || {})[x.item] || "", ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.full && x.sell ? x.sell : x.can ? x.item : (x.main[0] || x.item)).i, 32) },
+      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : liveShopWhy(x, (BL.says || {})[x.item]), ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.open ? x.item : liveShopPic(x)).i, 32) },
       items: line.slice(0, 7).map(n => ({ n, ico: spr("item", m(n).i, 32), own: BOOTSN.test(n) ? bootsDone : own.has(n), next: !!x && x.item === n })),
       watch: (BL.watch || []).slice(0, 1).map(f => ({ n: f.n, why: f.why, pic: spr("champ", A.idx[f.id], 34) })) };
   }

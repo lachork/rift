@@ -34,6 +34,8 @@ function openLine(id) {
   const R = liveR(), v = R && R.state === "game" && Number.isFinite(R.time) && R.time < 90 && liveInv && liveInv.c === id && !liveInv.slots ? gameView() : null, l = v && v.id === id ? openingBuy(v).items : null;
   return l && l.length ? { open: { first: l.slice(0, 1), then: l.slice(1) }, item: l[0], k: -1, n: 0, money: Math.max(0, Math.floor(Number(R.gold) || 0)), left: 0, paid: 0, parts: [], buys: [], can: false, cost: 0, after: 0, main: l.slice(0, 1), first: false, full: false, sell: null } : null;
 }
+/* what's still missing of the first shop, in a match: the "Buy first" row goes once you own your starter. null: no live match to look at */
+function startLeft(v) { const live = liveInv && liveInv.c === v.id && liveR() && liveR().state === "game" ? liveInv : null; return !live ? null : live.slots ? [] : openingBuy(v).items; }
 /* the start-of-match card makes way for the next buy when it's over, even if nothing else changed, without moving what you're reading */
 function openerTick() {
   const c = byId[game.me]; if (mode !== "game" || bestHold || !c) { openerTick.k = null; return; } const k = c.id + pastOpening(c); if (openerTick.k === k) return; const was = openerTick.k; openerTick.k = k; if (!was || !was.startsWith(c.id)) return;
