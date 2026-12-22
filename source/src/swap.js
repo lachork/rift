@@ -123,17 +123,17 @@ function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first
   const full = !res.can && !main.length && !!res.more; /* the gold is there, a slot isn't */
   return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can: res.can, cost, after: res.finish - cost, main: main.map(b => b.n), sub: main.length && main.every(b => b.sub) ? main[0].sub : null, goal: res.goal, goalLeft: Math.max(0, res.goalLeft - (res.goal === item ? money : money)), lead: L.strict && !fbWhy && !res.can ? L.lead : null, first, fb: fbWhy, full, sell: full ? start : null, more: !full && res.more && start ? { n: res.more, sell: start } : null };
 }
-/* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part */
-function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
+/* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part. Under a part, a number is said to be the finished item's */
+function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.item && !x.can && !x.lead ? t.replace(/^Adds (?=\d+% damage)/, "The finished item adds ").replace(/^You live (?=\d+% longer)/, "With the finished item you live ") : x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
-  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
-  if (x.fb) return { label: "First back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
+  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : x.money >= x.left ? x.item : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : x.money >= x.left ? "You have the gold. Free a slot first" : `${gG(x.left - x.money)} to go` };
+  if (x.fb) return { label: "First trip back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
   if (x.can) return { label: "Buy next", head: `${x.paid ? "Finish " : ""}${x.item}`, sub: gG(x.left) };
-  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}${x.more ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}` };
+  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}${x.more ? `. If you sell ${x.more.sell}, ${x.more.n} fits too` : ""}` };
   return { label: "Save up", head: x.goal, sub: `${gG(x.goalLeft)} to go${x.goal === x.item ? "" : `, toward ${x.item}`}` };
 }
 /* the picture: what you look for in the shop, so the part, not the finished item */
@@ -142,10 +142,10 @@ function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
-  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
+  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : x.money >= x.left ? `you have the gold for ${x.item}, so free a slot first` : `save up for ${x.item}, ${gG(x.left - x.money)} to go`}`;
   if (x.can) return `${lead}${x.paid ? "Finish" : "Buy"} ${x.item} now: ${gG(x.left)}`;
   if (x.fb) return `${lead}${gG(x.left - x.money)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
-  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after${x.more && !short ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}`;
+  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). Then ${gG(x.after)} more finishes ${x.item}${x.more && !short ? `. If you sell ${x.more.sell}, ${x.more.n} fits too` : ""}`;
   return `${lead}Save up for ${x.goal}: ${gG(x.goalLeft)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
 }
 function liveShopHTML(id){

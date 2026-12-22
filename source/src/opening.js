@@ -53,14 +53,14 @@ function nowHTML(me, foes, steps, line){
   const row = (k, what, why) => `<li><span class="nw-k">${k}</span><div class="nw-w">${what}</div><p>${esc(why)}</p></li>`;
   if (!steps || !line || !pastOpening(me)) {
     /* in a match this row follows your gold, like the small window; before it, it's the plan for about 1,300g (firstBack, base.html) */
-    nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; const lx = me.id === game.me ? liveShop(me.id) : null, buyNow = lx && !lx.open && !lx.done && !lx.full && !lx.fb && (lx.main.length || lx.can), own = startLeft(me);
-    const fbS = steps && steps.find(x => x.stage === "First back"), fb = buyNow ? lx.can ? [lx.item] : lx.main : fbS ? fbS.items.map(x => x.n) : firstBack(me).items, fbGame = fbS && fbS.items.some(x => x.game), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
+    nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; const lx = me.id === game.me ? liveShop(me.id) : null, buyNow = lx && !lx.open && !lx.done && !lx.full && !lx.fb, own = startLeft(me);
+    const fbS = steps && steps.find(x => x.stage === "First back"), fb = buyNow ? lx.can ? [lx.item] : lx.main.length ? lx.main : [lx.goal] : fbS ? fbS.items.map(x => x.n) : firstBack(me).items, fbGame = fbS && fbS.items.some(x => x.game), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
     const P = SKILL.plan(me, foes), lv = (P.adapted || P.std).lv, three = lv.slice(0, 3), keys = three.map(k => { const st = abilIco(me, k, 26); return `<span class="nw-i">${st ? `<span class="ico" style="${st}"></span>` : ""}<b>${k}</b></span>`; }).join(swift() ? "" : `<span class="gt" aria-hidden="true">›</span>`);
     const lvWhy = !lv.length ? "" : swift() ? `You start at level 3 with these. At 4, take ${lv[3]}.` : P.adapted && P.adapted.earlyChanged ? shortOf(P.adapted.why) : "One in each, so every ability is ready by level 3.";
     return `<section class="sec nowc" aria-label="Start of the match"><div class="nw-h"><h3><span class="h3t">First two minutes</span></h3>${queueSwitch() ? `<div class="nw-q">${queueSwitch()}</div>` : `<span class="aside">${QNAME()}</span>`}</div>
       <ol class="nw">${own && !own.length ? "" : row("Buy first", swift() ? start.map(chipOf).join(`<span class="gt" aria-hidden="true">+</span>`) : nwPlus(start), steps ? whyItem({ why: steps.find(x => x.stage === "Start").why }) : startWhy(me))}
       ${lv.length ? row(swift() ? "Your 3 points" : "Levels 1 to 3", keys, lvWhy) : row("Levels 1 to 3", `<span class="nw-i"><b>Attack damage</b></span>`, "His points go into stats, and attack damage helps every gun.")}
-      ${fb.length ? row("First trip back", nwPlus(fb), buyNow ? "What your gold buys right now." : fbGame ? whyItem(fbS) : `With about 1,300g: the best start on ${me.core[0]}.`) : ""}</ol></section>`;
+      ${fb.length ? row("First trip back", nwPlus(fb), buyNow ? lx.can || lx.main.length ? "What your gold buys right now." : `Save up for this first: ${gG(lx.goalLeft)} to go.` : fbGame ? whyItem(fbS) : `With about 1,300g: the best start on ${me.core[0]}.`) : ""}</ol></section>`;
   }
   /* the next buy: what the live game says, or the first item you haven't marked as bought */
   nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; /* a first back item (Executioner's Calling) isn't in the row: it is still the next buy */

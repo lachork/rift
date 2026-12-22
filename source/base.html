@@ -1720,7 +1720,7 @@ function backHTML(c){
     ${L.tear || c.st.includes("Tear of the Goddess") || c.core.concat(c.lt).some(n => compsOf(n).includes("Tear of the Goddess")) ? `<p class="note">${esc(TEAR_TIP)}</p>` : ""}
     <p class="note">${esc(BACK_ROLE[c.r] || "")}${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
 }
-const SWIFT_GOLD = "In Swiftplay gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and the game ends by 25:00, so don't sit on gold.";
+const SWIFT_GOLD = "In Swiftplay gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and Sudden Death starts at 25:00, so don't sit on gold.";
 
 /* In game shopping helper. rcs.buy keeps, for the current game: which item you're building (k), the parts you already bought (own) and whether you have Boots. */
 let bk = store.get("rcs.buy", null); if (!bk || typeof bk !== "object" || !Array.isArray(bk.own)) bk = { me: null, k: 0, item: null, own: [], boots: false };
@@ -1760,8 +1760,8 @@ function bkShop(money, item, own, needBoots, hasWard, { room = 6, lead = null, s
   if (can && fits) { buys.push({ n: item, cost: finish, done: true }); g -= finish; }
   else if (!can) for (const b of best(g, room)) { buys.push(b); g -= b.cost; }
   const main = buys.filter(b => !b.done), goal = strict && lead || (main[0] || best(Math.max(1300, ...opts.map(o => o[1][0].cost)), 9)[0] || { n: item }).n;
-  /* what one more slot would let you buy */
-  const wide = !(can && fits) && (can ? [{ n: item }] : best(money, room + 1)), more = wide && wide.reduce((t, b) => t + (b.cost || 0), 0) > main.reduce((t, b) => t + b.cost, 0) + 300 ? wide.find(b => !b.sub && !main.some(x => x.n === b.n)) : can && !fits ? { n: item } : null;
+  /* what one more slot would let you buy as well, with the gold that's left */
+  const wide = !(can && fits) && (can ? [{ n: item }] : best(money, room + 1)), more = wide && wide.reduce((t, b) => t + (b.cost || 0), 0) > main.reduce((t, b) => t + b.cost, 0) + 300 ? wide.find(b => !b.sub && !main.some(x => x.n === b.n) && b.cost <= money - main.reduce((t, x) => t + x.cost, 0)) : can && !fits ? { n: item } : null;
   if (needBoots && g >= 300 && room > main.reduce((t, b) => t + b.sl, 0)) { buys.push({ n: "Boots", cost: 300, boots: true }); g -= 300; }
   if (g >= 75 && !hasWard) { buys.push({ n: "Control Ward", cost: 75, ward: true }); g -= 75; }
   return { buys, left: g, finish, can: can && fits, goal, goalLeft: goal === item ? finish : Math.max(0, gold(goal) - ((parts.find(p => p.n === goal) || {}).paid || 0)), more: more ? more.n : null };
@@ -2818,7 +2818,7 @@ function upgradePath(me, foes, a){
   const ah = pl.picks.find(p => (ITEMX[p.n] || {}).antiheal);
   if (ah && opp && me.r !== "Jungle" && (opp.f || []).includes("heal")) { fb = compsOf(ah.n).find(c => c === "Executioner's Calling" || c === "Oblivion Orb") || null; if (fb) fbWhy = `${opp.n} heals in lane, so early anti-heal hurts them most.`; }
   /* the parts toward your first item come from the same place as the Buy next card (firstBack), so the plan and the live match agree */
-  const fbL = fb ? [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean) : firstBack(me).items; if (!fb) fbWhy = `With about 1,300g this is the most you can buy toward ${me.core[0]}.`;
+  const fbL = fb ? [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean) : firstBack(me).items; if (!fb) fbWhy = `With about 1,300g, this is the best start on ${me.core[0]}.`;
   steps.push({ stage:"First back", note:"about 1,300g", items: fbL.map(n => ({ n, game: n === fb })), why: fbWhy + (fb && me.b ? " Add Boots if you have 300g left." : "") + (fbL.includes("Control Ward") ? "" : " Add a Control Ward when you can.") });
   if (me.q) steps.push({ stage:"Support quest", items:[{ n: me.q, cls:"quest" }], why:"Your World Atlas upgrades into this by itself once you finish the support quest. Nothing to buy." });
   steps.push({ stage:"Item 1", items:[{ n: me.core[0], core:true }], why: `${me.n}'s first power spike. Finish it before anything else.` });
@@ -2900,8 +2900,8 @@ function winKeys(me, foes, a, steps){
   if (me.pw) {
     const avg = i => foes.reduce((t, f) => t + ((f.pw && f.pw.c[i]) || 2), 0) / foes.length, m = me.pw.c;
     let t;
-    if (m[2] - avg(2) >= .5) t = late ? (sp ? "Stay with your team for Baron and Elder Dragon. You outscale them, so a full team fight suits you." : "Stay with your team for Baron and dragons. You outscale them, so a full team fight suits you.") : "Skip even fights early and farm. You outscale them, so you take over once you have two items.";
-    else if (avg(2) - m[2] >= .5) t = late ? (sp ? "Look for a pick, then take Baron or a tower. They outscale you, and Sudden Death starts at 25:00." : "Look for a pick, then take Baron or a tower. They outscale you, so every minute helps them.") : sp ? "Fight for both early dragons and the towers. They outscale you, and a team that takes both dragons gets the soul." : "Fight for early dragons and towers. They outscale you, so a long game helps them.";
+    if (m[2] - avg(2) >= .5) t = late ? (sp ? "Stay with your team for Baron and Elder Dragon. You get stronger than them later, so a full team fight suits you." : "Stay with your team for Baron and dragons. You get stronger than them later, so a full team fight suits you.") : "Skip even fights early and farm. You get stronger than them later, so you take over once you have two items.";
+    else if (avg(2) - m[2] >= .5) t = late ? (sp ? "Catch an enemy who's alone, then take Baron or a tower. They get stronger than you later, and Sudden Death starts at 25:00." : "Catch an enemy who's alone, then take Baron or a tower. They get stronger than you later, so every minute helps them.") : sp ? "Fight for both early dragons and the towers. They get stronger than you later, and a team that takes both dragons gets the soul." : "Fight for early dragons and towers. They get stronger than you later, so a long game helps them.";
     else if (late) t = sp ? "Be at Baron and Elder Dragon with your team. One won fight there can end the game, and Sudden Death starts at 25:00." : "Be at Baron and every dragon with your team. One won fight there can decide the game.";
     else if (m[1] === 3) t = "Group for dragons once your first item is done. The mid game is when you're strongest.";
     else if (m[0] === 3) t = "Win your lane, then help other lanes. You're strongest early, and that evens out later.";

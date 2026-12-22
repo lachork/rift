@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "0eeccf4570f3") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "4d18fa936977") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -364,7 +364,7 @@ function backHTML(c){
     ${L.tear || c.st.includes("Tear of the Goddess") || c.core.concat(c.lt).some(n => compsOf(n).includes("Tear of the Goddess")) ? `<p class="note">${esc(TEAR_TIP)}</p>` : ""}
     <p class="note">${esc(BACK_ROLE[c.r] || "")}${swift() ? " " + SWIFT_GOLD : ""}</p></section>`;
 }
-const SWIFT_GOLD = "In Swiftplay gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and the game ends by 25:00, so don't sit on gold.";
+const SWIFT_GOLD = "In Swiftplay gold comes faster: a cannon minion arrives every wave after the third, and kills give Minion Frenzy. The amounts are the same, but you'll reach each one sooner, and Sudden Death starts at 25:00, so don't sit on gold.";
 
 /* In game shopping helper. rcs.buy keeps, for the current game: which item you're building (k), the parts you already bought (own) and whether you have Boots. */
 let bk = store.get("rcs.buy", null); if (!bk || typeof bk !== "object" || !Array.isArray(bk.own)) bk = { me: null, k: 0, item: null, own: [], boots: false };
@@ -404,8 +404,8 @@ function bkShop(money, item, own, needBoots, hasWard, { room = 6, lead = null, s
   if (can && fits) { buys.push({ n: item, cost: finish, done: true }); g -= finish; }
   else if (!can) for (const b of best(g, room)) { buys.push(b); g -= b.cost; }
   const main = buys.filter(b => !b.done), goal = strict && lead || (main[0] || best(Math.max(1300, ...opts.map(o => o[1][0].cost)), 9)[0] || { n: item }).n;
-  /* what one more slot would let you buy */
-  const wide = !(can && fits) && (can ? [{ n: item }] : best(money, room + 1)), more = wide && wide.reduce((t, b) => t + (b.cost || 0), 0) > main.reduce((t, b) => t + b.cost, 0) + 300 ? wide.find(b => !b.sub && !main.some(x => x.n === b.n)) : can && !fits ? { n: item } : null;
+  /* what one more slot would let you buy as well, with the gold that's left */
+  const wide = !(can && fits) && (can ? [{ n: item }] : best(money, room + 1)), more = wide && wide.reduce((t, b) => t + (b.cost || 0), 0) > main.reduce((t, b) => t + b.cost, 0) + 300 ? wide.find(b => !b.sub && !main.some(x => x.n === b.n) && b.cost <= money - main.reduce((t, x) => t + x.cost, 0)) : can && !fits ? { n: item } : null;
   if (needBoots && g >= 300 && room > main.reduce((t, b) => t + b.sl, 0)) { buys.push({ n: "Boots", cost: 300, boots: true }); g -= 300; }
   if (g >= 75 && !hasWard) { buys.push({ n: "Control Ward", cost: 75, ward: true }); g -= 75; }
   return { buys, left: g, finish, can: can && fits, goal, goalLeft: goal === item ? finish : Math.max(0, gold(goal) - ((parts.find(p => p.n === goal) || {}).paid || 0)), more: more ? more.n : null };
@@ -1665,7 +1665,7 @@ function upgradePath(me, foes, a){
   const seek = !fb && opp && me.r !== "Jungle" && a.kd === "mage" && opp.dt === "AD" && (opp.f || []).includes("burst") && gold("Seeker's Armguard") && [me.core[0], ...pl.picks.map(p => p.n)].slice(0, 3).includes("Zhonya's Hourglass");
   if (seek) { fb = "Seeker's Armguard"; fbWhy = `${opp.n} can kill you in one combo: Seeker's Armguard gives armor now and becomes Zhonya's later.`; }
   /* the parts toward your first item come from the same place as the Buy next card (firstBack), so the plan and the live match agree */
-  const fbL = fb ? [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean) : firstBack(me).items; if (!fb) fbWhy = `With about 1,300g this is the most you can buy toward ${me.core[0]}.`;
+  const fbL = fb ? [fb, me.b ? "Boots" : null, "Control Ward"].filter(Boolean) : firstBack(me).items; if (!fb) fbWhy = `With about 1,300g, this is the best start on ${me.core[0]}.`;
   steps.push({ stage:"First back", note:"about 1,300g", items: fbL.map(n => ({ n, game: n === fb })), why: fbWhy + (fb && me.b ? " Add Boots if you have 300g left." : "") + (fbL.includes("Control Ward") ? "" : " Add a Control Ward when you can.") });
   if (me.q) steps.push({ stage:"Support quest", items:[{ n: me.q, cls:"quest" }], why:"Your World Atlas turns into this once you finish the support quest. It costs nothing and keeps one of your six slots for the whole game." });
   steps.push({ stage:"Item 1", items:[{ n: me.core[0], core:true, game: !!flipped }], why: flipped ? `Instead of ${flipped}: ${flip === "Hollow Radiance" ? "most of their damage is magic, and this gives magic resist" : "most of their damage is physical, and this gives armor"} with the same burn.` : me.fixed ? `Your first buy. ${calcWhy(byId[me.id], foes, me.core[0])}` : `${me.n}'s first power spike. Finish it before anything else.` });
@@ -1735,8 +1735,8 @@ function winKeys(me, foes, a, steps){
   if (me.pw) {
     const avg = i => foes.reduce((t, f) => t + ((f.pw && f.pw.c[i]) || 2), 0) / foes.length, m = me.pw.c;
     let t;
-    if (m[2] - avg(2) >= .5) t = late ? (sp ? "Stay with your team for Baron and Elder Dragon. You outscale them, so a full team fight suits you." : "Stay with your team for Baron and dragons. You outscale them, so a full team fight suits you.") : "Skip even fights early and farm. You outscale them, so you take over once you have two items.";
-    else if (avg(2) - m[2] >= .5) t = late ? (sp ? "Look for a pick, then take Baron or a tower. They outscale you, and Sudden Death starts at 25:00." : "Look for a pick, then take Baron or a tower. They outscale you, so every minute helps them.") : sp ? "Fight for both early dragons and the towers. They outscale you, and a team that takes both dragons gets the soul." : "Fight for early dragons and towers. They outscale you, so a long game helps them.";
+    if (m[2] - avg(2) >= .5) t = late ? (sp ? "Stay with your team for Baron and Elder Dragon. You get stronger than them later, so a full team fight suits you." : "Stay with your team for Baron and dragons. You get stronger than them later, so a full team fight suits you.") : "Skip even fights early and farm. You get stronger than them later, so you take over once you have two items.";
+    else if (avg(2) - m[2] >= .5) t = late ? (sp ? "Catch an enemy who's alone, then take Baron or a tower. They get stronger than you later, and Sudden Death starts at 25:00." : "Catch an enemy who's alone, then take Baron or a tower. They get stronger than you later, so every minute helps them.") : sp ? "Fight for both early dragons and the towers. They get stronger than you later, and a team that takes both dragons gets the soul." : "Fight for early dragons and towers. They get stronger than you later, so a long game helps them.";
     else if (late) t = sp ? "Be at Baron and Elder Dragon with your team. One won fight there can end the game, and Sudden Death starts at 25:00." : "Be at Baron and every dragon with your team. One won fight there can decide the game.";
     else if (m[1] === 3) t = "Group for dragons once your first item is done. The mid game is when you're strongest.";
     else if (m[0] === 3) t = "Win your lane, then help other lanes. You're strongest early, and that evens out later.";
@@ -3404,14 +3404,14 @@ function nowHTML(me, foes, steps, line){
   const row = (k, what, why) => `<li><span class="nw-k">${k}</span><div class="nw-w">${what}</div><p>${esc(why)}</p></li>`;
   if (!steps || !line || !pastOpening(me)) {
     /* in a match this row follows your gold, like the small window; before it, it's the plan for about 1,300g (firstBack, base.html) */
-    nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; const lx = me.id === game.me ? liveShop(me.id) : null, buyNow = lx && !lx.open && !lx.done && !lx.full && !lx.fb && (lx.main.length || lx.can), own = startLeft(me);
-    const fbS = steps && steps.find(x => x.stage === "First back"), fb = buyNow ? lx.can ? [lx.item] : lx.main : fbS ? fbS.items.map(x => x.n) : firstBack(me).items, fbGame = fbS && fbS.items.some(x => x.game), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
+    nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; const lx = me.id === game.me ? liveShop(me.id) : null, buyNow = lx && !lx.open && !lx.done && !lx.full && !lx.fb, own = startLeft(me);
+    const fbS = steps && steps.find(x => x.stage === "First back"), fb = buyNow ? lx.can ? [lx.item] : lx.main.length ? lx.main : [lx.goal] : fbS ? fbS.items.map(x => x.n) : firstBack(me).items, fbGame = fbS && fbS.items.some(x => x.game), start = steps ? steps.find(x => x.stage === "Start").items.map(x => x.n) : openingBuy(me).items;
     const P = SKILL.plan(me, foes), lv = (P.adapted || P.std).lv, three = lv.slice(0, 3), keys = three.map(k => { const st = abilIco(me, k, 26); return `<span class="nw-i">${st ? `<span class="ico" style="${st}"></span>` : ""}<b>${k}</b></span>`; }).join(swift() ? "" : `<span class="gt" aria-hidden="true">›</span>`);
     const lvWhy = !lv.length ? "" : swift() ? `You start at level 3 with these. At 4, take ${lv[3]}.` : P.adapted && P.adapted.earlyChanged ? shortOf(P.adapted.why) : "One in each, so every ability is ready by level 3.";
     return `<section class="sec nowc" data-opener aria-label="Start of the match"><div class="nw-h"><h3><span class="h3t">First two minutes</span></h3>${queueSwitch() ? `<div class="nw-q">${queueSwitch()}</div>` : `<span class="aside">${QNAME()}</span>`}</div>
       <ol class="nw">${own && !own.length ? "" : row("Buy first", swift() ? start.map(chipOf).join(`<span class="gt" aria-hidden="true">+</span>`) : nwPlus(start), steps ? whyItem({ why: steps.find(x => x.stage === "Start").why }) : startWhy(me))}
       ${lv.length ? row(swift() ? "Your 3 points" : "Levels 1 to 3", keys, lvWhy) : row("Levels 1 to 3", `<span class="nw-i"><b>Attack damage</b></span>`, "His points go into stats, and attack damage helps every gun.")}
-      ${fb.length ? row("First trip back", nwPlus(fb), buyNow ? "What your gold buys right now." : fbGame ? whyItem(fbS) : `With about 1,300g: the best start on ${me.core[0]}.`) : ""}</ol></section>`;
+      ${fb.length ? row("First trip back", nwPlus(fb), buyNow ? lx.can || lx.main.length ? "What your gold buys right now." : `Save up for this first: ${gG(lx.goalLeft)} to go.` : fbGame ? whyItem(fbS) : `With about 1,300g: the best start on ${me.core[0]}.`) : ""}</ol></section>`;
   }
   /* the next buy: what the live game says, or the first item you haven't marked as bought */
   nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; /* a first back item (Executioner's Calling) isn't in the row: it is still the next buy */
@@ -3431,18 +3431,18 @@ const shortOf = t => String(t || "").split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
    (leadOf), so the list and the card never disagree. Enough to finish the item: finish it, and gold left over goes to the next item's best part. */
 const SHOP = (() => {
   const TIERS = [800, 1300, 2100];
-  /* what to buy toward `item` for `money`, given the parts you own. why: the reason shown for the item */
-  function buy(item, money, own, X, prev, st, next, why = "", room = 6){
+  /* what to buy toward `item` for `money`, given the parts you own. why: the reason shown for the item, nextWhy: the one shown for the item after it */
+  function buy(item, money, own, X, prev, st, next, why = "", room = 6, nextWhy = ""){
     const L = leadOf(item, own || [], why), r = bkShop(money, item, own || [], false, true, { room, ...L }), buys = r.buys.map(b => ({ ...b })), cost = buys.reduce((t, b) => t + b.cost, 0);
     if (r.can) { const out = { item, finish: true, buys, cost, left: money - cost };
-      if (next && out.left >= 300) { const nx = buy(next, out.left, [], X, [...(prev || []), item], st, null); if (!nx.finish && nx.buys.length) { out.buys.push(...nx.buys.map(b => ({ ...b, next }))); out.cost += nx.cost; out.left -= nx.cost; } }
+      if (next && out.left >= 300) { const nx = buy(next, out.left, [], X, [...(prev || []), item], st, null, nextWhy); if (!nx.finish && nx.buys.length) { out.buys.push(...nx.buys.map(b => ({ ...b, next }))); out.cost += nx.cost; out.left -= nx.cost; } }
       return out; }
     return { item, finish: false, buys, cost, left: money - cost, toGo: r.finish - cost, goal: r.goal };
   }
   /* every finished item in buying order, with what to buy at each gold amount. live: { item, own, room } while a match is followed, so the item you're on counts what you carry */
   function plan(line, X, says = {}, live = null){
     const its = line.filter(n => n && gold(n) && compsOf(n).length);
-    return its.map((n, i) => { const on = live && live.item === n; return { n, cost: gold(n), on, tiers: TIERS.map(g => ({ g, ...buy(n, g, on ? live.own : [], X, its.slice(0, i), 0, its[i + 1], says[n] || "", on ? live.room : 6) })) }; });
+    return its.map((n, i) => { const on = live && live.item === n; return { n, cost: gold(n), on, tiers: TIERS.map(g => ({ g, ...buy(n, g, on ? live.own : [], X, its.slice(0, i), 0, its[i + 1], says[n] || "", on ? live.room : 6, says[its[i + 1]] || "") })) }; });
   }
   return { TIERS, buy, plan };
 })();
@@ -3456,7 +3456,7 @@ function shopCell(t){
 function shopListHTML(me, names, X){
   /* the next three items you haven't bought: that's what your next backs are for, and a short list stays readable on a phone */
   const own = me && me.id === game.me ? mineNow(me) || [] : [], x = me && me.id === game.me ? liveShop(me.id) : null, live = x && !x.done && !x.open && !x.fb ? { item: x.item, own: liveInv.names.filter(n => !finished(n)), room: Math.max(0, 6 - (liveInv.slots || 0)) } : null, all = SHOP.plan(names, X, me && me.id === game.me ? buyLineNow.says || {} : {}, live), P = all.filter(r => !own.includes(r.n)).slice(0, 3); if (!P.length) return "";
-  return `<section class="sec shl"><p class="note" style="margin-top:0">What to buy when you back with about this much gold. The parts that change your next fight most come first. If you can finish an item, do that before starting the next.</p>
+  return `<section class="sec shl"><p class="note" style="margin-top:0">What to buy when you go back to base with about this much gold. The parts that change your next fight most come first. If you can finish an item, do that before starting the next.</p>
     <div class="shrows">${P.map(r => `<div class="shr"><div class="shi">${itemIco(r.n, 28)}<span><strong>${all.indexOf(r) + 1}. ${esc(r.n)}</strong><small>${gp(r.cost)}</small></span></div><dl class="sht">${r.tiers.map(t => `<div><dt>${gp(t.g)}</dt><dd>${shopCell(t)}</dd></div>`).join("")}</dl></div>`).join("")}</div>
     <p class="note pstamp-n">${all.length > P.length ? `Showing your next ${P.length} items; the rest work the same way. ` : ""}Patch ${esc(META.patch)} item costs.</p></section>`;
 }
@@ -3597,17 +3597,17 @@ function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first
   const full = !res.can && !main.length && !!res.more; /* the gold is there, a slot isn't */
   return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can: res.can, cost, after: res.finish - cost, main: main.map(b => b.n), sub: main.length && main.every(b => b.sub) ? main[0].sub : null, goal: res.goal, goalLeft: Math.max(0, res.goalLeft - (res.goal === item ? money : money)), lead: L.strict && !fbWhy && !res.can ? L.lead : null, first, fb: fbWhy, full, sell: full ? start : null, more: !full && res.more && start ? { n: res.more, sell: start } : null };
 }
-/* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part */
-function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
+/* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part. Under a part, a number is said to be the finished item's */
+function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.item && !x.can && !x.lead ? t.replace(/^Adds (?=\d+% damage)/, "The finished item adds ").replace(/^You live (?=\d+% longer)/, "With the finished item you live ") : x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
-  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : `${gG(x.left)} to go` };
-  if (x.fb) return { label: "First back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
+  if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : x.money >= x.left ? x.item : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : x.money >= x.left ? "You have the gold. Free a slot first" : `${gG(x.left - x.money)} to go` };
+  if (x.fb) return { label: "First trip back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
   if (x.can) return { label: "Buy next", head: `${x.paid ? "Finish " : ""}${x.item}`, sub: gG(x.left) };
-  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}${x.more ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}` };
+  if (x.main.length) return { label: "Buy next", head: x.main.join(" + "), sub: `Then ${gG(x.after)} more finishes ${x.item}${x.more ? `. If you sell ${x.more.sell}, ${x.more.n} fits too` : ""}` };
   return { label: "Save up", head: x.goal, sub: `${gG(x.goalLeft)} to go${x.goal === x.item ? "" : `, toward ${x.item}`}` };
 }
 /* the picture: what you look for in the shop, so the part, not the finished item */
@@ -3616,10 +3616,10 @@ function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
-  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : `save up and finish ${x.item} (${gG(x.left)})`}`;
+  if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : x.money >= x.left ? `you have the gold for ${x.item}, so free a slot first` : `save up for ${x.item}, ${gG(x.left - x.money)} to go`}`;
   if (x.can) return `${lead}${x.paid ? "Finish" : "Buy"} ${x.item} now: ${gG(x.left)}`;
   if (x.fb) return `${lead}${gG(x.left - x.money)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
-  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). ${x.item}: ${gG(x.after)} left after${x.more && !short ? `. Sell ${x.more.sell} and ${x.more.n} fits too` : ""}`;
+  if (x.main.length) return `${lead}Buy ${x.main.join(" + ")} now (${gG(x.cost)}). Then ${gG(x.after)} more finishes ${x.item}${x.more && !short ? `. If you sell ${x.more.sell}, ${x.more.n} fits too` : ""}`;
   return `${lead}Save up for ${x.goal}: ${gG(x.goalLeft)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
 }
 function liveShopHTML(id){
