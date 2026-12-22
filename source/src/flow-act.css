@@ -5,7 +5,7 @@
 .ak{-webkit-text-fill-color:currentcolor;overflow:visible}.ak-w{position:absolute;inset:0;overflow:hidden;border-radius:inherit}.ak .mc-r{will-change:transform}
 .ak-o,.ak-bg,.ak-bk{position:absolute;display:block;overflow:visible;pointer-events:none}.ak .ak-o{width:auto;height:auto;max-width:none;margin:0}.ak-o path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 /* the light round the edge: a teal tail and a white-hot tip */
-.ak-o .go{stroke:var(--lt);stroke-width:1.8;stroke-dasharray:26 74;animation:mcgo 1.05s linear infinite}.ak-o .head{stroke:var(--lt-hot);stroke-width:2.2;stroke-dasharray:3 97;animation:akhead 1.05s linear infinite}@keyframes akhead{from{stroke-dashoffset:-23}to{stroke-dashoffset:-123}}
+.ak-o .go{stroke:var(--lt);stroke-width:1.8;stroke-dasharray:26 74;animation:mcgo 1.05s linear infinite}.ak-o .head{stroke:var(--lt-hot);stroke-width:2.2;stroke-dasharray:3 97;animation:akhead 1.05s linear infinite}@keyframes mcgo{to{stroke-dashoffset:-100}}@keyframes akhead{from{stroke-dashoffset:-23}to{stroke-dashoffset:-123}}
 :root.idle .ak-o :is(.go,.head),:root.idle .ak-dl .pr{animation-play-state:paused!important}
 .ak-back path{stroke:var(--lt);stroke-width:1.4}.ak-edge{opacity:0}.ak-edge path{stroke:var(--lt-hot);stroke-width:1.6}
 .ak .ak-t{color:var(--lt)}.ak-t path{stroke-dasharray:1 2;stroke-dashoffset:0}.ak-t .t1{stroke:var(--lt-hot);opacity:0}
