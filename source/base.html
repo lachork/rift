@@ -466,7 +466,6 @@ button.threat{cursor:help;font-family:inherit}
 .brand h1{font-size:1.55rem;letter-spacing:.22em;margin-right:-.1em}
 .home{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:2px 4px;margin:-2px -4px;border-radius:10px;color:inherit}
 .home:hover .sigil{filter:drop-shadow(0 0 8px rgb(200 170 110 / .8))}
-.home:active{transform:scale(.97)}
 @media (max-width:600px){.brand h1{font-size:1.3rem}}
 /* Intro, full screen: a hex grid fades up, light sweeps across, the sigil slams in, shockwaves roll out, the letters fly in
    from all four sides, then a rift cuts corner to corner and the screen tears open.
@@ -964,11 +963,9 @@ body::after{opacity:.07}
   @keyframes cardin{from{opacity:0;transform:translateY(14px) scale(.92)}}
   .card-btn .pic{transition:box-shadow .18s,transform .18s cubic-bezier(.2,1.4,.4,1)}
   .card-btn:hover .pic{transform:translateY(-3px) scale(1.06)}
-  .card-btn:active .pic{transform:scale(.96)}
   /* starring a champion pops */
   .star.pop svg,.round.pop svg{animation:starpop .5s cubic-bezier(.2,1.6,.4,1)}
   @keyframes starpop{0%{transform:scale(.3) rotate(-40deg)}60%{transform:scale(1.5) rotate(10deg)}100%{transform:none}}
-  .modes button:active,.role-btn:active,.icon-btn:active{transform:scale(.96)}
   .welcome{animation:pkin .35s ease-out}
 }
 /* ===== One spacing scale for the whole page: small 12, medium 18, large 30 ===== */

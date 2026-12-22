@@ -94,7 +94,6 @@
 :root[data-fx="2"] .wrb span,:root[data-fx="1"] .wrb span{transition:width .45s cubic-bezier(.3,1,.3,1),left .45s cubic-bezier(.3,1,.3,1)}
 :root:not([data-fx="0"]) :is(.cmp-b i,.dmgbar span,.recb i){transition:width .5s cubic-bezier(.3,1,.3,1)}
 :root:not([data-fx="0"]) :is(.vd-h .ico,.eb,.kl li,.mur,.card-btn,.icon-btn,.role-btn,.btabs button,.vd-alt button,.sct){transition:transform .16s ease-out,border-color .18s,background-color .18s,box-shadow .18s,color .18s}
-:root:not([data-fx="0"]) :is(.icon-btn,.role-btn,.btabs button,.vd-alt button,.nav button,.gtabs button,.stabs button,.lg,.sct,.mur,.cf-row,.dr):active{transform:scale(.965)}
 details[open] > *:not(summary){--o:1}
 :root:not([data-fx="0"]) details[open] > *:not(summary){animation:unfold .28s cubic-bezier(.2,.9,.3,1)}
 @keyframes unfold{from{opacity:0;transform:translateY(-8px)}}

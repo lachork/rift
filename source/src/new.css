@@ -207,7 +207,6 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
   @keyframes sheetin{from{transform:translateY(26px)}}
   .sc-line{animation:scanx 1.5s ease-in-out infinite alternate}
   @keyframes scanx{from{transform:translateX(-30%)}to{transform:translateX(390%)}}
-  .nav button:active i,.nav button:active svg,.btabs button:active,.vd-alt button:active{transform:scale(.94)}
   .btabs button,.vd-alt button,.nav button{transition:color .15s,border-color .15s,background .15s}
   @media (max-width:899.98px){.panel-wrap[data-open="true"].slide{animation:slidein .24s cubic-bezier(.2,.9,.3,1)}@keyframes slidein{from{transform:translateX(28px);opacity:.4}}}
 }

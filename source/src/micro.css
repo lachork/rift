@@ -3,7 +3,7 @@
 .mc-f{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:1}
 .mc-r{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:nowrap}.mc-r.z{transform:translateY(100%)}
 .mc-r i{font-style:normal}.mc-r i::before{content:attr(data-t)}.mc-r.slim i{display:none}
-.mc-i{width:18px;height:18px;flex:none}.mc-r.ok{color:var(--gold-hi)}.mc-r.ok .mc-i{color:#7FF5EA}
+.mc-i{width:18px;height:18px;flex:none}.mc-r.ok{color:var(--gold-hi)}
 /* the loading mark: light runs round the logo's hexagon. It moves only while the window is in view */
 .mc-hex{color:#12DCCB;vertical-align:-4px;margin-right:6px}.mc-r .mc-hex{margin:0}
 .mc-hex .go{stroke-dasharray:26 74;stroke-linecap:round;animation:mcgo 1.1s linear infinite}@keyframes mcgo{to{stroke-dashoffset:-100}}

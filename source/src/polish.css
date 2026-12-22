@@ -23,10 +23,8 @@
 /* champion cards: one hover, and only the lift animates (the glow ring switches on at once instead of being repainted every frame) */
 :root:not([data-fx="0"]) .card-btn .pic{transition:transform var(--d-1) var(--e-out)!important}
 :root:not([data-fx="0"]) .card-btn:hover .pic{transform:translateY(-3px) scale(1.05)}
-:root:not([data-fx="0"]) .card-btn:active .pic{transform:scale(.97)}
 
-/* one press feel everywhere */
-:root:not([data-fx="0"]) :is(.icon-btn,.role-btn,.ezmode,.sortbtn,.btabs button,.vd-alt button,.nav button,.gtabs button,.stabs button,.modes button,.bar .patch,.lg,.sct,.mur,.cf-row,.dr):active{transform:scale(.97)}
+/* one press feel everywhere: flow-act.js */
 :root:not([data-fx="0"]) :is(.role-btn,.ezmode,.sortbtn,.bar .patch,.bar .gear){transition:transform var(--d-1) var(--e-out),background-color var(--d-1),border-color var(--d-1),color var(--d-1)}
 
 /* champion tabs: when they pin to the top, the room for Back opens smoothly instead of jumping, and Back turns into its round arrow with a fade */
