@@ -95,7 +95,7 @@ const FX = (() => {
   /* new items are struck into place and new runes ignite, only the ones that changed */
   function forge(p, n0, r0){
     if (!lv()) return; let k = 0; const calm = !src || performance.now() - src.t > 1500 || !!src.el.dataset.havebuy; /* the game changed this (or an item you bought moved the rest along): only an item that wasn't there before turns over, quietly */
-    p.querySelectorAll(".lineup li").forEach((li, i) => { if (n0 && n0[i] === li.querySelector(".lnm").textContent) return; const r = rect(li); if (!seen(r)) return; if (calm) { if (n0 && !n0.includes(li.querySelector(".lnm").textContent)) MICRO.flip(li.querySelector(".ico")); } else strike(li, k++, r); });
+    p.querySelectorAll(".lineup li").forEach((li, i) => { if (n0 && n0[i] === li.querySelector(".lnm").textContent) return; const r = rect(li); if (!seen(r)) return; if (calm) { if (n0 && !n0.includes(li.querySelector(".lnm").textContent)) BAG.turned(li); } else strike(li, k++, r); });
     ignite(p, r0, k * 30);
   }
   function strike(li, k, r){ const ic = li.querySelector(".ico"), d = k * 46, f = "perspective(340px) ";

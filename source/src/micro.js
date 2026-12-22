@@ -23,19 +23,13 @@ const MICRO = (() => {
 
   /* ----- which control does what. Each rule may look at the page before the press is handled; the second half runs just before the next frame is drawn ----- */
   const on = b => b.getAttribute("aria-pressed") === "true", icon = b => b.querySelector("svg"), picked = box => box && box.querySelector('[aria-pressed="true"]');
-  const slot = n => [...document.querySelectorAll("#panel .lineup li")].find(li => vis(li) && (li.querySelector(".lnm") || {}).textContent === n);
   const RULES = [
     ["#roles [data-role],[data-easy]", null, b => pop(icon(b), 1.8)],
     ["[data-sortwr]", null, b => turn(icon(b), -180)],
     ["[data-timer]", null, b => pop(b, .4)],
     /* play and pause turn into each other */
     [".cv-b[data-cvp]", null, b => { const s = icon(b); if (lv() === 2) run(s, [{ transform: "scale(.55) rotate(-50deg)", opacity: .35 }, { transform: "none", opacity: 1 }], { duration: 180, easing: SET }); }],
-    /* "I bought this": the item drops into its place in the build and is ticked off */
-    ["[data-havebuy]", b => ({ n: b.dataset.havebuy, on: on(b), r: rect(b) }), (b, w) => { const li = slot(w.n), ic = li && li.querySelector(".ico"), t = rect(ic); if (!t) return; if (w.on || !on(b) || lv() < 2 || !FX.seen(w.r)) { pop(ic); return; } drop(ic, w.r, t); }]
   ];
-  function drop(ic, from, to){ const d = 340, k = ic.closest("li"), z = rect(k).width / (k.offsetWidth || 1), w = ic.offsetWidth * z, h = ic.offsetHeight * z, c = ic.cloneNode(true), e = FX.spawn("mc-drop", `left:${to.x - w / 2}px;top:${to.y - h / 2}px`, null, null, "<span></span>"), y = e.firstChild; c.style.zoom = z; y.append(c); run(ic, [{ opacity: 0 }, { opacity: 0 }], { duration: d });
-    /* up and over, then a short fall into place: sideways and up-down run on different curves */
-    run(e, [{ transform: `translateX(${from.x - to.x}px)` }, { transform: "none" }], { duration: d, easing: "cubic-bezier(.3,.5,.3,1)", fill: "both" }); run(y, [{ transform: `translateY(${from.y - to.y}px) scale(.45)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: "translateY(-26px) scale(1.1)", opacity: 1, offset: .64, easing: "cubic-bezier(.5,0,.9,.5)" }, { transform: "none", opacity: 1 }], { duration: d, easing: "cubic-bezier(.3,.6,.4,1)", fill: "both" }).finished.then(() => { e.remove(); if (ic.isConnected) pop(ic, 1.3); }, () => e.remove()); }
 
   let last = null; const key = b => b.matches("label") ? ".sync-file" + (b.matches(".sync-all") ? ".sync-all" : ":not(.sync-all)") : b.id ? "#" + CSS.escape(b.id) : (a => a ? `[${a.name}="${CSS.escape(a.value)}"]` : null)([...b.attributes].find(x => x.name.startsWith("data-")));
   /* the control you pressed, or the one that took its place when the page was redrawn */
