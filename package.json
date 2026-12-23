@@ -12,7 +12,7 @@
     "test": "node --test test/unit.test.js",
     "data": "python3 source/tools/builds_check.txt source/data",
     "browsers": "playwright install chromium",
-    "e2e": "node test/web.e2e.js && node test/fx.e2e.js && node test/micro.e2e.js && node test/ui.e2e.js && node test/round2.e2e.js && node test/picks.e2e.js && node test/sync.e2e.js && node test/smart.e2e.js && node test/skills.e2e.js && node test/records.e2e.js && node test/learn.e2e.js && node test/words.e2e.js && node test/search.e2e.js && node test/combo.e2e.js && node test/live.e2e.js && node test/flow-aether.e2e.js && node test/flow-act.e2e.js && node test/flow-find.e2e.js && node test/flow-isle.e2e.js && node test/flow-keep.e2e.js && node test/flow-nums.e2e.js && node test/flow-play.e2e.js && node test/flow-slide.e2e.js && node test/flow-switch.e2e.js",
+    "e2e": "node test/web.e2e.js && node test/fx.e2e.js && node test/micro.e2e.js && node test/ui.e2e.js && node test/round2.e2e.js && node test/picks.e2e.js && node test/sync.e2e.js && node test/smart.e2e.js && node test/skills.e2e.js && node test/records.e2e.js && node test/learn.e2e.js && node test/words.e2e.js && node test/search.e2e.js && node test/combo.e2e.js && node test/live.e2e.js && node test/flow-aether.e2e.js && node test/flow-soul.e2e.js && node test/flow-act.e2e.js && node test/flow-find.e2e.js && node test/flow-isle.e2e.js && node test/flow-keep.e2e.js && node test/flow-nums.e2e.js && node test/flow-play.e2e.js && node test/flow-slide.e2e.js && node test/flow-switch.e2e.js",
     "e2e:app": "node test/app.e2e.js",
     "check": "npm run web && npm run data && npm test && npm run e2e",
     "pack": "electron-builder --publish never"
