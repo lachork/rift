@@ -129,6 +129,8 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   /* the engraved line under the light: two hairlines of gold with a dark groove between, as one small drawing */
   function engrave(host, id, paths){ let s = host.querySelector(":scope > ." + id); if (!s) { s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "rt-en " + id); s.setAttribute("aria-hidden", "true"); } const html = paths.map(([d, k]) => `<g class="${k || ""}"><path class="e" d="${d}"/><path class="g" d="${d}"/></g>`).join(""); if (s._h !== html) { s.innerHTML = html; s._h = html; } return s; }
   const hit = (x, y, p, c) => { const w = W(); try { if (w && w.pulse) w.pulse(x, y, p, css(c)); else if (typeof AETHER !== "undefined") AETHER.wave(x, y, p, "#" + c.map(v => Math.round(clamp(v) * 255).toString(16).padStart(2, "0")).join("")); } catch {} };
+  /* the open champion's own element answers the big choices on its page */
+  const soul = (x, y, p) => { try { if (full() && mode === "champ" && typeof SOUL !== "undefined" && SOUL.spark) SOUL.spark(x, y, p); } catch {} };
   const flash = (c, p, ms) => { const w = W(); try { if (w && w.light) w.light(css(c), p, ms); } catch {} };
 
   /* ================= RUNES: the ritual =================
@@ -155,7 +157,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
       run(ic, big ? [{ transform: "scale(1.9)", filter: "brightness(3.4) blur(3px)", opacity: 0 }, { transform: "scale(.9)", filter: "brightness(2.6) blur(0px)", opacity: 1, offset: .34 }, { transform: "scale(1.05)", filter: "brightness(1.5)", offset: .62 }, { transform: "none", filter: "brightness(1)" }] : [{ transform: "scale(.72)", filter: "brightness(.5) grayscale(1)" }, { transform: "scale(1.2)", filter: "brightness(2.5) grayscale(0)", offset: .3 }, { transform: "none", filter: "brightness(1)" }], { duration: big ? 520 : 380, easing: "cubic-bezier(.3,.7,.3,1)" });
       if (nm) run(nm, [{ transform: `translateX(${big ? 0 : -8}px)`, opacity: .3 }, { transform: "none", opacity: 1 }], { duration: big ? 420 : 260, delay: big ? 90 : 40 });
       if (n.p) sp.throw(n.p.x, n.p.y, big ? 34 : 9, { v: big ? 330 : 150, life: big ? .8 : .45, box: n.p.r, r: big ? 2.4 : 1.7, lift: big ? 60 : 20 }); P.heat(900);
-      if (big) { const r = FX.rect(el); if (FX.seen(r)) { hit(r.x, r.y, .8, col); flash(col, .35, 420); } } }
+      if (big) { const r = FX.rect(el); if (FX.seen(r)) { hit(r.x, r.y, .8, col); flash(col, .35, 420); soul(r.x, r.y, .9); } } }
     /* light everything from the shared part on. keep: how many runes of each path were already the same */
     function ignite(X, ka, kb, kc, old){ for (const f of cancel) f(); cancel = []; const n = now(), quick = !!old, back = old ? 170 : 0; let t = n + (quick ? back : 90);
       const la = X.s1.at, all = X.a.length; X.old = null;
@@ -202,7 +204,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     const nm = li => ($(".lnm", li) || {}).textContent || "";
     function read(b){ const six = b.matches(".six"), l = $$("li", b).map(li => ({ li, n: nm(li), ic: $(".bgs", li) || $(".ico", li) })).filter(x => x.ic), t = $('#panel .btabs [aria-pressed="true"]'); return { b, six, l, core: six ? l.length : $$(".lineup.up:not(.fin) li", b).length, col: rich(KIND[t && t.dataset.ty] || GOLD, 1.15), ty: t && t.dataset.ty }; }
     function place(X){ const o = P.pad; for (const i of X.l) { const s = spot(i.ic, X.b); if (!s) return false; i.x = s.x + o; i.y = s.y + o; i.r = s.w / 2; } const w = X.b.offsetWidth + 2 * o, N = X.l.length; if (!N) return false; const u = $(".upl", X.b), us = u && spot(u, X.b), nodes = [[X.l[0].x, X.l[0].y]], at = [0];
-      for (let i = 1; i < N; i++) { const a = X.l[i - 1], c = X.l[i]; if (Math.abs(a.y - c.y) < 14) nodes.push([c.x, c.y, "l"]); else { const li = spot(a.li, X.b), g = us && us.y > a.y && us.y < c.y ? us.y + o - us.h / 2 - 5 : li.y + li.h / 2 + o + 3, r = w - o + 5, l = o - 5; nodes.push([r, (a.y + g) / 2, "hv"], [r - 26, g, "vh"], [l + 26, g, "l"], [l, (g + c.y) / 2, "hv"], [c.x, c.y, "vh"]); } at.push(nodes.length - 1); }
+      for (let i = 1; i < N; i++) { const a = X.l[i - 1], c = X.l[i]; if (Math.abs(a.y - c.y) < 14) nodes.push([c.x, c.y, "l"]); else { const li = spot(a.li, X.b), g = us && us.y > a.y && us.y < c.y ? us.y + o - us.h / 2 - 5 : li.y + li.h / 2 + o + 3, e = X.six ? -5 : 6, r = w - o - e, l = o + e; nodes.push([r, (a.y + g) / 2, "hv"], [r - 26, g, "vh"], [l + 26, g, "l"], [l, (g + c.y) / 2, "hv"], [c.x, c.y, "vh"]); } at.push(nodes.length - 1); }
       if (N === 1) nodes.push([nodes[0][0] + 1, nodes[0][1], "l"]); X.s = strand(nodes, "l"); X.at = at.map(i => X.s.at[i]); return true; }
     function lines(){ const X = cur; if (!X || !X.b.isConnected) return; const s = engrave(X.b, "rt-en-f", [[X.s.d, "p"]]); s.style.cssText = `left:${-P.pad}px;top:${-P.pad}px`; if (s.parentNode !== X.b) X.b.append(s); }
     const drop = () => { for (const f of cancel) f(); cancel = []; };
@@ -324,6 +326,8 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
 
   /* ================= SMALL ANSWERS ================= the big pieces answer small presses too: copying sends one wave of light through what was copied, and starring a champion rings in the world behind the page */
   addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-cp],[data-star]"); if (!b || !full()) return; if (b.dataset.star) { const r = FX.rect(b); if (r && b.getAttribute("aria-pressed") !== "true") hit(r.x, r.y, .45, GOLD); return; } const k = b.dataset.cp; if (k !== "items" && k !== "set") RUNES.wave(); if (k !== "runes") FORGE.wave(); }, true);
+
+  addEventListener("click", e => { const t = e.target.closest && e.target.closest("#panel .btabs button,#panel .skc .cstep .cico"); if (!t || t.getAttribute("aria-pressed") === "true") return; const r = FX.rect(t); if (r) soul(r.x, r.y, t.matches(".cico") ? .5 : .7); }, true);
 
   /* ================= when ================= */
   const parts = [];

@@ -110,3 +110,8 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 #gpop{border-color:rgb(201 164 94/.7);box-shadow:inset 0 1px 0 rgb(241 221 174/.28),0 18px 40px -10px #000}
 #panel .buy .lineup.six li.on .ico{box-shadow:0 0 0 1.500px #0A1220,0 0 0 3.500px #E9D29B,0 12px 18px -4px #000}#panel .buy .lineup.six li.on button{background:linear-gradient(180deg,rgb(217 185 114/.2),transparent 80%)}
 .rkb-v[data-rkk="mk"]{font-size:1.2rem;line-height:1.5}
+/* in a game on a phone everything from the picks to the combo fits one screen, so the steps are lower */
+@media (max-width:899.98px){#panel .gtabs ~ .skc .skc-lv li::after{height:calc(var(--h)*.25 + 3px)}#panel .gtabs ~ .skc .skc-lv b{height:26px}#panel .gtabs ~ .skc .skc-lv .r b{height:30px}#panel .gtabs ~ .skc .cstep{gap:6px}#panel .gtabs ~ .skc .combo{padding-top:0}}
+/* "Your main" goes under the name where the two faces leave it no room */
+#panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(78px,1fr) minmax(96px,2fr) 66px}#panel .rt-own > .mur.dpr .mun-n{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}#panel .rt-own > .mur.dpr .fav-tag{margin:0;white-space:nowrap}
+@media (max-width:899.98px){#panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(74px,1fr) minmax(80px,1.2fr) 58px}}
