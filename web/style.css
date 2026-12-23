@@ -3150,6 +3150,19 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 @media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
 @media (forced-colors:active){body::after,#aether{display:none}:root:not(.ae) body[data-view="sheet"] #panelWrap{background:Canvas}}
 @media print{body::after,#aether{display:none}}
+/* Soul: a champion's own colours, used sparingly. The variables --soul-a, --soul-b and --soul-ink (readable as text on dark) are set on :root while a champion is open (flow-soul.js) */
+.card-btn:has(> .soul-halo){position:relative;isolation:isolate}
+.soul-halo{position:absolute;inset:-22% -20%;z-index:-1;border-radius:26px;pointer-events:none;opacity:0;transform:scale(.86);transition:opacity .22s,transform .42s cubic-bezier(.2,.8,.2,1)}
+.soul-halo.on{opacity:1;transform:none}
+.soul-halo::before{content:"";position:absolute;inset:0;border-radius:inherit;-webkit-mask:radial-gradient(closest-side,#000 42%,transparent);mask:radial-gradient(closest-side,#000 42%,transparent);background:radial-gradient(52% 50% at 50% 46%,color-mix(in srgb,var(--sa) 44%,transparent),color-mix(in srgb,var(--sb) 16%,transparent) 56%,transparent 100%);animation:soul-breathe var(--st,3s) ease-in-out infinite alternate}
+.soul-halo[data-as="cut"]::before{background:linear-gradient(112deg,transparent 40%,color-mix(in srgb,var(--sa) 62%,transparent) 49.6%,color-mix(in srgb,var(--sb) 24%,transparent) 51%,transparent 64%),radial-gradient(50% 48% at 50% 46%,color-mix(in srgb,var(--sa) 30%,transparent),transparent)}
+.soul-halo[data-as="drive"]::before{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sa) 40%,transparent) 50%,transparent) 0 46%/100% 34% no-repeat,radial-gradient(50% 46% at 50% 46%,color-mix(in srgb,var(--sb) 26%,transparent),transparent)}
+.soul-halo[data-as="press"]::before{background:radial-gradient(62% 26% at 50% 88%,color-mix(in srgb,var(--sa) 58%,transparent),transparent),radial-gradient(50% 48% at 50% 48%,color-mix(in srgb,var(--sb) 20%,transparent),transparent)}
+.soul-halo[data-as="open"]::before{background:radial-gradient(40% 38% at 30% 34%,color-mix(in srgb,var(--sa) 38%,transparent),transparent),radial-gradient(44% 42% at 70% 62%,color-mix(in srgb,var(--sb) 34%,transparent),transparent)}
+.soul-halo[data-as="smoke"]::before{background:radial-gradient(58% 34% at 42% 78%,color-mix(in srgb,var(--sa) 46%,transparent),transparent),radial-gradient(44% 40% at 64% 34%,color-mix(in srgb,var(--sb) 22%,transparent),transparent)}
+@keyframes soul-breathe{from{opacity:.62;transform:scale(.97)}to{opacity:1;transform:scale(1.03)}}
+:root:not([data-fx="2"]) .soul-halo,:root.idle .soul-halo{display:none}
+@media (forced-colors:active),(prefers-reduced-motion:reduce){.soul-halo{display:none}}
 /* ===== Portals (flow-portal.js): what a scene looks like when the world itself opens behind it ===== */
 .pt-tab{position:absolute;inset:0;pointer-events:none}
 .cx.pt .rz-rays{display:none}.cx-mx.war .cx-h{background:none!important;box-shadow:none!important}.cx-mx.war .cx-h::after,.cx-mx.war .cx-h::before,.cx-mx.war .cx-cut{display:none}

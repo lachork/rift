@@ -154,7 +154,7 @@ float bo(vec2 p,vec2 a,vec2 b,float s,float am,out float u){vec2 d=b-a;float L=l
 vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sum=0.;vec2 dv=vec2(cos(DIR),sin(DIR)),nv=vec2(-dv.y,dv.x);float am=mix(.10,.30,ANG)*(1.+.3*WGT);
  for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;float j=h1(vec2(f,kSeed)),mn=f>CNT-1.5?1.:0.,h=H-f*min(mix(.15,.07,RHY)*(1.+.4*WGT),.26/max(CNT-1.,1.));if(h<-.08)continue;bool fr=mod(f+CNT,2.)>.5;
   float re=step(.11,h)+step(.21+.05*j,h)*step(.5,j),h0=h<.11?h:h<.21+.05*j||j<.5?h-.11:h-.21-.05*j,env=h<0.?0.:(exp(-h0*mix(17.,10.,WGT))*(re>.5?.72:1.)+.10*exp(-h*4.))*(1.-sst(E-.3,E,T))*mix(.42,1.45,mn);sum+=env*mix(.6,1.5,mn);if(fr!=FRONT)continue;
-  float m=(f-(CNT-1.)*.5)/max(CNT-1.,1.);vec2 e=nv*m*1.15+dv*(.18+.25*j)+vec2(0.,-.08),s=e-dv*1.65+nv*(j-.5)*.8;if(CNT>3.5&&FRONT)e+=nv*sign(m+.01)*.18;if(mn>.5){e=vec2(-.36*(cos(DIR)<-.55?-1.:1.),-.34);s=vec2(e.x-dv.x*.75+.10,.62);}float sd=f*3.1+kSeed+re*7.;
+  float m=(f-(CNT-1.)*.5)/max(CNT-1.,1.);vec2 e=nv*m*1.15+dv*(.18+.25*j)+vec2(0.,-.08),s=e-dv*1.65+nv*(j-.5)*.8;if(CNT>3.5&&FRONT)e+=nv*sign(m+.01)*.18;if(mn>.5){e=vec2(-.36,-.34);s=vec2(e.x-dv.x*.45+.10,.62);}float sd=f*3.1+kSeed+re*7.;
   float u,d=bo(p,s,e,sd,am,u),gr=h<.05?h/.05:1.,lit=sst(gr+.01,gr-.03,u);float w=mix(.0018,.0065,WGT)*(1.-.40*u)*(.6+env)*mix(.6,1.7,mn);
   if(h<0.){c+=kA*exp(-length(p-e)*26.)*sst(-.08,0.,h)*.6;continue;}
   c+=(ln(d,w,kA)*1.7+kA*(exp(-gv*9.)*.38+mn*exp(-gv*3.2)*.30)*sst(1.05,.9,u))*env*lit;
@@ -211,10 +211,10 @@ vec4 sig(vec2 p,vec2 uv){if(FRONT)return vec4(0.);vec3 c=vec3(0.);float a=0.,q=s
  float h=H+.08,g=h<0.?0.:1.-exp(-h*mix(2.6,4.2,SPD)),bot=max(-kO.y/clamp(uAsp,.62,1.),-.60);vec2 pw=p+.075*vec2(sin(p.y*4.6+T*1.1+kSeed*4.),cos(p.x*4.2-T*.9+kSeed));pw+=.034*vec2(sin(pw.y*11.-T*2.1),cos(pw.x*10.+T*1.7+kSeed));pw+=.013*vec2(sin(pw.y*25.+T*2.6+1.),cos(pw.x*23.-T*2.3));
  float s1=dot(pw,dv)+1.10,s2=pw.y-bot+.05,v=dot(pw,nv),fr=mix(2.,3.6,CNT/9.);
  float pl=ns(vec2(v*fr+kSeed*3.,s1*.7-T*.9)),pl2=ns(vec2(pw.x*fr+kSeed*5.,s2*.8-T*.9)),f1=1.12*mix(.86,1.08,DEN)*g-s1+(pl-.5)*.62*g,f2=.27*g-s2+(pl2-.42)*.50*g,k0=clamp(.5+(f1-f2)*3.,0.,1.),b0=mix(f2,f1,k0)+k0*(1.-k0)*.16;
- vec2 pc=pw-dv*g*.55-vec2(0.,T*.09);vec3 q1=puf(pc*mix(3.6,4.8,CNT/9.),T*1.3),q2=puf(pc*9.5+q1.xy*.9,T*1.7),q3=puf(pc*22.+q2.xy*.8,T*2.);
- float fd=b0+(q1.z-.52)*.16+(q2.z-.55)*.055+(q3.z-.55)*.020;vec3 nm=normalize(q1*vec3(1.,1.,.42)+q2*vec3(.70,.70,.26)+q3*vec3(.26,.26,.12));
+ vec2 pc=pw-dv*g*.55-vec2(0.,T*.09);pc+=.10*vec2(sin(pc.y*6.+T*1.6),cos(pc.x*5.-T*1.3+kSeed));vec2 pl3=vec2(dot(pc,dv)*.52,dot(pc,nv));/* drawn out along the way it flows */vec3 q1=puf(pl3*mix(3.8,5.,CNT/9.),T*1.3),q2=puf(pl3*7.4+q1.xy*1.3,T*1.7),q3=puf(pl3*17.+q2.xy*1.2,T*2.);q1.xy=q1.x*dv*.7+q1.y*nv;q2.xy=q2.x*dv*.7+q2.y*nv;q3.xy=q3.x*dv*.7+q3.y*nv;
+ float fd=b0+(q1.z-.52)*.16+(q2.z-.55)*.055+(q3.z-.55)*.010;vec3 nm=normalize(q1*vec3(1.,1.,.42)+q2*vec3(.48,.48,.24)+q3*vec3(.12,.12,.06));
  float go=sst(.40+.16*WGT,E-kS,H),br=1.-sst(E-.42,E+.04,T),m=sst(-.002,mix(.016,.26,go),fd),dn=m*(1.-.6*go);
- vec2 lv=normalize(mix(dv,-p/(length(p)+.05),.6)+vec2(0.,.35));float lt=max(0.,dot(nm,normalize(vec3(lv,.35)))),cr=q1.z*.5+q2.z*.35+q3.z*.15,near=exp(-max(b0+.10,0.)*3.6);vec3 pg=mix(kA,kB,sst(.35,.75,pl*.5+q1.z*.4)*.6);
+ vec2 lv=normalize(mix(dv,-p/(length(p)+.05),.6)+vec2(0.,.35));float lt=max(0.,dot(nm,normalize(vec3(lv,.35)))),cr=.25+.75*(q1.z*.55+q2.z*.35+q3.z*.10),near=exp(-max(b0+.10,0.)*3.6);vec3 pg=mix(kA,kB,sst(.35,.75,pl*.5+q1.z*.4)*.6);
  vec3 body=pg*pg*(.014+.045*cr*cr)+pg*lt*lt*cr*(.08+.80*near);c=body*dn;a=dn*.98;
  float rim=exp(-sq((fd-.006)/.0075))*sst(.15,.75,lt)*(1.-go);c+=mix(kA,hot(kA,.45),sst(.5,1.,lt))*rim*1.05;c+=kA*exp(-max(-fd,0.)*10.)*(1.-m)*(1.-go)*.10*step(.01,g);c*=br;a*=br;if(g<=0.){c=vec3(0.);a=0.;}
  if(q>0.){float n=fbm(p*1.7+vec2(kT*.03,-kT*.02)),r=length(p*vec2(.8,1.));c+=mix(kA,kB,.4)*sst(.50,.78,n)*q*.075*sst(.16,.45,r)*sst(1.05,.45,r);}
