@@ -24,7 +24,7 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hs[hidden]{display:none}
 .hs-w,.hs-p{position:absolute;inset:0}.hs-w{bottom:-70px;-webkit-mask:linear-gradient(#000 calc(100% - 130px),transparent);mask:linear-gradient(#000 calc(100% - 130px),transparent)}
 .hs .ha{--tx:.56;--ty:.47}
-.hs::before{content:"";position:absolute;inset:0 0 -70px;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.6) 24%,rgb(5 10 20/.12) 44%,transparent 56%),linear-gradient(0deg,rgb(5 10 20/.8),transparent 34%),linear-gradient(180deg,rgb(5 10 20/.62),transparent 26%)}
+.hs::before{content:"";position:absolute;inset:0 0 -70px;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.6) 24%,rgb(5 10 20/.12) 44%,transparent 56%),linear-gradient(0deg,rgb(5 10 20/.8),transparent 34%),linear-gradient(180deg,rgb(5 10 20/.62),transparent 26%);-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}
 .hs-in{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;padding:var(--bar-h,64px) max(16px,env(safe-area-inset-left,0px)) 22px}
 .hs-tx{max-width:min(46%,760px);min-width:0}
 .hs-n{margin:0 0 0 -.035em;font:800 min(8.4rem,14.4vh/var(--z,1),calc(min(46vw/var(--z,1),760px)/(var(--n,6)*.7)))/.92 var(--f-display);letter-spacing:-.012em;white-space:nowrap;background:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 14px rgb(2 6 14/.8))}
@@ -91,6 +91,8 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 }
 @media (min-width:1600px){.hs-in{padding-inline:32px}}
 body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-place]) body::after{display:none}
+@media (min-width:900px) and (max-width:1249.98px){.hs .ha{--tx:.49}body[data-hall="open"][data-tab="champ"] #favsec{max-width:34%}body[data-hall="open"][data-tab="champ"] #favs .hc{flex-basis:88px}.hs-n{font-size:min(6rem,14vh,calc(36vw/(var(--n,6)*.7)))}}
+@media (min-width:900px) and (max-height:700px){.hs-do{display:none}}
 .fav-empty{border:1px solid var(--edge-m);border-radius:3px;background:rgb(5 10 20/.78);max-width:340px;color:#C9D1DC}
 /* ----- phones: the stage is a banner a third of the screen high, my mains swipe under it, and the wall is four frames wide ----- */
 #favs .hc .card-btn .hc-p,.hc .card-btn .hc-p{width:var(--pw)!important;height:auto!important}
@@ -115,7 +117,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   #panel > .stabs{background:none;border-bottom:0;position:sticky;z-index:5}#panel > .stabs.stuck{background:#050A14}#panel > .stabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}#panel > .stabs button{color:#C3CBD6}#panel > .stabs button[aria-pressed="true"]{color:#fff}
   .sheet-open #panel,.sheet-open .panel-wrap{background:linear-gradient(180deg,#070D19,#050A14)}.sheet-cols{position:relative;z-index:1}
   .sheet-cols .sec h3{font:700 1.04rem/1.25 var(--f-display);letter-spacing:.02em;color:var(--mt-hi)}.sheet-cols .sg .sec + .sec,.sheet-cols .sg > * + *{border-top:0;background:linear-gradient(90deg,transparent,rgb(201 164 98/.3) 10%,rgb(201 164 98/.3) 90%,transparent) 0 0/100% 1px no-repeat}.skc h3 .order{font-family:var(--f-body)}
-  .list-tools{margin-bottom:0}
+  .list-tools{margin-bottom:0}.list-tools .role-btn,.list-tools .ezmode{padding-inline:7px!important}
 }
 @media (max-width:899.98px) and (max-height:480px){.hero.hh:not(.versus){min-height:132px!important}.hero.hh:not(.versus) h2{font-size:min(2.2rem,calc(40vw/(var(--n,6)*.7)))!important}.hero.hh:not(.versus) .title{display:none}}
 /* a phone on its side: a low banner with the mains standing in it */
@@ -146,7 +148,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 .icon-btn.gold,.icon-btn.start,.gs-show:not(:disabled),.wel-go .icon-btn:first-child{background:linear-gradient(180deg,#F7E6BB,#DDBE7C 48%,#B08A47);border-color:#F6E3B6}
 
 /* ----- a champion's page. The picture runs across the whole window, up behind the top bar and on behind the first panels; the words stand at its foot ----- */
-.hero.hh{--tl:color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2)}
+.hero.hh{--tl:var(--soul-ink,color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2))}
 .hero.hh .title{font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:var(--tl);text-shadow:0 1px 8px #02060E}
 .hero.hh h2{letter-spacing:-.012em;background-image:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%)}
 .hero.hh .chip{border-color:rgb(201 164 98/.3)!important;border-left-color:var(--tc)!important}.hero.hh .wrc{font-family:var(--f-body)}
