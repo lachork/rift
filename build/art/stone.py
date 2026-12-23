@@ -149,3 +149,94 @@ def land(name, fn, x, y, n):
     v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange(n[0] * n[1]).reshape(n)
     f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
     return from_arrays(name, v, f)
+
+def crag(F, R, seed=0, k=1., z=.33):
+    """Weathering for big rock: buttresses, broken faces, beds and grit. R is the size of the largest features."""
+    q = np.array([1, 1, z], np.float32)
+    F.shift(lambda p: (.36 - ridged(p * q * (1.3 / R), 6, seed + 11, .47)) * R * .5 * k, R * .4 * k)
+    F.shift(lambda p: np.sin(p[:, 2] * (9 / R) + fbm(p * (1.2 / R), 3, seed + 2) * 5) * R * .018 * k + (.4 - ridged(p * q * (5 / R), 4, seed + 15)) * R * .09 * k, R * .1 * k)
+    def f(p): a, b = cells(p * q * (4.5 / R) + fbm(p * (4 / R), 3, seed + 21)[..., None] * .5, seed + 22); return (.42 - (b - a)) * R * .10 * k
+    F.shift(f, R * .08 * k); F.shift(lambda p: fbm(p * (16 / R), 4, seed + 23) * R * .03 * k, R * .04 * k)
+
+def carve(name, lo, hi, vox, fn, R, seed=0, k=1., z=.33, whole=True):
+    """Any shape, fn(x, y, z) -> distance, given the look of old rock."""
+    F = Field(lo, hi, vox); P = F.P; F.d = np.asarray(fn(P[..., 0], P[..., 1], P[..., 2]), np.float32); F.keep(); crag(F, R, seed, k, z)
+    if whole:
+        from scipy.ndimage import label
+        L, n = label(F.d < 0)
+        if n > 1: F.d[(L != np.bincount(L[L > 0]).argmax()) & (F.d < 0)] = F.vox
+    return F.mesh(name)
+
+def attr(me, name, v): a = me.attributes.new(name, 'FLOAT', 'POINT'); a.data.foreach_set('value', np.asarray(v, np.float32).ravel()); return me
+
+def tubes(name, lines, n=9):
+    """Round limbs: lines = [(points (m,3), radii (m,))]."""
+    V, Fc, o = [], [], 0; a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    for p, r in lines:
+        p = np.asarray(p, float); m = len(p); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
+        ref = np.where(np.abs(t[:, 2:3]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); s = np.cross(t, ref); s /= np.linalg.norm(s, axis=1, keepdims=True) + 1e-9
+        for i in range(1, m): s[i] = s[i - 1] - t[i] * (s[i - 1] @ t[i]); s[i] /= np.linalg.norm(s[i]) + 1e-9
+        b = np.cross(t, s); V.append((p[:, None] + (np.cos(a)[None, :, None] * s[:, None] + np.sin(a)[None, :, None] * b[:, None]) * np.asarray(r)[:, None, None]).reshape(-1, 3))
+        i, j = np.meshgrid(np.arange(m - 1), np.arange(n), indexing='ij'); k = (j + 1) % n; Fc.append(np.stack([i * n + j, i * n + k, (i + 1) * n + k, (i + 1) * n + j], -1).reshape(-1, 4) + o); o += m * n
+    return from_arrays(name, np.concatenate(V), np.concatenate(Fc))
+
+def tree(seed=0, H=20., r=1., levels=5, spread=.75, gnarl=.35, up=.25, first=.35, kids=3, roots=0):
+    """Grows a tree; returns its limbs and where the twigs end."""
+    g = np.random.default_rng(seed); L, tips = [], []
+    def grow(p, d, ln, rr, lv):
+        m = 7 if lv else 14; P = [p]; q = p.copy(); e = d.copy()
+        for i in range(m - 1): e = e + g.normal(0, gnarl * .45, 3) + [0, 0, up * .16]; e /= np.linalg.norm(e); q = q + e * ln / (m - 1); P.append(q.copy())
+        t = np.linspace(0, 1, m); R = rr * (1 - .55 * t) * (1 + (1.3 * np.exp(-t * 9) if lv == 0 else 0)); L.append((np.array(P), R))
+        if lv >= levels: tips.append(q); return
+        for c in range(kids + (lv == 0) * 2):
+            f = g.uniform(first if lv == 0 else .35, 1); j = min(m - 2, int(f * (m - 1))); b = np.array(P[j]) + (np.array(P[j + 1]) - P[j]) * (f * (m - 1) - j)
+            a = g.normal(size=3); a -= e * (a @ e); a /= np.linalg.norm(a); n = e * (1 - spread) + a * spread; n /= np.linalg.norm(n); grow(b, n, ln * g.uniform(.5, .78), rr * (1 - .55 * f) * g.uniform(.45, .7), lv + 1)
+        if lv: tips.append(q)
+    grow(np.zeros(3), np.array([g.normal(0, .08), g.normal(0, .08), 1.]), H, r, 0)
+    for i in range(roots):
+        a = i / roots * 6.283 + g.normal(0, .25); t = np.linspace(0, 1, 12); w = np.cumsum(g.normal(0, .12, 12)); ln = H * g.uniform(.18, .38)
+        L.append((np.stack([np.cos(a + w) * t * ln, np.sin(a + w) * t * ln, r * 1.3 * np.exp(-t * 5) - t * r * .5], -1), r * .55 * (1 - .75 * t)))
+    return tubes('tree', L), np.array(tips)
+
+def leaves(tips, n, blob, size, seed=0, flat=.6):
+    """Foliage: n small blades scattered round the twig ends."""
+    g = np.random.default_rng(seed); c = tips[g.integers(0, len(tips), n)] + g.normal(size=(n, 3)) * [blob, blob, blob * flat]; a = g.normal(size=(n, 3)); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(a, g.normal(size=(n, 3))); b /= np.linalg.norm(b, axis=1, keepdims=True)
+    s = size * g.lognormal(0, .35, (n, 1)); V = np.stack([c - a * s, c + b * s * .45, c + a * s, c - b * s * .45], 1).reshape(-1, 3); return from_arrays('leaves', V, np.arange(n * 4).reshape(-1, 4))
+
+def crystal(name, seed=0, n=1, H=10., r=1.6, lean=.35, facets=6):
+    """A cluster of long faceted shards growing from one root."""
+    g = np.random.default_rng(seed); V, Fc, o = [], [], 0
+    for i in range(n):
+        h = H * (1 if i == 0 else g.uniform(.25, .8)); w = r * (h / H) ** .7 * g.uniform(.7, 1.1); a = np.linspace(0, 6.283, facets, endpoint=False) + g.uniform(0, 6); rr = w * g.uniform(.75, 1.2, facets); d = np.array([g.normal(0, lean) * (i > 0), g.normal(0, lean) * (i > 0), 1]); d /= np.linalg.norm(d)
+        x = np.cross(d, [0, 1, 0]); x /= np.linalg.norm(x); y = np.cross(d, x); ring = np.cos(a)[:, None] * x * rr[:, None] + np.sin(a)[:, None] * y * rr[:, None]; b = np.array([g.normal(0, r * .7), g.normal(0, r * .7), 0]) * (i > 0)
+        top = h * g.uniform(.68, .86, facets); tip = b + d * h + x * w * g.normal(0, .3); v = np.concatenate([b + ring * .8 - d * h * .1, b + ring + d * top[:, None], [tip]]); V.append(v)
+        for j in range(facets): k = (j + 1) % facets; Fc += [[o + j, o + k, o + facets + k], [o + j, o + facets + k, o + facets + j], [o + facets + j, o + facets + k, o + 2 * facets]]
+        o += len(v)
+    me = from_arrays(name, np.concatenate(V), np.array(Fc)); me.polygons.foreach_set('use_smooth', np.zeros(len(Fc), bool)); return me
+
+def ring(name, R, w, h, a0=0., a1=6.2832, seed=0, vox=.4, chips=50):
+    """Part of a great stone ring standing in the x-z plane: R radius, w across the band, h deep."""
+    g = np.random.default_rng(seed); a = np.linspace(a0, a1, 200); px, pz = np.cos(a), np.sin(a); m = w * 1.2
+    lo = ((px * R).min() - m, -h * .5 - 1, (pz * R).min() - m); hi = ((px * R).max() + m, h * .5 + 1, (pz * R).max() + m)
+    F = Field(lo, hi, vox); x, y, z = F.P[..., 0], F.P[..., 1], F.P[..., 2]; r = np.hypot(x, z); mid = (a0 + a1) / 2; an = np.abs((np.arctan2(z, x) - mid + np.pi) % (2 * np.pi) - np.pi); half = (a1 - a0) / 2
+    d = np.maximum(np.abs(r - R) - w / 2, np.abs(y) - h / 2); d = np.maximum(d, np.where(np.abs(r - R) < w * .3, np.abs(y) - h / 2 + h * .08, -9))
+    if half < 3.1: d = np.maximum(d, (an - half) * r + fbm(F.P * (.9 / w), 4, seed) * w * .5)
+    F.d = d.astype(np.float32); F.keep()
+    for i in range(chips): t = g.uniform(a0, a1); e = R + g.choice([-1, 1]) * w / 2; s = g.lognormal(-.4, .5) * w * .14; F.chip(np.array([np.cos(t) * e, g.choice([-1, 1]) * h / 2, np.sin(t) * e]), np.array([s, s, s * 1.6]), rot(g, .5))
+    F.shift(lambda p: fbm(p * (1.1 / w), 4, seed + 4) * w * .035 + np.clip(ridged(p * (2. / w), 3, seed + 5) - .55, 0, 1) * w * .08, w * .1); return F.mesh(name)
+
+def grid(x, y, n): return np.meshgrid(np.linspace(*x, n[0]), np.linspace(*y, n[1]), indexing='ij')
+
+def verts(me): v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); return v.reshape(-1, 3)
+
+def firs(P, h, seed=0, n=6):
+    """A far forest: thousands of little pointed trees standing at P."""
+    g = np.random.default_rng(seed); m = len(P); H = h * g.lognormal(0, .3, m); a = np.linspace(0, 6.283, n, endpoint=False)[None] + g.uniform(0, 6, (m, 1)); w = H * .24
+    base = np.stack([P[:, :1] + np.cos(a) * w[:, None], P[:, 1:2] + np.sin(a) * w[:, None], np.repeat(P[:, 2:], n, 1)], -1); tip = P + np.stack([H * 0, H * 0, H], -1)
+    V = np.concatenate([base, tip[:, None]], 1).reshape(-1, 3); i = np.arange(m)[:, None] * (n + 1); j = np.arange(n)[None]; return from_arrays('firs', V, np.stack([i + j, i + (j + 1) % n, np.broadcast_to(i + n, (m, n))], -1).reshape(-1, 3))
+
+def path_dist(X, Y, pts):
+    """How far each spot is from a wandering line."""
+    d = np.full(X.shape, 1e9, np.float32); p = np.asarray(pts, float)
+    for a, b in zip(p[:-1], p[1:]): v = b - a; t = np.clip(((X - a[0]) * v[0] + (Y - a[1]) * v[1]) / (v @ v), 0, 1); d = np.minimum(d, np.hypot(X - a[0] - t * v[0], Y - a[1] - t * v[1]))
+    return d

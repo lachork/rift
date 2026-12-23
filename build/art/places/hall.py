@@ -49,7 +49,7 @@ def build(k):
     k.water(calm=.8)
     # light
     c = (.50, .90, 1.); k.area(k.at(SEAM[0], .27, D - 60), (0, 0, 40), (14, 300), 1.6e7, c, glossy=False); c2 = (.66, .93, 1.); k.area((0, 262, 75), (0, 0, 20), (5, 90), 2.6e5, c2); k.area((1, 118, 60), (0, 0, 15), (3, 70), 9e3, c2)
-    k.sun((.35, .9, -.55), .5, (.40, .60, 1.), .6)
+    k.sun((.35, .9, -.55), .5, (.40, .60, 1.), .6); k.area((-24, -14, 26), (-26, 40, 22), (26, 22), 5200, (.45, .62, 1.), glossy=False)
     # what you stand among
     fr = [S.rock(f'f{i}', 120 + i, (3.4, 2.6, 2.4), k.vox(.05), cuts=20) for i in range(3)]; fs = k.stone(tint=(.03, .036, .048), scale=1.6, wet=.7)
     for i, (u, v, d, s, z) in enumerate([(-.01, 0, 15, 1.5, -.9), (.09, 0, 19, .8, -.8), (1.0, 0, 14, 1.35, -.9), (.93, 0, 18, .6, -.6)]): x, y, _ = k.at(u, .8, d); k.put(fr[i % 3], (x, y, z), (0, .1, i * 1.7), s, fs, fg=True)
@@ -58,7 +58,7 @@ def finish(k, P, F, out):
     x, y = frame(k); raw = P['rgb']
     rgb = mist(k, P, tau=1 / 700., top=95, src=SEAM[0], line=SEAM[1:], near=(.007, .016, .027), glow=(.045, .13, .155), wide=.20, sk=.15, sheets=[(58, 3.5, .7, 30), (95, 6, .8, 44), (150, 9, .8, 60), (240, 15, .8, 90), (380, 24, .8, 130), (640, 45, .8, 240), (1500, 110, .6, 600)], far=8000)
     rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .22, (.45, .9, 1.), far=560)
-    c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.52, .84, .16))
-    m = np.clip(lum(raw) * 1.1, 0, 1) * np.where(P['z'] > 560, 1, smooth(.10, .6, lum(raw))); write(k, 'hall', c, P, m, out)
+    c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.55, .95, .34))
+    write(k, 'hall', c, P, lights(k, P), out)
     if F: write_fg(k, 'hall', F, out, exposure=.6)
     return dict(light=[SEAM[0], .28], water=[.55, 1.], calm=[.0, .62, 1., 1.])

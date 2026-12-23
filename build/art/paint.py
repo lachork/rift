@@ -1,7 +1,7 @@
 """Everything that is painted, not modelled: skies, the seam of light, gold inlay, mist and the final grade."""
 import numpy as np
 from scipy.ndimage import map_coordinates, gaussian_filter, zoom
-from noise import fbm, ridged, value, p2, smooth
+from noise import fbm, ridged, value, cells, p2, smooth
 from stone import bend
 
 def inlay(W, H, split, gap, seed=0, px=512, side=False):
@@ -37,13 +37,13 @@ def stars(shape, seed, n=5200, band=None):
     b = r.pareto(1.5, n) * .05; t = r.random(n); s = w / 2560.
     for i in range(n):
         X, Y = x[i] * w, y[i] * h; 
-        if not (3 < X < w - 4 and 3 < Y < h - 4): continue
+        if not (8 < X < w - 9 and 8 < Y < h - 9): continue
         xi, yi = int(X), int(Y); rr = 3 if b[i] < .8 else 6; sg = (.62 + min(b[i], 3) * .22) * max(s, .5)
         a = slice(max(0, yi - rr), yi + rr + 1); c = slice(max(0, xi - rr), xi + rr + 1); gy, gx = np.mgrid[a, c]
         gy = gy[:, :]; g = np.exp(-((gx - X) ** 2 + (gy - Y) ** 2) / (2 * sg * sg)); im[a, c][:g.shape[0], :g.shape[1]] += g[..., None] * min(b[i], 2.5) * (np.array([.75, .88, 1.]) * (1 - t[i]) + np.array([1., .86, .7]) * t[i])
     return im
 
-def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.0022, .0045, .012), lit=1., star=1., scale=1., band=(.3, .25, .09), ch=1.):
+def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.0022, .0045, .012), lit=1., star=1., scale=1., band=(.3, .25, .09), ch=1., light2=None, moons=(), pole=None, nebula=None):
     """Night sky: clouds in perspective, lit from the seam at S (0..1, y down). hor = the horizon's height (0..1)."""
     asp = h / w; y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x + .5) / w; y = (y + .5) / h
     up = np.clip(hor - y, -.02, 1) * asp; k = 1 / (up + .13)
@@ -60,11 +60,34 @@ def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.00
     g = smooth(0, 1, np.clip(up / .5, 0, 1))[..., None]; base = np.array(low) * (1 - g) + np.array(high) * g
     out = base * (1 - .45 * d[..., None])
     st = stars((h, w), seed + 5, band=band) * star; out = out + st * (np.clip(1 - d * 1.5, 0, 1) * smooth(.0, .16, up) * smooth(.03, .3, r))[..., None]
-    c = np.array(light, np.float32); deep = c ** 1.7 * .85
+    c = np.array(light, np.float32)
+    if light2 is not None: k_ = smooth(-.10, .10, x - S[0])[..., None]; c = c * (1 - k_) + np.array(light2, np.float32) * k_
+    deep = c ** 1.7 * .85
+    if pole: out = out + trails(x, y, asp, w, seed, pole) * (np.clip(1 - d * 1.3, 0, 1) * smooth(0, .10, up) * smooth(.01, .12, r))[..., None]
+    if nebula is not None:  # coloured dust far behind the clouds
+        q2 = np.stack([x * 3.2, y * asp * 3.2, np.full_like(x, seed * 1.9)], -1); q2 = q2 + fbm(q2 * 1.2, 4, seed + 61)[..., None] * .8; n1 = ridged(q2, 6, seed + 62, .55); n2 = smooth(-.3, .5, fbm(q2 * .7 + 4, 5, seed + 63)); out = out + (np.array(nebula[0]) * (n1 ** 2 * n2)[..., None] + np.array(nebula[1]) * (n1 ** 1.5 * (1 - n2))[..., None]) * (1 - .8 * d[..., None])
+    for mu, mv, mr_, mc, ms, mp in moons: m_, a_ = moon((x - mu) / mr_, (y - mv) * asp / mr_, mc, ms, mp); a_ = a_[..., None]; hz = np.exp(-np.maximum(np.hypot((x - mu), (y - mv) * asp) - mr_, 0) / (mr_ * .6))[..., None]; out = out * (1 - a_ * .97) + m_ * a_ * (1 - .75 * d[..., None]) + np.array(mc) * hz * (.02 + .10 * d[..., None])
     glow = np.exp(-r * 9)[..., None] * c * .10 + np.exp(-r * 3.0)[..., None] * deep * .035
     warm = np.clip(T * L, 0, 1.5)[..., None]
     out = out + (d ** .8 * T * L)[..., None] * (deep * (1 - np.clip(warm, 0, 1)) + c * np.clip(warm, 0, 1)) * .42 * lit + glow * lit
     return out.astype(np.float32)
+
+def moon(X, Y, c, seed, phase):
+    """A small world: seas, craters, and light falling from one side (phase = that direction, radians)."""
+    r2 = X * X + Y * Y; a = smooth(1.006, .994, np.sqrt(r2)); z = np.sqrt(np.clip(1 - r2, 0, 1)); P = np.stack([X, Y, z], -1).astype(np.float32) * 2.2 + seed; h = fbm(P, 7, seed) * .5; cr = 0
+    for i, f in enumerate((1.3, 2.9, 6.)): d1, _ = cells(P * f, seed + i * 7); cr = cr + (smooth(.18, .30, d1) * 1.0 - smooth(.30, .42, d1) * .6) * (.10 / (i + 1))
+    H = h * .10 + cr * .10; gy, gx = np.gradient(H); s = 1 / max(1e-6, np.abs(np.gradient(X, axis=1)).max()); lx, ly = np.cos(phase), -np.sin(phase)
+    L = np.clip((X * lx * .75 + Y * ly * .75 + z * .62) - (gx * lx + gy * ly) * s * 1.1, 0, 1) ** .8; alb = .62 + .5 * smooth(-.25, .3, h) - .12
+    return (np.array(c, np.float32) * (L * alb * (.75 + .25 * z))[..., None]).astype(np.float32), a
+
+def trails(x, y, asp, w, seed, pole):
+    """Stars left turning about one point all night."""
+    g = np.random.default_rng(seed + 8); X, Y = (x - pole[0]) * w, (y - pole[1]) * asp * w; r = np.hypot(X, Y); th = np.arctan2(Y, X); s = 2560. / w * 1.3; out = np.zeros(x.shape + (3,), np.float32)
+    for l in range(3):
+        q = r * s / (2.1 + l * .7) + l * .37; i = q.astype(int); f = q - i; n = i.max() + 2; a0 = g.uniform(0, 6.283, n); ln = pole[2] * g.uniform(.5, 1.2, n); b = np.minimum(g.pareto(1.35, n) * .05, 1.6) * (g.random(n) < .75); t = g.random(n)
+        p = (th - a0[i]) % (6.2832 / 3); on = smooth(0, .02, p) * smooth(1, .75, p / ln[i]) * (.35 + .65 * p / ln[i]); prof = np.exp(-((f - .5) / .26) ** 2); v = on * prof * b[i]
+        out += v[..., None] * (np.array([.62, .74, 1.]) * (1 - t[i])[..., None] + np.array([1., .86, .74]) * t[i][..., None])
+    return out
 
 def seam(w, h, seed=0, k=.09, core=1.4, light=(.55, .95, 1.), hot=(1., .97, .9)):
     """The tear itself: a thin bright opening with torn threads of light either side. Returns HDR light on black; the middle of the picture is the tear."""

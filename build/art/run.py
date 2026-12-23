@@ -6,7 +6,7 @@ os.makedirs(a.out, exist_ok=True); raw = os.path.abspath(f'{a.out}/{a.place}'); 
 from kit import Kit, load
 if not a.grade:
     k = Kit(a.w, a.spp); M.build(k); print('built', round(time.time() - t), flush=True)
-    json.dump({x: getattr(k, x) for x in ('w', 'h', 'cz', 'cx', 'lens', 'hor', 'vp')}, open(raw + '.json', 'w')); k.render(raw + '.exr', bounces=getattr(M, 'BOUNCES', 4))
+    json.dump({x: getattr(k, x) for x in ('w', 'h', 'cz', 'cx', 'lens', 'hor', 'vp', 'wz')}, open(raw + '.json', 'w')); k.render(raw + '.exr', bounces=getattr(M, 'BOUNCES', 4))
     if len(k.fg.objects) and (a.fg or a.w > 1900): k.render(raw + '-fg.exr', fg=True)
     print('rendered', round(time.time() - t), flush=True)
 k = json.load(open(raw + '.json')); F = load(raw + '-fg.exr') if os.path.exists(raw + '-fg.exr') else None

@@ -1,0 +1,45 @@
+"""The War Table: a night valley from high above, stepped like a carved map, its rivers and roads alight."""
+import numpy as np, math
+import stone as S
+from noise import fbm, ridged, p2, smooth
+from paint import seam
+from finish import *
+SEAM = (.44, -.02, .115); GR = (.20, 1., .52); STEP = 46.
+
+def net():
+    """Water comes from the seam's foot and parts like a root; roads cross it."""
+    g = np.random.default_rng(5); R = []
+    def go(p, a, n, st, w, home):  # it wanders, but always comes back to its heading
+        P = [np.array(p, float)]; da = 0
+        for i in range(n): da = da * .72 + g.normal(0, .30); a += da * .55 - (a - home) * .16; P.append(P[-1] + np.array([math.cos(a), math.sin(a)]) * st)
+        P = np.array(P); u = np.linspace(0, len(P) - 1, len(P) * 4); from scipy.interpolate import CubicSpline; R.append((CubicSpline(np.arange(len(P)), P)(u), w)); return P
+    M = go((-330, 9500), -1.5, 40, 230, 1., -1.52); go(M[12], -.5, 20, 220, .6, -.75); go(M[17], -2.4, 22, 200, .55, -2.35); go(M[25], -.6, 14, 190, .5, -.9); go(M[8], -2.6, 18, 230, .5, -2.7); return R
+
+def build(k):
+    r = k.rng; k.camera(z=1050, lens=26, hor=.125, vp=.5); k.world((.03, .055, .05), .14)
+    k.sky(SEAM, light=(.62, 1., .80), seed=41, cover=.8, lit=1.6, star=1., mid=.2, d=50000, low=(.012, .030, .028), high=(.003, .008, .010))
+    k.card(seam(int(k.w * .12), int(k.w * .5625 * .22), 14, k=.05, core=.8, light=(.7, 1., .85)), SEAM[0], .03, 15000, .12)
+    n = (1900, 1900) if k.w > 1900 else (1150, 1150); X, Y = S.grid((-1, 1), (0, 1), n); Y = 900 + 12500 * Y ** 1.6; X = X * (900 + Y * .82)
+    dr = np.full(X.shape, 1e9, np.float32); gl = np.zeros(X.shape, np.float32); N = net()
+    for p, w in N: d = S.path_dist(X, Y, p); dr = np.minimum(dr, d); W = (12 + Y * .0042) * w; gl = np.maximum(gl, np.exp(-(d / W) ** 4) * (.5 + .5 * w) * (.45 + .9 * ridged(p2(X / 45, Y / 160, 3.), 4, 55)) + .07 * np.exp(-d / (W * 3.4)))
+    base = 620 * smooth(30, 1500, dr) * (.35 + 1.1 * ridged(p2(X / 1700, Y / 1700, 1.), 5, 8, .42)) + 60 * fbm(p2(X / 500, Y / 500, 4.), 4, 9) * smooth(20, 260, dr)
+    rim = smooth(1500, 4200, np.abs(X - 100) - Y * .06) + smooth(7200, 11000, Y); base = base + rim * 1500 * ridged(p2(X / 2600, Y / 2600, 6.), 7, 19); base = np.maximum(base, 2)
+    f = base / STEP; i_ = np.floor(f); t = f - i_; Z = STEP * (i_ + smooth(.42, .98, t)); fade = smooth(900, 1500, base); Z = Z * (1 - fade) + base * fade; Z = Z + fbm(p2(X / 60, Y / 60, 2.), 5, 23) * 5
+    road = np.zeros(X.shape, np.float32); hubs = [(-900, 2500), (260, 3050), (1350, 2450), (-1650, 4200), (650, 4900), (-520, 5600), (2100, 4300), (-150, 1750), (1000, 6700)]
+    for a, b in ((0, 1), (1, 2), (0, 3), (1, 4), (3, 5), (4, 5), (4, 6), (2, 6), (0, 7), (7, 2), (4, 8), (5, 8)):
+        A, B = np.array(hubs[a], float), np.array(hubs[b], float); u = np.linspace(0, 1, 24)[:, None]; m = np.array([-(B - A)[1], (B - A)[0]]) * .13 * r.normal(0, 1); P = A + (B - A) * u + np.sin(u * 3.1416) * m + np.stack([np.sin(u[:, 0] * 17), np.cos(u[:, 0] * 13)], -1) * 26
+        d = S.path_dist(X, Y, P); road = np.maximum(road, np.exp(-(d / (5 + Y * .0016)) ** 4) * (np.sin(np.hypot(X, Y) * .045) > -.35))
+    for hx, hy in hubs: d = np.hypot(X - hx, Y - hy); Q = 6 + Y * .0018; road = np.maximum(road, np.maximum(np.exp(-((d - 74) / Q) ** 4), np.maximum(np.exp(-((d - 105) / (Q * .6)) ** 4) * .6, np.exp(-(d / (Q * 2.6)) ** 2) * 1.6)))
+    v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange(n[0] * n[1]).reshape(n); me = S.from_arrays('land', v, np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4))
+    S.attr(me, 'glow', np.maximum(gl, road * .8)); S.attr(me, 'hue', road > gl)
+    k.put(me, mat=k.stone(tint=(.030, .044, .040), scale=.012, wet=-999, rough=.8, dust=(.040, .085, .060, .85), contour=(STEP, .66, .92), glow=((.06, .80, .40), 1.05, 0, (1., .60, .20))))
+    s = r.integers(0, X.size, 200000 if k.w > 1900 else 110000); q = v[s]; sl = np.gradient(Z)[0].ravel()[s]; ok = (fbm(q * [.0013, .0013, 0], 4, 66) > .0) & (dr.ravel()[s] > 60) & (road.ravel()[s] < .05) & (q[:, 2] < 900) & (np.abs(sl) < 7); k.put(S.firs(q[ok], 24, 4), mat=k.flat((.012, .034, .024)))
+    W, D, H = 9., 9., 60.; sp = (.35, 1.); mo = S.monolith('m', 81, W, D, H, k.vox(.3), sp, 1.5)
+    for hx, hy in hubs: j = np.argmin(np.hypot(X - hx, Y - hy)); z = Z.ravel()[j]; k.put(mo, (hx, hy, z - 4), (0, 0, r.uniform(-.4, .4)), 3.2, k.stone(gold=(W, D, H, sp, 1.5, 81), scale=2., wet=-9999)); k.point((hx, hy - 60, z + 60), 6e5, (1., .62, .25), 6)
+    k.sun((.25, -.80, -.42), 3.4, (.66, 1., .84), .05); k.sun((-.6, .3, -.6), .16, (.45, .7, .75), .4)
+    rk = [S.rock(f'f{i}', 250 + i, (9, 7, 6), k.vox(.13), cuts=20) for i in range(2)]; st = k.stone(tint=(.03, .042, .040), scale=.5, wet=-9999)
+    for i, (u, vv, s) in enumerate([(-.03, .98, 1.6), (1.03, 1., 1.7)]): k.put(rk[i], k.at(u, vv, 50), (0, 0, i * 2.2), s, st, fg=True)
+
+def finish(k, P, F, out):
+    return std('game', k, P, F, out, SEAM, (.006, .016, .015), (.055, .17, .115), light=[.44, .06], water=[.2, 1.], calm=(.0, .62, 1., 1.), far=20000,
+        mst=dict(tau=1 / 9000., top=1200, wide=.30, sk=.3, sheets=[(6000, 260, .5, 1700), (8500, 420, .75, 2600), (12000, 900, .8, 4000)]), ray=(.14, (.7, 1., .85), 8000), gr=dict(exposure=1.3, k_bloom=.05, floor=(.42, .98, .42), vig=.55))

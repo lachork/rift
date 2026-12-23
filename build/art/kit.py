@@ -7,7 +7,7 @@ class Kit:
     def __init__(k, w=640, spp=48, seed=0):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k.w, k.h = w, w * 9 // 16; k.q = w / 2560.; k.spp = spp; k.sc = bpy.context.scene; k.col = k.sc.collection; k.rng = np.random.default_rng(seed)
-        k.fg = bpy.data.collections.new('fg'); k.col.children.link(k.fg); k.mats = {}
+        k.wz = -1e9; k.fg = bpy.data.collections.new('fg'); k.col.children.link(k.fg); k.mats = {}
         W = bpy.data.worlds.new('w'); k.sc.world = W; k.world((.02, .035, .06), .25)
 
     def vox(k, v): return v * (1 if k.w >= 1900 else 1.5 if k.w >= 900 else 1.8)
@@ -43,7 +43,7 @@ class Kit:
     def sky(k, seam, d=9000, wide=1.3, tall=1.42, mid=.37, **kw):
         """Hangs a painted sky whose clouds are lit by the seam where it really stands. seam=(u, top, foot)."""
         from paint import sky; w = int(k.w * wide); h = int(w * tall / wide * .5625); v = lambda y: (y - mid) / tall + .5
-        return k.card(sky(w, h, ((seam[0] - .5) / wide + .5, v(seam[1]), v(seam[2])), v(k.hor), **kw), .5, mid, d, wide, add=False)
+        return k.card(sky(w, h, ((seam[0] - .5) / wide + .5, v(seam[1]), v(seam[2])), v(k.hor), **{**kw, 'moons': [((a - .5) / wide + .5, v(b), r_ / wide, *x) for a, b, r_, *x in kw.get('moons', ())], 'pole': ((kw['pole'][0] - .5) / wide + .5, v(kw['pole'][1]), kw['pole'][2]) if kw.get('pole') else None}), .5, mid, d, wide, add=False)
 
     def world(k, c, s):
         W = k.sc.world; W.use_nodes = True; t = W.node_tree; b = t.nodes.get('Background') or t.nodes.new('ShaderNodeBackground')
@@ -60,9 +60,9 @@ class Kit:
         return o
 
     # ---- materials ----
-    def stone(k, tint=(.050, .060, .078), rough=.62, scale=1., gold=None, wet=2.2, moss=None, dust=None, sheen=.0, bump=1.):
+    def stone(k, tint=(.050, .060, .078), rough=.62, scale=1., gold=None, wet=2.2, moss=None, dust=None, sheen=.0, bump=1., glow=None, contour=None, gild=False):
         """The one stone of this world: near-black, cracked, streaked by rain, wet at the foot. gold=(W,D,H,split,gap,seed) lets the inlay in."""
-        key = (tint, rough, scale, gold, wet, moss, dust, bump)
+        key = (tint, rough, scale, gold, wet, moss, dust, bump, glow, contour, gild)
         if key in k.mats: return k.mats[key]
         m = bpy.data.materials.new('stone'); t = Nodes(m); tc = t.n('ShaderNodeTexCoord').outputs['Object']; geo = t.n('ShaderNodeNewGeometry')
         P = t.v('SCALE', tc, scale=scale)
@@ -87,9 +87,12 @@ class Kit:
             metal = t.m('ADD', t.m('MULTIPLY', face(o[0], W, False), t.mr(ny, .75, .9, 0, 1)), t.m('MULTIPLY', face(o[1], D, True), t.mr(nx, .75, .9, 0, 1)))
             worn = t.n('ShaderNodeAttribute', attribute_name='worn').outputs['Fac']; metal = t.m('MULTIPLY', t.m('MINIMUM', metal, 1), t.mr(worn, .40, .75, 1, 0))
             ht = t.m('SUBTRACT', ht, t.m('MULTIPLY', metal, .10))
+        if contour: h_, a_, b_ = contour; fr = t.m('FRACT', t.m('DIVIDE', z, h_)); metal = t.m('MULTIPLY', t.m('MULTIPLY', t.ramp(fr, a_, a_ + .03), t.m('SUBTRACT', 1., t.ramp(fr, b_, b_ + .03))), t.mr(n1, .40, .52, 0, 1))
+        if gild: g_ = t.n('ShaderNodeAttribute', attribute_name='gild').outputs['Fac']; metal = t.ramp(g_, .4, .6)
         b = t.n('ShaderNodeBump', Strength=.85 * bump, Distance=1. / scale, Height=ht).outputs[0]
         base = t.n('ShaderNodeBsdfPrincipled', **{'Base Color': col, 'Roughness': ro, 'Normal': b, 'Specular IOR Level': .5}).outputs[0]
         if metal: base = t.n('ShaderNodeMixShader', _0=metal, _1=base, _2=k._gold(t, t.n('ShaderNodeBump', Strength=.25, Distance=.1, Height=n3).outputs[0], n2)).outputs[0]
+        if glow: base = t.n('ShaderNodeAddShader', _0=base, _1=t.n('ShaderNodeEmission', Color=t.mix(t.n('ShaderNodeAttribute', attribute_name='hue').outputs['Fac'], glow[0], glow[3]) if len(glow) > 3 else (*glow[0], 1), Strength=t.m('MULTIPLY', t.n('ShaderNodeAttribute', attribute_name='glow').outputs['Fac'], glow[1])).outputs[0]).outputs[0]; m.cycles.emission_sampling = 'NONE' if len(glow) > 2 else 'AUTO'
         t.l(base, t.out.inputs[0]); k.mats[key] = m; return m
 
     def _gold(k, t, normal=None, n=None):
@@ -100,6 +103,12 @@ class Kit:
     def gold(k):
         if 'gold' not in k.mats: m = bpy.data.materials.new('gold'); t = Nodes(m); P = t.n('ShaderNodeTexCoord').outputs['Object']; n = t.noise(P, 1.2, 8, .65); t.l(k._gold(t, t.n('ShaderNodeBump', Strength=.3, Distance=.2, Height=n).outputs[0], n), t.out.inputs[0]); k.mats['gold'] = m
         return k.mats['gold']
+    def ice(k, tint=(.20, .42, .55), rough=.12, trans=.55, bump=.5, glow=0.):
+        m = bpy.data.materials.new('ice'); t = Nodes(m); P = t.n('ShaderNodeTexCoord').outputs['Object']; n = t.noise(P, .35, 8, .62); f = t.noise(t.v('MULTIPLY', P, (1.8, 1.8, .25)), 1., 6, .6); h = t.m('ADD', t.m('MULTIPLY', n, .5), t.m('MULTIPLY', f, .2))
+        col = t.v('SCALE', tint, scale=t.mr(n, .3, .7, .45, 1.3)); t.l(t.n('ShaderNodeBsdfPrincipled', **{'Base Color': col, 'Roughness': t.mr(f, .3, .7, rough, rough + .3), 'Transmission Weight': trans, 'IOR': 1.31, 'Emission Color': (*tint, 1), 'Emission Strength': glow, 'Normal': t.n('ShaderNodeBump', Strength=bump, Distance=.6, Height=h).outputs[0]}).outputs[0], t.out.inputs[0]); return m
+    def leaf(k, c, thru=.5):
+        m = bpy.data.materials.new('leaf'); t = Nodes(m); r = t.mr(t.noise(t.n('ShaderNodeTexCoord').outputs['Object'], .4, 4, .6), .3, .7, .5, 1.5); col = t.v('SCALE', c, scale=r)
+        t.l(t.n('ShaderNodeMixShader', _0=thru, _1=t.n('ShaderNodeBsdfDiffuse', Color=col).outputs[0], _2=t.n('ShaderNodeBsdfTranslucent', Color=col).outputs[0]).outputs[0], t.out.inputs[0]); return m
     def emit(k, c, s):
         m = bpy.data.materials.new('emit'); t = Nodes(m); t.l(t.n('ShaderNodeEmission', Color=(*c, 1), Strength=s).outputs[0], t.out.inputs[0]); return m
     def flat(k, c, rough=.9):
@@ -112,7 +121,7 @@ class Kit:
         h = t.m('ADD', t.m('MULTIPLY', a, .10), t.m('MULTIPLY', t.m('MULTIPLY', b, br), .035))
         n = t.n('ShaderNodeBump', Strength=.55 * calm, Distance=1., Height=h).outputs[0]
         s = t.n('ShaderNodeBsdfPrincipled', **{'Base Color': (*tint, 1), 'Roughness': t.mr(br, 0, 1, rough, rough + .09), 'IOR': 1.33, 'Normal': n, 'Specular IOR Level': .5}).outputs[0]
-        t.l(s, t.out.inputs[0]); q = size
+        t.l(s, t.out.inputs[0]); q = size; k.wz = z
         return k.put(S.from_arrays('water', [(-q, y0, 0), (q, y0, 0), (q, q, 0), (-q, q, 0)], np.array([[0, 1, 2, 3]])), (0, 0, z), mat=m, name='water')
 
     # ---- render ----
@@ -120,7 +129,7 @@ class Kit:
         s = k.sc; s.render.engine = 'CYCLES'; c = s.cycles; c.samples = k.spp; c.use_adaptive_sampling = True; c.adaptive_threshold = thr; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
         c.max_bounces = bounces; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 0; c.caustics_reflective = c.caustics_refractive = False; c.use_light_tree = False
         s.render.resolution_x, s.render.resolution_y = k.w, k.h; s.render.film_transparent = fg; s.view_settings.view_transform = 'Raw'
-        v = s.view_layers[0]; v.use_pass_position = True; v.use_pass_z = True; v.use_pass_emit = True; k.fg.hide_render = not fg
+        v = s.view_layers[0]; v.use_pass_position = True; v.use_pass_z = True; v.use_pass_emit = True; v.use_pass_glossy_color = True; k.fg.hide_render = not fg
         if fg:
             for o in k.col.objects:
                 if o.type == 'MESH': o.visible_camera = False
@@ -132,7 +141,7 @@ def load(path):
     for p in OpenEXR.File(path, separate_channels=True).parts:
         for n, c in p.channels.items(): g[n.split('.', 1)[1] if n.startswith('ViewLayer') else n] = np.asarray(c.pixels, np.float32)
     st = lambda p, q: np.stack([g[f'{p}.{x}'] for x in q], -1)
-    return dict(rgb=st('Combined', 'RGB'), a=g['Combined.A'], pos=st('Position', 'XYZ'), z=g[[x for x in g if x.startswith('Depth')][0]], emit=st([x for x in g if x.startswith('Emi')][0].rsplit('.', 1)[0], 'RGB'))
+    return dict(rgb=st('Combined', 'RGB'), a=g['Combined.A'], pos=st('Position', 'XYZ'), z=g[[x for x in g if x.startswith('Depth')][0]], emit=st([x for x in g if x.startswith('Emi')][0].rsplit('.', 1)[0], 'RGB'), gloss=st([x for x in g if x.lower().startswith('gloss') and 'ol' in x[6:].lower()][0].rsplit('.', 1)[0], 'RGB'))
 
 def image(a, name='img'):
     h, w = a.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=True, alpha=False, is_data=True); q = np.ones((h, w, 4), np.float32); q[..., :3] = a; im.pixels.foreach_set(q.ravel()); im.update(); return im
