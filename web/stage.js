@@ -1,6 +1,6 @@
-/* The opening's living picture. It runs in a worker with its own canvas (OffscreenCanvas), because the page is busiest exactly then: app.js is being read and 173 champions are being laid out, and
+/* The opening's living picture: the same world in its first second, dark water, mist, and the seam that tears open onto it. It runs in a worker with its own canvas (OffscreenCanvas), because the page is busiest exactly then: app.js is being read and 173 champions are being laid out, and
    nothing that happens there may drop a frame here. intro.js starts it and keeps the words and the sigil in ordinary CSS above it; without a graphics chip or OffscreenCanvas the CSS opening plays alone.
-   Seconds on its clock: 0 light falls inwards, .60 the sigil lands and the lattice answers, .92 the cut, 1.98 the rift runs corner to corner and tears open. __LIB__ is GLX.LIB from flow-aether.js */
+   Seconds on its clock: 0 light falls inwards, .60 the sigil lands and the water answers, .92 the cut, 1.86 the seam runs from top to bottom and tears open. __LIB__ is GLX.LIB from flow-aether.js */
 const FRAG = `precision highp float;
 float sq(float x){return x*x;}
 float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
@@ -11,12 +11,12 @@ uniform vec2 uR;uniform float uT,uO;
 float streaks(float ang,float r,float n,float t,float dir){float a=ang*n/6.2832,k=floor(a),h=h1(vec2(k,n)),f=abs(fract(a)-.5);float z=fract(log(r+.05)*.42*1.+h*7.-dir*t*(.7+h*.9));return sst(.30,.0,f)*sst(.80,.985,z)*sst(1.,.985,z)*step(.45,h)*sst(.04,.35,r);}
 void main(){
  vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y,big=max(asp,1.),T=uT;vec2 p=(uv-.5)*vec2(asp,1.),q=p-vec2(0.,.06);float r=length(q),ang=atan(q.y,q.x);
- vec2 d=normalize(vec2(asp,1.)),n=vec2(-d.y,d.x);float across=dot(p,n),along=dot(p,d);
+ float across=p.x+p.y*.06,along=p.y; /* the seam stands upright, slightly bent, like the one it opens onto */
  float e=T-.60,hit=step(0.,e)*exp(-max(e,0.)*2.6),lit=sst(.55,1.5,T);
  float wr=max(e,0.)*(1.75-.35*e),wave=step(0.,e)*exp(-sq((r-wr)*7.))*exp(-e*1.1),e2=T-.92,wr2=max(e2,0.)*1.5,wave2=step(0.,e2)*exp(-sq((r-wr2)*9.))*exp(-e2*1.5);
  vec2 g=q-normalize(q+1e-4)*(wave*.05+wave2*.03);
- float swirl=1.4*exp(-r*2.2)*sst(0.,1.6,T);vec2 sq=mat2(cos(swirl),-sin(swirl),sin(swirl),cos(swirl))*g;
- float n1=fbm(sq*1.6+vec2(T*.10,-T*.07)),n2=fbm(sq*2.3+n1*2.+vec2(-T*.16,T*.12)),n3=fbm(sq*1.3-n1*1.4+vec2(T*.08,3.+T*.1));
+ float swirl=1.4*exp(-r*2.2)*sst(0.,1.6,T);vec2 sw=mat2(cos(swirl),-sin(swirl),sin(swirl),cos(swirl))*g;
+ float n1=fbm(sw*1.6+vec2(T*.10,-T*.07)),n2=fbm(sw*2.3+n1*2.+vec2(-T*.16,T*.12)),n3=fbm(sw*1.3-n1*1.4+vec2(T*.08,3.+T*.1));
  vec3 teal=vec3(.07,.86,.80),viol=vec3(.46,.33,1.),gold=vec3(.93,.77,.46);
  vec3 col=mix(vec3(.003,.010,.026),vec3(.016,.050,.115),exp(-r*1.7)*(.35+.65*lit));
  float side=sst(-.7,.7,across/big*2.2);
@@ -24,14 +24,14 @@ void main(){
  col+=lit*mix(teal,viol,side)*pow(1.-abs(2.*n2-1.),16.)*.55*sst(.12,.8,r);
  col+=(gold*.5+teal*.25)*exp(-r*5.5)*(.15+.45*lit+hit*1.1);
  float rays=pow(.5+.5*sin(ang*9.+fbm(q/(r+1e-3)*1.6+T*.35)*7.),3.);col+=gold*rays*exp(-r*2.6)*(hit*.8+.05*lit);
- vec4 h=hexa(g*8.);float hd=hexd(h.xy),line=sst(.468,.5,hd)+sst(.36,.5,hd)*.18,id=h1(h.zw*.37+.5);
- col+=line*(mix(teal,viol,side)*(.05+.10*lit)*sst(.12,.7,r)+teal*wave*1.5+gold*wave2*1.6+teal*pow(max(0.,sin(T*(1.+id)+id*40.)),18.)*.35*lit);
- col+=(1.-sst(0.,.5,hd))*(teal*wave*.30+gold*wave2*.22);
+ float hz=-.17,wd=hz-g.y;if(wd>0.){float z=1./(wd+.035);vec2 wp=vec2(g.x*z*.55,z*.55+T*.25);float a1=fbm(wp*2.2+vec2(0.,T*.3)),rp=pow(1.-abs(2.*fbm(wp*vec2(1.6,4.2)-vec2(T*.12,-T*.2))-1.),9.),ray=exp(-sq(p.x*(6.-9.*wd)));col=mix(col,col*.42,sst(0.,.04,wd));
+  col+=(teal*.55+gold*.18)*rp*ray*(.10+.75*lit+hit*1.5)*(.35+a1)+(teal*wave*1.3+gold*wave2*1.1)*rp*.9;} /* still black water: the light stands in it, and every hit runs across it */
+ col+=teal*exp(-abs(g.y-hz)*70.)*.10*lit*exp(-abs(p.x)*2.2)+(teal*wave*.22+gold*wave2*.18)*sst(.2,.9,n2);
  float fall=sst(.02,.20,T)*(1.-sst(.50,.64,T)),burst=step(0.,e)*exp(-max(e,0.)*1.7);
  col+=(streaks(ang,r,150.,T,-1.)*teal+streaks(ang+1.,r,90.,T,-1.)*gold)*fall*1.5;col+=(streaks(ang,r,170.,T,1.)*teal+streaks(ang+2.,r,110.,T*1.2,1.)*gold)*burst*1.3;
  for(int i=0;i<2;i++){float k=float(i),s=6.+k*5.;vec2 m=q*s;m.y-=T*(.35+k*.3);m.x+=sin(T*.4+floor(m.y)*2.)*.3;vec2 c=floor(m),f=fract(m)-.5;float z=h1(c+k*9.);if(z>.62)col+=mix(gold,teal,step(.8,z))*sst(.07,0.,length(f-(vec2(h1(c+3.),h1(c+5.))-.5)*.6))*lit*.8;}
  float cut=exp(-pow(abs(dot(q,normalize(vec2(-1.,1.))))*70.,1.2))*sst(.9,.0,abs(dot(q,normalize(vec2(1.,1.))))/(.05+max(e2,0.)*2.6))*step(0.,e2)*exp(-max(e2,0.)*4.5);col+=mix(teal,vec3(1.),.6)*cut*1.6;
- float jag=(fbm(vec2(along*3.4,T*1.2))-.5)*.22+(fbm(vec2(along*13.,T*2.))-.5)*.05,seam=abs(across+jag),reach=sst(0.,.10,sst(0.,1.,(T-1.84)/.24)*1.2-(along/length(vec2(asp,1.))+.5));
+ float jag=(fbm(vec2(along*2.2,T*.8))-.5)*.16+(fbm(vec2(along*9.,T*1.6))-.5)*.035,seam=abs(across+jag),reach=sst(0.,.10,sst(0.,1.,(T-1.84)/.24)*1.2-(.5-along));
  float pre=reach*step(1.86,T);col+=(teal*exp(-seam*22.)*.9+mix(teal,vec3(1.),.85)*exp(-seam*150.)*1.6)*pre;col*=1.-.35*sst(.5,1.2,r/big*1.4);
  float a=1.;
  if(uO>0.){float w=seam-uO*uO*(.70+.12*big);a=sst(0.,.008,w);float gl=exp(-max(w,0.)*11.),core=exp(-max(w,0.)*75.);col+=teal*gl*.9+gold*exp(-max(w,0.)*4.5)*.28+mix(teal,vec3(1.),.8)*core*1.3;float halo=exp(-max(-w,0.)*16.)*.5*(1.-a);col=mix(teal,col,a);a=max(a,halo);a*=1.-sst(.93,1.,uO);}
