@@ -154,10 +154,10 @@ float bo(vec2 p,vec2 a,vec2 b,float s,float am,out float u){vec2 d=b-a;float L=l
 vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sum=0.;vec2 dv=vec2(cos(DIR),sin(DIR)),nv=vec2(-dv.y,dv.x);float am=mix(.10,.30,ANG)*(1.+.3*WGT);
  for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;float j=h1(vec2(f,kSeed)),mn=f>CNT-1.5?1.:0.,h=H-f*min(mix(.15,.07,RHY)*(1.+.4*WGT),.26/max(CNT-1.,1.));if(h<-.08)continue;bool fr=mod(f+CNT,2.)>.5;
   float re=step(.11,h)+step(.21+.05*j,h)*step(.5,j),h0=h<.11?h:h<.21+.05*j||j<.5?h-.11:h-.21-.05*j,env=h<0.?0.:(exp(-h0*mix(17.,10.,WGT))*(re>.5?.72:1.)+.10*exp(-h*4.))*(1.-sst(E-.3,E,T))*mix(.42,1.45,mn);sum+=env*mix(.6,1.5,mn);if(fr!=FRONT)continue;
-  float m=(f-(CNT-1.)*.5)/max(CNT-1.,1.);vec2 e=nv*m*1.15+dv*(.18+.25*j)+vec2(0.,-.08),s=e-dv*1.65+nv*(j-.5)*.8;if(CNT>3.5&&FRONT)e+=nv*sign(m+.01)*.18;if(mn>.5){e=vec2(-.36*(cos(DIR)<-.55?-1.:1.),-.34);s=vec2(e.x-dv.x*.75+.10,.62);}float sd=f*3.1+kSeed+re*7.;
-  float u,d=bo(p,s,e,sd,am,u),gr=h<.05?h/.05:1.,lit=sst(gr+.01,gr-.03,u);float w=mix(.0018,.0065,WGT)*(1.-.40*u)*(.6+env)*mix(.6,1.7,mn);
+  float m=(f-(CNT-1.)*.5)/max(CNT-1.,1.);vec2 e=nv*m*1.15+dv*(.18+.25*j)+vec2(0.,-.08),s=e-dv*1.65+nv*(j-.5)*.8;if(CNT>3.5&&FRONT)e+=nv*sign(m+.01)*.18;if(mn>.5){e=vec2(-.40,-.40);s=vec2(e.x-dv.x*.35+.10,.66);}float sd=f*3.1+kSeed+re*7.;
+  float u,d=bo(p,s,e,sd,mn>.5?min(am,.15):am,u),gr=h<.05?h/.05:1.,lit=sst(gr+.01,gr-.03,u);float w=mix(.0018,.0065,WGT)*(1.-.40*u)*(.6+env)*mix(.6,1.7,mn);
   if(h<0.){c+=kA*exp(-length(p-e)*26.)*sst(-.08,0.,h)*.6;continue;}
-  c+=(ln(d,w,kA)*1.7+kA*(exp(-gv*9.)*.38+mn*exp(-gv*3.2)*.30)*sst(1.05,.9,u))*env*lit;
+  c+=(ln(d,w,kA)*1.7*lit+kA*(exp(-gv*9.)*.38+mn*exp(-gv*3.2)*.30)*sst(1.05,.9,u)*sst(gr+.30,gr-.20,u))*env;
   for(int b=0;b<4;b++){float fb=float(b),ub=.20+.19*fb+.12*h1(vec2(sd,fb)),sg=mod(fb+f,2.)<.5?1.:-1.;vec2 L=e-s,dn=normalize(L),bn=vec2(-dn.y,dn.x),o=s+L*ub+bn*jg(ub*length(L)*1.4,sd)*am,x=rot(-sg*(.45+.4*h1(vec2(fb,sd))))*dn;float u2,d2=bo(p,o,o+x*(.20+.26*h1(vec2(fb+2.,sd)))*mix(1.,1.45,mn),sd+fb+20.,am*.7,u2);c+=ln(d2,w*.55*(1.-.8*clamp(u2,0.,1.)),mix(kA,kB,.4))*env*step(ub,gr)*(1.-.7*clamp(u2,0.,1.))*.85;}
   float r=length((p-e)*vec2(1.,2.6)),R=.30*eo(h*1.2);c+=ln((r-R)*.6,.0018,kB)*exp(-h*8.)*.7+hot(kA,.6)*exp(-length(p-e)*20.)*env*1.1+mn*kA*exp(-r*2.6)*env*.42;}
  if(!FRONT){float cl=fbm(p*2.1+vec2(kT*.12,kSeed)),b=rdg(fb3(p*3.3+cl*2.),3.);c+=mix(kA,kB,cl)*min(sum,1.4)*(.10+.75*sst(.42,.8,cl)*(.35+.65*b))*sst(-.45,.5,p.y+.25)*.62;a=.32*sst(.45,.75,cl)*sst(-.1,.12,T)*(1.-sst(E*.55,E,T));
@@ -175,21 +175,23 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sum=0.;vec2 dv=vec2(cos(DIR)
  }
  if(H>0.){float r=length(p*vec2(1.,2.2)),R=1.15*eo(H*.5);if((p.y<0.)==FRONT)c+=ln((r-R)*.6,.0024,kA)*exp(-H*4.2)*1.1+kB*exp(-max(R-r,0.)*8.)*step(r,R)*exp(-H*6.)*.35;if(!FRONT){c+=mix(kA,kB,.4)*exp(-dot(p,p)*6.)*exp(-H*4.2)*.85;float ry=pow(ns(vec2(atan(p.y,p.x)*7.+kSeed,2.)),3.);c+=hot(kA,.35)*ry*exp(-length(p)*2.4)*exp(-H*6.)*1.5;}}
  return vec4(c,a);}`,
-    /* links of light that fly in, snap tight, carry one pulse to the middle and come apart */
-    chains: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.3,E+.5,T);p-=vec2(0.,-.10);
- for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f+CNT,2.)>.5;if(fr!=FRONT)continue;float j=h1(vec2(f,kSeed)),h=T-kS*.35-f*mix(.07,.035,SPD);if(h<0.)continue;
-  float an=DIR+3.14159+(f-(CNT-1.)*.5)*min(TAU/CNT,1.15)+(j-.5)*.35;vec2 o=vec2(cos(an),sin(an)*.86),s=o*1.75,e=-o*1.5+vec2(-o.y,o.x)*(j-.5)*.9;vec2 aw=vec2(-o.y,o.x)*(FRONT?sign(j-.5)*.26:(j-.5)*.3);s+=aw;e+=aw;
-  vec2 d=e-s;float L=length(d);d/=L;vec2 g=p-s;float u=dot(g,d),v=dot(g,vec2(-d.y,d.x)),tt=h-mix(.24,.14,SPD),x=u/L;if(u<-.1||u>L+.08)continue;
-  float hd=L*min(1.,eo(h/mix(.55,.36,SPD))*1.01),wb=(tt<0.?sin(x*9.-h*30.)*.06*(1.-x):exp(-tt*mix(9.,5.5,WGT))*cos(tt*46.)*.045)*sin(3.14159*clamp(x,0.,1.))+q*.010*sin(kT*.7+j*6.)*sin(3.14159*clamp(x,0.,1.));v-=wb;
-  float P=mix(.038,.070,WGT)*mix(1.12,.88,j)*(FRONT?1.25:.9),bk=sst(.38,.95,tt/(E-kS)),X=u-hd*0.;
-  float x1=(fract(X/(2.*P))-.5)*2.*P,x2=(fract(X/(2.*P)+.5)-.5)*2.*P,k1=floor(X/(2.*P)),k2=floor(X/(2.*P)+.5)+.5,th=P*mix(.10,.16,WGT);
-  float hl=P*.36,rr=P*mix(.40,.30,ANG);vec2 l=vec2(abs(x1),abs(v));float st=ANG>.55?max(l.x-hl-rr*.5,(l.y-rr)):length(vec2(max(l.x-hl,0.),l.y))-rr;if(ANG>.55)st=max(st,(l.x-hl+l.y*.75)-rr*.78);float d1=abs(st)-th,d2=length(vec2(max(abs(x2)-hl-rr*.2,0.),v))-th*1.05;
-  float r1=h1(vec2(k1,f+kSeed)),r2=h1(vec2(k2,f+kSeed+5.));float o1=1.-sst(r1*.7,r1*.7+.3,bk),o2=1.-sst(r2*.7,r2*.7+.3,bk);float on=sst(hd+.004,hd-.004,u)*sst(-.02,.0,u);
-  float wv=exp(-sq((x-clamp(tt*3.4,-.2,1.6))*5.)),base=.36+.9*exp(-max(tt,0.)*5.)+1.7*wv*step(0.,tt);vec3 col=mix(kA,kB,j*.55);
-  for(int z=0;z<2;z++){float D=z==0?d1:d2,O=(z==0?o1:o2)*on;float m=sst(kPx,-kPx,D),li=.5+.5*sst(-th,th,z==0?v*sign(st)*-1.+th*.3:v);c=mix(c,col*(.22+.65*li*li)*base,m*O);c+=hot(col,.75)*exp(-sq((D+th*.35)/(th*.40)))*li*base*O*.75;a=max(a,m*O*.92);c+=col*exp(-max(D,0.)/(P*.42))*(1.-m)*O*.22*base;}
-  c+=col*q*.10*(sst(kPx*2.,0.,abs(min(d1,d2)))+.25*sst(kPx,-kPx,min(d1,d2)))*sst(1.15,.2,x);
-  if(tt>0.)c+=hot(col,.7)*exp(-length(p-e)*30.)*exp(-tt*8.)*1.3;else c+=hot(col,.8)*exp(-length(vec2((u-hd)*.4,v))*40.);}
- if(!FRONT&&H>0.){float r=length(p),R=.8*eo(H*.6);c+=ln(r-R,.0018,kA)*exp(-H*6.)*.8+kA*exp(-r*r*8.)*exp(-H*5.)*.45;}return vec4(c,a);}`,
+    /* taut ribbons of light that close round an empty place beside them, strain, and snap into threads that drift off */
+    bind: `vec4 sig(vec2 p,vec2 uv){if(FRONT)return vec4(0.);vec3 c=vec3(0.);float a=0.,q=sst(E-.35,E+.5,T);vec2 ctr=uAsp>1.1?vec2(-.60,-.09):vec2(0.,-.50);p-=ctr;
+ float pull=1.-pow(1.-clamp(T/(kS+.10),0.,1.),2.6),hold=clamp((T-kS-.08)/(.13+.05*WGT),0.,1.),sn=T-kS-.21-.05*WGT,br=step(0.,sn);
+ for(int i=0;i<6;i++){float f=float(i);if(f>=CNT+1.)break;float j=h1(vec2(f,kSeed)),j2=h1(vec2(f+3.,kSeed)),h=max(0.,sn-f*.022),ti=sin(DIR)*.55+(j-.5)*mix(.35,.75,ANG),sq2=mix(.20,.34,j2),off=(f-CNT*.5)*mix(.105,.066,CNT/6.)*mix(1.8,1.,pull);/* bands, one above the other, round a hollow */
+  float fly=1.-exp(-h*3.4),R=mix(.80,mix(.17,.24,j2)-.05*abs(off)*4.,pull)*(1.-.13*hold*hold)+fly*(.17+.22*j),wd=mix(.0130,.0260,WGT)*(.75+.5*j)*mix(1.,.62,hold)*(1.-.75*fly);
+  vec2 g=rot(ti+SPN*(1.-pull)*1.5+fly*(j-.5)*1.1)*(p-vec2(-sin(ti)*off,cos(ti)*off)-vec2((j-.5)*.30,.16*(j2-.35))*fly);g.y/=sq2;float r=length(g),an=atan(g.y,g.x),gl=max(length(vec2(g.x,g.y/sq2))/max(r,1e-3),1e-3);
+  /* the strain shows as a fast shiver; once it has gone, the slack takes slow curves */
+  float wv=.0035*hold*hold*(1.-br)*sin(an*13.+T*95.+f)+fly*(.034*sin(an*2.+f*2.+T*1.7)+.016*sin(an*5.-T*2.3+j*6.)),d=(r-R-wv)/gl;
+  float a0=j*TAU-3.14159,da=an-a0;da-=TAU*floor(da/TAU+.5);float gap=br*(.10+1.75*fly),on=sst(gap,gap+.35+.3*fly,abs(da));
+  float tw=.34+.66*abs(cos(an*.5+f*1.3+T*.6)),w=wd*tw,x=d/max(w,.0006),dep=g.y<0.?1.:.55,live=(1.-sst(E*.60,E,T))*sst(0.,.10,T-f*.015);vec3 col=mix(kA,kB,clamp(j*.8+.2*sin(an+f),0.,1.));
+  float fib=.55+.45*ns(vec2(an*3.+T*2.,x*3.+f*9.)),rb=exp(-x*x*.9),ed=exp(-sq((abs(x)-1.05)*3.2));float e=live*on*dep*(.62+.75*hold*(1.-br)+.55*exp(-h*9.)*br);
+  c+=(col*rb*fib*.62+hot(col,.55)*ed*.55+col*exp(-abs(d)*mix(46.,30.,hold))*.17)*e;a=max(a,rb*.34*live*on*(1.-fly));
+  /* the free ends run off the screen, pulled straight */
+  float sd=mod(f,2.)<.5?1.:-1.,ex=g.x*sd,dl=(g.y-R*(mod(f,3.)<1.5?1.:-1.))*sq2-wv*.6,run=sst(0.,.05,ex)*sst(1.7*fly,1.7*fly+.12,ex+(1.-br))*(1.-fly);float xl=dl/max(wd*.62,.0006);c+=(col*exp(-xl*xl)*.60+hot(col,.6)*exp(-xl*xl*9.)*.45+col*exp(-abs(dl)*50.)*.12)*run*live*(.55+.9*hold)*exp(-max(ex,0.)*.55);
+  if(q>0.)c+=ln(d,.0010,col)*on*q*.11;}
+ float r=length(p);if(sn<0.)c+=mix(kA,kB,.4)*exp(-r*r*46.)*hold*hold*.18+kA*exp(-r*r*7.)*hold*.16;else{float R=.95*eo(sn*.5),ry=pow(ns(vec2(atan(p.y,p.x)*6.+kSeed,1.)),3.);c+=ln(r-R,.0020,kA)*exp(-sn*5.5)*.85+hot(kA,.5)*exp(-r*r*70.)*exp(-sn*12.)*1.5+(kA*exp(-r*r*7.)*.45+hot(kB,.2)*ry*exp(-r*3.2)*1.2)*exp(-sn*6.);}
+ return vec4(c,a);}`,
     /* engraved rings that turn in beats and lock */
     clock: `float gear(float r,float an,float R,float n,float h,float sh){float t=cos(an*n);t=mix(clamp(t*3.2,-1.,1.),1.-2.*abs(fract(an*n/TAU)*2.-1.),sh);return r-R-h*.5*t;}
 vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.4,T),bt=mix(3.2,6.5,SPD);float tk=T*bt*(1.-.0*q);if(T>E)tk=E*bt+(kT-E)*.45;float st=floor(tk)+eo(fract(tk)*mix(.9,1.6,SPD)),sg=SPN<0.?-1.:1.;
@@ -211,10 +213,10 @@ vec4 sig(vec2 p,vec2 uv){if(FRONT)return vec4(0.);vec3 c=vec3(0.);float a=0.,q=s
  float h=H+.08,g=h<0.?0.:1.-exp(-h*mix(2.6,4.2,SPD)),bot=max(-kO.y/clamp(uAsp,.62,1.),-.60);vec2 pw=p+.075*vec2(sin(p.y*4.6+T*1.1+kSeed*4.),cos(p.x*4.2-T*.9+kSeed));pw+=.034*vec2(sin(pw.y*11.-T*2.1),cos(pw.x*10.+T*1.7+kSeed));pw+=.013*vec2(sin(pw.y*25.+T*2.6+1.),cos(pw.x*23.-T*2.3));
  float s1=dot(pw,dv)+1.10,s2=pw.y-bot+.05,v=dot(pw,nv),fr=mix(2.,3.6,CNT/9.);
  float pl=ns(vec2(v*fr+kSeed*3.,s1*.7-T*.9)),pl2=ns(vec2(pw.x*fr+kSeed*5.,s2*.8-T*.9)),f1=1.12*mix(.86,1.08,DEN)*g-s1+(pl-.5)*.62*g,f2=.27*g-s2+(pl2-.42)*.50*g,k0=clamp(.5+(f1-f2)*3.,0.,1.),b0=mix(f2,f1,k0)+k0*(1.-k0)*.16;
- vec2 pc=pw-dv*g*.55-vec2(0.,T*.09);vec3 q1=puf(pc*mix(3.6,4.8,CNT/9.),T*1.3),q2=puf(pc*9.5+q1.xy*.9,T*1.7),q3=puf(pc*22.+q2.xy*.8,T*2.);
- float fd=b0+(q1.z-.52)*.16+(q2.z-.55)*.055+(q3.z-.55)*.020;vec3 nm=normalize(q1*vec3(1.,1.,.42)+q2*vec3(.70,.70,.26)+q3*vec3(.26,.26,.12));
+ vec2 pc=pw-dv*g*.55-vec2(0.,T*.09);pc+=.10*vec2(sin(pc.y*6.+T*1.6),cos(pc.x*5.-T*1.3+kSeed));vec2 pl3=vec2(dot(pc,dv)*.52,dot(pc,nv));/* drawn out along the way it flows */vec3 q1=puf(pl3*mix(3.8,5.,CNT/9.),T*1.3),q2=puf(pl3*7.4+q1.xy*1.3,T*1.7),q3=puf(pl3*17.+q2.xy*1.2,T*2.);q1.xy=q1.x*dv*.7+q1.y*nv;q2.xy=q2.x*dv*.7+q2.y*nv;q3.xy=q3.x*dv*.7+q3.y*nv;
+ float fd=b0+(q1.z-.52)*.16+(q2.z-.55)*.055+(q3.z-.55)*.010;vec3 nm=normalize(q1*vec3(1.,1.,.42)+q2*vec3(.48,.48,.24)+q3*vec3(.12,.12,.06));
  float go=sst(.40+.16*WGT,E-kS,H),br=1.-sst(E-.42,E+.04,T),m=sst(-.002,mix(.016,.26,go),fd),dn=m*(1.-.6*go);
- vec2 lv=normalize(mix(dv,-p/(length(p)+.05),.6)+vec2(0.,.35));float lt=max(0.,dot(nm,normalize(vec3(lv,.35)))),cr=q1.z*.5+q2.z*.35+q3.z*.15,near=exp(-max(b0+.10,0.)*3.6);vec3 pg=mix(kA,kB,sst(.35,.75,pl*.5+q1.z*.4)*.6);
+ vec2 lv=normalize(mix(dv,-p/(length(p)+.05),.6)+vec2(0.,.35));float lt=max(0.,dot(nm,normalize(vec3(lv,.35)))),cr=.25+.75*(q1.z*.55+q2.z*.35+q3.z*.10),near=exp(-max(b0+.10,0.)*3.6);vec3 pg=mix(kA,kB,sst(.35,.75,pl*.5+q1.z*.4)*.6);
  vec3 body=pg*pg*(.014+.045*cr*cr)+pg*lt*lt*cr*(.08+.80*near);c=body*dn;a=dn*.98;
  float rim=exp(-sq((fd-.006)/.0075))*sst(.15,.75,lt)*(1.-go);c+=mix(kA,hot(kA,.45),sst(.5,1.,lt))*rim*1.05;c+=kA*exp(-max(-fd,0.)*10.)*(1.-m)*(1.-go)*.10*step(.01,g);c*=br;a*=br;if(g<=0.){c=vec3(0.);a=0.;}
  if(q>0.){float n=fbm(p*1.7+vec2(kT*.03,-kT*.02)),r=length(p*vec2(.8,1.));c+=mix(kA,kB,.4)*sst(.50,.78,n)*q*.075*sst(.16,.45,r)*sst(1.05,.45,r);}
@@ -268,7 +270,7 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.5,T);if(FRONT)
  if(!FRONT&&H>0.)c+=kA*exp(-r*r*7.)*exp(-H*4.5)*.42;return vec4(c,a);}`,
     /* heavy cloth of mist and light that closes over them and parts */
     veil: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.45,E+.6,T);vec2 g=rot(DIR-1.5708)*p;float t=kT*(.30+.45*SPD),y=g.y,n=.75+CNT*.17;
- for(int z=0;z<2;z++){float Z=float(z),s=g.x+.06*sin(y*2.1+t+Z*1.3)*(.4+SPD)-.02,sd=s<0.?-1.:1.,x=abs(s);
+ for(int z=0;z<2;z++){float Z=float(z),s=(g.x+.06*sin(y*2.1+t+Z*1.3)*(.4+SPD)-.02)*mix(1.,1.45,sq(cos(DIR))),sd=s<0.?-1.:1.,x=abs(s);
   float o=H<0.?mix(1.15,.13+.17*Z,eo(T/max(kS,.05)*.36)):mix(.13+.17*Z,(FRONT?1.30:.80)+.30*Z,1.-exp(-max(H-Z*.05,0.)*mix(5.4,3.0,WGT))),tr=(fb3(vec2(y*mix(.9,2.8,ANG)+sd*3.,t*.7+Z*4.))-.5)*mix(.26,.40,ANG),d=x-o-tr*.45-sd*SPN*.10*y;if(d<-.16)continue;
   /* a few broad folds, each its own width: the cloth is measured along itself, not across the screen, and the measure is uneven */
   float X=max(x-o,-.1)*.8+d*.2,wa=ns(vec2(X*2.6+sd*5.+kSeed,Z*7.+y*.35)),wb=ns(vec2(X*5.3-sd*3.,Z*3.+y*.5-t*.25)),ph=TAU*n*(X+.46*(wa-.5)+.12*(wb-.5))-t*.55+Z*2.2+sd,fo=.5+.5*sin(ph+.55*sin(ph)),w=fb3(vec2(x*1.1+sd*7.,y*.6-t*.5+Z*3.));
@@ -302,7 +304,7 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.6,T);vec2 o=ve
   SIG.bloom = "#define PIN(n) (3.14159/(n))\n" + SIG.bloom;
 
   /* ----- secondary motion: a few hundred points of matter, each a small drawn thing, placed by its number alone, so nothing is ever stored or updated -----
-     burst: [where they start (0 middle, 1 along the floor, 2 a ring, 3 along the stroke, 4 a flock, 5 from above), speed, spread, gravity, drag, what they are, size, life, how many]
+     burst: [where they start (0 middle, 1 along the floor, 2 a ring, 3 along the stroke, 4 a flock, 5 the place beside them), speed, spread, gravity, drag, what they are, size, life, how many]
      idle: [what they are, rise, drift, wobble, size, how many] */
   const SH = { mote: 0, streak: 1, petal: 2, shard: 3, leaf: 4, ash: 5, grain: 6, bubble: 7, glint: 8, dart: 9 };
   const PTS = {
@@ -310,19 +312,20 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.6,T);vec2 o=ve
     shatter: { burst: [0, 1.7, 1, -.75, 2.6, SH.shard, 1.15, 1.1, 74], idle: [SH.shard, -.018, .008, .5, .7, 11] }, blaze: { burst: [1, 2.1, .4, .5, 2., SH.mote, .58, 1.05, 170], idle: [SH.mote, .085, .02, 1, .5, 20] },
     tide: { burst: [1, 1.5, .8, -2., 1.2, SH.mote, .50, .85, 150], idle: [SH.bubble, .05, .012, 1, .7, 13] }, bloom: { burst: [2, .95, 1, -.13, 2.4, SH.petal, 1.2, 1.35, 44], idle: [SH.petal, -.045, .03, 1.2, 1.05, 13] },
     gale: { burst: [2, 1.2, .5, .06, 2, SH.leaf, .72, 1.1, 40], idle: [SH.streak, .012, .12, .8, .4, 12] }, thunder: { burst: [0, 1.9, 1, -.9, 3, SH.streak, .55, .5, 70], idle: [SH.glint, .02, .015, .4, .55, 9] },
-    orbit: { burst: [2, .7, 1, 0, 3, SH.glint, .8, .9, 34], idle: [SH.mote, .012, .012, .6, .55, 13] }, chains: { burst: [2, 1.1, 1, -1, 2.6, SH.shard, .62, .8, 44], idle: [SH.ash, -.016, .012, .8, .6, 9] },
+    orbit: { burst: [2, .7, 1, 0, 3, SH.glint, .8, .9, 34], idle: [SH.mote, .012, .012, .6, .55, 13] }, bind: { burst: [5, .85, 1, -.12, 2.6, SH.streak, .40, .85, 46], idle: [SH.mote, .010, .014, 1, .5, 10] },
     clock: { burst: [2, 1.2, 1, -.35, 3, SH.streak, .42, .55, 46], idle: [SH.glint, .008, .01, .3, .5, 10] }, ink: { burst: [0, 1.05, 1, -.28, 2.3, SH.mote, .60, 1.05, 34], idle: [SH.mote, -.02, .012, 1, .8, 10] },
     stars: { burst: [2, .55, 1, 0, 2.6, SH.glint, 1, 1.1, 38], idle: [SH.glint, .004, .005, .3, .72, 16] }, quake: { burst: [1, 1.75, .65, -2.5, 1, SH.shard, 1.25, 1.05, 70], idle: [SH.ash, .025, .012, .8, .55, 11] },
     roots: { burst: [2, .8, 1, -.18, 2.4, SH.leaf, 1.1, 1.3, 38], idle: [SH.leaf, -.035, .03, 1.1, .9, 10] }, veil: { burst: [0, .6, 1, .05, 2.2, SH.ash, .8, 1.2, 40], idle: [SH.mote, .014, .02, 1.2, .7, 14] },
     prism: { burst: [0, 1.4, .8, 0, 3, SH.glint, .9, .85, 40], idle: [SH.glint, .01, .008, .4, .6, 12] }, swarm: { burst: [4, 1, 1, 0, 1, SH.dart, 1, 1, 420], idle: [SH.dart, .01, .05, 1, .8, 26] } };
   /* a champion's weather decides what drifts about afterwards, so two of one family still leave different things in the air */
-  const DRIFT = { petals: SH.petal, leaves: SH.leaf, feathers: SH.leaf, stars: SH.glint, glints: SH.glint, bubbles: SH.bubble, shards: SH.shard, ash: SH.ash, snow: SH.mote, embers: SH.mote, sand: SH.grain };
+  const DRIFT = { petals: SH.petal, leaves: SH.leaf, stars: SH.glint, glints: SH.glint, bubbles: SH.bubble, shards: SH.shard, ash: SH.ash, snow: SH.mote, embers: SH.mote, sand: SH.grain };
   const PV = `#define TAU 6.2831853
 uniform vec2 kO;uniform float kT,kS,kE,kSeed,kMode;uniform vec4 kP,kQ,kU,kV,kW;uniform vec2 kX;
 float hn(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
 mat2 R2(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec2 fly(float i,float t,out float lf){float a=hn(i+1.3),b=hn(i*1.7+4.1),c=hn(i*2.3+7.7),sp=kU.y*(.25+1.05*b*b)*(.7+.5*kP.z),k=kV.x,e=(1.-exp(-k*t))/k,bot=max(-kO.y/clamp(uAsp,.62,1.),-.60);vec2 o,v;float w=kU.x;lf=1.;
- if(w<.5){float an=a*TAU;o=w<-.5?vec2(cos(an),sin(an))*.012:vec2(0.,-.05)+vec2(cos(an),sin(an))*.05;v=vec2(cos(an),sin(an))*sp;v=mix(v,vec2(cos(kP.x),sin(kP.x))*sp*(1.+(a-.5)*.4)+v*.45,1.-kU.z);}
+ if(w>4.5){float an=a*TAU;o=(uAsp>1.1?vec2(-.60,-.09):vec2(0.,-.50))+vec2(cos(an),sin(an))*.17;v=vec2(cos(an),sin(an))*sp;}
+ else if(w<.5){float an=a*TAU;o=w<-.5?vec2(cos(an),sin(an))*.012:vec2(0.,-.05)+vec2(cos(an),sin(an))*.05;v=vec2(cos(an),sin(an))*sp;v=mix(v,vec2(cos(kP.x),sin(kP.x))*sp*(1.+(a-.5)*.4)+v*.45,1.-kU.z);}
  else if(w<1.5){float x=(a-.5)*2.;x=x*abs(x);o=vec2(x*1.1,bot+.10+.06*c);v=vec2(x*.8+(c-.5)*.5+cos(kP.x)*.4,1.)*sp*vec2(kU.z*1.3,.95)*(1.15-.45*abs(x));}
  else if(w<2.5){float an=a*TAU;o=vec2(cos(an)*1.1,sin(an)*.8)*(.16+.20*c);v=vec2(cos(an),sin(an))*sp;v=R2(kQ.z*1.3)*v;}
  else{vec2 d=vec2(cos(kP.x),sin(kP.x));o=d*(a-.5)*1.3+vec2(-d.y,d.x)*(c-.5)*.24+vec2(0.,-.05);v=d*sp*(.55+.6*b)+vec2(-d.y,d.x)*(hn(i+9.)-.5)*sp*kU.z*1.5;}
@@ -332,8 +335,8 @@ vec2 flock(float i,float T,out float lf){float a=hn(i+1.3),b=hn(i*1.7+4.1),c=hn(
  float r0=1.45+.5*c,r1=.20+.13*b;r=mix(r0,r1,1.-pow(1.-in_,2.4));if(H>0.)r=r1+(.95+.6*kP.z)*(.15+b*b)*(1.-exp(-H*4.6))-.05*H;float w=sg*(2.6*in_*in_*(1.+.6*c)+max(H,0.)*(1.3+1.4*c)*exp(-H*.8));th+=w+.18*sin(T*7.+b*40.);
  vec2 p=vec2(cos(th)*1.18,sin(th)*.86)*r+vec2(0.,-.05);p+=.028*vec2(sin(T*9.+i),cos(T*8.+i*1.7))*(.4+kP.w);lf=sst(0.,.08,T-.05*c)*(1.-sst(.30+.55*b,.62+.55*b,H/(kE-kS)));return p;}
 void pt(int n,vec4 r0,vec4 r1,out vec2 pos,out vec2 size,out float rt,out vec4 col){pos=vec2(9.);size=vec2(0.);rt=0.;col=vec4(0.);float i=float(n)+kSeed*37.,z=hn(i*3.1+2.),fr=step(.60,z); float k=clamp(uAsp,.62,1.),al=0.,sz=0.,sh,st=1.;vec2 p,d=vec2(0.,1.);float c=hn(i*5.3+1.);float vK=c,vF=0.;
- if(kMode<.5){sh=kV.y;float t=kT-kS-(kU.x<-.5?.02:.10)*hn(i*7.7)*(kU.x>.5?1.6:1.),lf;
-  if(kU.x>3.5){if(kT>kE+.1)return;p=flock(i,kT,lf);vec2 p2=flock(i,kT-.014,lf);d=p-p2;al=lf;sz=.0105*(.55+.9*c);st=1.+min(3.4,length(d)*62.);}
+ if(kMode<.5){sh=kV.y;float t=kT-kS-(kU.x>4.5?.24:0.)-(kU.x<-.5?.02:.10)*hn(i*7.7)*(kU.x>.5?1.6:1.),lf;
+  if(kU.x>3.5&&kU.x<4.5){if(kT>kE+.1)return;p=flock(i,kT,lf);vec2 p2=flock(i,kT-.014,lf);d=p-p2;al=lf;sz=.0105*(.55+.9*c);st=1.+min(3.4,length(d)*62.);}
   else{if(t<=0.)return;p=fly(i,t,lf);vec2 p2=fly(i,max(0.,t-.012),lf);d=p-p2;float L=kV.w*(.45+.75*hn(i*9.1));if(t>L)return;al=sst(0.,.03,t)*(1.-sst(L*.45,L,t));sz=.0105*(.45+1.1*c*c);if(sh>.5&&sh<1.5)st=1.+min(14.,length(d)*420.);}
   sz*=kV.z*(1.+.35*kQ.y);}
  else{sh=kW.x;float L=7.+6.*c,ph=kT/L+hn(i*4.7)*9.,cy=floor(ph),t=(ph-cy);float a=hn(i+cy*17.3),b=hn(i*1.9+cy*5.1);vec2 fl=vec2(kW.z*cos(kP.x)+kQ.z*.008,kW.y);p=vec2((a-.5)*2.1,(b-.5)*1.1)+fl*L*(t-.5)*1.+kW.w*.018*vec2(sin(kT*.5+i),cos(kT*.41+i*2.));d=vec2(-.3+.6*c,1.);if(sh>.5&&sh<1.5){d=vec2(cos(kP.x),sin(kP.x));st=9.;}
@@ -367,7 +370,7 @@ vec4 dot4(vec2 q,vec4 col){vec2 p=q;float back=step(9.9,col.g),g=col.g-back*10.,
   function draw(o, sig){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const den = s.p[4], tm = timing(s.weight), T = film != null ? film : o.sec, calm = Math.max(0, Math.min(1, (T - tm.end) / .9)), [fx0, fy0] = o.face, k0 = Math.max(.62, Math.min(1, o.kit.asp)), few = o.kit.tier < 1 ? 1.6 : 1, U = uni(s, o.id, o, T, tm), c = PTS[sig], q = c.burst, i = c.idle;
     /* the kit is asked for both kinds of points even when only one shows, so the programs are there before the first press; a kind that isn't due draws a single point nobody sees */
     o.kit.pass("soul-" + sig, LIB + SIG[sig] + MAIN, { ...U, kPx: 1 / Math.max(320, o.gl.drawingBufferHeight), kFr: 1 - calm }, { blend: "over", box: calm < 1 ? null : [fx0 - .86 * k0, fy0 - .62 * k0, fx0 + .86 * k0, .5] }); /* the trace: only what plays behind them, and only round them */
-    const w = DRIFT[s.air], k = w == null || sig === "swarm" ? i[0] : w, fall = /snow|petals|leaves|feathers|ash/.test(s.air), P = { ...U, kU: q.slice(0, 4), kV: q.slice(4, 8), kW: [k, k !== i[0] && fall ? -.045 : i[1], i[2], i[3]], kX: [i[4] * (k === SH.leaf || k === SH.petal ? 1.15 : 1), 0] };
+    const w = DRIFT[s.air], k = w == null || sig === "swarm" ? i[0] : w, fall = /snow|petals|leaves|ash/.test(s.air), P = { ...U, kU: q.slice(0, 4), kV: q.slice(4, 8), kW: [k, k !== i[0] && fall ? -.045 : i[1], i[2], i[3]], kX: [i[4] * (k === SH.leaf || k === SH.petal ? 1.15 : 1), 0] };
     if (T < tm.end + .5) o.kit.points("soul-bits", { n: Math.round(q[8] * (.55 + .75 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 0 }, { blend: "over" });
     if (T > tm.end - .5) o.kit.points("soul-bits", { n: Math.round(i[5] * (.7 + .6 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 1 }, { blend: "over" }); }
   /* a small answer in the champion's own matter, for a press inside their page: over in a third of a second, no larger than a thumb. Its shape follows the way their name arrives (NAMES): 0 a nick, 1 a dash,
@@ -384,16 +387,16 @@ vec4 fx(vec2 p0,vec2 uv){vec2 p=(p0-uFace)/(.62+.38*kPow);float t=kT/(.30+.08*kQ
  return vec4(c*c*1.9,0.);}`, WAYS = ["cut", "drive", "press", "open", "smoke", "lit"];
   function flick(o){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const pw = o.params.power || 1, T = film != null ? film : o.sec, U = uni(s, o.id, o, T, { strike: 0, end: .6 }), q = PTS[s.sig].burst, [x, y] = o.face, r = .075 * pw + .05;
     o.kit.pass("soul-spark", SPARK, { ...U, kPow: pw, kN: WAYS.indexOf(s.name), kTurn: (o.params.turn || 0) * 1.7 % 6.28 }, { blend: "over", box: [x - r, y - r, x + r, y + r] });
-    o.kit.points("soul-bits", { n: Math.round(9 * pw + 5), vert: PV, frag: PF }, { ...U, kSeed: U.kSeed + (o.params.turn || 0), kU: [-1, .42 * pw, 1, Math.max(-.5, Math.min(.2, q[3] * .3))], kV: [6.5, q[0] > 3 ? SH.dart : q[5], q[6] * .42 + .16, .46], kW: [0, 0, 0, 0], kX: [1, 0], kMode: 0 }, { blend: "over" }); }
+    o.kit.points("soul-bits", { n: Math.round(9 * pw + 5), vert: PV, frag: PF }, { ...U, kSeed: U.kSeed + (o.params.turn || 0), kU: [-1, .42 * pw, 1, Math.max(-.5, Math.min(.2, q[3] * .3))], kV: [6.5, q[0] === 4 ? SH.dart : q[5], q[6] * .42 + .16, .46], kW: [0, 0, 0, 0], kX: [1, 0], kMode: 0 }, { blend: "over" }); }
   let turn = 0;
   function spark(x, y, power = 1){ const s = worn && of(worn); if (!s || !full() || !isFinite(x) || !isFinite(y)) return; const pw = Math.max(.3, Math.min(1.6, power)); if (!lit()) { FX.burst(x, y, 40 * pw, s.a, .5 * pw); return; } turn = (turn + 1) % 97; WORLD.play("soul-spark", { id: s.id, at: { x, y }, face: { x, y }, ms: 620, params: { power: pw, turn } }); }
 
   /* ----- who is who ----- */
   let DB = {}, worn = null; const memo = new Map();
   /* the world's own weather is one of its fourteen kinds; what an identity calls it decides what drifts close by (DRIFT) */
-  const SKY = { ash: "dust", sleet: "snow", smoke: "mist", feathers: "motes", glints: "stars", shards: "dust" };
+  const SKY = { ash: "dust", sleet: "snow", smoke: "mist", glints: "stars", shards: "dust" };
   /* how a name arrives, by family: cut in, driven in straight, pressed like metal, opened, come out of smoke, or lit */
-  const NAMES = { cuts: "cut", volley: "drive", shatter: "press", blaze: "smoke", tide: "open", bloom: "open", gale: "drive", thunder: "cut", orbit: "lit", chains: "press", clock: "press", ink: "smoke", stars: "lit", quake: "press", roots: "open", veil: "smoke", prism: "lit", swarm: "smoke" };
+  const NAMES = { cuts: "cut", volley: "drive", shatter: "press", blaze: "smoke", tide: "open", bloom: "open", gale: "drive", thunder: "cut", orbit: "lit", bind: "drive", clock: "press", ink: "smoke", stars: "lit", quake: "press", roots: "open", veil: "smoke", prism: "lit", swarm: "smoke" };
   /* a colour light enough to read on Rift's dark ground (7 to 1), still theirs */
   const lum = c => { const [r, g, b] = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
   const ink = h => { let c = rgb(h), n = 0; while ((lum(c) + .05) / .0575 < 7 && n++ < 24) c = c.map(v => v + (1 - v) * .08); return "#" + c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join(""); };

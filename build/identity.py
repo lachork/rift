@@ -3,8 +3,8 @@ p is [direction in degrees (0 right, 90 up), count, speed, angularity, density, 
 import json, math, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REALMS = 'ember frost storm grove dune deep mist astral shade forge bloom dawn'.split()
-SIGS = 'cuts volley shatter blaze tide bloom gale thunder orbit chains clock ink stars quake roots veil prism swarm'.split()
-WEATHER = 'embers ash snow sleet rain leaves petals sand dust motes sparks bubbles mist stars smoke spores feathers glints shards'.split()
+SIGS = 'cuts volley shatter blaze tide bloom gale thunder orbit bind clock ink stars quake roots veil prism swarm'.split()
+WEATHER = 'embers ash snow sleet rain leaves petals sand dust motes sparks bubbles mist stars smoke spores glints shards'.split()
 GROUND = '#0B1524'
 D = json.load(open(ROOT + '/source/data/identity.json', encoding='utf8')); ids = [c['id'] for c in json.load(open(ROOT + '/source/data/champions.json', encoding='utf8'))]
 bad = []
