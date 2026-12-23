@@ -1,5 +1,5 @@
 # ---- Flow (Dec 22): one set of spring physics (source/src/flow.js) and one file for each type of small movement. Runs last, so each type can wrap what the rest of the app has built
-FLOWS = ['wait', 'lines', 'switch', 'keep', 'act', 'slide', 'find', 'play', 'bag', 'nums', 'isle', 'page', 'aether', 'portal', 'veins']
+FLOWS = ['wait', 'lines', 'switch', 'keep', 'act', 'slide', 'find', 'play', 'bag', 'nums', 'isle', 'page', 'aether', 'portal', 'veins', 'rite']
 rep('/* ===== Small moments =====\n', rd('flow.js') + '/* ===== Small moments =====\n')
 rep('/* Hash routes: #Ahri opens', rd('drakes.js') + ''.join(rd(f'flow-{f}.js') for f in FLOWS) + '/* Hash routes: #Ahri opens')
 k = h.index('</style>\n', h.index('data-rift-css')); h = h[:k] + rd('flow.css') + rd('drakes.css') + ''.join(rd(f'flow-{f}.css') for f in FLOWS) + h[k:]
@@ -9,3 +9,4 @@ rep("    const open = () => dispatchEvent(new Event(\"rift:open\")), done = () =
       if (g === "1" && fx !== "lite" && window.Worker && "transferControlToOffscreen" in HTMLCanvasElement.prototype) { const c = document.createElement("canvas"), k = Math.min(devicePixelRatio || 1, Math.sqrt((innerWidth < 700 ? 6e5 : /nvidia|geforce|radeon (rx|pro)|apple m/i.test(L.getItem("rift.chip") || "") ? 5e6 : 15e5) / (innerWidth * innerHeight))), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); c.className = "in-gl"; el.insertBefore(c, el.querySelector(".in-c")); stage = new Worker("stage.js"); const o = c.transferControlToOffscreen(), no = () => { c.remove(); el.classList.remove("gl"); }; stage.onmessage = e => { if (e.data === "up" && performance.now() - s0 < 1500) el.classList.add("gl"); else no(); /* too late to join in: the drawn opening carries on, and this one is ready for next time */ }; stage.onerror = no; stage.postMessage({ cv: o, w, h, t0: performance.timeOrigin + performance.now(), slow: window.RIFT_SLOW }, [o]); } } catch {}
     const open = () => dispatchEvent(new Event("rift:open")), done = () => { el.remove(); if (stage) stage.terminate(); },""")
 rep('const skip = () => { clearTimeout(t); clearTimeout(t2); open(); el.classList.add("skip");', 'const skip = () => { clearTimeout(t); clearTimeout(t2); if (stage) stage.postMessage("skip"); open(); el.classList.add("skip");')
+exec(open(ROOT + '/build/rite.py').read())

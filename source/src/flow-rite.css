@@ -1,0 +1,28 @@
+/* ===== Rite (flow-rite.js): runes that ignite, items that are forged, two sides that push, two champions joined by light =====
+   Metal never glows: hairlines, bevels and engraving are CSS. Whatever glows is drawn on .rt-c, which sits behind the words */
+:root{--rt-ink:linear-gradient(180deg,rgb(9 18 33/.93),rgb(5 10 20/.95));--rt-gold:linear-gradient(180deg,#F1DDAE,#C39A54 38%,#7B5A2A 72%,#B48E50);--rt-hair:#6E5530}
+.rt-c{position:absolute;z-index:-1;pointer-events:none;display:block}.rt-en{position:absolute;z-index:-1;width:1px;height:1px;overflow:visible;pointer-events:none;fill:none}
+.rt-en .e{stroke:#5F4A29;stroke-width:6}.rt-en .g{stroke:#050B16;stroke-width:4}.rt-en .q .e{stroke:#2C4A58;stroke-width:4}.rt-en .q .g{stroke-width:2.4}
+.rt-en .gh{stroke:#C9D6E6;stroke-width:1.6;stroke-dasharray:1.500 6;stroke-linecap:round;opacity:.75}
+/* ----- runes ----- */
+.rp-w{position:relative;isolation:isolate;container-type:inline-size;border-radius:16px;padding:20px 24px 18px;background:radial-gradient(90% 70% at 24% 20%,rgb(217 185 114/.07),transparent 70%),var(--rt-ink);box-shadow:inset 0 0 0 1px rgb(120 92 48/.55),inset 0 1px 0 rgb(241 221 174/.25),0 24px 50px -30px #000}
+.rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-areas:"a n" "a b" "c c";gap:0 30px;grid-template-rows:auto 1fr auto}
+.rp-w .rp-c{display:contents}.rp-w .rp-t{border:0;border-radius:0;background:none;padding:0;overflow:visible;gap:0;isolation:auto;position:static}.rp-w .rp-t::before,.rp-w .ks .rp-i.on::after{content:none!important}
+.rp-w .rp > .rp-t{grid-area:a}.rp-w .rp-c > .rp-t:first-child{grid-area:b;align-self:end}.rp-w .rp-c > .perks{grid-area:c}
+.rp-w .rp-h{font-size:.98rem;letter-spacing:.06em;gap:9px}
+.rp-w .rp-o{gap:0}.rp-w .rp-i{display:grid;place-items:center;width:50px;height:50px;flex:none}.rp-w .rp-i::before{inset:0}
+.rp-w .rp-i .ico{filter:grayscale(1) brightness(1.25);opacity:.42;transition:opacity .2s,filter .2s,transform .2s;box-shadow:0 0 0 1px rgb(150 170 200/.22)}.rp-w .rp-i:hover .ico{opacity:.95;filter:grayscale(.2) brightness(1.1)}
+.rp-w .rp-i.on .ico{opacity:1;filter:none;box-shadow:0 0 0 1.500px #0A1424,0 0 0 3px color-mix(in srgb,var(--tc) 78%,#fff 8%)}.rp-w .rp-i.on.rt-w .ico{opacity:.3;filter:grayscale(1);box-shadow:0 0 0 1px rgb(150 170 200/.22)}
+.rp-w .rp-r:has(.rt-w) .rp-n{opacity:.3}.rp-w .rp-r{gap:14px;min-height:62px}.rp-w .rp-n{font-size:1rem}
+/* the keystone: its name stands over it, large */
+.rp-w .rp-r.ks{gap:0;min-height:0;margin-bottom:12px}.rp-w .rp-r.ks .rp-n{grid-row:1;font-size:clamp(1.5rem,5.200cqi,2.100rem);line-height:1.1;font-weight:700;letter-spacing:.01em;color:#FFF3D6;margin:3px 0 16px;text-shadow:0 2px 14px #000}
+.rp-w .ks .rp-o{height:118px;align-items:center}.rp-w .ks .rp-i{width:56px;height:56px}.rp-w .ks .rp-i.on{width:112px;height:112px;margin-inline:2px}.rp-w .ks .rp-i.on .ico{border-radius:50%;background-color:#0A0F1B;box-shadow:0 0 0 2px #0A1424,0 0 0 4.500px color-mix(in srgb,var(--tc) 82%,#fff 14%),inset 0 -8px 18px rgb(0 0 0/.55)}
+/* the second tree: smaller, quieter, lower down */
+.rp-w .rp-c > .rp-t:first-child .rp-h{font-size:.92rem;margin-bottom:2px;min-height:44px}.rp-w .rp-c > .rp-t:first-child .rp-h .ico{width:26px;height:26px}.rp-w .rp-c > .rp-t:first-child .rp-n{font-size:.95rem;color:#D6E4EE}.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:62px}.rp-w .rp-c .rp-i{width:44px;height:44px}
+/* the bar with three set stones */
+.rp-w .perks{position:relative!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;margin-top:26px;padding-top:0}.rp-w .perks .rp-h{grid-column:1/-1;order:2;font-size:.86rem;margin-top:12px;color:var(--gold)}.rp-w .perks .rp-src{grid-column:1/-1;order:3;margin-top:2px}
+.rp-w .perks .rp-r{grid-template-columns:minmax(0,1fr);gap:4px;min-height:0;justify-items:start;position:relative}.rp-w .perks .rp-o{height:58px;align-items:center;padding:0 6px;border-radius:12px;background:linear-gradient(180deg,#0A1322,#101B2E);box-shadow:inset 0 0 0 1px #4B3A20,inset 0 2px 6px #000,0 1px 0 rgb(241 221 174/.14)}
+.rp-w .perks .rp-i{width:38px;height:44px}.rp-w .perks .rp-i.on{width:52px;height:52px}.rp-w .perks .rp-n{padding-left:8px;font-size:.95rem}.rp-w .perks .rp-n small{font-size:.86rem;color:var(--gold-hi);font-weight:600}
+.rp-w > .note{position:absolute;right:24px;top:22px;width:calc((100% - 78px)*.46);margin:0!important;font-size:.86rem;line-height:1.45;color:#B9C6D6;text-align:right}
+@container (max-width:519px){.rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"!important}
+ .rp-w .rp-c > .rp-t:first-child{margin-top:14px}.rp-w > .note{position:static;width:auto;text-align:left;margin-top:12px!important}.rp-w .perks{gap:0 8px}.rp-w .perks .rp-o{padding:0 1px}.rp-w .perks .rp-i{width:30px}.rp-w .perks .rp-i .ico{scale:.85}.rp-w .perks .rp-i.on{width:42px}.rp-w .perks .rp-i.on .ico{scale:1}.rp-w .perks .rp-n{padding-left:2px;font-size:.86rem}}
