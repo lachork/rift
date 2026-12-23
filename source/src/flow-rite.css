@@ -115,3 +115,4 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 /* "Your main" goes under the name where the two faces leave it no room */
 #panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(78px,1fr) minmax(96px,2fr) 66px}#panel .rt-own > .mur.dpr .mun-n{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}#panel .rt-own > .mur.dpr .fav-tag{margin:0;white-space:nowrap}
 @media (max-width:899.98px){#panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(74px,1fr) minmax(80px,1.2fr) 58px}}
+@container (max-width:519px){.rt-forge > .upl{padding-left:16px}}
