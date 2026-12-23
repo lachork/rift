@@ -9,7 +9,7 @@ def build(k):
     r = k.rng; k.camera(z=5.5, lens=21, hor=.535, vp=.58); q = max(1, int(2560 / k.w * .7))
     k.world((.03, .05, .09), .10)
     # sky and seam
-    k.sky(SEAM, light=(.42, .92, 1.), seed=3, cover=.75, lit=1.6, star=1.2, ch=2.2)
+    k.sky(SEAM, light=(.42, .92, 1.), seed=3, cover=.75, lit=2.0, star=1.5, ch=2.2)
     sm = seam(int(k.w * .42), int(k.w * .5625 * .49), 3, k=.10, core=1.7); D = 620.
     k.card(sm, SEAM[0], .268, D, .42)
     # the stones
@@ -60,5 +60,5 @@ def finish(k, P, F, out):
     rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .22, (.45, .9, 1.), far=560)
     c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.52, .84, .16))
     m = np.clip(lum(raw) * 1.1, 0, 1) * np.where(P['z'] > 560, 1, smooth(.10, .6, lum(raw))); write(k, 'hall', c, P, m, out)
-    if F: write_fg(k, 'hall', F, out)
+    if F: write_fg(k, 'hall', F, out, exposure=.6)
     return dict(light=[SEAM[0], .28], water=[.55, 1.], calm=[.0, .62, 1., 1.])
