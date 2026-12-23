@@ -6,7 +6,7 @@
    HALL.feature(id) puts a champion on the stage. HALL.art(id) and HALL.at(id) give the picture and the place of its face, for the page's hero. */
 const HALL = (() => {
   const R = document.documentElement, B = document.body, $ = q => document.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = () => FLOW.lv() === 2, wide = () => innerWidth >= 900;
-  /* id: the portrait's corner and size in the 1280 x 720 painting, then the corner and width of the 3:4 cut the card shows */
+  /* id: the portrait's corner and size in the 1280 x 720 painting, then the 3:4 cut that stands in for a missing card, then where the face is in the card itself (source/tools/hall_faces.py) */
   const FACES = /*FACES*/{}, MID = [545, 120, 200, 465, 55, 360], faceOf = id => FACES[id] || MID, pc = v => (v * 100).toFixed(2) + "%";
   const cine = id => `assets/cine/${encodeURIComponent(id)}.webp`, has = id => !!(A && A.splashSet && A.splashSet.has(id)) && !OFF;
   /* the light a champion brings: SOUL's two colours when it is there, else the ones the world uses */
@@ -21,13 +21,13 @@ const HALL = (() => {
 
   /* ----- a card: a painting in a frame. The portrait (.pic) is an empty square lying exactly over the painted face: it's what the flight measures ----- */
   function plate(c){
-    const [x, y, w, cx, cy, cw] = faceOf(c.id), ch = cw * 4 / 3, off = `--ix:${(-cx / cw * 100).toFixed(2)}%;--iy:${(-cy / ch * 100).toFixed(2)}%;--iw:${(1280 / cw * 100).toFixed(2)}%`;
-    return `<span class="hc-f"><i class="hc-e"></i></span><span class="hc-a">${has(c.id) ? `<span class="hc-m"><img src="assets/world/card/${encodeURIComponent(c.id)}.webp" alt="" loading="lazy" decoding="async" data-hc="${c.id}" style="${off}"><span class="pic hc-p" aria-hidden="true" style="left:${pc((x - cx) / cw)};top:${pc((y - cy) / ch)};--pw:${pc(w / cw)}"></span></span>` : `<span class="hc-m bare">${champPic(c, 72)}</span>`}<i class="hc-l"></i></span>`;
+    const [x, y, w, cx, cy, cw, l, u, z] = faceOf(c.id), cut = [(x - cx) / cw, (y - cy) / (cw * 4 / 3), w / cw], [fl, ft, fw] = z ? [l, u, z] : cut, ch = cw * 4 / 3, off = `--ix:${(-cx / cw * 100).toFixed(2)}%;--iy:${(-cy / ch * 100).toFixed(2)}%;--iw:${(1280 / cw * 100).toFixed(2)}%`;
+    return `<span class="hc-f"><i class="hc-e"></i></span><span class="hc-a">${has(c.id) ? `<span class="hc-m"><img src="assets/world/card/${encodeURIComponent(c.id)}.webp" alt="" loading="lazy" decoding="async" data-hc="${c.id}" style="${off}"><span class="pic hc-p" aria-hidden="true" style="left:${pc(fl)};top:${pc(ft)};--pw:${pc(fw)}" data-cut="${cut.map(pc).join()}"></span></span>` : `<span class="hc-m bare">${champPic(c, 72)}</span>`}<i class="hc-l"></i></span>`;
   }
   const card0 = card; card = (c, fav) => { const s = card0(c, fav); if (mode === "game") return s; const a = s.indexOf(">", s.indexOf("aria-current=")) + 1, b = s.indexOf('<span class="nm">'), z = s.indexOf("</button>"), badge = (s.slice(a, b).match(/<span class="pbadge[^>]*>[^<]*<\/span>/) || [""])[0];
     return s.slice(0, a).replace('class="card', 'class="card hc') + `<span class="hc-in">${plate(c)}<span class="hc-t">${s.slice(b, z)}</span>${badge}</span>` + s.slice(z); };
   /* a card's own cut isn't there (an older copy, or offline before it was saved): the same cut out of the big painting */
-  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc || t.classList.contains("cut")) return; e.stopImmediatePropagation(); t.classList.add("cut"); t.src = cine(t.dataset.hc); }, true);
+  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc || t.classList.contains("cut")) return; e.stopImmediatePropagation(); t.classList.add("cut"); const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
 
   /* ----- who is on the stage ----- */
   const hall = document.getElementById("hall"), hs = document.getElementById("hs"); let cur = null, why = "", shown = false, near = true, from = null, hold = 0;
