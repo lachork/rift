@@ -1,0 +1,13 @@
+name: Art lab
+on: { push: { branches: [art-lab] } }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: 'pip install --only-binary=:all: pillow requests'
+      - run: python3 build/artlab_probe.py
+      - run: |
+          git config user.name lachork; git config user.email lachork@users.noreply.github.com
+          git checkout --orphan art-lab-out; git rm -rfq --cached . ; git add -f lab; git commit -qm "probe"; git push -fq origin art-lab-out
