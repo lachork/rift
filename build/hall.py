@@ -31,3 +31,5 @@ h = h[:i0] + css + h[i1:]
 rep('t.classList.toggle("stuck", (y - off <= top + 1 || y < b) && ((w && w.scrollTop > 0) || scrollY > 0)); } };', 't.classList.toggle("stuck", (y - off <= top + 1 || y < b) && ((w && w.scrollTop > 0) || scrollY > 0)); } document.body.classList.toggle("pinned", !!document.querySelector("#panel .stabs.stuck")); };')
 # stepping back from one champion to another: the new page takes the old one's place, without the list showing through for a moment
 rep('if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap,', 'if (was.current) {} else if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap,')
+# a rune is a picture with an explanation: its name, the part before the colon, is what a screen reader says
+rep('if (n) e.setAttribute("aria-label", n); }', 'const m = n || (e.dataset.gx || "").split(":")[0]; if (m) e.setAttribute("aria-label", m); }')

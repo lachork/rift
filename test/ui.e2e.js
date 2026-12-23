@@ -131,13 +131,14 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
 
   /* ----- keyboard ----- */
   { const p = await page([1366, 768], { "rcs.fx": "full", "rcs.welcomed": true }); const focus = () => p.evaluate(() => { const e = document.activeElement; return { tag: e.tagName, text: e.textContent.trim().slice(0, 40), pick: e.dataset && e.dataset.pick }; });
+    const home = async () => { await p.waitForFunction(() => !current, null, { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(400); }; /* the flight home takes longer on a busy machine: wait for it, not for the clock */
     await p.keyboard.press("Tab"); let f = await focus(); ok("the first Tab offers a skip to the champions", /Skip to the champions/.test(f.text), JSON.stringify(f));
     await p.keyboard.press("Enter"); await p.waitForTimeout(200); f = await focus(); ok("the skip lands on a champion", !!f.pick, JSON.stringify(f));
     await p.focus('#grid [data-pick="Ahri"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); f = await focus(); ok("opening a champion with Enter moves focus onto its page", f.tag === "H2" && f.text === "Ahri", JSON.stringify(f));
-    await p.keyboard.press("Escape"); await p.waitForTimeout(800); f = await focus(); ok("Escape closes it and puts focus back on its card", f.pick === "Ahri", JSON.stringify(f));
-    await p.focus('#grid [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.focus("#back"); await p.keyboard.press("Enter"); await p.waitForTimeout(800); f = await focus(); ok("the Back button puts focus back on the card", f.pick === "Zed", JSON.stringify(f));
+    await p.keyboard.press("Escape"); await home(); f = await focus(); ok("Escape closes it and puts focus back on its card", f.pick === "Ahri", JSON.stringify(f));
+    await p.focus('#grid [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.focus("#back"); await p.keyboard.press("Enter"); await home(); f = await focus(); ok("the Back button puts focus back on the card", f.pick === "Zed", JSON.stringify(f));
     await p.click('#grid [data-pick="Lux"]'); await p.waitForTimeout(2400); f = await focus(); ok("a mouse click doesn't move focus around", f.tag !== "H2", JSON.stringify(f));
-    await p.evaluate(() => closePanel()); await p.waitForTimeout(600); await p.focus('#recent [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.keyboard.press("Escape"); await p.waitForTimeout(800);
+    await p.evaluate(() => closePanel()); await p.waitForTimeout(600); await p.focus('#recent [data-pick="Zed"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(2400); await p.keyboard.press("Escape"); await home();
     ok("closing one opened from Recently viewed puts focus back on that chip", await p.evaluate(() => { const e = document.activeElement; return e.dataset.pick === "Zed" && !!e.closest("#recent"); })); await p.close(); }
 
   /* the button that says an update is ready: dark words need its gold background (a leftover style made it see-through) */
