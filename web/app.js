@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "f04940aa9b56") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "21efc45b8fb0") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -911,9 +911,9 @@ function renderChampion(c){
   const ab = abilities(c), b = shownB(c), v = viewOf(c, b), multi = buildsOf(c).length > 1, mine = pinned[c.id] === b.id;
   const duoL = (PARTNER_ORDER[c.r] || [])[0], duos = duoL ? partners(c, duoL).slice(0, 3) : [];
   return `
-    <header class="hero">${splashImg(c.id)}
+    <header class="hero hh" style="${HALL.at(c.id)}">${HALL.art(c.id)}
       <div class="hero-actions"><button class="round" type="button" data-find title="Search champions" aria-label="Search champions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="round" type="button" data-share="${c.id}" title="Copy a link to this champion" aria-label="Copy a link to ${esc(c.n)}">${ICON.link}</button><button class="round" type="button" data-play="${c.id}" title="Play ${esc(c.n)} in the In game tab" aria-label="Play ${esc(c.n)} in the In game tab">${ICON.swords}</button>${starBtn(c, "round")}</div>
-      <div class="hero-in">${champPic(c, 76)}<div><h2>${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
+      <div class="hero-in">${HALL.face(c, 104)}<div><h2 style="--n:${c.n.length}">${esc(c.n)}</h2>${ab ? `<div class="title">${esc(ab.title)}</div>` : ""}
         <div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="chip wrc ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}. Picked in ${c.wr[1]}% of games.">${c.wr[0].toFixed(1)}% wins · ${esc(c.wr[3])} tier${c.wr[4] < 3000 ? `<span class="fewg"> · few games</span>` : ""}</span>` : ""}${(() => { const bn = banPick(c); return bn ? `<span class="chip banc" title="${esc(c.n)} wins only ${bn.wr.toFixed(1)}% of ${fmtG(bn.g)} games into ${esc(bn.o.n)}, the worst lane it meets often.">${ICON.swords}Ban ${esc(bn.o.n)}</span>` : ""; })()}${EASY.has(c.n) ? `<span class="chip ez-chip">Easy to learn</span>` : ""}${(() => { const l = CHG ? champChanges(c, chgFrom(c)) : []; if (!l.length) return ""; const [t, k] = CHG_T[chgKind(l)]; return `<button type="button" class="chip chgc ${k}" data-chgjump>${t} this patch</button>`; })()}</div></div></div>
     </header>
     <div class="stabs" data-nm="${esc(c.n)}" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
@@ -5298,7 +5298,7 @@ const FX = (() => {
      a double-click (or Enter held down), which lands on the scene its first half started and used to end it before the champion was ever seen. Escape always skips ----- */
   const GRACE = 500; let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m, id); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
   const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
@@ -5323,7 +5323,7 @@ const FX = (() => {
     s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
     s.show(); if (typeof AETHER !== "undefined") AETHER.rise(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
     requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; s.$$(s.flat ? ".cx-h" : ".cx-cam").forEach(e => { e.style.pointerEvents = "auto"; }); /* taps go to the page as soon as the picture is off it, never to a button still hidden under it */ const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
-      if (s.pt && s.pt.alive) { /* their realm stays and the page comes in over it; presses go through once it is there */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
+      if (s.pt && s.pt.alive) { /* it burns away from the portrait outwards; presses go through once the middle of the page is clear */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
       if (s.flat) { const bg = s.$(".cx-bg"); if (bg && s.war) s.war.out(ms + 160); else if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
       else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
       a.finished.catch(() => {}).then(() => s.end()); }));
@@ -5363,8 +5363,8 @@ const FX = (() => {
     let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
     const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
     hold.forEach(a => a.cancel()); letterbox(s); if (up) up.go(box);
-    /* with a graphics chip the seam tears open where you pressed and their realm comes through (flow-portal.js, flow-world.js), otherwise the picture slides in */
-    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); } else slabIn(s);
+    /* with a graphics chip the picture comes through the lattice from where you pressed (flow-portal.js), otherwise it slides in */
+    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.bmp || m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); run(PORTAL.canvas, [{ transform: "scale(1.07)" }, { transform: "none" }], { duration: 1050, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); } else slabIn(s);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
@@ -5513,7 +5513,7 @@ const FX = (() => {
     if (!lv() || !c) return; const L = lv(), col = win ? GOLD : "#FF5A6E", hasArt = !OFF && A && A.splashSet.has(c.id); if (hasArt) load(c.id);
     const pic = hasArt ? `<img src="${artURL(c.id)}" alt="">` : "";
     const s = scene("cx-rz " + (win ? "win" : "loss"), slab(pic) + (win ? `<svg class="rz-rays" viewBox="-100 -100 200 200">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-7 -100L7 -100Z" transform="rotate(${i * 30})"/>`).join("")}</svg>` : `<svg class="rz-crk" viewBox="0 0 100 100" preserveAspectRatio="none">${["M50 46 38 30 41 18 28 0", "M50 46 64 34 70 20 88 8", "M50 46 34 52 22 48 0 60", "M50 46 62 60 60 76 74 100", "M50 46 72 50 84 44 100 52", "M50 46 44 66 30 80 26 100"].map(d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`) + (L === 2 ? embers(win ? 10 : 5, col) : "") + LB + `<div class="cx-t"><div class="rz-c">${win ? `<svg viewBox="-150 -60 300 130"><g class="wl" transform="translate(-16 0)"><g>${WING}</g></g><g class="wr" transform="translate(16 0) scale(-1 1)"><g>${WING}</g></g><polygon class="rz-g" points="0,-52 28,-18 18,40 0,62 -18,40 -28,-18"/><polygon class="rz-i" points="0,-34 15,-13 10,26 0,40 -10,26 -15,-13"/></svg>` : ""}</div><strong>${win ? "Victory" : "Defeat"}</strong><small>${win ? `${esc(c.n)}, ${esc(label)}` : "Shake it off. The next one is yours."}</small></div>`);
-    s.el.style.setProperty("--rc", col); const im = art.get(c.id), pt = hasArt && im && !im.bad && typeof PORTAL !== "undefined" && PORTAL.scene(s.el, im.i, c.id, null, win ? [[.96, .78, .42], [.28, .86, .80]] : [[1, .24, .36], [.42, .20, .62]], win ? 1 : -1); if (pt) { s.pt = pt; s.el.classList.add("pt"); pt.in(330); } else slabIn(s, 260); letterbox(s); drift(s); watch(1500);
+    s.el.style.setProperty("--rc", col); const im = art.get(c.id), pt = hasArt && im && im.ok && typeof PORTAL !== "undefined" && PORTAL.scene(s.el, im.bmp || im.i, c.id, null, win ? [[.96, .78, .42], [.28, .86, .80]] : [[1, .24, .36], [.42, .20, .62]], win ? 1 : -1); if (pt) { s.pt = pt; s.el.classList.add("pt"); s.el.prepend(PORTAL.canvas); pt.in(330); run(PORTAL.canvas, [{ transform: win ? "scale(1.14)" : "scale(1.02)" }, { transform: win ? "scale(1.02)" : "scale(1.08)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }); } else slabIn(s, 260); letterbox(s); drift(s); watch(1500);
     s.$$(".cx-h img").forEach(i => run(i, [{ transform: win ? "scale(1.22)" : "scale(1.02)" }, { transform: win ? "scale(1.04)" : "scale(1.1)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }));
     if (win) { run(s.$(".rz-rays"), [{ transform: "translate(-50%,-50%) rotate(-24deg) scale(1.4)", opacity: 0 }, { transform: "translate(-50%,-50%) rotate(0deg) scale(3)", opacity: .9, offset: .35 }, { transform: "translate(-50%,-50%) rotate(26deg) scale(3.2)", opacity: .7 }], { duration: 2400, easing: "linear", fill: "both" }); s.$$(".wl > g,.wr > g").forEach(g => run(g, [{ transform: "rotate(-58deg) scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 200, easing: HIT, fill: "both" })); run(s.$(".rz-c"), [{ transform: "translateY(40px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay: 120 }); }
     else s.$$(".rz-crk path").forEach((p, i) => run(p, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 330 + i * 26, fill: "both" }));
@@ -7912,10 +7912,10 @@ const ISLE = (() => {
 const PAGEFLOW = (() => {
   const R = document.documentElement, $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], rect = FX.rect, seen = FX.seen, full = () => FLOW.lv() === 2, wide = () => innerWidth >= 900, mix = (a, b, p) => a + (b - a) * p, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const zoom = () => innerWidth < 1800 ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1, wrap = document.getElementById("panelWrap"), hero = () => $("#panel .hero .pic"), px = v => v.toFixed(2) + "px";
-  const cardOf = id => { const l = $$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`); return l.find(e => { const r = rect(e); return r && seen(r) && r.top > (wide() ? 40 : -10); }) || null; };
+  const cardOf = id => { const st = typeof HALL !== "undefined" && HALL.seat(id); if (st) return st; const l = $$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`); return l.find(e => { const r = rect(e); return r && seen(r) && r.top > (wide() ? 40 : -10); }) || null; };
 
   /* ----- 1. the lamp. A card and its direct neighbours get a thin rim each, drawn in a layer of their own; only the light inside the rims moves (one transform each), so nothing on the page is painted again ----- */
-  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear,.mainschip,button.sum,button.mi,button.item,button.foe,.scan-cta,.gacts button,.sct", NEAR = 170;
+  const LIT = ".card:not(.hc) > .card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear,.mainschip,button.sum,button.mi,button.item,button.foe,.scan-cta,.gacts button,.sct", NEAR = 170;
   const lamp = document.createElement("div"); lamp.className = "pg-lamp"; lamp.setAttribute("aria-hidden", "true"); document.body.append(lamp);
   let lead = null, rims = new Map(), sleepT = 0, pressed = false;
   const face = e => e.matches(".card-btn") ? (e.closest(".fav") ? e : e.querySelector(".pic") || e) : e.matches(".lineup li") ? e.querySelector(".ico") || e : e;
@@ -7975,7 +7975,7 @@ const PAGEFLOW = (() => {
     const c = byId[current], el = cardOf(c.id), card = rect(el), W = rect(wrap); if (!card || !W) return false; out(); const z = zoom(), s0 = hand ? hand.s : 1, hp = rect(hero()), cs = getComputedStyle(wrap), base = { x: hand ? W.x - W.width / s0 / 2 - hand.x : W.left, y: W.top - (hand ? hand.y : 0) };
     /* scrolled down: its portrait is out of sight, so one comes up where the page's name was */
     const up = hp && hp.top > W.top - hp.height * .3, size = up ? hp.width : 72, P0 = up ? { x: hp.x, y: hp.y } : { x: Math.max(W.left + 60, Math.min(W.left + 190, W.left + W.width * .3)), y: W.top + 48 }, hc = { x: (P0.x - W.left) / s0, y: (P0.y - W.top) / s0 };
-    const s1 = card.width / (size / s0), dist = Math.hypot(card.x - P0.x, card.y - P0.y) || 1, v = hand ? clamp((hand.vx * (card.x - P0.x) + hand.vy * (card.y - P0.y)) / dist / dist, -4, 9) : 0, ms = clamp(300 + dist * .09, 320, 400), N = 22, F = [], G = [], F0 = { l: Math.max(0, W.left), t: W.top, r: Math.min(innerWidth, W.left + W.width), b: Math.min(innerHeight, W.top + W.height) }, rad = parseFloat(getComputedStyle(el).borderRadius) || 11, r0 = hand ? 26 : 0;
+    const s1 = card.width / (size / s0), dist = Math.hypot(card.x - P0.x, card.y - P0.y) || 1, v = hand ? clamp((hand.vx * (card.x - P0.x) + hand.vy * (card.y - P0.y)) / dist / dist, -4, 9) : 0, ms = clamp(300 + dist * .09, 320, 400), N = 22, F = [], G = [], F0 = { l: Math.max(0, W.left), t: W.top, r: Math.min(innerWidth, W.left + W.width), b: Math.min(innerHeight, W.top + W.height) }, rad = el.closest(".hc,.hs") ? card.width * .18 : parseFloat(getComputedStyle(el).borderRadius) || 11, r0 = hand ? 26 : 0;
     for (let i = 0; i <= N; i++) { const t = i / N * ms / 1000, end = i === N, p = end ? 1 : FLOW.at({ time: ms / 1000, bounce: .06 }, t, v), q = end ? 1 : clamp(FLOW.at({ time: ms / 1000 * .66, bounce: 0 }, t, Math.max(0, v)), 0, 1), s = mix(s0, s1, clamp(p, 0, 1.02)), x = mix(P0.x, card.x, p), y = mix(P0.y, card.y, p) - Math.sin(Math.min(1, p) * Math.PI) * Math.min(30, dist * .06), ox = x - s * hc.x, oy = y - s * hc.y, h = card.width / 2, l = mix(F0.l, x - h, q), T = mix(F0.t, y - h, q), r = mix(F0.r, x + h, q), b = mix(F0.b, y + h, q), w0 = W.width / s0, h0 = W.height / s0, k = a => px(Math.max(0, a / s) / z);
       F.push({ transform: `translate(${px((ox - base.x) / z)},${px((oy - base.y) / z)}) scale(${s.toFixed(4)})`, clipPath: `inset(${k(T - oy)} ${k(ox + w0 * s - r)} ${k(oy + h0 * s - b)} ${k(l - ox)} round ${px((mix(r0, rad, q) + Math.sin(q * Math.PI) * 10) / s / z)})` }); G.push({ transform: `translate(${px(x - P0.x)},${px(y - P0.y)}) scale(${(s / s0).toFixed(4)})`, opacity: Math.min(1, i / 5) }); }
     const o = { duration: ms, easing: "linear", fill: "both" }, me = going = { done, over: false }; wrap.classList.add("pg-go"); if (hand) FLOW.on(wrap).off(); wrap.style.transformOrigin = "0 0"; if (!up) FX.spawn("pg-up", `left:${P0.x - size / 2}px;top:${P0.y - size / 2}px;width:${size}px;height:${size}px`, G, o, champPic(c, size));
@@ -7987,7 +7987,7 @@ const PAGEFLOW = (() => {
   /* the page may leave a moment later than asked (the browser's own Back answers in its own time): it stays out of sight until then */
   function clean(n = 0){ if (current && n < 40) { requestAnimationFrame(() => clean(n + 1)); return; } for (const a of wrap.getAnimations()) a.cancel(); wrap.classList.remove("pg-go"); wrap.style.transformOrigin = ""; FLOW.on(wrap).off(); }
   /* it lands: the card takes the weight, its rim flashes, the neighbours close up */
-  function land(c, n = 0){ if (current) { if (n < 40) requestAnimationFrame(() => land(c, n + 1)); return; } if (!full()) return; const el = cardOf(c.id), r = rect(el); if (!r) return; for (const a of el.getAnimations()) a.cancel(); for (const o of around(r)) { for (const a of o.e.getAnimations()) a.cancel(); FLOW.go(o.e, [{ transform: o.t }, { transform: "none" }], "pop"); } FLOW.go(el, [{ transform: "scale(1.09)" }, { transform: "none" }], "pop"); glint(el, 0, 520); FX.burst(r.x, r.y, r.width * .8, "#7FF5EA", .2); }
+  function land(c, n = 0){ if (current) { if (n < 40) requestAnimationFrame(() => land(c, n + 1)); return; } if (!full()) return; const el = cardOf(c.id), r = rect(el); if (!r) return; for (const a of el.getAnimations()) a.cancel(); for (const o of around(r)) { for (const a of o.e.getAnimations()) a.cancel(); FLOW.go(o.e, [{ transform: o.t }, { transform: "none" }], "pop"); } const hc = el.closest(".hc,.hs"); if (hc) HALL.land(hc); else { FLOW.go(el, [{ transform: "scale(1.09)" }, { transform: "none" }], "pop"); glint(el, 0, 520); } FX.burst(r.x, r.y, r.width * .8, "#7FF5EA", .2); }
   /* a ring of light on one card's edge, there and gone */
   function glint(pic, delay = 0, ms = 460){ if (!pic) return; const i = document.createElement("i"); i.className = "pg-ring"; i.setAttribute("aria-hidden", "true"); pic.append(i); const a = FX.run(i, [{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 0 }], { duration: ms, delay, easing: "ease-out", fill: "both" }); a ? a.finished.catch(() => {}).then(() => i.remove()) : i.remove(); }
 
@@ -8018,7 +8018,7 @@ const PAGEFLOW = (() => {
     FX.run(b, wide() ? [{ transform: now, opacity: 1 }, { opacity: 1, offset: .55 }, { transform: small(b, o && o.isConnected ? o : null), opacity: 0 }] : [{ transform: `translateY(${px(y)})` }, { transform: `translateY(${px(H)})` }], { duration: ms, easing: wide() ? "cubic-bezier(.5,0,.3,1)" : h ? "cubic-bezier(.25,.5,.5,1)" : "cubic-bezier(.4,0,.8,.7)", fill: "both" }); FX.run(el, [{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: ms + 20, easing: "linear", fill: "both" }).finished.catch(() => {}).then(end); };
 
   /* ----- 3. scrolling. On a computer the champion's name stays where it is while the page slides up under it, and shrinks into the pinned tab row (flow-page.css moves it; here it is measured once) ----- */
-  const measure = () => { const h = $("#panel .hero h2"), t = $("#panel .stabs"), H = $("#panel .hero"); if (!h || !t || !wide()) return; const z = zoom(), a = h.offsetHeight ? h : null; if (!a) return; let x = 0, y = 0; for (let e = h; e && e !== H; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style; s.setProperty("--nm-x", px(x - 134)); s.setProperty("--nm-y", px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2)); s.setProperty("--nm-s", (fs / 21).toFixed(3)); s.setProperty("--nm-h", px(H.offsetHeight)); };
+  const measure = () => { const h = $("#panel .hero h2"), t = $("#panel .stabs"), H = $("#panel .hero"); if (!h || !t || !wide()) return; const z = zoom(), a = h.offsetHeight ? h : null; if (!a) return; let x = 0, y = 0; for (let e = h; e && e !== H; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style; s.setProperty("--nm-x", px(x - 134)); s.setProperty("--nm-y", px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2)); s.setProperty("--nm-s", (fs / 21).toFixed(3)); s.setProperty("--nm-h", px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0))); };
   let mt = 0; const again = () => { if (!mt) mt = requestAnimationFrame(() => { mt = 0; measure(); arrive(); still(); }); }; new MutationObserver(again).observe(document.getElementById("panel"), { childList: true }); addEventListener("resize", again); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
 
   /* sections and cards settle into place the first time you scroll them into view. Nothing fades (text you scroll to is always readable), and nothing moves while you scroll fast */
@@ -8035,10 +8035,12 @@ const PAGEFLOW = (() => {
 
   return { lift, gone: () => performance.now() - went < 900, get going(){ return !!going; }, dark, glint };
 })();
-/* ===== The Aether: what joins the page to the world behind it =====
-   The world itself (its places, its weather, who is in it) is flow-world.js. This file keeps what the rest of Rift has always asked for: a champion's two colours (theme), a ripple (wave), and the moment an
-   open page and the world change places (rise, lower), so a page lies over its own world and never over the list. Nothing may depend on it: without a graphics chip the still painting stays (flow-world.css).
-   GLX is the small shared kit: is there a graphics chip, how much can it take, and GLX.make(canvas, fragment, {alpha}) for a picture of one shader. */
+/* ===== The Aether: the world behind the glass =====
+   One small WebGL picture behind the whole app: slow rivers of energy, a hextech lattice, drifting motes. It isn't wallpaper, it is a place, and it answers what you do:
+   every hit in Rift (FX.burst) sends a wave through the lattice, the cells near your cursor wake up, and it takes the colours of where you are (a champion's own, red for Counters, gold in game).
+   What it costs: up to the screen's own pixels at 60 frames a second on a graphics card, about a million at 30 on a chip built into the processor, a quarter of that on a phone; only at full motion, only with Rift in front, and it falls asleep when nobody touches anything. On a computer without a
+   graphics chip, or one that can't keep up, it isn't there at all and the painted light in base.html stays, so nothing may ever depend on it.
+   GLX is the shared kit (also used by flow-portal.js): GLX.make(canvas, fragment, {alpha}) returns { gl, set(name, ...values), draw() } or null. */
 const GLX = (() => {
   const force = (() => { try { return localStorage.getItem("rift.gl"); } catch { return null; } })(); /* "1" even in software (tests, film strips), "0" never */
   let ok = null, soft = false, chip = "";
@@ -8060,13 +8062,17 @@ const GLX = (() => {
     canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = checked = true; if (K.onlost) K.onlost(); }); canvas.addEventListener("webglcontextrestored", () => { build(); if (K.onback) K.onback(); });
     build(); return K;
   }
-  /* pieces of shader that are shared: noise and slow smoke. sq and sst stand in for pow(x,2.) and smoothstep, which graphics chips may answer with nonsense for a negative x or for edges given from high to low */
+  /* pieces of shader both pictures share: noise, slow smoke, and the hexagons of the lattice (hexa gives: xy the place inside the cell, zw which cell). sq and sst stand in for pow(x,2.) and smoothstep, which graphics chips may
+     answer with nonsense for a negative x or for edges given from high to low */
   const LIB = `precision highp float;
 float sq(float x){return x*x;}
 float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.8660254,.5)),p.y);}
+vec4 hexa(vec2 p){const vec2 s=vec2(1.7320508,1.);vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;return vec4(g,floor((p-g)/s*2.+.5));} /* the cell as two whole numbers; its middle is hexc(cell) */
+vec2 hexc(vec2 k){return k*vec2(.8660254,.5);}
 `;
   /* how much this machine can take, going by its graphics chip's name: 2 a card of its own (or an Apple M chip), 1 one built into the processor, 0 a phone, or software in the tests. Everything drawn starts at
      the sharpest its tier allows, up to the screen's own pixels, and steps down by itself if frames come late (keep() below) */
@@ -8076,561 +8082,192 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2
 })();
 
 const AETHER = (() => {
-  const R = document.documentElement, wrap = document.getElementById("panelWrap"); let up = false;
+  const R = document.documentElement, W = 4, MOODS = { /* where you are: river, second river, how strong */
+    champ: ["#12DCCB", "#7C5CFF", 1], counter: ["#FF4D6A", "#7C3BD8", .95], duo: ["#12DCCB", "#FF7FB0", .9], game: ["#F0A03A", "#12A8DC", .9], games: ["#4C8DFF", "#9C7BFF", 1] };
+  const FRAG = GLX.LIB + `uniform vec2 uR,uP;uniform vec3 uA,uB;uniform float uT,uS,uL,uE,uC,uN;uniform vec4 uW[${W}];uniform vec3 uK[${W}];
+float motes(vec2 p,float n,float sp,float r){p*=n;p.y-=uT*sp;p.x+=sin(uT*.13+floor(p.y)*2.4)*.35;vec2 c=floor(p),f=fract(p)-.5;float k=h1(c+n);if(k<.6)return 0.;vec2 o=vec2(h1(c+7.1),h1(c+3.7))-.5;o=o*.6+.12*vec2(sin(uT*.5+k*40.),cos(uT*.42+k*31.));float d=length(f-o);return sst(r,0.,d)*(.35+.65*pow(.5+.5*sin(uT*(.5+k)+k*50.),2.));}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.);vec2 m=(uP-.5)*vec2(asp,1.);vec2 par=m*.06;
+ float lit=0.;vec3 wc=vec3(0.);vec2 push=vec2(0.);
+ for(int i=0;i<${W};i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-(w.xy-.5)*vec2(asp,1.);float l=length(d),r=w.z*(1.15-w.z*.16),b=exp(-sq((l-r)*(9.-2.*min(w.z,2.))))*w.w*exp(-w.z*1.7);lit+=b;wc+=uK[i]*b;push-=d/(l+.02)*b*.05;}
+ vec2 q=p+push;
+ float edge=sst(.12,1.05,length((p-vec2(0.,-.06))*vec2(1.25/max(asp,.8),1.35)));
+ float top=sst(.0,1.,uv.y);
+ vec3 col=mix(vec3(.010,.032,.078),vec3(.022,.058,.120),top);
+ float t=uT*.03;vec2 f=q*1.15+par*.7+vec2(0.,uS*.10);
+ float n1=fbm(f+vec2(t,-t*.7)),n2=fbm(f*1.55+n1*1.9+vec2(-t*1.1,t*.8)),n3=fbm(f*.8-n1*1.2+vec2(t*.5,4.+t));
+ float body=sst(.34,.86,n2),bod2=sst(.40,.86,n3);
+ float right=sst(-.35,.75,q.x/asp*1.6+q.y*.9),left=sst(-.35,.8,-q.x/asp*1.6+q.y*.55);
+ col+=uE*edge*(uA*body*(.05+.40*right)+uB*bod2*(.05+.36*left));
+ float v1=pow(1.-abs(2.*n2-1.),16.),v2=pow(1.-abs(2.*n3-1.),20.);
+ col+=uE*edge*(uA*v1*(.10+.40*right)*(.5+n1)+uB*v2*(.08+.30*left));
+ col+=uC*vec3(.85,.72,.45)*.10*sst(.75,0.,length((p-vec2(0.,-.62))*vec2(.8,1.6)));
+ float cw=uR.y/uL;vec4 h=hexa((p+par*.45+push*1.3)*cw+vec2(0.,uS*cw*.12));float e=hexd(h.xy),lw=max(.022,1.5/uL),line=sst(.5-lw,.5,e)*.9*sqrt(.026/max(lw,.026))+sst(.40,.5,e)*.16;
+ float id=h1(h.zw*.37+.5),tw=pow(max(0.,sin(uT*(.16+id*.24)+id*40.)),24.);
+ float near=exp(-dot(p-m,p-m)*26.)*step(0.,uP.x);
+ float mask=.20+.80*edge;
+ col+=line*(mix(uB,uA,top)*.085*mask+uA*tw*.38*mask+uA*near*uN+wc*1.5*(uN<.3?.42:.7));
+ col+=(1.-sst(.0,.5,e))*(uA*tw*.05*mask+wc*.16+uA*near*.035);
+ vec2 mp=q+par;float d1=motes(mp+par*1.2+vec2(0.,uS*.22),7.,.10,.062),d2=motes(mp*1.03+par*2.6+vec2(3.3,uS*.38),4.2,.085,.042);
+ col+=mask*(uA*(d1*.5+d1*d1*.7)+mix(uA,uB,.4)*(d2*.6+d2*d2*.9))*(.5+.5*uE);
+ col*=1.-.30*sst(.55,1.25,length(p*vec2(.9/max(asp,.8),1.)));
+ col+=(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)/200.;
+ gl_FragColor=vec4(max(col,0.),1.);
+}`;
+  /* pixels and frames a second, best first */
+  const STEPS = [[5.2e6, 60], [2.2e6, 60], [1.1e6, 30], [6e5, 30], [2.8e5, 30]]; let step = 4, tired = 0, cv = null, K = null, on = false;
+  const cur = { a: GLX.rgb(MOODS.champ[0]), b: GLX.rgb(MOODS.champ[1]), e: 1, c: 1, p: [-1, .5], s: 0, up: 0 }, want = { a: [...cur.a], b: [...cur.b], e: 1, c: 1 }, waves = Array.from({ length: W }, () => ({ x: 0, y: 0, t: 0, p: 0, c: [0, 1, 1] })); let nw = 0;
+  const wrap = document.getElementById("panelWrap"), bufW = new Float32Array(W * 4), bufK = new Float32Array(W * 3);
   /* a champion's own two colours (the ones its combo replay uses), kept rich enough to glow and dark enough to read over */
   const theme = id => { const T = typeof CFX !== "undefined" && CFX.THEMES[id]; if (!T) return null; const sat = v => (Math.max(...v) - Math.min(...v)) / Math.max(.01, ...v), P = [T.a, T.b].map(c => { const v = c.map(x => x / 255), hi = Math.max(...v), lo = Math.min(...v), g = (hi + lo) / 2; return v.map(x => Math.max(0, Math.min(1, (g + (x - g) * 1.35) / Math.max(.72, hi) * .86))); });
     /* a nearly white or grey colour makes smoke, not light: it borrows from its partner */ return P.map((v, i) => { const o = P[1 - i]; return sat(v) < .3 && sat(o) > sat(v) ? v.map((x, k) => x * .35 + o[k] * .55) : v; }); };
-  let was = ""; function mood(){ const id = mode === "champ" ? current : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = { counter: ["#FF7A45", "#5FA8FF"], duo: ["#8FA8FF", "#FF9CC4"], game: ["#E3BE72", "#12A8DC"], games: ["#7FA2FF", "#9C7BFF"] }[mode] || ["#12DCCB", "#D9B972"], T = id && theme(id) || M.map(GLX.rgb), css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; R.style.setProperty("--ae-a", css(T[0])); R.style.setProperty("--ae-b", css(T[1])); }
-  const wave = (x, y, power = 1, col) => { if (typeof WORLD !== "undefined") WORLD.pulse(x, y, power, up && T1(current) || (/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA")); }, T1 = id => id && (theme(id) || [])[0];
+  let was = "";
+  function mood(){ const id = mode === "champ" ? current : mode === "counter" ? enemy : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = MOODS[mode] || MOODS.champ, T = id && mode !== "counter" && theme(id); want.a = T ? T[0] : GLX.rgb(M[0]); want.b = T ? T[1] : GLX.rgb(M[1]); want.e = T ? 1.1 : M[2]; want.c = T ? .35 : 1;
+    const css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; R.style.setProperty("--ae-a", css(want.a)); R.style.setProperty("--ae-b", css(want.b)); }
+
+  /* ----- asleep and awake: 40 seconds after you last touched anything (15 on a phone) the world slows to a stop, and one movement wakes it ----- */
+  let touched = performance.now(), pace = 1; let asleep = false; const wake = () => { touched = performance.now(); if (asleep) { asleep = false; R.classList.remove("asleep"); } }; /* taking the class off starts the loops again (flow.js watches it) */ for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"]) addEventListener(e, wake, { passive: true, capture: true });
+  /* ----- keeping up: if frames come late while it runs, it draws fewer pixels, then goes away until Rift is opened again ----- */
+  const fit = { n: 0, late: 0, last: 0 }; function keep(){ if (GLX.forced) return; const t = performance.now(), d = t - fit.last; fit.last = t; if (d > 400) return; fit.n++; if (d > (STEPS[step][1] === 60 ? 26 : 46)) fit.late++; if (fit.n < 90) return; const bad = fit.late / fit.n; fit.n = fit.late = 0; if (bad < .4) return; if (step < STEPS.length - 1) { step++; fresh(); restart(); } else if (++tired > 1) off(); else { off(); setTimeout(() => { if (FX.level === 2) resume(); }, 6e5); } } /* one busy spell (a game loading) only puts it away for ten minutes */
+
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function size(){ const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(dpr, Math.sqrt(STEPS[step][0] / (w * h))); K.size(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); }
+  function draw(t, dt){
+    if (!on || K.dead) return; const now = performance.now(), sleepy = now - touched > (innerWidth < 900 ? 15e3 : 40e3) && FLOW.held === false; pace = lerp(pace, sleepy ? 0 : 1, 1 - Math.exp(-dt * (sleepy ? .9 : 6))); if (sleepy && pace < .012) { fit.last = 0; asleep = true; R.classList.add("asleep"); return false; } if (GLX.tier() < 2 && document.querySelector("#fx .pt-cv")) { fit.last = 0; return; } keep(); /* a small chip draws one picture at a time */
+    mood(); const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) { cur.a[i] = lerp(cur.a[i], want.a[i], k); cur.b[i] = lerp(cur.b[i], want.b[i], k); } cur.e = lerp(cur.e, want.e, k); cur.c = lerp(cur.c, want.c, k);
+    const P = FLOW.ptr, px = P.in ? P.x / innerWidth : -1, py = P.in ? 1 - P.y / innerHeight : .5; if (px < 0) { cur.p[0] = -1; } else if (cur.p[0] < 0) cur.p = [px, py]; else { cur.p[0] = lerp(cur.p[0], px, kp); cur.p[1] = lerp(cur.p[1], py, kp); }
+    const sy = (cur.up ? wrap.scrollTop : scrollY) / innerHeight; cur.s = Math.abs(cur.s - sy) > 3 ? sy : lerp(cur.s, sy, kp); clock += dt * pace;
+    waves.forEach((w, i) => { if (w.p) { w.t += dt; if (w.t > 3) w.p = 0; } bufW.set([w.x, w.y, w.t, w.p], i * 4); bufK.set(w.c, i * 3); });
+    K.set("uR", cv.width, cv.height); K.set("uT", clock); K.set("uP", cur.p[0], cur.p[1]); K.set("uA", ...cur.a); K.set("uB", ...cur.b); K.set("uE", cur.e); K.set("uC", cur.c); K.set("uN", cur.up ? .17 : .36); K.set("uS", cur.s); K.set("uL", cv.height * 58 / innerHeight); K.set("uW[0]", bufW, 4); K.set("uK[0]", bufK, 3); K.draw();
+  }
+  let clock = 20 + Math.random() * 60;
+  /* a wave through the lattice from a place on the screen */
+  function wave(x, y, power = 1, col){ if (!on || FLOW.lv() !== 2) return; const w = waves[nw = (nw + 1) % W]; w.x = x / innerWidth; w.y = 1 - y / innerHeight; w.t = 0; w.p = Math.min(1.5, power) * (cur.up ? .7 : 1); w.c = cur.up ? cur.a.map(v => v * .8 + .1) : GLX.rgb(/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA"); wake(); }
 
   /* ----- a champion's page lies over the list. Once it has arrived, the world comes forward to just under it and its own dark sheet fades out; the moment it starts to leave, the sheet is back.
      flow-aether.css does the looks from :root.ae (alive) and :root.ae-up (under the open page) ----- */
-  let on = false, riseT = 0; const open = () => on && FLOW.lv() === 2 && wrap.dataset.open === "true" && (s => s.position === "fixed" && s.display !== "none")(getComputedStyle(wrap)) && !wrap.classList.contains("pg-go") && !wrap.classList.contains("pg-hold"), busy = () => document.querySelector("#fx .cx,#fx .pt-tab") || wrap.getAnimations().some(a => a.playState === "running" && a.timeline === document.timeline), again = ms => { clearTimeout(riseT); riseT = setTimeout(() => { riseT = 0; look(); }, ms); };
-  function lower(){ clearTimeout(riseT); riseT = 0; if (up) { up = false; R.classList.remove("ae-up", "ae-now"); } }
-  function look(){ mood(); if (typeof WORLD !== "undefined" && on) WORLD.follow(false); if (!open()) { lower(); return; } if (up) return; if (busy()) { again(120); return; } come(false); }
-  function come(now){ if (!open() || up) return up; clearTimeout(riseT); riseT = 0; up = true; R.classList.toggle("ae-now", now); R.classList.add("ae-up"); return true; }
+  let riseT = 0; const open = () => on && FLOW.lv() === 2 && wrap.dataset.open === "true" && (s => s.position === "fixed" && s.display !== "none")(getComputedStyle(wrap)) && !wrap.classList.contains("pg-go") && !wrap.classList.contains("pg-hold"), busy = () => document.querySelector("#fx .cx,#fx .pt-tab") || wrap.getAnimations().some(a => a.playState === "running" && a.timeline === document.timeline), again = ms => { clearTimeout(riseT); riseT = setTimeout(() => { riseT = 0; look(); }, ms); };
+  function lower(){ clearTimeout(riseT); riseT = 0; if (cur.up) { cur.up = 0; R.classList.remove("ae-up"); } }
+  function look(){ if (!open()) { lower(); return; } if (cur.up) return; if (busy()) { again(120); return; } rise(); }
   /* at once: an entrance that covers the screen calls this just before it lets go, so the page it uncovers already lies over its own world */
-  const rise = () => come(true);
-  /* the world says when it is there and when it is gone */
-  function alive(v){ on = v; if (v) { look(); see(); } else lower(); }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && on) setTimeout(look, 50); }); addEventListener("resize", () => { if (on) { look(); see(); } });
+  function rise(){ if (!open() || cur.up) return; clearTimeout(riseT); riseT = 0; cur.up = 1; R.classList.add("ae-up"); }
+
+  function off(){ if (!on) return; lower(); on = false; R.classList.remove("ae"); if (cv) cv.remove(); if (stop) stop(); stop = null; }
+  let stop = null, tried = false; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][1]); };
+  function start(){ if (on || tried || FLOW.lv() !== 2 || !GLX.able()) return; tried = true; cv = document.createElement("canvas"); cv.id = "aether"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG); if (!K) return; K.onlost = off; K.onback = () => { if (FX.level === 2) resume(); }; let n = 0;
+    const go = () => { if (!K.ready() && n++ < 100) { setTimeout(go, 60); return; } if (K.dead) return; on = true; step = [GLX.forced && innerWidth >= 900 ? 3 : 4, /uhd|hd graphics/i.test(GLX.chip) ? 3 : 2, /apple/i.test(GLX.chip) ? 1 : 0][GLX.tier()]; /* a MacBook runs on its battery */ size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); }; go(); }
+  const resume = () => { if (on || !cv || !K || K.dead) return; on = true; size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!tried) setTimeout(start, 300); /* opened in a hidden tab */ else if (on) setTimeout(look, 50); });
+  /* a new size wipes the picture, so it is drawn again at once, also while the loop rests */
+  const fresh = () => { size(); if (FLOW.lv() !== 2) return; wake(); pace = 1; draw(0, 0); };
+  addEventListener("resize", () => { if (on) { fresh(); look(); see(); } });
   /* the filter row only needs its dark band while cards slide under it (flow-aether.css) */
   const T = document.getElementById("tools"), bar = document.querySelector(".bar"); let q = 0, had = false; function see(){ q = 0; if (!on || !T) return; const a = FX.rect(T), b = FX.rect(bar), s = !!(a && b && scrollY > 4 && a.top <= b.top + b.height + 1); if (s !== had) T.classList.toggle("over", had = s); } if (T) addEventListener("scroll", () => { if (on && !q) q = requestAnimationFrame(see); }, { passive: true });
-  new MutationObserver(look).observe(wrap, { attributes: true, attributeFilter: ["class", "data-open"] }); new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); setTimeout(mood);
-  const w = () => typeof WORLD !== "undefined" ? WORLD : null;
-  return { wave, lower, rise, look, theme, mood, alive, wake: () => w() && w().wake(), get on(){ return on; }, get up(){ return up; }, get canvas(){ return w() && w().canvas; }, get step(){ return w() ? w().step : 0; } };
-})();
-/* ===== WORLD: the Fracture, a place behind the app =====
-   One WebGL2 canvas. It takes a still painting (colour + depth + light mask) and stands you in it: the camera moves, fog drifts between the stones, water answers, weather falls at real depth, and a
-   champion's own picture is melted into it. Without WebGL2, with motion on Light or Off, or in high contrast, flow-world.css shows the same painting still, so nothing may depend on this being on.
-
-   ----- what other files use -----
-   WORLD.on / .tier (2 a card of its own or Apple M, 1 a chip built in, 0 a phone) / .canvas / .at ({place, champ, stage} you are in or on the way to)
-   WORLD.place(id, {from:{x,y}, kind:"travel"|"cut"|"fade", dir:1|-1}) -> Promise       from: a screen point in CSS px. dir is worked out from the tab order when left out
-   WORLD.champ(id, {via:"signature"|"travel"|"fade"|"cut", at:{x,y}, stage:"page"|"hall", sig:"name", ms}) -> Promise      stage "page": their realm. "hall": they stand in the hall, the painting stays
-   WORLD.preload(id)       the picture, the realm and the signature's programs, made ready while nothing happens
-   WORLD.frame({x, y, zoom, dim, blur, shift, floor})     every one is optional, all move on springs, null puts one back to its default. place() and a new champ() reset it, so call it after them
-       x, y -1..1 where the camera stands (0 the middle) · zoom 1 the champion's picture at its normal size · dim 0..1 · blur 0..1 · shift {x,y} the screen point (CSS px) their face sits on
-       floor {y, amt} below this part of the screen (0 top .. 1 bottom) the picture sinks into dark ground, for reading · side {x, amt} the same from the left edge to x
-   WORLD.pulse(x, y, power, color) · WORLD.light(color, power, ms) · WORLD.weather(kind|null, amount) null = the place's own · WORLD.mood({grade:{sat, gain, tint:[r,g,b]}})
-       kinds: none dust embers snow rain petals leaves sand sparks stars spores mist motes bubbles
-   events on window: "world:ready", "world:arrive" with detail {place, champ, stage}
-
-   ----- signatures: WORLD.sig(name, fn, {ms, keep}) -----
-   fn(o) is called twice a frame while a champion arrives: once with o.layer "back" (after the realm, behind their picture) and once with "front" (over it). o is the same object every time, so don't keep it.
-     o.gl, o.kit, o.layer, o.t 0..1 (how far along), o.sec (seconds since it began), o.ms, o.params (what SOUL gave)
-     o.at [x, y] where it began, o.face [x, y] their face, both in p space (below); o.colors {a, b, hot} linear [r,g,b] triples; o.tex {art, noise, depth, map} WebGL textures
-     o.art [x0, y0, x1, y1] the box their picture fills, in p space
-   keep: true leaves a trace: after ms the promise resolves as usual, but fn goes on being called (o.t stays 1, o.sec counts on, o.kept is true) until place(), champ() or turning motion down clears it. One trace at a
-   time; playing again for the same champion replaces it. It doesn't keep the world awake, and it is the first thing to go on a computer that can't keep up, so keep it cheap (one small boxed pass or one
-   points call a layer) and never let anything depend on it.
-   Everything is drawn into the scene itself (linear light, HDR): 1 is white paper, 2 to 8 glows and blooms by itself. Don't clear, don't bind framebuffers; leave blending to the kit.
-   p space: the middle of the screen is 0,0; y goes up from -.5 to .5; x from -asp/2 to asp/2. One unit is the screen's height, so a circle is round on every screen.
-
-   o.kit.pass(key, frag, uniforms, {blend, box})          one full-screen pass. key names the program (compiled once), so keep it the same and change only uniforms
-       frag must define   vec4 fx(vec2 p, vec2 uv)        and returns light with premultiplied alpha
-       blend "add" (default, alpha ignored) | "over" | "mul" (darkens: returns what to multiply by)      box [x0,y0,x1,y1] in p space: only that part is worked out. Use it, it's free speed
-   o.kit.points(key, {n, vert, frag}, uniforms, {blend})  n quads on the graphics chip (n is cut down by itself on small chips). No state: say where number i is at time uP and it is there
-       vert must define   void pt(int i, vec4 r, vec4 r2, out vec2 pos, out vec2 size, out float rot, out vec4 col)      r, r2: eight random numbers 0..1 that belong to i; pos and size in p space
-       frag must define   vec4 dot4(vec2 q, vec4 col)     q runs -1..1 over the quad. Leave frag out for a soft round dot
-   uniforms: { uName: number | [2,3 or 4 numbers] | {tex: WebGLTexture} }. Declare your own in frag/vert. Always there, never declare them:
-       uP progress 0..1 · uS seconds since it began · uT the world's clock · uAsp · uAt · uFace · uArt (box) · uA uB uHot colours (vec3) · uN noise texture · uD the scene's map (r depth 1 near, g light)
-       uRgb their picture: vec3 art(vec2 p) samples it where it stands on the screen, never warped
-   shader library: sq(x) x*x · sst(a,b,x) smoothstep that never breaks · h1(vec2) h4(float) hashes · ns(p) fbm(p) noise worked out · nz(p) four ready noises in one look (r soft clouds, g finer clouds, b veins 0..1
-       peaks thin, a cells), period 1, so nz(p*.3) is large · ridge(x,k) thin line where x is .5 · rot(a) mat2 · seg(p,a,b) distance to a line · seamx(y,t) the seam's bend · dep(p) the scene's depth under p
-       ez(a,b,x) ramp 0..1 between a and b, eased · bump(a,b,c,x) up from a to b, down to c
-   o.kit.k(a, b) the same ramp of o.t in JavaScript · o.kit.tier · o.kit.asp · o.kit.lerp(a,b,k)
-   While a signature that isn't kept runs on a champion's page the dark ground for reading steps back by itself, and returns the moment the page can be read.
-   Budgets: at most 3 passes and 2 points calls a layer; loops up to 6. Try one alone: node test/sig.js Annie fire --file my-sig.js  (a film strip in one picture, see that file).
-
-   Example:
-   WORLD.sig("ring", o => {
-     if (o.layer === "back") o.kit.pass("ring", `vec4 fx(vec2 p, vec2 uv){float d=abs(length(p-uFace)-uP*.9);return vec4(mix(uA,uHot,sst(.02,0.,d))*exp(-d*30.)*3.*(1.-uP),0.);}`);
-     else o.kit.points("ringp", { n: 200, vert: `void pt(int i, vec4 r, vec4 r2, out vec2 pos, out vec2 size, out float rot, out vec4 col){float a=r.x*6.283;pos=uFace+vec2(cos(a),sin(a))*(.1+uP*r.y);size=vec2(.004+.006*r.z);rot=0.;col=vec4(uB*4.*(1.-uP),0.);}` });
-   });
-
-   WORLD.play(name, {at, face, a, b, params, ms}) -> Promise    runs a signature on its own over whatever is there (Victory, a rune, a test) */
-const WORLD = (() => {
-  const R = document.documentElement, $ = q => document.querySelector(q), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
-  const ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  const TABS = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" }, ORDER = ["hall", "counter", "duo", "game", "stats"];
-
-  /* ----- what each place is made of besides its painting: fog (colour, how thick), the colour of its light, its weather, and a light touch of grading. Colours are linear light ----- */
-  const K = (fog, d, lc, w, amt, o = {}) => ({ fog, d, lc, w, amt, sat: 1, gain: 1, em: 1.6, ...o });
-  const PLACES = {
-    hall: K([.030, .062, .105], .55, [.45, 1, .95], "motes", .55), counter: K([.050, .040, .070], .75, [1, .45, .22], "sparks", .5), duo: K([.050, .056, .125], .62, [.75, .80, 1], "mist", .6),
-    game: K([.030, .055, .080], .5, [.95, .70, .35], "motes", .35), stats: K([.022, .034, .075], .35, [.55, .70, 1], "stars", .6),
-    ember: K([.120, .030, .012], .7, [1, .42, .12], "embers", .9), frost: K([.075, .115, .160], .7, [.65, .90, 1], "snow", .9), storm: K([.030, .045, .085], .85, [.55, .70, 1], "rain", .9), grove: K([.030, .070, .040], .7, [.70, 1, .45], "leaves", .6),
-    dune: K([.150, .085, .035], .7, [1, .75, .40], "sand", .8), deep: K([.010, .060, .085], .9, [.25, .95, .95], "bubbles", .6), mist: K([.045, .085, .080], 1, [.45, 1, .80], "mist", .9), astral: K([.045, .025, .110], .5, [.70, .55, 1], "stars", .9),
-    shade: K([.035, .020, .055], .8, [.70, .35, 1], "dust", .7), forge: K([.085, .045, .025], .7, [1, .60, .25], "sparks", .8), bloom: K([.090, .040, .085], .6, [1, .65, .90], "petals", .8), dawn: K([.150, .115, .075], .6, [1, .88, .62], "motes", .8) };
-  /* until SOUL says who somebody is, their combo replay's material picks a realm close to it */
-  const MOT = { fire: "ember", blood: "shade", sword: "dawn", steel: "forge", ice: "frost", frost: "frost", storm: "storm", bolt: "storm", spark: "storm", thorn: "grove", leaf: "grove", sand: "dune", stone: "dune", water: "deep", tide: "deep", ghost: "mist", shadow: "shade", void: "astral", star: "astral", arcane: "astral", gear: "forge", tech: "forge", gun: "forge", petal: "bloom", heart: "bloom", light: "dawn", holy: "dawn" };
-  const hueRealm = c => { const [r, g, b] = c, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo; if (d < .18) return "mist"; const h = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4; return h < .55 || h > 5.7 ? "ember" : h < 1.05 ? "dawn" : h < 2.4 ? "grove" : h < 3.15 ? "deep" : h < 3.7 ? "storm" : h < 4.7 ? "astral" : "bloom"; };
-  const GOLDL = [.85, .63, .25];
-  function who(id){ let s = null; try { s = typeof SOUL !== "undefined" && SOUL && SOUL.of ? SOUL.of(id) : null; } catch {} const T = (typeof AETHER !== "undefined" && AETHER.theme(id)) || [[.07, .86, .8], [.85, .72, .45]], M = typeof CFX !== "undefined" && CFX.THEMES[id], col = c => c == null ? null : Array.isArray(c) ? (Math.max(...c) > 1 ? c.map(v => v / 255) : c) : GLX.rgb(c);
-    return { realm: s && PLACES[s.realm] ? s.realm : M && MOT[M.m] || hueRealm(T[0]), weather: s && s.weather, sig: s && s.sig, a: s && col(s.a) || T[0], b: s && col(s.b) || T[1], params: s && s.params || {} }; }
-
-  /* ================================================================ shaders ================================================================
-     Colours are kept as light: a picture's value squared (its own gamma, near enough, and an exact way there and back). s is the screen with y down, 0..1; q is a place in the painting, y down as well. */
-  const HEAD = `#version 300 es
-precision highp float;precision highp int;precision highp sampler2D;
-float sq(float x){return x*x;}
-float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
-float ez(float a,float b,float x){return sst(a,b,x);}
-float bump(float a,float b,float c,float x){return sst(a,b,x)*(1.-sst(b,c,x));}
-float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float h4(float n){uint x=uint(n)*1597334677u;x=(x^(x>>15))*3812015801u;x^=x>>14;return float(x&0xffffffu)/16777216.;}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
-mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-float ridge(float x,float k){return pow(clamp(1.-abs(2.*x-1.),0.,1.),k);}
-float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),1e-6),0.,1.));}
-float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-`, NZ = `uniform sampler2D uN;
-vec4 nz(vec2 p){vec2 x=p*256.+.5,i=floor(x),f=x-i;f=f*f*(3.-2.*f);return textureLod(uN,(i+f-.5)/256.,0.);}
-`;
-  const VERT = `#version 300 es
-precision highp float;layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
-  /* HDR scene light goes out as it is; on a chip that can only draw 8 bits it is folded so 0..4 fits and the darks keep their steps */
-  const enc = h => h ? "vec3 enc(vec3 c){return min(max(c,0.),vec3(60.));}\nvec3 dec(vec3 c){return c;}\n" : "vec3 enc(vec3 c){return sqrt(clamp(c*.25,0.,1.));}\nvec3 dec(vec3 c){return c*c*4.;}\n";
-  /* the seam: a thin tear, slightly bent. uSa: where (s space), half width, light · uSb: bend, tilt, half length, seed. Below 0 is inside. cover() says how much of the inside is open here, uSide which side this
-     picture is on: 0 everywhere, 1 inside, -1 outside. uMelt instead lets one picture dissolve into the other through noise */
-  const SEAM = `uniform vec4 uSa,uSb;uniform vec3 uMode;uniform float uAsp,uT; /* uMode: side, melt 0..1 (or -1), unused */
-float seamx(float y,float t){return sin(y*2.3+uSb.w*6.)*.5+.55*sin(y*5.1-uSb.w*9.)*.35;}
-float seamd(vec2 s){vec2 p=(s-uSa.xy)*vec2(uAsp,1.);p.x+=p.y*uSb.y;float len=max(uSb.z,1e-3),y=p.y/len;vec4 n=nz(vec2(p.y*.21+uSb.w,uT*.021)),m=nz(vec2(p.y*.93-uSb.w,p.x*.12+uT*.05));
- float x=p.x-uSb.x*seamx(p.y,uT)-(n.x-.5)*.10*min(1.,uSa.z*5.+.35)-(m.y-.5)*.034*min(1.,uSa.z*3.+.22);float w=uSa.z*max(0.,1.-y*y);return abs(x)-w+max(0.,abs(y)-1.)*len;}
-float cover(vec2 s){if(uMode.y>=0.){float n=nz(vec2(s.x*uAsp,s.y)*.33+.17).x*.75+nz(vec2(s.x*uAsp,s.y)*1.3).y*.25;return sst(0.,.30,uMode.y*1.30-n);}return uSa.z<=0.?0.:1.-sst(-.007,0.,seamd(s));}
-float side(vec2 s){return uMode.x==0.?1.:uMode.x>0.?cover(s):(cover(s)>.996?0.:1.);}
-`;
-  /* four noises that tile, worked out once on the graphics chip: r soft clouds, g finer clouds, b veins, a cells */
-  const F_NOISE = `out vec4 o;
-float hp(vec2 i,float per,float k){i=mod(i,per);return h1(i*1.013+k*7.31+.5);}
-float vn(vec2 p,float per,float k){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hp(i,per,k),hp(i+vec2(1,0),per,k),f.x),mix(hp(i+vec2(0,1),per,k),hp(i+vec2(1,1),per,k),f.x),f.y);}
-float f5(vec2 u,float per,float k){float a=.5,s=0.,w=0.;for(int i=0;i<5;i++){s+=a*vn(u*per,per,k+float(i));w+=a;per*=2.;a*=.52;}return s/w;}
-void main(){vec2 u=gl_FragCoord.xy/256.;vec2 w=vec2(f5(u,4.,1.),f5(u,4.,9.));float a=f5(u+w*.18,4.,20.),b=f5(u-w*.10,8.,31.),v=0.,c=9.;v=1.-abs(2.*f5(u+w*.22,5.,44.)-1.);
- vec2 g=u*12.,i=floor(g),f=fract(g);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 d=vec2(x,y),r=vec2(hp(i+d,12.,3.),hp(i+d,12.,5.));c=min(c,length(d+r-f));}
- o=vec4(clamp((a-.5)*1.7+.5,0.,1.),clamp((b-.5)*1.7+.5,0.,1.),clamp(v,0.,1.),clamp(c,0.,1.));}`;
-  /* once for every painting: the depth map is small and soft, so it is drawn again sharper, following the edges of the picture; which way each surface faces is worked out from it as well.
-     out: r depth, g light, ba the slope */
-  const F_PREP = `uniform sampler2D uPic,uRaw;uniform vec2 uRes,uRt;out vec4 o;
-vec2 rw(vec2 q){q=clamp(q,uRt*.75,1.-uRt*.75);return vec2(q.x*.5,q.y);}
-float dp(vec2 q){return textureLod(uRaw,rw(q),0.).r;}
-void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=textureLod(uPic,q,1.).rgb;float s=0.,w=1e-4;
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 t=q+vec2(x,y)*uRt*.9;vec3 d=textureLod(uPic,t,1.5).rgb-c;float k=exp(-dot(d,d)*60.)*exp(-float(x*x+y*y)*.35);s+=k*dp(t);w+=k;}
- float d=s/w;vec2 e=uRt*.55;d=max(d,min(max(max(dp(q+vec2(e.x,0.)),dp(q-vec2(e.x,0.))),max(dp(q+vec2(0.,e.y)),dp(q-vec2(0.,e.y)))),d+.25));
- vec2 g=vec2(0.);for(int i=1;i<=3;i++){vec2 r=uRt*float(i*2);g+=vec2(dp(q+vec2(r.x,0.))-dp(q-vec2(r.x,0.)),dp(q+vec2(0.,r.y))-dp(q-vec2(0.,r.y)))/(2.*r);}g/=3.;
- float l=textureLod(uRaw,rw(q)+vec2(.5,0.),0.).r;o=vec4(d,l,clamp(.5+g*.125,0.,1.));}`;
-
-  /* the painting as a place: the look goes from near to far through the depth map until it meets the picture (which is what makes the camera able to move), then water, sky, light and the far fog.
-     uWin: middle and size of the window on the painting · uCam: how far the camera stands from its place, how far in it has gone, which depth stays still · uF: the point it goes towards */
-  const F_SCENE = Q => `#define STEPS ${[7, 10, 16][Q]}
-#define THICK ${(1.4 / [7, 10, 16][Q] + .05).toFixed(3)}
-uniform sampler2D uPic,uMap;uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uWat,uCur,uFogK,uGr,uSwp;uniform vec3 uLc,uFog,uFl,uTint;uniform float uLod,uEm;out vec4 o;
-vec2 lay(vec2 q,float l){return uF+(q-uF)/(1.+uCam.z*(.12+1.5*l*l))-uCam.xy*(l-uCam.w);}
-void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
- vec2 q0=uWin.xy+(s-.5)*uWin.zw,q=q0,qa=lay(q0,1.);float l=0.,lp=1.,dpv=0.,hit=0.;
- for(int i=0;i<=STEPS;i++){float li=1.-float(i)/float(STEPS);vec2 qi=lay(q0,li);float d=textureLod(uMap,qi,0.).r;
-  if(d>=li&&d-li<THICK){float a=max(lp-dpv,0.),b=d-li,t=abs(d-dpv)>THICK*1.6?1.:a/(a+b+1e-4);l=mix(lp,li,t);q=lay(q0,l);hit=1.;break;}
-  if(d<li){lp=li;dpv=d;qa=qi;}}
- if(hit<.5){q=qa;l=dpv;}
- vec4 m=textureLod(uMap,q,0.);vec2 g=(m.ba-.5)*8.;float has=uFogK.w;
- /* water: only flat ground inside the band moves, the stones that stand in it don't */
- float wk=0.,wy=0.;if(uWat.z>0.){wy=clamp((q.y-uWat.x)/max(uWat.y-uWat.x,.01),0.,1.);wk=sst(uWat.x,uWat.x+.02,q.y)*(1.-sst(uWat.y-.02,uWat.y+.01,q.y))*sst(.10,.45,g.y)*(1.-sst(.8,2.6,abs(g.x)))*has;
-  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.020,.030)*(.22+wy)*wk;}}
- /* far clouds slide a little and come back, two pictures taking turns, so the sky never stops and never runs away */
- float sky=(1.-sst(.02,.10,l))*has;vec3 c;
- if(sky>.02){vec2 f=(vec2(nz(q*.35).x,nz(q*.35+.4).x)-.5)*vec2(.030,.012)+vec2(.011,.0);float p0=fract(uT*.020),p1=fract(p0+.5);vec2 qa2=q+f*(p0-.5)*sky,qb=q+f*(p1-.5)*sky;
-  float da=textureLod(uMap,qa2,1.).r,db=textureLod(uMap,qb,1.).r;qa2=da>.14?q:qa2;qb=db>.14?q:qb;c=mix(textureLod(uPic,qa2,uLod).rgb,textureLod(uPic,qb,uLod).rgb,abs(2.*p0-1.));}
- else c=textureLod(uPic,q,uLod).rgb;
- c*=c;
- vec2 ld=(q-uL)*vec2(uWat.w,1.);float far=exp(-dot(ld,ld)*2.6);
- if(has<1.){float up=1.-q.y;vec3 n=vec3(0.);vec4 a=nz(q*vec2(.8,.5)+uT*.002);n=uFog*(.25+.9*up*a.x)+uLc*(.10*far+.30*exp(-abs(ld.x)*60.)*sst(.75,.2,abs(ld.y)))*(.6+.4*a.y);c=mix(n,c,has);}
- float lm=m.g*has,fl=nz(vec2(uT*.045,q.x*.31+q.y*.2)).x*.6+nz(vec2(uT*.16,q.x*.7)).y*.4;
- vec3 alb=c;c*=1.+lm*uEm*(.72+.56*fl);
- if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*1.5,z*2.1);float gl=nz(wp+vec2(uT*.016,-uT*.05)).z*nz(wp*vec2(1.3,1.9)-vec2(uT*.021,uT*.03)).x,path=exp(-sq((q.x-uL.x)*uWat.w*(6.-3.*wy)));gl=pow(clamp(gl*1.12,0.,1.),7.)*6.;c+=uLc*gl*wk*(.012+.75*path)*(.2+.8*max(lm,far))*(1.-.45*wy);}
- /* the painting has a shape: a light near it rakes over the edges. gx, gy from the depth map, the grain of the stone from the picture itself */
- vec3 N=normalize(vec3(-g*.55,1.));
- if(uCur.z>.003){vec2 cd=(uCur.xy-s)*vec2(uAsp,1.);float r=dot(cd,cd),f=exp(-r*uCur.w)*uCur.z;if(f>.004){vec2 e=vec2(1.5/uRes.x,1.5/uRes.y)*uWin.zw;float y0=lum(textureLod(uPic,q,uLod).rgb);N=normalize(N+vec3((y0-lum(textureLod(uPic,q+vec2(e.x,0.),uLod).rgb))*5.,(y0-lum(textureLod(uPic,q+vec2(0.,e.y),uLod).rgb))*5.,0.));
-  vec3 L=normalize(vec3(cd,.16+l*.10));float df=max(dot(N,L),0.);c+=(alb*2.6+.010)*uLc*(.35+.9*df+1.6*pow(df,14.))*f*(1.-sky);}}
- if(uSwp.w>.002){float b=(s.x*uAsp+s.y*.35-uSwp.x)*uSwp.y,bb=exp(-b*b);c+=(alb*3.+.006)*uLc*bb*uSwp.w*(.35+1.1*max(N.x*uSwp.z+.35,0.));}
- c+=(alb*1.6+.004)*uFl*(.35+.65*max(dot(N,normalize(vec3((uL-q)*2.,.5))),0.)+sky*.5);
- /* fog lies in sheets at three depths and only covers what is behind its sheet, so the stones stand in it */
- vec2 fs=vec2(q0.x*uWat.w,q0.y);
- for(int i=0;i<${Q ? 3 : 2};i++){float k=float(i),dk=.16+.24*k;vec2 fp=(fs-uF)/(1.+uCam.z*(.12+1.5*dk*dk))+uF-uCam.xy*dk*vec2(uWat.w,1.);vec4 n=nz(fp*(.42-.07*k)+vec2(uT*(.0032+.0022*k),uT*.0012)+k*.37);${Q ? "vec4 n2=nz(fp*(1.1-.2*k)+vec2(uT*(.0075+.003*k),-uT*.002)+k*.61);float d=n.x*.68+n2.y*.32;" : "float d=n.x;"}
-  float low=sst(.28,.86,fs.y+(.5-k*.12)*.25),a=sst(.0,.16,dk-l)*sst(.30,.76,d)*uFogK.x*(.22+.80*low);a=min(a,.88);c=mix(c,uFog*(.55+.6*d)+uLc*far*(.055+.06*d),a);}
- float gy=lum(c);c=max(mix(vec3(gy),c,uGr.x),0.)*uGr.y*uTint;
- o=vec4(enc(c),cv);}`;
-
-  /* a champion's own picture, whole and never bent: big, bright, and at the edges it turns to mist and lets the realm through */
-  const V_ART = `#version 300 es
-precision highp float;layout(location=0) in vec2 a;uniform vec4 uBox;uniform float uAsp;out vec2 c;void main(){c=vec2(a.x*.5+.5,.5-a.y*.5);vec2 p=mix(uBox.xy,uBox.zw,a*.5+.5);gl_Position=vec4(p.x*2./uAsp,p.y*2.,0.,1.);}`;
-  const F_ART = Q => `uniform sampler2D uPic;uniform vec2 uRes,uTs,uFc;uniform vec4 uCur,uIn,uFe;uniform vec3 uLc,uFl,uFog,uA;in vec2 c;out vec4 o;
-vec3 cat(vec2 u){${Q ? `vec2 p=u*uTs-.5,f=fract(p),b=(floor(p)+.5);vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,t0=(b-1.)/uTs,t3=(b+2.)/uTs,t1=(b+w2/w)/uTs;
- vec4 r=vec4(textureLod(uPic,vec2(t1.x,t0.y),0.).rgb,1.)*(w.x*w0.y)+vec4(textureLod(uPic,vec2(t0.x,t1.y),0.).rgb,1.)*(w0.x*w.y)+vec4(textureLod(uPic,t1,0.).rgb,1.)*(w.x*w.y)+vec4(textureLod(uPic,vec2(t3.x,t1.y),0.).rgb,1.)*(w3.x*w.y)+vec4(textureLod(uPic,vec2(t1.x,t3.y),0.).rgb,1.)*(w.x*w3.y);return clamp(r.rgb/max(r.a,.01),0.,1.);` : "return textureLod(uPic,u,0.).rgb;"}}
-void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
- vec2 f=(c-uFc)*vec2(1.7,1.);vec4 n=nz(c*vec2(.62,.35)+vec2(uT*.004,-uT*.003)),n2=nz(c*vec2(1.9,1.07)-vec2(uT*.007,uT*.004));float w=n.x*.62+n2.y*.38-.5;
- vec2 k0=c+(vec2(n.x,n2.x)-.5)*.17+(vec2(n2.y,n.y)-.5)*.09;vec4 e=vec4(k0.x,1.-k0.x,k0.y,1.-k0.y)/max(uFe,vec4(.001));e=clamp(e,0.,1.);e=e*e*(3.-2.*e);float edge=e.x*e.y*e.z*e.w,guard=sst(0.,.05,min(min(c.x,1.-c.x),min(c.y,1.-c.y)));
- float m=sst(.04,.86,edge+w*.55*(1.-edge)*sst(0.,.3,edge))*guard;m=max(m,sst(.34,.10,length(f))*sst(0.,.1,min(min(c.x,1.-c.x),min(c.y,1.-c.y))));
- float d=uIn.x>=1.?1.:sst(0.,.22,uIn.x*1.22-(n.x*.45+n2.x*.15+length(f)*.42));m*=d;if(m<.003)discard;
- vec3 a=fwidth(c.x)*uTs.x>1.15?texture(uPic,c).rgb:cat(c);a*=a;vec3 k=a;
- float out_=1.-sst(.25,.95,edge);a=mix(a,a*(.55+uLc*.65)+uFog*.35,out_*.55); /* only the edges take the realm's light */
- a*=1.+uIn.y;a+=uA*uIn.w*(1.-d)*d*5.;
- if(uCur.z>.003){vec2 cd=(uCur.xy-s)*vec2(uAsp,1.);a+=k*uLc*exp(-dot(cd,cd)*uCur.w)*uCur.z*.55;}
- a+=k*uFl*.9;o=vec4(enc(a),m*cv*uIn.z);}`;
-
-  /* weather. Number i has a place in a box of air; where it is now follows from the clock alone, so nothing is stored and nothing is lost with the chip. Near ones are large, soft and fast */
-  const V_BIT = `#version 300 es
-`+ HEAD.slice(16) + `layout(location=0) in vec2 a;uniform sampler2D uMap;uniform vec4 uWin,uCam,uVel,uSz,uZr,uCl;uniform vec2 uF,uRes;uniform vec3 uC1,uC2;uniform float uAsp,uT,uSeed,uAmt,uN0,uRush;out vec2 q;out vec4 col;out vec3 sh;
-void main(){float i=float(gl_InstanceID)+uSeed;vec4 r=vec4(h4(i*4.+1.),h4(i*4.+2.),h4(i*4.+3.),h4(i*4.+4.)),r2=vec4(h4(i*4.+4001.),h4(i*4.+4002.),h4(i*4.+4003.),h4(i*4.+4004.));
- float z=.06+1.24*pow(r.z,uCl.w);gl_Position=vec4(3.,3.,0.,1.);q=a;col=vec4(0.);sh=vec3(0.);if(z<uZr.x||z>=uZr.y||(float(gl_InstanceID)+.5)/uN0>uAmt)return;
- float k=.35+.75*z,sp=(.7+.6*r2.x);vec2 v=uVel.xy*k*sp,ph=r.xy+v*uT/vec2(1.3,1.3);vec2 s=fract(ph)*1.3-.15;float life=1.;
- float w1=uT*(.3+.5*r2.y)*uVel.w+r.w*6.283,w2=uT*(.23+.4*r2.z)*uVel.w+r2.w*6.283;vec2 sw=vec2(sin(w1)+.5*sin(w2*1.7),cos(w2)*.6+.3*sin(w1*1.3));s+=sw*uVel.z*k;v+=vec2(cos(w1),-sin(w2))*uVel.z*uVel.w*.35;
- vec2 fs=.5+(uF-uWin.xy)/uWin.zw;float zm=1.+uCam.z*(.12+1.5*z*z);vec2 s0=s;s=fs+(s-fs)*zm+uCam.xy*(z-uCam.w)/uWin.zw*1.6;
- vec2 qd=uWin.xy+(s0-.5)*uWin.zw;float d=textureLod(uMap,qd,1.).r,vis=z>1.?1.:sst(-.07,.02,z-d);
- vis*=sst(-.15,-.08,s0.y)*(1.-sst(1.08,1.15,s0.y))*sst(-.15,-.08,s0.x)*(1.-sst(1.08,1.15,s0.x));if(vis<.01)return;
- v=(v+(s-fs)*uRush*(.12+1.5*z*z))*vec2(uAsp,1.);float sz=uSz.x*(.30+1.15*z*z)*(.55+.9*r2.x)*sqrt(max(zm,.2)),vl=length(v);
- float bl=sst(.95,1.3,z);sz*=1.+bl*1.6;vec2 dir=vl>1e-4?v/vl:vec2(0.,1.);float len=max(sz,min(vl*uSz.z,.5));
- float an=uSz.y>0.?r.w*6.283+uT*uSz.y*(r2.y-.5)*2.:0.;vec2 ax=uSz.z>0.||uRush>.02?dir:vec2(cos(an),sin(an)),ay=vec2(-ax.y,ax.x);if(uSz.z<=0.&&uRush>.02)len=max(sz,min(vl*.035,.5));
- float flip=uSz.w>0.?mix(1.,abs(cos(uT*(1.1+2.*r2.z)+r.x*6.)),uSz.w):1.;vec2 px=ax*a.x*len+ay*a.y*sz*max(flip,.12);
- vec2 g=vec2((s.x-.5)*2.,(.5-s.y)*2.)+vec2(px.x/uAsp,-px.y)*2.;gl_Position=vec4(g,0.,1.);
- float tw=mix(1.,.25+.75*sq(.5+.5*sin(uT*(.6+2.2*r2.y)+r.w*40.)),uCl.z),mn=min(1.,sz*uRes.y/1.1);col=vec4(mix(uC1,uC2,step(.55,r2.w))*uCl.y,uCl.x*vis*tw*(1.-bl*.72)*mn*mn*(1.-.5*min(1.,(len/sz-1.)*.05)));sh=vec3(bl,r2.y,an);}`;
-  const F_BIT = `uniform int uKind;uniform float uAdd;in vec2 q;in vec4 col;in vec3 sh;out vec4 o;
-void main(){float r=length(q),a=0.;vec3 c=col.rgb;
- if(uKind==0){a=sst(1.,.1+.5*(1.-sh.x),r);a*=a;} /* a round mote */
- else if(uKind==1){a=sq(sst(1.,0.,abs(q.y)))*sst(1.,.3,abs(q.x));} /* a streak: rain, sand */
- else if(uKind==2){a=sst(1.,.0,r);float co=sst(.45,.0,r);c=mix(c,vec3(max(max(c.r,c.g),c.b)),co*.6)*(1.+3.*co);a=a*a*.55+co;} /* a hot bit: spark, ember, star */
- else if(uKind==3){vec2 p=q*1.12;float w=.50*sqrt(max(0.,1.-p.x*p.x))*(1.+.35*p.x)-.10*sst(.7,1.,p.x)*sst(.25,.0,abs(p.y));float d=max(abs(p.y)-w,abs(p.x)-.97);a=sst(.10+sh.x*.30,-.10-sh.x*.45,d);c*=.60+.40*sst(-.7,.6,p.x)+.16*sst(.10,.0,abs(p.y))*(1.-sh.x);} /* a petal */
- else if(uKind==4){vec2 p=q;float w=.42*(1.-p.x*p.x)*(1.-.35*p.x);float d=abs(p.y+.12*p.x*p.x)-w;a=sst(.08+sh.x*.2,-.06-sh.x*.4,d)*sst(1.,.94,abs(p.x));c*=.6+.5*sst(.07,.0,abs(p.y+.12*p.x*p.x))*(1.-sh.x);} /* a leaf */
- else if(uKind==5){a=exp(-r*r*3.4)*sst(1.,.55,r);} /* a wisp */
- else if(uKind==6){float e=abs(r-.72);a=sst(.2,.0,e)*.8+sst(.28,.0,length(q-vec2(-.28,.34)))*.9+.10*sst(.8,.7,r);} /* a bubble */
- else {a=sst(1.,.25,r)*(.75+.25*cos(6.*atan(q.y,q.x+1e-5)+sh.y*6.));} /* snow */
- a*=col.a;if(a<.002)discard;o=vec4(enc(c)*a,a*uAdd);}`;
-
-  /* what is between you and everything else: near fog (it rushes past when you travel) and the painting's own foreground layer */
-  const F_NEAR = `uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uNr;uniform vec3 uFog,uLc;out vec4 o;
-void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;vec2 fs=.5+(uF-uWin.xy)/uWin.zw,p=(s-fs)*vec2(uAsp,1.);vec2 cm=uCam.xy/uWin.zw*vec2(uAsp,1.);float a=0.,b=0.;
- float low=sst(.55,1.12,s.y);vec4 n=nz((p-cm*1.0)*.34+vec2(uT*.0065,uT*.0010)),n2=nz((p-cm*1.3)*.85+vec2(uT*.013,-uT*.003));a=sst(.42,.95,n.x*.6+n2.y*.4)*low*uNr.x;
- if(uNr.y>.002){for(int i=0;i<3;i++){float k=fract(uNr.z+float(i)/3.),w=sin(k*3.14159);vec4 m=nz(p*(.55/(.10+k*1.4))*.5+float(i)*.31+uNr.w);b+=w*sst(.46,.86,m.x*.7+m.y*.3)*sst(.02,.5,length(p)*(.6+k));}b=min(1.,b*uNr.y);}
- float t=1.-(1.-a)*(1.-b);if(t<.003)discard;vec2 ld=(s-(.5+(uL-uWin.xy)/uWin.zw))*vec2(uAsp,1.);vec3 c=uFog*(.75+.5*n2.x)+uLc*(.03+.12*exp(-dot(ld,ld)*3.))*(.4+b);o=vec4(enc(c),t);}`;
-  const F_FG = `uniform sampler2D uPic;uniform vec2 uRes,uF;uniform vec4 uWin,uCam;uniform vec3 uFl;uniform float uLod;out vec4 o;
-void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;vec2 q=uWin.xy+(s-.5)*uWin.zw;q=uF+(q-uF)/(1.+uCam.z*2.6)-uCam.xy*1.15;vec4 t=textureLod(uPic,q,uLod+.6);if(t.a<.004||q.x<0.||q.x>1.||q.y<0.||q.y>1.)discard;vec3 c=t.rgb*t.rgb;c+=c*uFl*.6;o=vec4(enc(c),t.a*cv*(1.-sst(.25,.7,uCam.z)));}`;
-  /* the light of the tear itself, and the wisps it throws off. It is drawn into the scene, so it blooms with everything else */
-  const F_RIM = `uniform vec2 uRes;uniform vec3 uA,uB;out vec4 o;
-void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float d=seamd(s),e=abs(d);if(e>.6)discard;vec2 p=(s-uSa.xy)*vec2(uAsp,1.);vec4 n=nz(p*.9+vec2(uT*.02,uT*.11)),m=nz(p*2.7+vec2(-uT*.05,uT*.23));
- float th=1./(1.+uSa.z*5.),core=exp(-e*260.)*(.35+.65*th),in_=exp(-e*30.)*(.25+.75*th),out_=exp(-e*7.),wisp=pow(clamp(n.z*.7+m.z*.3,0.,1.),4.)*exp(-e*9.);vec3 hot=mix(uA,vec3(1.),.75);
- vec3 c=hot*core*7.+uA*in_*(1.1+1.2*m.x)+mix(uA,uB,n.x)*(out_*.28+wisp*1.7);o=vec4(enc(c*uSa.w)*1.,0.);}`;
-  const F_FLAT = `uniform sampler2D uPic;uniform vec2 uRes,uF;uniform float uZ;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes,s=vec2(u.x,1.-u.y);float cv=side(s);if(cv<.004)discard;vec2 f=vec2(uF.x,1.-uF.y);o=vec4(textureLod(uPic,f+(u-f)/(1.+uZ),0.).rgb,cv);}`;
-  /* bloom: the scene made small in steps and laid back over itself; the same small pictures are the blur behind text */
-  const F_DOWN = `uniform sampler2D uPic;uniform vec2 uTx;uniform vec2 uRes;uniform float uK;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uPic,u,0.).rgb)*4.;c+=dec(textureLod(uPic,u+uTx*vec2(-1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(-1.,1.),0.).rgb)+dec(textureLod(uPic,u+uTx,0.).rgb);c*=.125;if(uK>0.)c/=1.+max(max(c.r,c.g),c.b)*uK;if(!(c.r+c.g+c.b<1e5))c=vec3(0.);o=vec4(enc(c),1.);}`; /* one broken pixel would grow into a black square otherwise */
-  const F_UP = `uniform sampler2D uPic,uSm;uniform vec2 uTx,uRes;uniform float uK;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uSm,u,0.).rgb)*4.;c+=2.*(dec(textureLod(uSm,u+vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u-vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u+vec2(0.,uTx.y),0.).rgb)+dec(textureLod(uSm,u-vec2(0.,uTx.y),0.).rgb));c+=dec(textureLod(uSm,u+uTx,0.).rgb)+dec(textureLod(uSm,u-uTx,0.).rgb)+dec(textureLod(uSm,u+vec2(uTx.x,-uTx.y),0.).rgb)+dec(textureLod(uSm,u+vec2(-uTx.x,uTx.y),0.).rgb);
- o=vec4(enc(mix(dec(textureLod(uPic,u,0.).rgb),c/16.,uK)),1.);}`;
-  /* god rays: bright parts smeared away from the light. What stands in front of it is dark, so it casts its shadow into the air by itself */
-  const F_RAYS = `uniform sampler2D uPic;uniform vec2 uRes,uL;uniform float uT;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes,d=(u-uL)*.92/20.;float j=h1(gl_FragCoord.xy+.5);vec2 q=u-d*j;vec3 c=vec3(0.);float w=1.,t=0.;for(int i=0;i<20;i++){vec3 x=dec(textureLod(uPic,clamp(q,0.,1.),0.).rgb);float l=max(max(x.r,x.g),x.b);c+=x*sst(.22,1.1,l)*w;t+=w;w*=.93;q-=d;}
- o=vec4(enc(min(c/t,vec3(6.))*exp(-length(u-uL)*1.3)),1.);}`;
-  /* the last pass: ripples bend it, the lens adds bloom and rays, the camera's speed smears it, then exposure, reading light and a grain too fine to see that keeps dark skies from banding */
-  const F_POST = Q => `uniform sampler2D uPic,uBl,uRy;uniform vec2 uRes,uVc;uniform vec4 uK,uFlo,uSid,uW[4],uV;uniform vec3 uWc[4];uniform float uT,uAsp;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3 ring=vec3(0.);
- for(int i=0;i<4;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-w.xy;float l=length(d)+1e-4,r=w.z*(1.25-w.z*.22),x=(l-r)*(8.-2.*min(w.z,2.)),b=exp(-x*x)*w.w*exp(-w.z*2.1);off-=d/l*b*x*.045;ring+=uWc[i]*b*(.05+.10*exp(-abs(x)*5.));}
- vec2 q=clamp(u+off/vec2(uAsp,1.),.001,.999);vec3 c=dec(textureLod(uPic,q,0.).rgb);
- if(uV.x>.004){vec3 a=c;float w=1.,j=h1(gl_FragCoord.xy)*.8;for(int i=1;i<=${Q ? 7 : 4};i++){float k=(float(i)-j)/${Q ? "7." : "4."};a+=dec(textureLod(uPic,uVc+(q-uVc)*(1.-uV.x*k),0.).rgb);w+=1.;}c=a/w;}
- vec3 b=dec(textureLod(uBl,q,0.).rgb);c=mix(c,b,uK.w);c+=b*uK.x;c+=dec(textureLod(uRy,q,0.).rgb)*uK.y;
- c+=(b*4.+.02)*ring*1.6+ring*c*2.;
- float mx=max(max(c.r,c.g),c.b);c=mix(c,vec3(mx),sst(1.2,9.,mx)*.55);
- vec2 v=(u-vec2(.5,.52))*vec2(min(uAsp,1.6)*.72,1.);c*=1.-uV.y*sst(.32,.98,length(v));
- vec3 ink=vec3(.0004,.0016,.0060);float y=1.-u.y,k=1.-uK.z;k*=1.-uFlo.y*sst(uFlo.x-uFlo.z,uFlo.x+uFlo.z,y);k*=1.-uSid.y*(1.-sst(uSid.x-uSid.z,uSid.x+uSid.z,u.x));c=mix(ink,c,k*k);
- vec3 ov=max(c-.62,0.);c=min(c,vec3(.62))+.38*ov/(ov+.38);c=sqrt(clamp(c,0.,1.));
- float g1=h1(gl_FragCoord.xy+fract(uT*7.13)*61.),g2=h1(gl_FragCoord.yx+fract(uT*5.71)*43.);c+=(g1+g2-1.)*(1./255.+.006*(1.-c.g));o=vec4(clamp(c,0.,1.),1.);}`;
-
-  /* ================================================================ the machine ================================================================ */
-  const TIER = GLX.tier, soft = () => GLX.forced; let gl = null, cv = null, hdr = false, Q = 1, on = false, tried = false, gen = 0, P = null, ready0 = false;
-  /* canvas pixels, the scene's share of them (each way), frames a second; best first. A computer that can't keep up walks down by itself */
-  const STEPS = [[4.2e6, .92, 60], [2.7e6, .85, 60], [1.7e6, .82, 60], [1.2e6, .8, 30], [7e5, .8, 30], [2.8e5, 1, 30]]; let step = 5;
-  const wantQ = () => ({ low: 0, mid: 1, high: 2 })[ls("rift.q")];
-  /* a shader program: its uniforms are looked up once, and set by plain calls so a frame makes no garbage */
-  function program(vs, fs){ const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); return { p, v, f, at: new Map(), state: 0, tick: 0 }; }
-  let par = null; const done = g => g.state !== 0 || !par || gl.getProgramParameter(g.p, par.COMPLETION_STATUS_KHR);
-  function good(g){ if (g.state) return g.state > 0; if (gl.isContextLost() || !gl.getProgramParameter(g.p, gl.LINK_STATUS)) { g.state = -1; if (GLX.forced && !gl.isContextLost()) console.warn("GLX", g.name || "", gl.getProgramInfoLog(g.p), gl.getShaderInfoLog(g.v), gl.getShaderInfoLog(g.f)); return false; } g.state = 1; gl.deleteShader(g.v); gl.deleteShader(g.f); return true; }
-  let cur = null; const use = g => { if (cur !== g) { gl.useProgram(g.p); cur = g; } return g; }, loc = n => { let l = cur.at.get(n); if (l === undefined) { l = gl.getUniformLocation(cur.p, n); cur.at.set(n, l); } return l; };
-  const u1 = (n, a) => gl.uniform1f(loc(n), a), u2 = (n, a, b) => gl.uniform2f(loc(n), a, b), u3 = (n, v) => gl.uniform3f(loc(n), v[0], v[1], v[2]), u4 = (n, a, b, c, d) => gl.uniform4f(loc(n), a, b, c, d), ui = (n, a) => gl.uniform1i(loc(n), a);
-  const bind = (unit, t, n) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); if (n) ui(n, unit); };
-  /* an empty picture to draw into */
-  function target(w, h, kind, filter = 1){ const t = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); const F = kind === "f16" ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : kind === "f11" ? [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; gl.texImage2D(gl.TEXTURE_2D, 0, F[0], w, h, 0, F[1], F[2], null); wrap(gl.CLAMP_TO_EDGE, filter ? gl.LINEAR : gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; return { t, f, w, h, ok }; }
-  const wrap = (w, min, mag = gl.LINEAR) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag); };
-  const free = o => { if (o && gl) { gl.deleteTexture(o.t); if (o.f) gl.deleteFramebuffer(o.f); } }, into = o => { gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null); gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height); };
-  let vFull, vQuad, noise, blank, flatMap, fmt = "u8"; const full = () => { gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLES, 0, 3); }, quad = n => { gl.bindVertexArray(vQuad); if (n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); else gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-  const mode2 = m => { if (!m) { gl.disable(gl.BLEND); return; } gl.enable(gl.BLEND); if (m === "sa") gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else if (m === "add") gl.blendFunc(gl.ONE, gl.ONE); else if (m === "mul") gl.blendFunc(gl.ZERO, gl.SRC_COLOR); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
-
-  function build(){
-    gen++; cur = null; P = null; tex.clear(); rooms.clear(); own.clear(); pend.length = 0; RT = null; rtKey = ""; snap = null; ready0 = false; par = gl.getExtension("KHR_parallel_shader_compile");
-    /* half floats can be drawn into with either of two extensions (older iPhones have only the second), and what a driver says it can do is still tried once */
-    const cf = gl.getExtension("EXT_color_buffer_float"), ch = gl.getExtension("EXT_color_buffer_half_float"); gl.getExtension("OES_texture_float_linear"); fmt = "u8";
-    for (const f of Q === 2 ? ["f16", "f11"] : ["f11", "f16"]) if (f === "f11" ? cf : cf || ch) { const t = target(4, 4, f); const ok = t.ok; gl.bindFramebuffer(gl.FRAMEBUFFER, null); free(t); if (ok) { fmt = f; break; } } if (ls("rift.hdr") === "0") fmt = "u8"; hdr = fmt !== "u8"; while (gl.getError()) if (gl.isContextLost()) return;
-    const buf = (d, v) => { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return v; }; vFull = buf([-1, -1, 3, -1, -1, 3], gl.createVertexArray()); vQuad = buf([-1, -1, 1, -1, -1, 1, 1, 1], gl.createVertexArray()); gl.bindVertexArray(null);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.disable(gl.DEPTH_TEST); gl.disable(gl.DITHER); const px = (c, w) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); wrap(gl.CLAMP_TO_EDGE, gl.LINEAR); return t; }; blank = px([0, 0, 0, 255]); flatMap = px([0, 0, 128, 128]);
-    const E = enc(hdr), F = (s, sm) => HEAD + E + NZ + (sm ? SEAM : "uniform float uAsp,uT;\n") + s, N = (n, v, f) => { const g = program(v, f); g.name = n; return g; };
-    P = { noise: N("noise", VERT, HEAD + F_NOISE), prep: N("prep", VERT, HEAD + F_PREP), scene: N("scene", VERT, F(F_SCENE(Q), 1)), art: N("art", V_ART, F(F_ART(Q), 1)), bit: N("bit", V_BIT, HEAD + E + F_BIT), near: N("near", VERT, F(F_NEAR)), fg: N("fg", VERT, F(F_FG, 1)), rim: N("rim", VERT, F(F_RIM, 1)), flat: N("flat", VERT, F(F_FLAT, 1)), down: N("down", VERT, HEAD + E + F_DOWN), up: N("up", VERT, HEAD + E + F_UP), rays: N("rays", VERT, HEAD + E + F_RAYS), post: N("post", VERT, HEAD + E + F_POST(Q)) };
-  }
-  const allReady = () => { for (const k in P) if (!done(P[k])) return false; return true; }, allGood = () => { for (const k in P) if (!good(P[k])) return false; return true; };
-  function first(){ const N = 256; noise = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); wrap(gl.REPEAT, gl.LINEAR); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, noise, 0); gl.viewport(0, 0, N, N); mode2(""); use(P.noise); full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); ready0 = true; }
-
-  /* the pictures a frame passes through. Everything soft is small */
-  let RT = null, rtKey = "", snap = null, W = 2, H = 2, vw = innerWidth, vh = innerHeight, asp = vw / vh;
-  function size(){ vw = innerWidth; vh = innerHeight; asp = vw / Math.max(1, vh); const S = STEPS[step], dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(dpr, Math.sqrt(S[0] / (vw * vh))); W = Math.max(2, Math.round(vw * k)); H = Math.max(2, Math.round(vh * k)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } }
-  function targets(){ const S = STEPS[step], w = Math.max(8, Math.round(W * S[1])), h = Math.max(8, Math.round(H * S[1])), key = w + "x" + h; if (key === rtKey) return; if (RT) { free(RT.hd); RT.d.forEach(free); RT.u.forEach(free); free(RT.ry); } if (snap) { free(snap); snap = null; } rtKey = key; const n = [3, 5, 6][Q], d = [], u = []; let a = w, b = h; for (let i = 0; i < n; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); d.push(target(a, b, fmt)); if (i < n - 1) u.push(target(a, b, fmt)); } RT = { w, h, hd: target(w, h, fmt), d, u, ry: Q ? target(Math.max(2, w >> 2), Math.max(2, h >> 2), fmt) : null }; into(null); }
-
-  /* ----- pictures from disk: read, unpacked and shrunk away from the page's own work, handed to the graphics chip one a frame, and forgotten oldest first ----- */
-  const tex = new Map(), rooms = new Map(), pend = [], own = new Map(); let hdMap = {}, files = null, WJ = { champs: {}, places: {} }, seq = 0;
-  const maxTex = () => [6, 14, 30][Q], maxRooms = () => [3, 6, 9][Q];
-  function pic(url, o){ let r = tex.get(url); if (r) { r.used = ++seq; if (r.state !== -1 || performance.now() - r.t < 6e4) return r; } r = { url, state: 1, t: performance.now(), used: ++seq, tex: null, w: 1, h: 1, mip: !!o.mip, wait: [] }; tex.set(url, r); const g = gen, bad = () => { r.state = -1; r.t = performance.now(); call(r); };
-    fetch(url).then(a => a.ok ? a.blob() : Promise.reject(0)).then(b => { const q = { premultiplyAlpha: "none", colorSpaceConversion: "none" }; if (!o.max) return createImageBitmap(b, q); return createImageBitmap(b, { ...q, resizeWidth: o.max, resizeQuality: "high" }).catch(() => createImageBitmap(b, q)); }).then(m => { if (g !== gen || tex.get(url) !== r) { m.close(); return; } r.bmp = m; r.w = m.width; r.h = m.height; r.state = 2; pend.push(r); poke(); }).catch(bad); return r; }
-  const call = r => { const l = r.wait; r.wait = []; for (const f of l) f(r); };
-  function upload(){ const r = pend.shift(); if (!r) return false; if (tex.get(r.url) !== r) { r.bmp.close(); return true; } gl.activeTexture(gl.TEXTURE0); r.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, r.tex); let ok = true; try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, r.bmp); } catch { ok = false; } r.bmp.close(); r.bmp = null; if (r.mip && ok) gl.generateMipmap(gl.TEXTURE_2D); wrap(r.mip ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE, r.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); r.state = ok ? 3 : -1; call(r); trim(); return true; }
-  const kept = new Set(); /* what is on the screen now or next is never thrown away */
-  function trim(){ const l = []; for (const r of tex.values()) if (r.state === 3 && !r.room && !kept.has(r)) l.push(r); if (l.length <= maxTex()) return; l.sort((a, b) => a.used - b.used); for (let i = 0; i < l.length - maxTex(); i++) { gl.deleteTexture(l[i].tex); tex.delete(l[i].url); } }
-  const has = f => !files || files.has(f), WP = "assets/world/p/";
-  /* a place: its painting, and the depth and light worked out from its map. Missing files leave a place of fog and light instead (F_SCENE draws it from the colours alone) */
-  function room(id){ let r = rooms.get(id); if (r) { r.used = ++seq; if (!r.gone || performance.now() - r.t < 6e4) return r; } r = { id, S: PLACES[id], J: WJ.places[id] || {}, used: ++seq, t: performance.now(), pic: null, raw: null, fg: null, map: null, ok: false, gone: false, inK: 0 }; rooms.set(id, r); if (!has(`p/${id}.webp`)) { r.gone = true; return r; } const mx = [asp < 1 ? 1920 : 1440, 1920, 0][Q]; /* a phone held upright sees a narrow slice, so it needs the finer one */ r.pic = pic(WP + id + ".webp", { mip: true, max: mx }); r.pic.room = r; if (has(`p/${id}-map.webp`)) { r.raw = pic(WP + id + "-map.webp", {}); r.raw.room = r; } if (Q && has(`p/${id}-fg.webp`) && files) { r.fg = pic(WP + id + "-fg.webp", { mip: true, max: 1920 }); r.fg.room = r; } return r; }
-  const settled = p => !p || p.state === 3 || p.state === -1;
-  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"); if (t.ok) { into(t); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
-  const live = r => A && A.room === r || B && B.room === r, drop = r => { for (const p of [r.pic, r.raw, r.fg]) if (p) { if (p.tex) gl.deleteTexture(p.tex); tex.delete(p.url); } if (r.map) free(r.map); rooms.delete(r.id); };
-  const enter = r => { const u = encodeURIComponent(r); return { c: `assets/cine/${u}.webp`, h: hdMap[r] && typeof HDSET !== "undefined" && HDSET.has(r) && bigScreen() ? `assets/hd/${u}.webp` : null }; };
-
-  /* ================================================================ where you are ================================================================
-     A view is one side of the seam: a place, and maybe somebody in it. A is the one you are in; while you travel B is the one you are coming out in, T is the way there. A is drawn outside the seam and
-     B inside it (closing a champion turns that round). Asked to go somewhere else half way, the picture as it is becomes a still (a view of its own) and the new way starts from there */
-  let A = null, B = null, T = null, goal = { place: "hall", champ: null, stage: null }, clock = 20 + Math.random() * 90, warp = 0;
-  /* a big screen shows the whole painting (assets/hd) instead of the cinematic one (assets/cine), which is framed closer. world.json has the face in the close one; hd.json says where that lies in the whole */
-  const faceIn = (f, m) => m ? [clamp(m[1] + m[0] * f[0], .05, .95), clamp(m[3] + m[2] * f[1], .05, .9)] : f, only = l => l.h || l.c;
-  function second(l){ if (l.h && l.h.state === -1) { const j = WJ.champs[l.id] || {}; l.h = null; l.f = Array.isArray(j.f) ? j.f : [.5, .30]; l.c = pic(enter(l.id).c, { mip: true }); } }
-  const lay0 = (id, o = {}) => { const w = who(id), u = enter(id), j = WJ.champs[id] || {}; return { id, w, c: u.h ? null : pic(u.c, { mip: true }), h: u.h ? pic(u.h, { mip: true }) : null, f: faceIn(Array.isArray(j.f) ? j.f : [.5, .30], u.h && hdMap[id]), lum: j.lum, k: 0, to: 1, sp: o.sp || 1.7, stage: o.stage || "page" }; };
-  const view = (place, ch, stage) => ({ place, room: room(place), ch, old: null, stage, still: null, z: 0, cx: 0, wk: 1 });
-  const same = (a, b) => a.place === b.place && a.champ === b.champ && a.stage === b.stage;
-  /* the frame: where the camera stands and what the picture does for the page. Every number runs after its goal on a soft spring */
-  const FR = { x: 0, y: 0, zoom: 1, dim: 0, blur: 0, sx: 0, sy: 0, sk: 0, fy: 1.4, fa: 0, dx: -.4, da: 0 }, fr = { ...FR }, ft = { ...FR }, fv = {}; for (const k in FR) fv[k] = 0; let framed = false;
-  const base = () => { Object.assign(ft, FR); framed = false; if (goal.champ && goal.stage === "page") { ft.fy = vw < 900 ? .34 : .44; ft.fa = vw < 900 ? .86 : .80; ft.da = .55; ft.dx = vw < 900 ? -.4 : .30; } else { ft.dim = .30; ft.fy = .62; ft.fa = .35; } };
-  function frame(o = {}){ framed = true; const D = { ...FR }, n = (k, v) => { if (v !== undefined) ft[k] = v == null || !isFinite(v) ? D[k] : v; }; n("x", o.x); n("y", o.y); n("zoom", o.zoom); n("dim", o.dim); n("blur", o.blur); if (o.shift !== undefined) { if (o.shift && isFinite(o.shift.x) && isFinite(o.shift.y)) { const x = (o.shift.x / vw - .5) * asp, y = .5 - o.shift.y / vh; if (ft.sk === 0 && fr.sk < .02) { fr.sx = x; fr.sy = y; } ft.sx = x; ft.sy = y; ft.sk = 1; } else ft.sk = 0; } if (o.floor !== undefined) { ft.fy = o.floor ? clamp(o.floor.y, -.5, 1.5) : FR.fy; ft.fa = o.floor ? clamp(o.floor.amt == null ? .8 : o.floor.amt, 0, 1) : 0; } if (o.side !== undefined) { ft.dx = o.side ? clamp(o.side.x, -.5, 1.5) : FR.dx; ft.da = o.side ? clamp(o.side.amt == null ? .6 : o.side.amt, 0, 1) : 0; } ft.dim = clamp(ft.dim, 0, 1); ft.blur = clamp(ft.blur, 0, 1); wake(); }
-  function springs(dt){ const w = 9.5; for (const k in fr) { const x = fr[k] - ft[k]; if (x === 0 && fv[k] === 0) continue; const h = dt / 2; for (let i = 0; i < 2; i++) { fv[k] += (-w * w * (fr[k] - ft[k]) - 2 * w * fv[k]) * h; fr[k] += fv[k] * h; } if (Math.abs(fr[k] - ft[k]) < 1e-4 && Math.abs(fv[k]) < 1e-3) { fr[k] = ft[k]; fv[k] = 0; } } }
-
-  /* ----- the way from one place to the next. Every kind is a list of numbers that follow from how far along it is (e, in ms), so it can be held, stepped and cut short -----
-     travel: a breath back, a dive into the light, fog rushes past, the seam splits the picture on the side you are heading for, and light sweeps over the new place as you come out
-     tear:   a champion. The seam strikes at the card you pressed and their realm floods out · swap: the same, quicker · heal: it draws shut on the card again */
-  const KIND = { travel: 900, tear: 860, swap: 640, heal: 640, fade: 520 }, N0 = { za: 0, zb: 0, xa: 0, xb: 0, open: 0, len: 0, lit: 0, rush: 0, vel: 0, sweep: 0, swa: 0, melt: -1, bend: .05, tilt: 0, inv: false }, S = { ...N0 };
-  const io = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3, out4 = k => 1 - (1 - k) ** 4, in2 = k => k * k, seg = (e, a, b) => clamp((e - a) / (b - a), 0, 1), hump = (e, a, b, c) => seg(e, a, b) * (1 - seg(e, b, c));
-  function shape(t){ const e = t.e, d = t.dir, far = asp * .75 + .55; Object.assign(S, N0); S.inv = t.kind === "heal";
-    if (t.kind === "travel") { const br = Math.sin(Math.PI * seg(e, 0, 150)); S.za = -.045 * br + 1.15 * in2(seg(e, 90, 600)); S.xa = d * .035 * in2(seg(e, 90, 560)); S.zb = -.24 * (1 - out4(seg(e, 250, 900))); S.xb = -d * .030 * (1 - out3(seg(e, 260, 900))); S.len = .02 + 1.1 * out3(seg(e, 190, 330)) + 3.6 * in2(seg(e, 330, 620)); S.open = .004 * seg(e, 200, 260) + far * 1.25 * in2(seg(e, 270, 700)) * (1 + .25 * seg(e, 500, 700)); S.lit = seg(e, 180, 300) * (1 - .92 * seg(e, 560, 760)) * (1 - seg(e, 760, 860)); S.rush = hump(e, 60, 330, 800); S.vel = .11 * hump(e, 110, 400, 760); S.tilt = d * .11; S.bend = .06; S.sweep = lerp(-.5, 1.6, out3(seg(e, 420, 900))); S.swa = .9 * hump(e, 420, 600, 900); }
-    else if (t.kind === "tear" || t.kind === "swap") { const q = t.kind === "swap" ? 1.35 : 1, x = e * q; S.za = -.02 * Math.sin(Math.PI * seg(x, 0, 110)) + .16 * in2(seg(x, 80, 600)); S.zb = .30 * (1 - out4(seg(x, 130, 860))); S.len = .62 * out3(seg(x, 50, 190)) + 3.8 * in2(seg(x, 170, 560)); S.open = .004 * seg(x, 60, 150) + .018 * out3(seg(x, 120, 230)) + far * 1.9 * in2(seg(x, 200, 640)); S.lit = 1.25 * seg(x, 40, 120) * (1 - .9 * seg(x, 460, 700)) * (1 - seg(x, 700, 820)); S.rush = .5 * hump(x, 120, 300, 720); S.vel = .07 * hump(x, 120, 300, 620); S.bend = .035 + .05 * seg(x, 190, 600); S.tilt = .10 * (t.at[0] > .5 ? 1 : -1); S.sweep = lerp(-.3, 1.7, out3(seg(x, 360, 860))); S.swa = .6 * hump(x, 360, 520, 860); }
-    else if (t.kind === "heal") { S.za = .10 * in2(seg(e, 0, 420)); S.zb = -.07 * (1 - out4(seg(e, 40, 640))); S.open = far * 1.9 * (1 - out3(seg(e, 0, 330))) * (1 - seg(e, 260, 400)) + .012 * (1 - seg(e, 360, 520)); S.len = lerp(3.8, .16, out3(seg(e, 90, 470))) * (1 - .9 * seg(e, 470, 620)); S.lit = 1.1 * seg(e, 0, 120) * (1 - seg(e, 470, 630)); S.bend = .05; S.tilt = .10 * (t.at[0] > .5 ? 1 : -1); S.rush = .3 * hump(e, 0, 140, 420); }
-    else S.melt = io(seg(e, 0, t.ms)); }
-  function finish(){ const t = T; T = null; if (t) { A = B; B = null; if (snap) { free(snap); snap = null; } A.z = 0; A.cx = 0; arrive(); for (const f of t.done) f(); } }
-  const arrive = () => { dispatchEvent(new CustomEvent("world:arrive", { detail: { place: A ? A.place : goal.place, champ: goal.champ, stage: goal.stage } })); };
-  /* the new way. v is where to; whoever waited for the old one is told it is over */
-  function depart(v, kind, at, dir, ms){ return new Promise(res => { if (T) { const old = T; still(); T = null; for (const f of old.done) f(); } B = v; T = { kind, ms: ms || KIND[kind], e: 0, held: 0, at: at || [.5, .5], dir: dir || 1, seed: Math.random(), done: [res], hold: kind === "travel" ? 240 : kind === "heal" ? 0 : kind === "fade" ? 0 : 110 }; wake(); if (kind === "cut") finish(); }); }
-  /* the picture as it is now, kept as a still, to leave from in the middle of a journey */
-  function still(){ if (!RT || !gl || gl.isContextLost()) { A = B || A; return; } if (!snap) snap = target(RT.w, RT.h, fmt); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.hd.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, snap.f); gl.blitFramebuffer(0, 0, RT.w, RT.h, 0, 0, RT.w, RT.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); into(null); A = { ...(B || A), still: snap, ch: null, old: null }; }
-  const loaded = v => !v || (v.room.ok || v.room.gone) && (!v.ch || settled(only(v.ch)));
-
-  const put = p => p && isFinite(p.x) && isFinite(p.y) ? [clamp(p.x / vw, -.1, 1.1), clamp(p.y / vh, -.1, 1.1)] : null;
-  let led = 0, ledKey = ""; const lead = () => { led = performance.now() + 1500; ledKey = key(); }; /* somebody said where to go before the page got there: the world doesn't turn back meanwhile */
-  function place(id, o = {}){ if (!PLACES[id]) return Promise.resolve(); lead(); const to = { place: id, champ: null, stage: null }; if (same(goal, to)) return T ? new Promise(r => T.done.push(r)) : Promise.resolve(); const was = goal; goal = to; clearSigs(); mark(); base(); weatherOf(); if (!on || !A) { if (A) { A = view(id, null, null); } setTimeout(arrive); return Promise.resolve(); }
-    if (was.place === id && was.stage === "hall") { const v = B || A; if (v.ch) { v.ch.to = 0; v.old = v.ch; v.ch = null; } setTimeout(arrive); return Promise.resolve(); } /* the stage empties, the place stays */
-    const at = put(o.from), kind = o.kind === "cut" ? "cut" : o.kind === "fade" ? "fade" : was.champ && was.stage === "page" && at ? "heal" : "travel", a = ORDER.indexOf(was.place), b = ORDER.indexOf(id), dir = o.dir || (was.champ && was.stage === "page" ? -1 : Math.sign(b - a) || 1); return depart(view(id, null, null), kind, kind === "travel" ? [.5 + dir * .16, .5] : at, dir); }
-  function champ(id, o = {}){ if (typeof byId !== "undefined" && !byId[id]) return Promise.resolve(); lead(); const w = who(id), hall = o.stage === "hall", to = { place: hall ? PLACES[o.place] ? o.place : goal.stage === "page" || !ORDER.includes(goal.place) ? "hall" : goal.place : PLACES[o.realm] ? o.realm : w.realm, champ: id, stage: hall ? "hall" : "page" }; if (same(goal, to)) { if (o.via === "signature") play(o.sig || w.sig, id, o); return T ? new Promise(r => T.done.push(r)) : Promise.resolve(); }
-    const was = goal; goal = to; clearSigs(hall && was.stage === "hall"); mark(); base(); weatherOf(); if (!on || !A) { if (A) A = view(to.place, lay0(id, { stage: to.stage }), to.stage); setTimeout(arrive); return Promise.resolve(); }
-    const at = put(o.at), sig = o.via === "signature" && play(o.sig || w.sig, id, o); let p;
-    if (hall && was.place === to.place && was.stage !== "page") { const v = B || A, l = lay0(id, { stage: "hall", sp: o.via === "cut" ? 99 : 2.2 }); if (v.ch) { v.ch.to = 0; v.ch.sp = 2.8; v.old = v.ch; } v.ch = l; p = T ? new Promise(r => T.done.push(r)) : new Promise(r => { l.land = r; }); wake(); }
-    else { const v = view(to.place, lay0(id, { stage: to.stage, sp: o.via === "fade" ? 2.4 : 1.9 }), to.stage); p = depart(v, o.via === "cut" ? "cut" : o.via === "fade" ? "fade" : was.stage === "page" ? "swap" : "tear", at || [.5, .42], 1); if (o.via === "cut") v.ch.k = 1; else if (o.via !== "fade") flash(w.a, .9, 700, 130); }
-    return sig ? Promise.all([p, sig]).then(() => {}) : p; }
-  function preload(id){ if (!on || !id) return; if (PLACES[id]) { room(id); return; } const w = who(id), u = enter(id); pic(u.h || u.c, { mip: true }); room(w.realm); if (w.sig) warm(w.sig, id); }
-
-  /* ----- light that comes and goes, ripples, weather, mood ----- */
-  const FL = { c: [0, 0, 0], p: 0, t: 0, ms: 1, wait: 0 }, flash = (c, p = 1, ms = 500, wait = 0) => { FL.c = c.map(v => v * v); FL.p = p; FL.t = 0; FL.ms = Math.max(60, ms); FL.wait = wait; wake(); };
-  const col = c => Array.isArray(c) ? Math.max(...c) > 1 ? c.map(v => v / 255) : c : /^#[0-9a-f]{6}$/i.test(c || "") ? GLX.rgb(c) : [.5, .96, .92];
-  function light(c, p = 1, ms = 500){ if (on) flash(col(c), clamp(p, 0, 4), ms); }
-  const waves = Array.from({ length: 4 }, () => ({ x: 0, y: 0, t: 0, p: 0, c: [0, 1, 1] })), bufW = new Float32Array(16), bufC = new Float32Array(12); let nw = 0;
-  function pulse(x, y, power = 1, c){ if (!on || FLOW.lv() !== 2) return; const w = waves[nw = (nw + 1) % 4], k = col(c); w.x = (x / vw - .5) * asp; w.y = .5 - y / vh; w.t = 0; w.p = clamp(power, 0, 1.6) * (goal.stage === "page" ? .75 : 1); w.c = k.map(v => v * v); wake(); }
-  /* kind: how many (on a big chip), size, spin, stretch, flip · velocity x, y, sway, its speed · shape, over instead of light · alpha, light, twinkle, how many are far · colours: 0 a, 1 b, or its own */
-  const BITS = { dust: [420, .0030, 0, 0, 0, .006, -.004, .012, .8, 0, 0, .34, .9, .7, 1.1, [.9, .85, .75], [.7, .75, .9]], motes: [260, .0046, 0, 0, 0, .004, -.014, .020, 1, 0, 0, .55, 1.6, .9, 1.3, 0, 1], embers: [420, .0042, 0, .030, 0, .035, -.085, .030, 2.2, 2, 0, .85, 3.2, .8, 1.2, [1, .36, .08], [1, .62, .20]], sparks: [300, .0030, 0, .045, 0, .060, -.13, .035, 3, 2, 0, .9, 4, .6, 1.4, [1, .55, .16], 0],
-    snow: [620, .0060, .5, 0, 0, .022, .070, .020, 1.2, 7, 1, .75, .85, 0, 1.1, [.80, .90, 1], [.95, .98, 1]], rain: [700, .0014, 0, .055, 0, -.09, 1.25, 0, 1, 1, 0, .34, .85, 0, 1, [.50, .66, .95], [.75, .85, 1]], petals: [170, .0130, .9, 0, 1, .070, .062, .040, 1.3, 3, 1, .95, .85, 0, .9, [.95, .42, .62], [1, .74, .84]], leaves: [120, .0125, .8, 0, 1, .085, .070, .050, 1.2, 4, 1, .95, .75, 0, .9, [.36, .52, .12], [.72, .46, .10]],
-    sand: [620, .0017, 0, .070, 0, .34, .030, .030, 1.6, 1, 0, .32, .9, .3, .9, [1, .74, .42], [.85, .58, .30]], stars: [340, .0032, 0, 0, 0, .0016, -.0010, .002, .3, 2, 0, .9, 2.2, 1, 1.9, [.85, .90, 1], 0], spores: [220, .0058, 0, 0, 0, .008, -.020, .034, .9, 2, 0, .5, 1.4, .9, 1.1, 0, 1], mist: [34, .150, .06, 0, 0, .012, -.002, .030, .4, 5, 1, .13, .30, 0, .8, [.55, .72, .85], [.75, .82, .95]], bubbles: [150, .0062, 0, 0, 0, .004, -.050, .022, 1.7, 6, 0, .5, .8, 0, 1.1, [.45, .90, .95], [.80, 1, 1]] };
-  const sky = [{ k: null, a: 0, to: 0, seed: 1 }, { k: null, a: 0, to: 0, seed: 7000 }]; let forced = undefined;
-  function setSky(k, amt){ if (!BITS[k]) k = null; amt = clamp(amt == null ? 1 : amt, 0, 1); const c = sky.find(s => s.k === k && k); for (const s of sky) s.to = 0; if (!k || !amt) return; if (c) { c.to = amt; return; } const s = sky[0].a <= sky[1].a ? sky[0] : sky[1]; s.k = k; s.a = 0; s.to = amt; }
-  function weatherOf(){ if (forced !== undefined) return; const w = goal.champ && goal.stage === "page" ? who(goal.champ) : null, S = PLACES[goal.place]; let k = S.w, a = S.amt; if (w && w.weather) { const x = w.weather; if (typeof x === "string") { k = x; a = .9; } else { k = x.kind || k; a = x.amount == null ? .9 : x.amount; } } setSky(k, a); }
-  function weather(k, amt){ if (k == null) { forced = undefined; weatherOf(); } else { forced = k; setSky(k, amt); } wake(); }
-  const GR = { sat: 1, gain: 1, tint: [1, 1, 1] }, gr = { sat: 1, gain: 1, tint: [1, 1, 1] }, mood = (o = {}) => { const g = o.grade || {}; GR.sat = g.sat == null ? 1 : g.sat; GR.gain = g.gain == null ? 1 : g.gain; GR.tint = Array.isArray(g.tint) ? g.tint : [1, 1, 1]; wake(); };
-  /* the colours everything alive uses: the place's own light, or the champion's */
-  const hue = { a: [.07, .8, .74], b: [.85, .63, .25] };
-  let thOf = null, th = null; const theme = () => { if (thOf === goal) return th; thOf = goal; const w = goal.champ && who(goal.champ); return th = w ? [w.a, w.b] : [PLACES[goal.place].lc, GOLDL]; }; /* goal is a new object every time it changes */
-
-  /* ================================================================ signatures ================================================================ */
-  const SG = new Map(), sigs = [];
-  /* a signature that stays behind as a trace is kept: it is over for whoever waited, and counts for nothing but the picture. clearSigs(true) takes only the trace */
-  let noTrace = false; const clearSigs = only => { for (let i = sigs.length - 1; i >= 0; i--) if (!only || sigs[i].kept) { sigs[i].done(); sigs.splice(i, 1); } }, playing = () => { let n = 0; for (const s of sigs) if (!s.kept) n++; return n; };
-  const LIBU = "uniform float uP,uS,uT,uAsp;uniform vec2 uAt,uFace,uSRes;uniform vec4 uArt;uniform vec3 uA,uB,uHot;uniform sampler2D uD,uRgb;uniform vec4 uSWin;\n" + NZ + `float seamx(float y,float t){return sin(y*2.3+1.7)*.5+.55*sin(y*5.1-t*.4)*.35;}
-vec3 art(vec2 p){vec2 c=vec2((p.x-uArt.x)/max(uArt.z-uArt.x,1e-4),(uArt.w-p.y)/max(uArt.w-uArt.y,1e-4));if(c.x<0.||c.y<0.||c.x>1.||c.y>1.)return vec3(0.);vec3 a=textureLod(uRgb,c,0.).rgb;return a*a;}
-float dep(vec2 p){return textureLod(uD,uSWin.xy+vec2(p.x/uAsp,-p.y)*uSWin.zw,1.).r;}
-`;
-  const sig = (name, fn, o = {}) => { SG.set(name, { fn, ms: o.ms || 1400, keep: !!o.keep }); };
-  const O = { gl: null, kit: null, layer: "back", t: 0, sec: 0, ms: 1, params: {}, kept: false, at: [0, 0], face: [0, 0], art: [0, 0, 0, 0], colors: { a: [1, 1, 1], b: [1, 1, 1], hot: [1, 1, 1] }, tex: { art: null, noise: null, depth: null, map: null } };
-  let dry = false, lyr = null; /* dry: only have the programs made, draw nothing */
-  function sprog(k, points, frag, vert){ let g = own.get(k); if (!g) { g = program(points ? `#version 300 es\n${HEAD.slice(16)}layout(location=0) in vec2 a;out vec2 zq;out vec4 zc;uniform float uSeed;\n${LIBU}${vert}\nvoid main(){int i=gl_InstanceID;float n=float(i)*4.+uSeed;vec4 r=vec4(h4(n+1.),h4(n+2.),h4(n+3.),h4(n+4.)),r2=vec4(h4(n+40001.),h4(n+40002.),h4(n+40003.),h4(n+40004.));vec2 pos=vec2(0.),size=vec2(0.);float ro=0.;vec4 col=vec4(0.);pt(i,r,r2,pos,size,ro,col);vec2 m=a*size;float c=cos(ro),s=sin(ro);pos+=vec2(c*m.x-s*m.y,s*m.x+c*m.y);zq=a;zc=col;gl_Position=vec4(pos.x*2./uAsp,pos.y*2.,0.,1.);}` : VERT,
-      HEAD + enc(hdr) + LIBU + (points ? `in vec2 zq;in vec4 zc;out vec4 zo;\n${frag || "vec4 dot4(vec2 q,vec4 col){float a=sst(1.,0.,length(q));return col*a*a;}"}\nvoid main(){vec4 c=dot4(zq,zc);if(!(abs(c.r)+abs(c.g)+abs(c.b)+abs(c.a)<1e4))discard;zo=vec4(enc(c.rgb),clamp(c.a,0.,1.));}` : `out vec4 zo;\n${frag}\nvoid main(){vec2 uv=gl_FragCoord.xy/uSRes;vec4 c=fx((uv-.5)*vec2(uAsp,1.),uv);if(!(abs(c.r)+abs(c.g)+abs(c.b)+abs(c.a)<1e4))discard;zo=vec4(enc(c.rgb),clamp(c.a,0.,1.));}`)); g.name = "sig " + k; own.set(k, g); }
-    g.used = ++seq; if (!done(g) || !good(g)) return null; return g; }
-  function given(o, U){ const w = lyr; u1("uP", o.t); u1("uS", o.sec); u1("uT", clock); u1("uAsp", asp); u2("uAt", o.at[0], o.at[1]); u2("uFace", o.face[0], o.face[1]); u4("uArt", o.art[0], o.art[1], o.art[2], o.art[3]); u3("uA", o.colors.a); u3("uB", o.colors.b); u3("uHot", o.colors.hot); u2("uSRes", RT.w, RT.h); if (w) u4("uSWin", w.win[0], w.win[1], w.win[2], w.win[3]); bind(1, o.tex.map, "uD"); bind(2, noise, "uN"); bind(3, o.tex.art, "uRgb"); let n = 4;
-    if (U) for (const k in U) { const v = U[k]; if (typeof v === "number") u1(k, v); else if (v && v.tex) bind(n++, v.tex, k); else if (v && v.length === 2) u2(k, v[0], v[1]); else if (v && v.length === 3) u3(k, v); else if (v) u4(k, v[0], v[1], v[2], v[3]); } }
-  const kit = { get tier(){ return Q; }, get asp(){ return asp; }, lerp, k: (a, b) => { const x = clamp((O.t - a) / (b - a || 1e-6), 0, 1); return x * x * (3 - 2 * x); },
-    pass(k, frag, U, o = {}){ const g = sprog(k, false, frag); if (!g || dry) return; use(g); mode2(o.blend === "over" ? "pm" : o.blend === "mul" ? "mul" : "add"); given(O, U); const b = o.box; if (b) { const x0 = clamp(Math.floor((b[0] / asp + .5) * RT.w), 0, RT.w), x1 = clamp(Math.ceil((b[2] / asp + .5) * RT.w), 0, RT.w), y0 = clamp(Math.floor((b[1] + .5) * RT.h), 0, RT.h), y1 = clamp(Math.ceil((b[3] + .5) * RT.h), 0, RT.h); if (x1 <= x0 || y1 <= y0) return; gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, x1 - x0, y1 - y0); } full(); if (b) gl.disable(gl.SCISSOR_TEST); },
-    points(k, s, U, o = {}){ const g = sprog(k, true, s.frag, s.vert); if (!g || dry) return; use(g); mode2(o.blend === "over" ? "pm" : "add"); given(O, U); u1("uSeed", s.seed || 0); quad(Math.max(1, Math.round(Math.min(s.n, 4000) * [.35, .65, 1][Q]))); } };
-  function run(s, layer){ O.gl = gl; O.kit = kit; O.layer = layer; O.t = s.kept ? 1 : clamp(s.e / s.ms, 0, 1); O.kept = !!s.kept; O.sec = s.e / 1000; O.ms = s.ms; O.params = s.params; O.at = s.at; O.colors = s.colors; const l = lyr && lyr.box, ch = B && B.ch || A && A.ch; if (s.face) O.face = s.face; else if (l) { O.face = lyr.face; } O.art = l || O.art; O.tex.art = ch && artTex(ch) ? artTex(ch).tex : blank; O.tex.noise = noise; O.tex.map = O.tex.depth = lyr && lyr.map || flatMap; O.id = s.id; try { s.fn(O); } catch (x) { s.e = s.ms; s.keep = s.kept = false; if (GLX.forced) console.warn("GLX sig", s.name, x); } cur = null; gl.disable(gl.SCISSOR_TEST); }
-  function play(name, id, o = {}){ const d = SG.get(name); if (!d || !on) return null; const w = id ? who(id) : { a: hue.a, b: hue.b, params: {} }, a = col(o.a || w.a).map(v => v * v), b = col(o.b || w.b).map(v => v * v), at = put(o.at) || [.5, .42], fc = put(o.face); if (id && sigs.some(s => s.kept && s.id === id)) clearSigs(true); return new Promise(res => { sigs.push({ name, id, fn: d.fn, keep: d.keep && !noTrace, kept: false, e: 0, ms: o.ms || w.params && w.params.ms || d.ms, params: { ...(w.params || {}), ...(o.params || {}) }, at: [(at[0] - .5) * asp, .5 - at[1]], face: fc && [(fc[0] - .5) * asp, .5 - fc[1]], colors: { a, b, hot: a.map(v => lerp(Math.min(1, v * 1.6), 1, .7)) }, done: res }); if (playing() > 3) { const i = sigs.findIndex(s => !s.kept); sigs[i].done(); sigs.splice(i, 1); } wake(); }); }
-  /* have a signature's programs made before anybody presses: it is run without drawing */
-  function warm(name, id){ const d = SG.get(name); if (!d || d.warm === gen || !gl || !RT) return; d.warm = gen; dry = true; const w = who(id); for (const l of ["back", "front"]) for (const e of [.02, .5, .98, 1.3]) run({ name, id, fn: d.fn, e: d.ms * e, ms: d.ms, params: w.params || {}, at: [0, 0], colors: { a: w.a, b: w.b, hot: [1, 1, 1] } }, l); dry = false; if (own.size > 40) { const l = [...own].sort((a, b) => a[1].used - b[1].used); for (const [k, g] of l.slice(0, own.size - 40)) { gl.deleteProgram(g.p); own.delete(k); } } }
-
-  /* ================================================================ one frame ================================================================ */
-  const eye = { x: 0, y: 0, s: 0, lx: .5, ly: .5, lk: 0 }, box = [0, 0, 0, 0], vbox = [0, 0, 0, 0], faceP = [0, 0]; let scrollAt = 0, up = false;
-  /* the window a view has on its painting: as large as fits, with a little spare round it for the camera to lean into */
-  function aim(v, z, x){ const r = v.room, p = r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9, sx = (asp > p ? 1 : asp / p) / 1.085, sy = (asp > p ? p / asp : 1) / 1.085, L = r.J.light || [.5, .36], w = v.win || (v.win = [0, 0, 1, 1]), nar = clamp((1.1 - asp) * 2, 0, 1); w[0] = clamp(lerp(.5, L[0], nar), sx / 2 + .035, 1 - sx / 2 - .035); w[1] = .5; w[2] = sx; w[3] = sy; if (sx > .92) w[0] = .5;
-    v.L = L; v.F = v.F || [0, 0]; v.F[0] = lerp(w[0], L[0], .6); v.F[1] = lerp(.5, L[1], .6); const cam = v.cam || (v.cam = [0, 0, 0, 0]); const t = clock; cam[0] = (eye.x * .0125 + fr.x * .016 + .0040 * Math.sin(t * .11) + .0016 * Math.sin(t * .29 + 1)) * sx + x; cam[1] = (eye.y * .0085 + fr.y * .014 + .0026 * Math.sin(t * .137 + 2) + clamp(eye.s, 0, 1.2) * .012) * sy; cam[2] = z + .012 * Math.sin(t * .071); cam[3] = .34; return w; }
-  const setView = v => { u4("uWin", v.win[0], v.win[1], v.win[2], v.win[3]); u4("uCam", v.cam[0], v.cam[1], v.cam[2], v.cam[3]); u2("uF", v.F[0], v.F[1]); };
-  const setSeam = side => { u1("uAsp", asp); u1("uT", clock); const t = T; if (t && side) { IN[1] = OUT[1] = S.melt; u4("uSa", t.at[0], t.at[1], t.kind === "fade" ? 0 : S.open, S.lit); u4("uSb", S.bend, S.tilt, S.len, t.seed); u3("uMode", side > 0 ? IN : OUT); } else u3("uMode", ALL); };
-  const ALL = [0, -1, 0], IN = [1, -1, 0], OUT = [-1, -1, 0], flashNow = [0, 0, 0], tintNow = [1, 1, 1];
-  const lod = (r, s) => Math.max(0, Math.log2(Math.max(1e-3, r.pic.w * s / RT.w))) + fr.blur * 2.6;
-
-  function drawPlace(v, side, sweep){ const r = v.room, D = r.S; use(P.scene); bind(0, r.ok ? r.pic.tex : blank, "uPic"); bind(1, r.map ? r.map.t : flatMap, "uMap"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); setView(v); u2("uL", v.L[0], v.L[1]); const w = r.J.water; u4("uWat", w ? w[0] : 0, w ? w[1] : 0, w ? 1 : 0, r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9); u4("uCur", eye.lx, eye.ly, eye.lk * (v.ch && v.stage === "page" ? .5 : 1), 26); u4("uFogK", D.d * (1 + .5 * S.rush), 0, 0, r.inK); u1("uEm", D.em); u1("uLod", r.ok ? lod(r, v.win[2]) : 0); u4("uGr", D.sat * gr.sat, D.gain * gr.gain, 0, 0); tintNow[0] = gr.tint[0]; tintNow[1] = gr.tint[1]; tintNow[2] = gr.tint[2]; u3("uTint", tintNow); u3("uLc", D.lc); u3("uFog", D.fog); u3("uFl", flashNow); if (sweep) u4("uSwp", S.sweep * asp, 3.2, T ? T.dir : 1, S.swa); else u4("uSwp", 0, 1, 1, 0); full(); }
-  /* where somebody's picture lies, in p space: big enough to matter, whole, and with their face on the spot the page wants it */
-  function lieOf(l, ma){ const page = l.stage === "page", nar = vw < 900 || asp < 1.1, fx = l.f[0], fy = l.f[1]; let tx, ty, w; if (page) { tx = nar ? 0 : .185 * asp; ty = nar ? .5 - .235 : .5 - .335; w = nar ? Math.max(1.02, asp * 1.02) : .84 * asp; } else { tx = nar ? 0 : .20 * asp; ty = nar ? .16 : .10; w = nar ? Math.max(.92, asp) : .70 * asp; }
-    tx = lerp(tx, fr.sx, fr.sk); ty = lerp(ty, fr.sy, fr.sk); let h = w / ma, k = 1; if (page) { if (h * fy < .60 - ty) k = Math.max(k, (.60 - ty) / Math.max(.05, h * fy)); if (!nar && w * (1 - fx) < asp / 2 + .02 - tx) k = Math.max(k, (asp / 2 + .02 - tx) / Math.max(.05, w * (1 - fx))); k = Math.min(k, 1.45); ty += clamp(.57 - ty - h * k * fy, 0, .12) * (1 - fr.sk); } const e = 1 - (1 - clamp(l.k, 0, 1)) ** 3; k *= fr.zoom * (1 + .010 * Math.sin(clock * .09 + 1)) * lerp(1.10, 1, e); w *= k; h *= k;
-    const px = (eye.x * .010 + fr.x * .012 + .0030 * Math.sin(clock * .11)) * -1.0, py = (eye.y * .007 + fr.y * .010) + clamp(eye.s, 0, 1.2) * .05; vbox[0] = tx - fx * w - px * -1; vbox[2] = vbox[0] + w; vbox[3] = ty + fy * h + py; vbox[1] = vbox[3] - h; faceP[0] = vbox[0] + fx * w; faceP[1] = vbox[3] - fy * h; }
-  const artTex = l => { second(l); const t = only(l); return t.state === 3 ? t : null; };
-  function drawArt(v, l, side){ const t = artTex(l); if (!t || l.k <= 0 || l.dead) return; lieOf(l, t.w / t.h); const D = v.room.S, page = l.stage === "page"; use(P.art); mode2("sa"); bind(0, t.tex, "uPic"); bind(2, noise, "uN"); u4("uBox", vbox[0], vbox[1], vbox[2], vbox[3]); u2("uRes", RT.w, RT.h); setSeam(side); u2("uTs", t.w, t.h); u2("uFc", l.f[0], l.f[1]); u4("uCur", eye.lx, eye.ly, eye.lk * .6, 20); u4("uIn", l.k, l.to ? .55 * (1 - clamp(l.k, 0, 1)) : 0, 1, l.to ? .6 : 1.2); if (page) u4("uFe", vw < 900 ? .16 : .46, vw < 900 ? .16 : .08, .12, .52); else u4("uFe", .30, .26, .16, .40); u3("uLc", D.lc); u3("uFl", flashNow); u3("uFog", D.fog); u3("uA", hue.a); quad(0); }
-  function drawView(v, side, sweep){ if (v.still) { use(P.flat); mode2(side > 0 ? "sa" : ""); bind(0, v.still.t, "uPic"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); u2("uF", T ? T.at[0] : .5, T ? T.at[1] : .5); u1("uZ", side > 0 ? 0 : Math.max(0, S.za) * .5); full(); return; }
-    mode2(side > 0 ? "sa" : ""); drawPlace(v, side, sweep); const mine = v === (B || A); if (mine) { const l = v.ch; lyr = v; v.map = v.room.map ? v.room.map.t : flatMap; v.box = null; if (l) { const t = artTex(l); lieOf(l, t ? t.w / t.h : 16 / 9); for (let i = 0; i < 4; i++) box[i] = vbox[i]; v.box = box; v.face = fc2; fc2[0] = faceP[0]; fc2[1] = faceP[1]; } for (const s of sigs) run(s, "back"); }
-    if (v.old) drawArt(v, v.old, side); if (v.ch) drawArt(v, v.ch, side); if (mine) for (const s of sigs) run(s, "front");
-    if (v.room.fg && v.room.fg.state === 3) { use(P.fg); mode2("sa"); bind(0, v.room.fg.tex, "uPic"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); setView(v); u3("uFl", flashNow); u1("uLod", Math.max(0, Math.log2(v.room.fg.w * v.win[2] / RT.w)) + fr.blur * 2.6); full(); } }
-  const fc2 = [0, 0], WHITE = [1, 1, 1];
-  const hueOf = (c, d) => c === 0 ? hue.a : c === 1 ? hue.b : c || d;
-  function drawSky(v, z0, z1, amt){ for (const s of sky) { if (!s.k || s.a < .01) continue; const b = BITS[s.k], n = Math.max(1, Math.round(b[0] * [.30, .6, 1][Q])); use(P.bit); mode2("pm"); bind(1, v.room.map ? v.room.map.t : flatMap, "uMap"); setView(v); u4("uVel", b[5], b[6], b[7], b[8]); u4("uSz", b[1], b[2], b[3], b[4]); u4("uZr", z0, !Q && b[9] >= 3 && b[9] <= 4 ? Math.min(z1, .92) : z1, 0, 0); /* a small chip has too few pixels for the big soft petals right in front of you */ u4("uCl", b[11] * amt, b[12], b[13], b[14]); u3("uC1", hueOf(b[15], WHITE)); u3("uC2", hueOf(b[16], WHITE)); u2("uRes", RT.w, RT.h); u1("uAsp", asp); u1("uT", clock); u1("uSeed", s.seed); u1("uAmt", s.a); u1("uN0", n); u1("uRush", S.vel * 12); u1("uAdd", b[10]); ui("uKind", b[9]); quad(n); } }
-
-  function paint(){
-    const v = B || A, a = S.inv ? B : A, b = S.inv ? A : B; if (!A) return; targets(); aim(A, S.za, S.xa); if (B) aim(B, S.zb, S.xb);
-    into(RT.hd); gl.disable(gl.SCISSOR_TEST); drawView(a, b ? -1 : 0, a === v); if (b) { drawView(b, 1, b === v); if (T.kind !== "fade" && S.lit > .004) { use(P.rim); mode2("pm"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(1); u3("uA", hue.a); u3("uB", goal.champ ? hue.b : hue.a); full(); } }
-    /* somebody's picture stands at a depth of its own: what falls behind it was drawn into it already, so only what is nearer than it goes on top */
-    const w = v.still ? A : v; if (v.win) { const ch = v.ch && v.ch.k > .5; drawSky(v, ch ? .62 : 0, 9, ch ? .9 : 1); }
-    if (v.win) { use(P.near); mode2("sa"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); u1("uAsp", asp); u1("uT", clock); setView(v); const D = v.room.S; u2("uL", v.L[0], v.L[1]); u4("uNr", D.d * (v.ch && v.stage === "page" ? .40 : .62), S.rush, warp, .13); u3("uFog", D.fog); u3("uLc", D.lc); full(); }
-    /* small copies, then back up again */
-    mode2(""); use(P.down); let s = RT.hd; for (let i = 0; i < RT.d.length; i++) { const t = RT.d[i]; into(t); bind(0, s.t, "uPic"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", i ? 0 : .12); full(); s = t; }
-    use(P.up); for (let i = RT.u.length - 1; i >= 0; i--) { const t = RT.u[i]; into(t); bind(0, RT.d[i].t, "uPic"); bind(1, s.t, "uSm"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", .68); full(); s = t; }
-    if (RT.ry) { into(RT.ry); use(P.rays); bind(0, RT.d[1].t, "uPic"); u2("uRes", RT.ry.w, RT.ry.h); let lx = .5, ly = .6; if (v.win) { const z = 1 + v.cam[2] * .12; lx = .5 + (v.F[0] + (v.L[0] - v.F[0]) * z - v.win[0]) / v.win[2]; ly = .5 - (v.F[1] + (v.L[1] - v.F[1]) * z - v.win[1]) / v.win[3]; } u2("uL", clamp(lx, -.3, 1.3), clamp(ly, -.3, 1.3)); full(); }
-    into(null); use(P.post); bind(0, RT.hd.t, "uPic"); bind(1, s.t, "uBl"); bind(3, RT.ry ? RT.ry.t : blank, "uRy"); u2("uRes", W, H); u1("uAsp", asp); u1("uT", clock % 97); u4("uK", .075 + .06 * S.lit, RT.ry ? .34 : 0, fr.dim, fr.blur * .85); u4("uFlo", fr.fy, fr.fa * ground, .20, 0); u4("uSid", fr.dx, fr.da * ground, .26, 0); u4("uV", S.vel, .52, 0, 0); if (T) u2("uVc", T.at[0], 1 - T.at[1]); else u2("uVc", .5, .5); gl.uniform4fv(loc("uW[0]"), bufW); gl.uniform3fv(loc("uWc[0]"), bufC); full();
-    for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
-  }
-
-  /* ----- while a champion makes their entrance the dark ground for reading steps back, so the realm fills the screen: to a fifth, until six tenths of the way, back by nine tenths. Only while there is nothing
-     to read: the moment any of the page can be seen (it arrived, the entrance was skipped, somebody scrolled) the whole ground is there at once, and stays for the rest of that entrance ----- */
-  let ground = 1; const unread = () => { if (R.classList.contains("w-go")) return true; return wrapEl.dataset.open === "true" && +getComputedStyle(wrapEl).opacity < .02; };
-  function lift(dt){ let s = null; if (goal.champ && goal.stage === "page") for (const x of sigs) if (!x.kept && x.id === goal.champ) { s = x; break; } if (!s || s.read) { ground = 1; return; }
-    if (!unread()) { ground = 1; if (wrapEl.dataset.open === "true") { s.read = true; for (const k of ["fy", "fa", "dx", "da", "dim"]) { fr[k] = ft[k]; fv[k] = 0; } } return; }
-    s.hid = (s.hid || 0) + dt * 1000; const k = s.e / s.ms; ground = lerp(1, lerp(.2, 1, io(seg(k, .6, .9))), io(seg(s.hid, 0, 160))); }
-
-  /* ----- asleep and awake: 40 seconds after you last touched anything (15 on a phone) the world slows to a stop, and one movement wakes it ----- */
-  let touched = performance.now(), pace = 1, asleep = false; const wake = () => { touched = performance.now(); if (asleep) { asleep = false; R.classList.remove("asleep"); } }; /* taking the class off starts the loops again (flow.js watches it) */
-  for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"]) addEventListener(e, wake, { passive: true, capture: true });
-  const poke = () => { if (asleep) wake(); };
-  /* ----- keeping up: if frames come late while it runs, it draws fewer pixels, then goes away until Rift is opened again ----- */
-  const fit = { n: 0, late: 0, last: 0 }; let tired = 0; function keep(){ if (GLX.forced) return; const t = performance.now(), d = t - fit.last; fit.last = t; if (d > 400) return; fit.n++; if (d > (STEPS[step][2] === 60 ? 26 : 46)) fit.late++; if (fit.n < 90) return; const bad = fit.late / fit.n; fit.n = fit.late = 0; if (bad < .4) return; if (!noTrace && sigs.some(s => s.kept)) { noTrace = true; clearSigs(true); return; } /* traces go first; the pixels only if that wasn't enough */ if (step < STEPS.length - 1) { step++; size(); restart(); } else if (++tired > 1) off(); else { off(); setTimeout(() => { if (FX.level === 2) resume(); }, 6e5); } } /* one busy spell (a game loading) only puts it away for ten minutes */
-
-  function draw(_, dt){
-    if (!on || !ready0 || gl.isContextLost()) return; const now = performance.now(), sleepy = !T && !playing() && !pend.length && now - touched > (vw < 900 ? 15e3 : 40e3) && FLOW.held === false; pace = lerp(pace, sleepy ? 0 : 1, 1 - Math.exp(-dt * (sleepy ? .9 : 6))); if (sleepy && pace < .012) { fit.last = 0; asleep = true; R.classList.add("asleep"); return false; } keep(); if (!on) return false;
-    follow(false); clock += dt * pace; if (clock > 3600) clock -= 3600; upload(); for (const r of rooms.values()) if (!r.ok && prep(r)) { break; } for (const r of rooms.values()) if (r.ok && r.inK < 1) r.inK = Math.min(1, r.inK + (live(r) ? dt * 2.2 : 1));
-    const th = theme(), k = 1 - Math.exp(-dt * (T ? 9 : 3)); for (let i = 0; i < 3; i++) { hue.a[i] = lerp(hue.a[i], th[0][i], k); hue.b[i] = lerp(hue.b[i], th[1][i], k); gr.tint[i] = lerp(gr.tint[i], GR.tint[i], k); } gr.sat = lerp(gr.sat, GR.sat, k); gr.gain = lerp(gr.gain, GR.gain, k);
-    const p = FLOW.ptr, kp = 1 - Math.exp(-dt * 4.5), inn = p.in; eye.x = lerp(eye.x, inn ? clamp(p.x / vw * 2 - 1, -1, 1) : 0, kp * .7); eye.y = lerp(eye.y, inn ? clamp(p.y / vh * 2 - 1, -1, 1) : 0, kp * .7); if (inn) { if (eye.lk < .02) { eye.lx = p.x / vw; eye.ly = p.y / vh; } const kl = 1 - Math.exp(-dt * 11); eye.lx = lerp(eye.lx, p.x / vw, kl); eye.ly = lerp(eye.ly, p.y / vh, kl); } eye.lk = lerp(eye.lk, inn ? .42 : 0, kp); eye.s = lerp(eye.s, scrollAt, kp * 1.4); springs(dt);
-    for (const s of sky) { s.a += clamp(s.to - s.a, -dt * 1.1, dt * .9); if (s.a <= 0 && !s.to) s.k = null; }
-    for (let i = 0; i < 4; i++) { const w = waves[i]; if (w.p) { w.t += dt; if (w.t > 2.6) w.p = 0; } const j = i * 4; bufW[j] = w.x; bufW[j + 1] = w.y; bufW[j + 2] = w.t; bufW[j + 3] = w.p; bufC[i * 3] = w.c[0]; bufC[i * 3 + 1] = w.c[1]; bufC[i * 3 + 2] = w.c[2]; }
-    let f = 0; if (FL.p > 0) { if (FL.wait > 0) FL.wait -= dt * 1000; else { FL.t += dt * 1000; const x = FL.t / FL.ms; f = x >= 1 ? 0 : FL.p * Math.min(1, x * 12) * (1 - x) ** 2; if (x >= 1) FL.p = 0; } } for (let i = 0; i < 3; i++) flashNow[i] = f * FL.c[i];
-    /* on the way: it waits a moment in the fog when the next place is still being unpacked, never longer than a glance */
-    if (T) { const t = T, ms = dt * 1000; let g = ms; if (t.e + ms > t.hold && !loaded(B) && t.held < 900) { t.held += ms; g = Math.max(0, Math.min(ms, t.hold - t.e)); t.e += (ms - g) * .04; } t.e += g; warp += dt * (.35 + 2.4 * S.rush); if (warp > 64) warp -= 64; shape(t); if (t.e >= t.ms) finish(); } if (!T) Object.assign(S, N0);
-    AB[0] = A; AB[1] = B; for (const v of AB) if (v) { const l = v.ch; if (l && (v === (B || A)) && l.k < 1 && (artTex(l) || only(l).state === -1) && (!T || T.e > (T.kind === "tear" ? 210 : 120))) { l.k = Math.min(1, l.k + dt * l.sp); if (l.k >= 1 && l.land) { l.land(); l.land = null; arrive(); } } const o = v.old; if (o) { o.k = Math.min(o.k, 1) - dt * o.sp; if (o.k <= 0) v.old = null; } }
-    for (const s of sigs) s.e += dt * 1000; lift(dt); kept.clear(); for (const v of AB) if (v && v.ch) { const t = only(v.ch); t.used = ++seq; kept.add(t); }
-    paint(); for (let i = sigs.length - 1; i >= 0; i--) { const s = sigs[i]; if (s.kept || s.e < s.ms) continue; s.done(); if (s.keep && !noTrace) { clearSigs(true); s.kept = true; break; } sigs.splice(i, 1); }
-    if (!seen) { seen = true; R.classList.add("w-on"); dispatchEvent(new Event("world:ready")); }
-  }
-  const AB = [null, null]; let seen = false;
-
-  /* ================================================================ life ================================================================ */
-  /* the world goes where the page goes by itself. Anyone who wants a certain way there says so first (place, champ), and then this finds it already on its way */
-  const wrapEl = document.getElementById("panelWrap"), key = () => mode + "|" + (current || "") + "|" + (wrapEl.classList.contains("pg-go") ? 1 : 0); let ledAt = "";
-  let fm = "", fc = null, fg = false; function follow(force){ const go_ = wrapEl.classList.contains("pg-go"); if (!force && ledAt && !ledKey && mode === fm && current === fc && go_ === fg) return; fm = mode; fc = current; fg = go_; const k = key(); if (!force && k === ledAt) return; if (k === ledKey && performance.now() < led) return; ledAt = k; ledKey = ""; if (mode === "champ" && current && !wrapEl.classList.contains("pg-go")) { if (goal.champ !== current || goal.stage !== "page") champ(current, { via: on && A && goal.stage === "page" ? "travel" : "fade" }); ledKey = ""; return; } const h = TABS[mode] || "hall"; if (goal.place !== h || goal.stage === "page") place(h, { from: goal.stage === "page" ? home(goal.champ) : null, kind: "travel" }); ledKey = ""; }
-  /* the card somebody came from, for the seam to close on */
-  function home(id){ for (const e of document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)) { const r = FX.rect(e); if (r && FX.seen(r)) return r; } return { x: vw / 2, y: vh * .5 }; }
-  const mark = () => { const p = goal.place; R.dataset.place = p; if (files && files.has(`p/${p}.webp`)) R.style.setProperty("--wp", `url("${new URL(WP + p + ".webp", document.baseURI)}")`); else R.style.removeProperty("--wp"); }; /* the still painting, for when the living one isn't there */
-  let stop = null; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][2]); };
-  const show = () => { on = true; size(); document.body.prepend(cv); if (!A) { const c = goal.champ; A = view(goal.place, c ? lay0(c, { stage: goal.stage }) : null, goal.stage); if (A.ch) A.ch.k = .4; weatherOf(); if (!framed) { base(); Object.assign(fr, ft); } } ledAt = ""; restart(); R.classList.add("ae"); if (typeof AETHER !== "undefined") AETHER.alive(true); };
-  function off(){ if (!on) return; if (T) finish(); clearSigs(); if (typeof AETHER !== "undefined") AETHER.alive(false); on = false; seen = false; R.classList.remove("ae", "w-on"); if (stop) stop(); stop = null; if (cv) cv.remove(); }
-  const context = () => cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: !GLX.forced });
-  function start(){ if (on || tried || FLOW.lv() !== 2 || !GLX.able()) return; tried = true; cv = document.createElement("canvas"); cv.id = "aether"; cv.className = "world"; cv.setAttribute("aria-hidden", "true"); try { gl = context(); } catch {} if (!gl) return; const t = TIER(), q = wantQ(); Q = q != null ? q : t === 2 ? 2 : t === 1 ? /uhd|hd graphics/i.test(GLX.chip) ? 0 : 1 : 0; step = q != null ? [5, 3, 0][q] : t === 2 ? /apple/i.test(GLX.chip) ? 1 : 0 : t === 1 ? Q ? 3 : 4 : soft() ? 5 : 4; /* a MacBook runs on its battery */
-    cv.addEventListener("webglcontextlost", e => { e.preventDefault(); off(); A = B = T = null; }); cv.addEventListener("webglcontextrestored", () => { tried = true; build(); come(); }); index.then(() => { build(); come(); }); }
-  /* programs are made side by side by the driver; asking about one waits for it, so nobody asks until they say they are done */
-  function come(n = 0){ if (gl.isContextLost() || !P) return; if (!allReady() && n < 200) { setTimeout(come, 60, n + 1); return; } if (!par) { for (const k in P) if (!P[k].state) { if (!good(P[k])) return; setTimeout(come, 30, n + 1); return; } } if (!allGood()) return; if (!ready0) { size(); first(); } if (FX.level === 2 && !on) { A = null; show(); } }
-  const resume = () => { if (on || !gl || !ready0 || gl.isContextLost()) return; for (const v of [A]) if (v && v.still) A = null; show(); follow(true); };
-  /* what there is on disk: world.json (where the light is, the water, everybody's face) and the list of files the build wrote, so nothing that doesn't exist is ever asked for */
-  const get = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null), index = Promise.all([get("assets/world/world.json"), get("assets/world/files.json"), get("assets/world/hd.json")]).then(([w, f, h]) => { if (h && typeof h === "object") hdMap = h; if (w && typeof w === "object") WJ = { champs: w.champs || {}, places: w.places || {} }; files = new Set(Array.isArray(f) ? f : []); mark(); });
-  addEventListener("resize", () => { if (!on) return; size(); if (!framed) base(); if (FLOW.lv() !== 2) return; wake(); pace = 1; draw(0, 0); }); /* a new size wipes the picture, so it is drawn again at once, also while the loop rests */
-  addEventListener("scroll", e => { const t = e.target === document ? document.scrollingElement : e.target; if (t !== document.scrollingElement && t !== wrapEl) return; if ((t === wrapEl) !== !!(goal.stage === "page")) return; scrollAt = t.scrollTop / vh; for (const s of sigs) s.read = true; if (!framed && goal.stage === "page") { const k = clamp(scrollAt * 1.7, 0, 1); ft.fy = lerp(vw < 900 ? .34 : .44, -.1, k); ft.fa = lerp(.80, .86, k); ft.blur = k * .7; } }, { passive: true, capture: true });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!tried) setTimeout(start, 300); }); /* opened in a hidden tab */
-  /* motion turned down in Settings: the still painting comes back; turned up again: so does the world */
-  new MutationObserver(() => { if (FX.level === 2) { if (gl && ready0) resume(); else start(); } else off(); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
-  const watchPage = new MutationObserver(() => { if (!on) follow(false); }); watchPage.observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); watchPage.observe(wrapEl, { attributes: true, attributeFilter: ["data-open", "class"] });
-  /* after the first screen is up, so it never slows the opening; the other tabs' places a while later, one at a time */
+  new MutationObserver(look).observe(wrap, { attributes: true, attributeFilter: ["class", "data-open"] }); new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] });
+  /* motion turned down in Settings: the painted light comes back; turned up again: so does the world */
+  new MutationObserver(() => { if (FX.level === 2) { if (cv && K) resume(); else start(); } else off(); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
+  /* after the first screen is up, so it never slows the opening */
   const soon = () => ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(start, { timeout: 1200 }); if (document.getElementById("intro")) addEventListener("rift:open", () => setTimeout(soon, 60), { once: true }); else setTimeout(soon, 120); setTimeout(soon, 6000);
-  addEventListener("world:ready", () => { let i = 0; const next = () => { if (!on || i >= ORDER.length || !Q) return; if (T || document.hidden) { setTimeout(next, 700); return; } room(ORDER[i++]); setTimeout(next, 900); }; setTimeout(next, 1500); }, { once: true }); setTimeout(mark);
-
-  return { place, champ, preload, frame, pulse, light, weather, mood, sig, wake, start, follow, PLACES, who, play: (name, o = {}) => play(name, "id" in o ? o.id : goal.champ, o) || Promise.resolve(), get on(){ return on; }, get tier(){ return Q; }, get canvas(){ return cv; }, get at(){ return goal; }, get travelling(){ return T ? T.kind : null; }, get step(){ return step; }, get gl(){ return gl; }, set up(v){ up = v; }, get info(){ return { Q, fmt, step, W, H, scene: RT && [RT.w, RT.h], tex: tex.size, rooms: [...rooms.keys()], own: own.size, ground, sigs: sigs.map(s => [s.name, s.id, s.kept, s.e]), sky: sky.map(s => [s.k, +s.a.toFixed(2)]), e: T && T.e, held: T && T.held }; } };
+  return { wave, lower, rise, look, theme, mood, wake, get on(){ return on; }, get up(){ return !!cur.up; }, get canvas(){ return cv; }, get step(){ return step; } };
 })();
 /* ===== Portals: how one place becomes another =====
-   Changing tabs, opening a champion, Victory, Defeat and the versus screen are all one move: the seam opens in the world behind the page (flow-world.js) and you come out somewhere else. This file is the part
-   that has to do with the page: it lets what is on the screen go quickly, holds still while the page is rebuilt, and brings the new page in over a world that has already changed.
-   fx.js asks for one (PORTAL.scene, PORTAL.tab, PORTAL.clash) where it would otherwise slide a panel across. Without a graphics chip all of them return null and the panel slides, so nothing depends on this. */
+   A champion's page and the five main tabs open through one shader, flow-portal's gate. The gate is a sheet of light that covers the screen, lets the page change behind it and burns away. What
+   makes each one itself is only the shape of its front (a number, uM): 0 a champion: the hexagons round your press light one after another and each turns into a piece of the picture, which later burns away
+   from the portrait outwards; 1 Champions: the logo's cut, tiled; 2 Counters: shards; 3 Duos: two lights that meet; 4 In game: an iris; 5 Stats: rising banners.
+   fx.js asks for one (PORTAL.scene, PORTAL.tab) where it used to slide a panel across. Without a graphics chip both return null and the panel slides as before, so nothing depends on this.
+   A front is drawn from the page's own clock, so the page is only rebuilt while the gate covers everything and stands still. */
 const PORTAL = (() => {
-  const R = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), wrap = document.querySelector(".wrap"); let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5, owner = 0;
-  /* a scene is a film: the bar at the top goes too, and is back as soon as the page is */
-  let film = null; const bars = host => { film = host; R.classList.add("w-scene"); const eye = () => { if (film !== host) return; if (host.isConnected) setTimeout(eye, 60); else unbar(); }; eye(); }, unbar = () => { film = null; R.classList.remove("w-scene"); };
-  const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
-  /* what is on the screen goes (:root.w-go) and comes back (w-in). Whoever asked last owns it, and it always comes back, also when a scene is thrown away half way */
-  function go(host){ const me = ++owner; R.classList.remove("w-in"); R.classList.add("w-go"); if (host.closest(".cx")) bars(host); const eye = () => { if (me !== owner) return; if (!host.isConnected) { back(me); return; } setTimeout(eye, 60); }; setTimeout(eye, 60); return me; }
-  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; R.style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
-  const PLACE = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" };
-  /* a main tab. in(): the page goes and the camera dives; it is resolved once nothing of the old page is left. out(): the new page rises out of the mist while the world is still arriving */
-  function tab(want, dir, from){ if (!can() || !PLACE[want]) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); const me = go(e); WORLD.place(PLACE[want], { kind: "travel", dir, from });
-    return { el: e, get alive(){ return e.isConnected; }, in: ms => wait(Math.min(ms, 190)), full(){}, out(ms){ back(me, dir); return wait(ms); }, drop(){ back(me); e.remove(); } }; }
-  /* a champion, or how a game ended. The scene's own words and the portrait that was pressed stay above it all; what opens behind them is the world itself */
-  function scene(host, img, id, from, cols, glory){ if (!can()) return null; if (glory) return ending(host, id, glory); const me = go(host); WORLD.champ(id, { via: "signature", at: from || null, stage: "page" });
-    let n = 0; const lift = () => { if (!host.isConnected) return; /* as soon as the page is there (still unseen) the world comes forward to lie right under it */ if (AETHER.rise()) { if (me === owner) { owner++; R.classList.remove("w-go", "w-in"); } return; } if (n++ < 120) setTimeout(lift, 16); };
-    return { get alive(){ return host.isConnected; }, in: ms => { setTimeout(lift, 160); return wait(ms); }, full(){}, out(ms){ unbar(); if (!AETHER.up) back(me); return wait(Math.min(ms, 420)); }, drop(){ back(me); } }; }
-  /* Victory and Defeat: the page steps aside, their realm stands in gold light, or the light goes out of it */
-  function ending(host, id, glory){ const me = go(host), win = glory > 0; WORLD.champ(id, { via: "fade", stage: "page" }); WORLD.frame({ dim: win ? 0 : .30, zoom: win ? 1.06 : 1.02, floor: { y: .70, amt: .7 }, side: null, blur: 0, shift: { x: innerWidth / 2, y: innerHeight * .36 } }); WORLD.mood({ grade: win ? { sat: 1.1, gain: 1.15, tint: [1.12, 1, .82] } : { sat: .35, gain: .62, tint: [1.15, .82, .86] } }); WORLD.weather(win ? "embers" : "dust", 1);
-    setTimeout(() => { if (host.isConnected) { WORLD.light(win ? "#FFD98A" : "#FF3D5A", win ? 1.6 : .8, win ? 1100 : 700); WORLD.play(win ? "world-glory" : "world-fall", { id: null, ms: 2200, a: win ? "#FFD27A" : "#FF3D5A", b: win ? "#7FF5EA" : "#7A3BD8" }); } }, 300);
-    let over = false; const end = () => { if (over) return; over = true; unbar(); WORLD.mood(); WORLD.weather(null); WORLD.frame({ dim: null, zoom: null, blur: null, shift: null, floor: { y: innerWidth < 900 ? .34 : .44, amt: .8 }, side: innerWidth < 900 ? null : { x: .30, amt: .55 } }); back(me); dispatchEvent(new CustomEvent("world:arrive", { detail: WORLD.at })); };
-    const eye = () => { if (over) return; if (!host.isConnected) end(); else setTimeout(eye, 80); }; setTimeout(eye, 80); return { get alive(){ return host.isConnected; }, in: ms => wait(ms), full(){}, out(ms){ end(); return wait(Math.min(ms, 420)); }, drop: end }; }
-  /* the versus screen: the Divide itself, and the two sides grinding against each other along one line of lightning. in() is the clash */
-  function clash(host, a, b){ if (!can()) return null; const me = go(host), c = document.createElement("i"); c.className = "pt-war"; host.append(c); WORLD.place("counter", { kind: "fade" }); WORLD.frame({ dim: .25, floor: null, side: null }); const p = { k: 0 }; WORLD.play("world-clash", { id: null, ms: 9000, a, b, params: p });
-    let over = false; const end = () => { if (over) return; over = true; p.off = true; unbar(); back(me); WORLD.follow(true); }, eye = () => { if (over) return; if (!host.isConnected) end(); else setTimeout(eye, 80); }; setTimeout(eye, 80);
-    return { get alive(){ return host.isConnected; }, in(ms){ p.hit = true; WORLD.light("#FFFFFF", 1.2, 420); WORLD.pulse(innerWidth / 2, innerHeight / 2, 1.5, "#FFF1CC"); return wait(ms); }, full(){}, out(ms){ end(); return wait(ms); }, drop: end }; }
-
-  /* the three little programs those scenes need, in the same kit the champions' signatures use */
-  WORLD.sig("world-glory", o => { const k = o.kit; if (o.layer === "back") k.pass("w-glory", `vec4 fx(vec2 p,vec2 uv){vec2 q=p-vec2(0.,.12);float r=length(q),a=atan(q.y,q.x+1e-5),n=nz(vec2(a*.32,uT*.012)).x,m=nz(vec2(a*.9,r*.2-uS*.05)).y;float ray=pow(clamp(n*.6+m*.4,0.,1.),3.)*3.;float up=ez(0.,.18,uP)*(1.-ez(.72,1.,uP));return vec4((uA*ray*exp(-r*2.1)*1.5+uA*exp(-r*6.)*.5)*up*sst(.02,.20,r),0.);}`);
-    else k.points("w-gloryp", { n: 260, vert: `void pt(int i,vec4 r,vec4 r2,out vec2 pos,out vec2 size,out float rot,out vec4 col){float t=clamp(uP*1.7-r.w*.5,0.,1.),a=1.5708+(r.x-.5)*2.6,d=(.25+r.y*1.1)*(1.-pow(1.-t,3.));pos=vec2(cos(a),sin(a))*d+vec2(0.,-.18-.55*t*t);size=vec2(.0026+.005*r.z);rot=0.;col=vec4(mix(uA,uB,step(.82,r2.x))*3.5*(1.-t)*step(.001,t)*(.4+.6*sq(sin(uS*9.*r2.y+r.x*30.))),0.);}` }); });
-  WORLD.sig("world-fall", o => { if (o.layer === "front") o.kit.pass("w-fall", `vec4 fx(vec2 p,vec2 uv){vec4 n=nz(p*.55+vec2(0.,uS*.03)),m=nz(p*1.7);float v=pow(n.z,18.)*(.4+m.x),g=ez(.0,.25,uP)*(1.-ez(.75,1.,uP)),r=length(p*vec2(.8,1.));return vec4(uA*v*2.2*g*sst(.12,.6,r),0.);}`); });
-  WORLD.sig("world-clash", o => { const q = o.params; q.k = q.k || 0; q.g = q.off ? Math.max(0, (q.g == null ? 1 : q.g) - .06) : 1; if (q.hit) q.k += (1 - q.k) * .12; if (o.layer !== "front" || q.g <= 0) return; o.kit.pass("w-clash", `uniform float uHit,uG;vec4 fx(vec2 p,vec2 uv){vec4 n=nz(p*vec2(.45,.62)+vec2(uT*.10,uT*.04)),m=nz(p*vec2(1.3,.8)+vec2(-uT*.26,uT*.09));float s=p.y+((n.x-.5)*.20+(m.y-.5)*.09)*(.35+.65*uHit),b=step(s,0.),l=abs(s),w=.35+.65*uHit;vec3 c=mix(uB,uA,b);float f=nz(p*.5+n.xy*.35+vec2(uT*.05,(b*2.-1.)*-uT*.09)).z;
- vec3 o=c*pow(f,13.)*.75*exp(-l*2.6)+c*exp(-l*9.)*.55*w+mix(c,vec3(1.),.8)*exp(-l*(170.-80.*uHit))*5.*w;float arc=pow(nz(vec2(p.x*.9+uT*.45,p.y*1.5-uT*.35)).z,22.)*exp(-l*6.);o+=mix(c,vec3(1.),.6)*arc*3.*uHit;return vec4(o*uG,0.);}`, { uHit: q.k, uG: q.g }); });
-
+  const FRAG = GLX.LIB + `uniform sampler2D uTex;uniform vec2 uR,uO,uX,uTS;uniform float uM,uIn,uOut,uT,uL,uD,uG;uniform vec3 uA,uB;
+vec3 pic(vec2 uv){float a=uR.x/uR.y,b=uTS.x/uTS.y;vec2 s=a>b?vec2(1.,b/a):vec2(a/b,1.);vec2 o=(1.-s)*vec2(.5,.25);vec2 t=vec2(uv.x,1.-uv.y)*s+o;return texture2D(uTex,clamp(t,.001,.999)).rgb;}
+float front(vec2 uv,vec2 p,vec2 o,float dir,float leave){
+ float n=fbm(p*3.2+uT*.25);
+ if(uM<.5)return length(p-o)*.62+(n-.5)*.42;
+ if(uM<1.5){vec4 h=hexa(p*9.);vec2 c=hexc(h.zw)/9.;float x=(c.x/(uR.x/uR.y)*dir+.5);return (x+c.y*.32*dir)*.72+.12+h1(h.zw)*.13+hexd(h.xy)*.10;}
+ if(uM<2.5){float x=uv.x*dir+(dir<0.?1.:0.);float y6=(uv.y+uv.x*.35)*6.,k=floor(y6),g6=fract(y6)-.5,s=abs(g6);return x*.62+mix(h1(vec2(k,3.)),h1(vec2(k+sign(g6),3.)),.5*sst(.3,.5,s))*.26+s*.30+(n-.5)*.05;}
+ if(uM<3.5){float x=leave>.5?abs(uv.x-.5)*2.:1.-abs(uv.x-.5)*2.;return x*.80+(n-.5)*.34+.10*sin(uv.y*9.+uT*3.)*.5+.05;}
+ if(uM<4.5){vec2 q=p-o*(1.-leave);float d=hexd(q);return (leave>.5?d*.95:max(0.,.98-d*.95))+(n-.5)*.025;}
+ float c=floor(uv.x*(uR.x>uR.y?12.:6.)),y=leave>.5?uv.y:uv.y;return y*.66+h1(vec2(c,1.))*.24+abs(fract(uv.x*(uR.x>uR.y?12.:6.))-.5)*.07;}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.),o=(uO-.5)*vec2(asp,1.),x=(uX-.5)*vec2(asp,1.);
+ if(uM>5.5&&uM<6.5){ /* the versus screen: two currents, yours from below and theirs from above, grinding against each other along one line of lightning. uIn is how hard they meet */
+  float n1=fbm(p*vec2(1.8,2.6)+vec2(uT*.5,uT*.22)),n9=fbm(p*vec2(5.,3.)+vec2(-uT*1.1,uT*.4)),j=(n1-.5)*.20+(n9-.5)*.07,s=p.y+j*(.35+.65*uIn),b=step(s,0.);float m=fbm(p*2.2+n1*2.+vec2(uT*.3,b>0.?-uT*.5:uT*.5));vec3 side=mix(uB,uA,b),c=mix(vec3(.020,.010,.028),vec3(.006,.026,.050),b);
+  c+=side*sst(.34,.9,m)*.30+side*pow(1.-abs(2.*m-1.),16.)*.42;vec4 h=hexa(p*8.);c+=side*sst(.465,.5,hexd(h.xy))*.12;float l=abs(s),pw=.35+.65*uIn;c+=side*exp(-l*9.)*.55*pw+mix(side,vec3(1.),.8)*exp(-l*(110.-50.*uIn))*1.3*pw;
+  float arc=pow(1.-abs(2.*fbm(vec2(p.x*4.+uT*2.,p.y*7.-uT*1.7))-1.),26.)*exp(-l*7.);c+=mix(side,vec3(1.),.6)*arc*1.1*uIn;c*=1.-.45*sst(.5,1.2,length(p*vec2(1./asp*1.5,1.)));
+  float k=1.;if(uOut>0.){k=sst(uOut*.9-.02,uOut*.9+.02,l);c+=side*exp(-max(l-uOut*.9,0.)*20.);k*=1.-sst(.9,1.,uOut);}k*=sst(0.,.12,uIn+.12);c=min(c,vec3(1.));gl_FragColor=vec4(c*k,k);return;}
+ if(uOut>0.){float d0=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,uD,1.);if(d0-(uOut*(uM<.5?1.62:1.30)-.10)<-.25){gl_FragColor=vec4(0.);return;}} /* nothing of it left here: the cheapest pixel is the one not worked out */
+ else if(uM>.5){if(uIn*1.26-front(uv,p,o,uD,0.)<-.25){gl_FragColor=vec4(0.);return;}}
+ else{vec4 h0=hexa(p*uL);if(length(hexc(h0.zw)/uL-o)/length(vec2(asp*.5+abs(o.x),.5+abs(o.y)))*.74+h1(h0.zw*.71)*.10-uIn>.2){gl_FragColor=vec4(0.);return;}}
+ vec3 col;float a=1.;float n2=fbm(p*2.+vec2(uT*.2,-uT*.16)+fbm(p*1.4-uT*.1)*1.5);vec3 A=uM>2.5&&uM<3.5?mix(uA,uB,sst(.44,.56,uv.x)):uA,hot=mix(A,vec3(1.),.72); /* Duos: each light has its own colour */
+ if(uM<.5){
+  float sc=uL;vec4 h=hexa(p*sc);vec2 c=hexc(h.zw)/sc;float far=length(vec2(asp*.5+abs(o.x),.5+abs(o.y)));float at=length(c-o)/far*.74+h1(h.zw*.71)*.10;
+  float k=clamp((uIn-at)/.16,0.,1.);k=k*k*(3.-2.*k);float e=hexd(h.xy)*2.;
+  vec2 lens=h.xy/sc*(1.-k)*.55;float seen=sst(e-.05,e+.05,k*1.12);
+  float sp=.0035*(1.-k)+.0008;vec2 zu=uv-lens*vec2(1./asp,1.);
+  vec3 mid=pic(zu),im=vec3(pic(zu+vec2(sp,0.)).r,mid.g,pic(zu-vec2(sp,0.)).b);vec2 px=1.1/uTS;vec3 soft=(pic(zu+px)+pic(zu-px)+pic(zu+vec2(px.x,-px.y))+pic(zu-vec2(px.x,-px.y)))*.25;im=max(im+(mid-soft)*.85,0.); /* the art is 1280 wide at most: its edges are drawn crisper on bigger screens */
+  if(uG!=0.){float an=atan(p.y,p.x),l=length(p);vec2 dn=p/(l+1e-3);float ray=pow(.5+.5*sin(an*(uG>0.?11.:5.)+uT*.35+fbm(dn*1.7+uT*.12)*6.),3.);
+   if(uG>0.){im=im*.80+uA*ray*exp(-l*1.5)*.62*uIn*sst(.03,.24,l)+uA*exp(-l*4.5)*.38;vec2 gm=p*13.;gm.y-=uT*1.1;gm.x+=sin(uT*.8+floor(gm.y)*2.)*.35;vec2 gc=floor(gm),gf=fract(gm)-.5;float gk=h1(gc+2.);im+=step(.66,gk)*mix(uA,vec3(1.),.45)*sst(.055+.05*gk,0.,length(gf-(vec2(h1(gc+3.),h1(gc+5.))-.5)*.6))*(.5+.5*sin(uT*3.+gk*40.));}
+   else{float g=dot(im,vec3(.3,.55,.15));im=mix(vec3(g),im,.32)*vec3(.82,.70,.76);im+=uA*pow(1.-abs(2.*fbm(p*3.1+fbm(p*2.-uT*.08))-1.),22.)*.75*sst(.12,.7,l);im*=1.-.35*sst(.3,1.,l);}}
+  im*=1.-.42*sst(.5,1.,dot(im,vec3(.2126,.7152,.0722))); /* white art would hit like a flash in a dark app */
+  float vg=sst(.45,1.15,length((uv-vec2(.5,.62))*vec2(1.15,1.35)))*.72;im=mix(im,vec3(.008,.027,.063),vg);im=mix(im,vec3(.008,.027,.063),sst(.5,.03,uv.y)*.86);
+  float vein=pow(1.-abs(2.*n2-1.),14.);im+=(uA*vein*.40+uB*pow(1.-abs(2.*fbm(p*2.6-uT*.18)-1.),18.)*.30)*sst(.30,.95,length(p*vec2(1./asp*1.6,1.5)));
+  float rim=sst(.10,0.,abs(e-k*1.12))*(1.-k)*step(.001,k);float edge=sst(.90,1.,e)*(1.-sst(.75,1.,uIn-at*.2))*step(.001,k);
+  float flash=(1.-k)*sst(0.,.25,k);
+  col=mix(vec3(.006,.022,.055),im,seen);col+=uA*flash*.75*seen+hot*rim*1.15+uA*edge*.8*(1.-k*.8);
+  float ahead=sst(.20,0.,at-uIn)*step(uIn,at);
+  a=max(k>0.?max(seen,.90*k):0.,ahead*.5);if(k<=0.)col=uA*sst(.86,1.,e)*ahead*.9+vec3(.004,.016,.04)*ahead;a=mix(a,1.,sst(.97,1.,uIn));if(uIn>=.999)col=im;
+ }else{
+  float d=front(uv,p,o,uD,0.);float w=uIn*1.26-d;a=sst(0.,.012,w);
+  vec4 h=hexa(p*7.+vec2(uT*.15,0.));float e=hexd(h.xy),ln=sst(.465,.5,e);
+  vec3 base=mix(vec3(.018,.050,.115),vec3(.010,.028,.070),uv.y);float r1=sst(.35,.8,n2);
+  col=base+A*r1*.13+uB*(1.-r1)*.06+A*pow(1.-abs(2.*n2-1.),16.)*.34+mix(uB,A,uv.x)*ln*.13;
+  float g=exp(-max(w,0.)*17.),core=exp(-max(w,0.)*90.);col+=A*g*.62+hot*core*1.05;
+  float halo=exp(-max(-w,0.)*26.)*(1.-a);col=mix(col,A,1.-a);a=max(a,halo*.55*step(.001,uIn));if(uIn>=.999)a=1.;
+ }
+ if(uOut>0.){
+  float d=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,-uD>0.?1.:-1.,1.);if(uM>.5&&uM<2.5)d=front(uv,p,x,uD,1.);
+  float w=d-(uOut*(uM<.5?1.62:1.30)-.10);float live=sst(0.,.010,w);
+  float g=exp(-max(w,0.)*(uM<.5?20.:15.)),core=exp(-max(w,0.)*85.);
+  if(uM<.5){col=mix(col,col*vec3(.25,.22,.3),g*.7);}
+  col+=A*g*.95+hot*core*1.25;
+  vec2 ap=p*46.+vec2(uOut*3.,-uOut*9.)+(n2-.5)*5.,ac=floor(ap),af=fract(ap)-.5;float cell=h1(ac+2.3);float ash=step(.80,cell)*sst(.10+.16*(cell-.8)*5.,0.,length(af-(vec2(h1(ac+5.),h1(ac+9.))-.5)*.5))*sst(-.15,-.005,w)*(1.-live);
+  float halo=exp(-max(-w,0.)*24.)*.45;float al=max(live,max(halo,ash*.9));col=mix(mix(A,hot,min(1.,ash*1.6)),col,live);a*=al;a*=1.-sst(.93,1.,uOut);
+ }
+ col=min(col,vec3(1.));gl_FragColor=vec4(col*a,a);
+}`;
+  let fin = null, cv = null, K = null, failed = false, job = null, owner = 0, clock = 0; const st = { in: 0, out: 0 };
+  function kit(){ if (failed) return null; if (K) return K; /* asking K.dead here would wait for the shader */ cv = document.createElement("canvas"); cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG, { alpha: true }); if (!K) failed = true; else { K.onback = () => { tex = null; }; } return K; }
+  let tex = null, blank = null;
+  const cap = () => Math.min(dpr(), Math.sqrt([6e5, 11e5, 84e5][GLX.tier()] / (innerWidth * innerHeight))), dpr = () => Math.min(2, devicePixelRatio || 1);
+  function fit(k = 1){ const s = cap() * k; K.size(Math.max(2, Math.round(innerWidth * s)), Math.max(2, Math.round(innerHeight * s))); }
+  function load(img, id){ const gl = K.gl; if (tex && tex.id === id) { gl.bindTexture(gl.TEXTURE_2D, tex.t); return true; } let t = null; try { if (tex) gl.deleteTexture(tex.t); tex = null; t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); tex = { id, t }; return true; } catch { if (t) gl.deleteTexture(t); tex = null; return false; } }
+  const ez = { out: k => 1 - (1 - k) ** 1.6, io: k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, lin: k => k };
+  /* one gate at a time: whoever opened the last one owns the canvas, and an older one that is still running lets go */
+  function gate(host, m, from, a, b, dir, glory = 0){
+    const me = ++owner, u = r => r ? [r.x / innerWidth, 1 - r.y / innerHeight] : [.5, .5], mine = () => me === owner && cv.isConnected && !K.dead; st.in = st.out = 0; if (job) job(); if (fin) fin(); let to = from, run = null, last = FLOW.now(), was = last; host.append(cv); cv.style.pointerEvents = "none";
+    K.set("uR", cv.width, cv.height); K.set("uM", m); K.set("uD", dir || 1); K.set("uG", glory); K.set("uA", ...a); K.set("uB", ...b); K.set("uTS", tex ? tex.w || 16 : 16, tex ? tex.h || 9 : 9); K.set("uL", innerWidth < 900 ? 9 : 7.5);
+    const paint = () => { K.set("uO", ...u(from)); K.set("uX", ...u(to)); K.set("uIn", st.in); K.set("uOut", st.out); K.set("uT", clock % 600); K.draw(); };
+    job = FLOW.job(t => { if (!mine()) { if (run) { const f = run.done; run = null; f(); } return false; } clock += Math.min(50, t - last) / 1000; last = t; const d = t - was; was = t; if (run) { run.at += run.t0 ? Math.min(d, 40) : 0; if (!run.t0) run.t0 = t; const k = t - run.t0 > run.ms * 2.2 ? 1 : Math.min(1, run.at / run.ms); st[run.k] = run.e(k); if (k >= 1) { const f = run.done; run = null; paint(); f(); return; } } paint(); });
+    fin = () => { if (run) { const f = run.done; run = null; f(); } }; /* a gate that is replaced still reports that it is over, so whoever waits for it can clean up */
+    /* the first frame after a long pause (the page being built) must not swallow the start of a movement, so each starts from its own first frame, and one late frame counts as a short one (never more than about twice the time in all) */
+    const go = (k, ms, e) => new Promise(done => { if (!mine()) { done(); return; } if (run) run.done(); run = { k, ms, e, t0: 0, at: 0, done }; }); paint();
+    return { in: ms => go("in", ms, ez.out), out: (ms, at) => { if (at) to = at; return go("out", ms, ez.io); }, full(){ if (!mine()) return; if (run && run.k === "in") { const f = run.done; run = null; f(); } st.in = 1; paint(); }, get alive(){ return mine(); }, drop(){ if (me === owner) { owner++; if (cv.isConnected && cv.parentNode === host) cv.remove(); } } };
+  }
+  /* may the gate open now? Only at full motion, on a graphics chip, and once its shader is ready (it is compiled while Rift is idle, never at the press) */
+  let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5; const can = () => !gone && FLOW.lv() === 2 && GLX.able() && kit() && K.ready() && !K.dead;
+  /* a champion: the picture comes through the lattice from where you pressed */
+  function scene(host, img, id, from, cols, glory){ const iw = img && (img.naturalWidth || img.width), ih = img && (img.naturalHeight || img.height); if (!can() || !iw) return null; fit(); if (!load(img, id)) return null; tex.w = iw; tex.h = ih; return gate(host, 0, from || { x: innerWidth / 2, y: innerHeight / 2 }, ...cols, 1, glory); }
+  /* the versus screen's backdrop. in() is the clash itself */
+  function clash(host, a, b){ if (!can()) return null; fit(.8); return gate(host, 6, null, GLX.rgb(a), GLX.rgb(b), 1); }
+  const FACE = { champ: [1, "#12DCCB", "#D9B972"], counter: [2, "#FF5C78", "#7C3BD8"], duo: [3, "#2BE3D2", "#FF7FB0"], game: [4, "#E3BE72", "#12A8DC"], games: [5, "#5B93FF", "#9C7BFF"] };
+  /* a main tab: its own front, its own two colours */
+  function tab(want, dir, from){ if (!can()) return null; const F = FACE[want]; if (!F) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); fit(GLX.tier() === 2 ? 1 : .7); const g = gate(e, F[0], from || { x: innerWidth / 2, y: innerHeight / 2 }, GLX.rgb(F[1]), GLX.rgb(F[2]), dir); g.el = e; return g; }
   /* a computer that couldn't keep up with them gets the sliding panels for a week. False if they weren't in use */
-  function tire(){ if (gone || !WORLD.on) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
-  /* the picture and its realm, on the graphics chip before the press is over */
-  const ready = (m, id) => { if (id) WORLD.preload(id); };
-  return { scene, tab, tire, ready, clash, can };
+  function tire(){ if (gone || !K) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
+  /* the picture, unpacked away from the page's own work, so handing it to the graphics chip takes no time when the gate opens */
+  function ready(m){ if (m.bmp || !window.createImageBitmap || FLOW.lv() !== 2 || !GLX.able()) return; fetch(m.i.src).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then(b => { m.bmp = b; }, () => {}); }
+  /* made ready while nothing is happening, after the world itself */
+  const warm = () => { if (FLOW.lv() === 2 && GLX.able()) ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(() => { if (!kit()) return; let n = 0; const go = () => { if (K.ready()) { if (!K.dead && !cv.isConnected) { K.size(2, 2); K.draw(); } } else if (n++ < 80) setTimeout(go, 80); }; go(); }, { timeout: 3000 }); }; setTimeout(warm, 2600);
+  return { scene, tab, tire, ready, clash, can, get canvas(){ return cv; } };
 })();
 /* ===== Veins: light that travels through what you chose =====
    The Aether is the world and the portals are its doors; this is the current that runs through the page itself, and only through what matters right now. Four pieces, all short, all drawn in a
@@ -8676,6 +8313,118 @@ const VEIN = (() => {
   { const f = FX.tabIn; FX.tabIn = function (dir){ const r = f.apply(this, arguments); scan(Math.sign(dir) || 1); return r; }; }
 
   return { ring, conduit, shine, scan };
+})();
+/* ===== The hall: where the champions live =====
+   The Champions tab is a gallery. One champion stands on the stage at the top, as large as the screen allows, and everybody else hangs in the roster below as a painting in a metal frame. Rest on a frame
+   and that champion steps onto the stage; press it and the face lifts out of the painting and becomes the page (flow-page.js). That flight is exact because FACES knows where each portrait was cut from its
+   painting, so the portrait lands on the very face it came from.
+   With the living world on (WORLD), the world paints the champion and this only says where; without it, the same paintings are drawn here in CSS, with soft edges.
+   HALL.feature(id) puts a champion on the stage. HALL.art(id) and HALL.at(id) give the picture and the place of its face, for the page's hero. */
+const HALL = (() => {
+  const R = document.documentElement, B = document.body, $ = q => document.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), full = () => FLOW.lv() === 2, wide = () => innerWidth >= 900;
+  /* id: the portrait's corner and size in the 1280 x 720 painting, then the 3:4 cut that stands in for a missing card, then where the face is in the card itself (source/tools/hall_faces.py) */
+  const FACES = {"Aatrox":[491,140,265,387,33,472,0.2722,0.2292,0.4545],"Ahri":[538,105,194,462,26,347,0.2722,0.1854,0.4591],"Akali":[554,114,192,479,36,343,0.2972,0.2146,0.4771],"Akshan":[534,132,185,462,57,331,0.2694,0.2271,0.461],"Alistar":[515,115,275,407,4,490,0.2444,0.1583,0.5113],"Ambessa":[498,80,272,391,0,486,0.2472,0.1104,0.5065],"Amumu":[545,111,212,462,25,379,0.2806,0.175,0.4411],"Anivia":[522,180,219,436,91,392,0.2917,0.2521,0.4591],"Annie":[526,144,219,440,55,391,0.2944,0.225,0.4591],"Aphelios":[540,125,210,458,40,375,0.2639,0.2083,0.4634],"Ashe":[581,157,136,484,82,330,0.2917,0.2458,0.4099],"AurelionSol":[603,181,250,505,80,446,0.2306,0.2521,0.461],"Aurora":[503,63,294,387,0,524,0.2306,0.0875,0.5448],"Azir":[528,94,185,456,19,331,0.2667,0.1771,0.461],"Bard":[553,145,170,473,70,330,0.275,0.2292,0.4545],"Belveth":[542,98,199,464,17,355,0.2778,0.1625,0.4414],"Blitzcrank":[571,129,151,482,54,330,0.2694,0.2292,0.4545],"Brand":[563,130,181,488,55,330,0.275,0.2333,0.4502],"Braum":[559,101,178,483,26,330,0.3333,0.1708,0.3961],"Briar":[541,141,156,454,66,330,0.275,0.2437,0.4727],"Caitlyn":[402,-15,404,334,0,540,0.2722,0.1083,0.4502],"Camille":[552,104,269,446,0,480,0.1194,0.1604,0.6437],"Cassiopeia":[568,160,190,493,83,339,0.3139,0.3187,0.487],"Chogath":[518,132,306,401,0,540,0.2472,0.1833,0.5666],"Corki":[548,109,175,471,34,330,0.2972,0.25,0.4061],"Darius":[567,87,206,486,4,367,0.1778,0.1458,0.4634],"Diana":[548,140,174,470,65,330,0.2694,0.2229,0.4657],"DrMundo":[488,46,298,371,0,532,0.225,0.0646,0.5502],"Draven":[559,147,161,474,72,330,0.2722,0.2271,0.461],"Ekko":[553,153,169,472,78,330,0.2806,0.2104,0.4392],"Elise":[537,123,206,456,40,369,0.2722,0.2042,0.4545],"Evelynn":[511,114,243,416,16,434,0.275,0.1583,0.4502],"Ezreal":[502,70,257,401,0,458,0.2861,0.1688,0.4389],"Fiddlesticks":[450,116,403,382,0,540,0.1667,0.1625,0.7455],"Fiora":[573,91,178,497,16,330,0.2167,0.1625,0.4284],"Fizz":[521,84,209,439,0,373,0.2667,0.1396,0.4634],"Galio":[540,113,185,468,38,331,0.2694,0.2104,0.4634],"Gangplank":[548,136,192,473,58,343,0.2917,0.2417,0.4522],"Garen":[538,168,174,460,93,330,0.2722,0.225,0.4588],"Gnar":[490,81,290,376,0,518,0.2333,0.1125,0.537],"Gragas":[470,45,250,372,0,446,0.125,0.0792,0.5267],"Graves":[555,118,203,476,36,363,0.2722,0.1958,0.4502],"Gwen":[534,83,199,456,2,355,0.2806,0.1375,0.4414],"Hecarim":[570,104,163,487,30,330,0.275,0.2083,0.4392],"Heimerdinger":[502,69,291,387,0,520,0.2278,0.0958,0.5394],"Hwei":[546,78,246,450,0,439,0.2722,0.1083,0.4545],"Illaoi":[561,81,171,482,6,330,0.2722,0.1625,0.4591],"Irelia":[508,78,259,406,0,462,0.2583,0.1083,0.4795],"Ivern":[512,98,288,399,0,514,0.2611,0.1354,0.537],"Janna":[541,126,219,455,37,391,0.2722,0.1979,0.4545],"JarvanIV":[542,156,203,462,74,363,0.3139,0.2104,0.4223],"Jax":[488,75,254,388,0,454,0.2833,0.2333,0.4392],"Jayce":[543,113,193,467,35,345,0.2694,0.2,0.4591],"Jhin":[554,118,190,479,41,339,0.2778,0.2271,0.4891],"Jinx":[552,122,192,477,44,343,0.2972,0.2167,0.4522],"KSante":[524,102,194,448,23,347,0.2722,0.1812,0.4591],"Kaisa":[521,111,234,429,16,419,0.2694,0.1625,0.4591],"Kalista":[545,159,175,468,84,330,0.2833,0.2375,0.4349],"Karma":[553,144,160,468,69,330,0.2778,0.2292,0.4545],"Karthus":[572,172,134,474,97,330,0.2972,0.2479,0.4061],"Kassadin":[512,70,248,415,0,442,0.2694,0.0979,0.4588],"Katarina":[549,177,156,462,102,330,0.3,0.2521,0.4545],"Kayle":[492,69,296,375,0,528,0.225,0.0958,0.5502],"Kayn":[506,87,253,406,0,452,0.2639,0.1208,0.4682],"Kennen":[576,138,219,490,49,392,0.4472,0.2062,0.4392],"Khazix":[568,210,145,476,135,330,0.2944,0.3521,0.329],"Kindred":[552,112,220,466,23,393,0.2111,0.2,0.5267],"Kled":[401,31,377,320,0,540,0.15,0.0437,0.6962],"KogMaw":[492,150,286,380,34,510,0.2611,0.2083,0.5317],"Leblanc":[532,100,220,446,10,393,0.2694,0.1562,0.4614],"LeeSin":[551,129,137,454,54,330,0.325,0.2708,0.414],"Leona":[530,140,155,442,65,330,0.2778,0.2354,0.4411],"Lillia":[518,102,268,413,0,478,0.25,0.1417,0.4962],"Lissandra":[527,167,137,430,92,330,0.3139,0.2542,0.414],"Locke":[536,120,193,460,42,345,0.2722,0.2125,0.4545],"Lucian":[592,134,125,490,60,330,0.3056,0.2562,0.3771],"Lulu":[552,133,186,479,58,333,0.2778,0.2354,0.4349],"Lux":[591,137,134,493,62,330,0.2583,0.1917,0.3717],"Malphite":[542,216,190,467,139,339,0.3306,0.3,0.3521],"Malzahar":[580,113,141,485,38,330,0.2889,0.2437,0.4241],"Maokai":[503,112,251,404,10,449,0.2694,0.2229,0.4591],"MasterYi":[546,182,145,454,108,330,0.2833,0.2333,0.4329],"Mel":[552,128,203,472,46,363,0.2972,0.2125,0.4502],"Milio":[545,123,199,467,42,355,0.2806,0.2042,0.4414],"MissFortune":[574,135,126,472,61,330,0.3111,0.2542,0.3808],"MonkeyKing":[516,92,220,430,3,393,0.2722,0.1896,0.4591],"Mordekaiser":[549,113,233,457,18,416,0.3056,0.1771,0.487],"Morgana":[517,97,238,423,0,425,0.2694,0.1437,0.4634],"Naafiri":[358,122,403,290,0,540,0.1583,0.1708,0.7455],"Nami":[563,116,155,476,41,330,0.275,0.2333,0.4411],"Nasus":[570,142,136,473,67,330,0.3167,0.2604,0.414],"Nautilus":[502,82,253,402,0,452,0.2639,0.1146,0.4682],"Neeko":[508,105,233,416,10,417,0.275,0.1542,0.4545],"Nidalee":[575,131,153,486,56,330,0.2722,0.225,0.461],"Nilah":[501,82,246,405,0,439,0.2722,0.1146,0.4545],"Nocturne":[505,167,175,428,92,330,0.2639,0.2229,0.4682],"Nunu":[523,144,199,445,63,355,0.2806,0.2354,0.4392],"Olaf":[574,146,144,480,72,330,0.2861,0.2354,0.4349],"Orianna":[528,104,219,442,15,392,0.2611,0.1833,0.6067],"Ornn":[517,129,241,423,32,431,0.2778,0.2333,0.4411],"Pantheon":[459,33,368,373,0,540,0.2806,0.0875,0.4349],"Poppy":[576,111,178,500,36,330,0.2806,0.2083,0.4433],"Pyke":[499,99,268,394,0,478,0.2667,0.2083,0.4634],"Qiyana":[520,101,243,425,3,434,0.275,0.1396,0.4502],"Quinn":[533,145,200,454,64,357,0.2778,0.2354,0.4433],"Rakan":[499,83,250,401,0,446,0.2722,0.1146,0.4634],"Rammus":[579,142,265,475,35,472,0.2528,0.2354,0.4962],"RekSai":[528,145,223,441,55,399,0.2667,0.2208,0.4634],"Rell":[534,106,215,449,19,385,0.275,0.1667,0.4502],"Renata":[517,93,250,419,0,446,0.2861,0.1292,0.4634],"Renekton":[478,102,288,365,0,514,0.225,0.1417,0.5344],"Rengar":[505,131,227,416,39,405,0.2611,0.225,0.4682],"Riven":[587,197,137,490,122,330,0.3,0.3,0.3808],"Rumble":[524,100,269,418,0,480,0.2861,0.1313,0.4634],"Ryze":[640,120,200,561,39,357,0.0444,0.1521,0.5557],"Samira":[502,73,261,400,0,466,0.275,0.1146,0.4478],"Sejuani":[537,106,193,461,28,345,0.2722,0.1875,0.4591],"Senna":[538,101,200,459,20,357,0.2861,0.1812,0.4392],"Seraphine":[492,74,260,390,0,464,0.2583,0.1021,0.4843],"Sett":[538,114,219,452,25,391,0.2944,0.1792,0.4591],"Shaco":[512,112,224,424,21,400,0.1389,0.1875,0.5065],"Shen":[576,120,203,496,38,363,0.3,0.2,0.4502],"Shyvana":[526,99,224,438,8,401,0.2806,0.1437,0.4414],"Singed":[508,80,261,406,0,466,0.2722,0.1146,0.4522],"Sion":[535,93,175,458,18,330,0.2833,0.1729,0.4392],"Sivir":[523,74,232,432,0,415,0.2722,0.1083,0.4545],"Skarner":[512,112,288,399,0,514,0.2528,0.1562,0.5344],"Smolder":[509,119,206,428,36,367,0.3139,0.1917,0.4329],"Sona":[560,88,200,481,7,357,0.1972,0.1688,0.5113],"Soraka":[552,129,189,478,53,337,0.275,0.2292,0.4478],"Swain":[562,102,163,478,28,330,0.2833,0.2042,0.4392],"Sylas":[548,107,219,462,18,391,0.2889,0.225,0.4223],"Syndra":[564,94,157,478,19,330,0.2778,0.2021,0.4478],"TahmKench":[455,61,391,380,0,540,0.1417,0.0854,0.7208],"Taliyah":[538,158,190,463,81,339,0.2972,0.2479,0.4502],"Talon":[528,150,179,452,75,330,0.3083,0.2583,0.4223],"Taric":[671,127,156,584,52,330,0.3194,0.2604,0.4329],"Teemo":[476,48,304,358,0,540,0.2194,0.0667,0.5637],"Thresh":[523,139,206,442,56,369,0.2667,0.2021,0.4634],"Tristana":[477,103,271,370,0,484,0.2472,0.1437,0.4987],"Trundle":[504,158,219,418,69,392,0.3083,0.3625,0.4937],"Tryndamere":[530,112,228,441,20,407,0.2806,0.1833,0.4392],"TwistedFate":[522,90,244,426,0,437,0.275,0.125,0.4522],"Twitch":[543,149,233,451,54,416,0.2778,0.2521,0.4891],"Udyr":[583,151,154,495,76,330,0.2417,0.2583,0.3662],"Urgot":[510,84,260,407,0,464,0.2611,0.1187,0.4771],"Varus":[508,110,268,403,2,478,0.2778,0.1521,0.4962],"Vayne":[577,170,158,491,95,330,0.275,0.2313,0.4502],"Veigar":[584,130,190,510,53,339,0.275,0.2313,0.4478],"Velkoz":[447,99,290,333,0,518,0.2333,0.1917,0.5317],"Vex":[489,108,301,371,0,538,0.2722,0.1708,0.4591],"Vi":[546,126,193,470,48,345,0.2694,0.2229,0.4545],"Viego":[529,94,232,438,0,415,0.2722,0.1375,0.4545],"Viktor":[540,112,240,446,15,429,0.2611,0.2021,0.5751],"Vladimir":[539,99,206,458,16,369,0.2667,0.1646,0.4591],"Volibear":[442,67,337,341,0,540,0.1889,0.0938,0.622],"Warwick":[515,179,250,417,78,446,0.2778,0.3146,0.4987],"Xayah":[498,92,260,395,0,464,0.2778,0.2313,0.4502],"Xerath":[547,209,376,465,0,540,0.3694,0.3312,0.6314],"XinZhao":[521,93,224,433,2,401,0.2667,0.1458,0.4657],"Yasuo":[566,162,156,479,87,330,0.325,0.3104,0.402],"Yone":[418,1,433,365,0,540,0.0972,0.0,0.8064],"Yorick":[508,83,284,397,0,506,0.2389,0.1146,0.5267],"Yunara":[539,120,204,459,38,365,0.2722,0.2,0.4522],"Yuumi":[462,26,402,393,0,540,0.1667,0.0354,0.7455],"Zaahen":[528,98,219,442,9,391,0.275,0.1542,0.4545],"Zac":[537,115,275,429,4,490,0.2611,0.4125,0.4795],"Zed":[502,79,263,399,0,470,0.2833,0.0958,0.4284],"Zeri":[530,96,236,437,0,421,0.2722,0.1458,0.4591],"Ziggs":[474,115,272,367,5,486,0.2528,0.2437,0.4962],"Zilean":[550,142,203,470,60,363,0.2833,0.2396,0.4771],"Zoe":[476,53,373,392,0,540,0.2778,0.0958,0.4478],"Zyra":[540,136,194,464,57,347,0.2722,0.2292,0.4591]}, MID = [545, 120, 200, 465, 55, 360], faceOf = id => FACES[id] || MID, pc = v => (v * 100).toFixed(2) + "%";
+  const cine = id => `assets/cine/${encodeURIComponent(id)}.webp`, has = id => !!(A && A.splashSet && A.splashSet.has(id)) && !OFF;
+  /* the light a champion brings: SOUL's two colours when it is there, else the ones the world uses */
+  const tint = id => { try { const s = typeof SOUL !== "undefined" && SOUL.of && SOUL.of(id); if (s && s.a) return [s.a, s.b].map(c => Array.isArray(c) ? `rgb(${c.map(v => Math.round(v <= 1 ? v * 255 : v)).join(" ")})` : c); } catch {} const t = AETHER.theme(id); return t ? t.map(v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`) : ["#12DCCB", "#7C5CFF"]; };
+
+  /* ----- the big picture, for the stage and for a champion's page. The box says where the face should be (--tx, --ty) and CSS does the rest, so a new window size needs no script. --k evens the faces out:
+     a portrait painted from far away comes closer, one painted close stands back ----- */
+  const at = id => { const [x, y, w] = faceOf(id), t = tint(id); return `--fx:${((x + w / 2) / 1280).toFixed(4)};--fy:${((y + w / 2) / 720).toFixed(4)};--k:${clamp(Math.sqrt(.165 * 1280 / w), .74, 1.22).toFixed(3)};--ha:${t[0]};--hb:${t[1]}`; };
+  const art = (id, seat = "") => has(id) ? `<div class="ha" aria-hidden="true"><img src="${cine(id)}" alt="" decoding="async">${seat}</div>` : "";
+  /* the portrait itself, cut from the same painting, so it is the same face at every size and stays sharp when it grows */
+  const face = (c, d) => { if (!has(c.id)) return champPic(c, d); const [x, y, w] = faceOf(c.id); return `<span class="pic" style="width:${d}px;height:${d}px;border-radius:${Math.round(d * .18)}px;background:#0A1322 url('${cine(c.id)}') ${pc(x / (1280 - w))} ${pc(y / (720 - w))}/${pc(1280 / w)} auto no-repeat" aria-hidden="true"></span>`; };
+
+  /* ----- a card: a painting in a frame. The portrait (.pic) is an empty square lying exactly over the painted face: it's what the flight measures ----- */
+  function plate(c){
+    const [x, y, w, cx, cy, cw, l, u, z] = faceOf(c.id), cut = [(x - cx) / cw, (y - cy) / (cw * 4 / 3), w / cw], [fl, ft, fw] = z ? [l, u, z] : cut, ch = cw * 4 / 3, off = `--ix:${(-cx / cw * 100).toFixed(2)}%;--iy:${(-cy / ch * 100).toFixed(2)}%;--iw:${(1280 / cw * 100).toFixed(2)}%`;
+    return `<span class="hc-f"><i class="hc-e"></i></span><span class="hc-a">${has(c.id) ? `<span class="hc-m"><img src="assets/world/card/${encodeURIComponent(c.id)}.webp" alt="" loading="lazy" decoding="async" data-hc="${c.id}" style="${off}"><span class="pic hc-p" aria-hidden="true" style="left:${pc(fl)};top:${pc(ft)};--pw:${pc(fw)}" data-cut="${cut.map(pc).join()}"></span></span>` : `<span class="hc-m bare">${champPic(c, 72)}</span>`}<i class="hc-l"></i></span>`;
+  }
+  const card0 = card; card = (c, fav) => { const s = card0(c, fav); if (mode === "game") return s; const a = s.indexOf(">", s.indexOf("aria-current=")) + 1, b = s.indexOf('<span class="nm">'), z = s.indexOf("</button>"), badge = (s.slice(a, b).match(/<span class="pbadge[^>]*>[^<]*<\/span>/) || [""])[0];
+    return s.slice(0, a).replace('class="card', 'class="card hc') + `<span class="hc-in">${plate(c)}<span class="hc-t">${s.slice(b, z)}</span>${badge}</span>` + s.slice(z); };
+  /* a card's own cut isn't there (an older copy, or offline before it was saved): the same cut out of the big painting */
+  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc || t.classList.contains("cut")) return; e.stopImmediatePropagation(); t.classList.add("cut"); t.style.visibility = ""; const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
+
+  /* ----- who is on the stage ----- */
+  const hall = document.getElementById("hall"), hs = document.getElementById("hs"); let cur = null, why = "", shown = false, near = true, from = null, hold = 0;
+  /* the main you opened last, then your first main, then the last champion you opened, then somebody easy to begin with */
+  function first(){ const seenLast = store.get("rcs.hall", ""); if (favs.has(seenLast) && byId[seenLast]) return [seenLast, "main"]; const m = CHAMPS.filter(c => favs.has(c.id)).sort(laneSort)[0]; if (m) return [m.id, "main"]; const r = typeof recent !== "undefined" && recent.find(id => byId[id]); if (r) return [r, "last"]; const e = CHAMPS.filter(c => EASY.has(c.n) && c.wr).sort((a, b) => wrAdj(b) - wrAdj(a))[0] || CHAMPS[0]; return e ? [e.id, "easy"] : []; }
+  /* what Rift knows that helps right now: the next thing to practise on a main, a lesson for everybody else */
+  function tell(c){ if (favs.has(c.id)) { const s = planSteps(c), n = s.find(x => !x.done); if (n) return ["Practice next", n.t]; return ["Practice plan", "Finished. Nice work"]; } if (why === "easy") return ["New to League?", `${c.n} is easy to learn`]; const L = lsnOf(c), k = L && ["e", "m", "l"].find(k => L[k] && !learned[c.id + ":" + k]); return k ? [{ e: "Early on", m: "Mid game", l: "Late game" }[k], L[k][0]] : null; }
+  const tags = c => { const bn = banPick(c), rec = statLine(c); return `<span class="tg ln" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span>${c.wr ? `<span class="tg ${wrCls(c.wr[0])}" title="${c.wr[4].toLocaleString()} ranked games, Emerald and above, patch ${esc(pfix(c.wr[5]))}"><b>${c.wr[0].toFixed(1)}%</b> wins<i></i>${esc(c.wr[3])} tier</span>` : ""}${bn ? `<span class="tg ban" title="The worst lane ${esc(c.n)} meets often">Ban <b>${esc(bn.o.n)}</b></span>` : ""}${rec ? `<span class="tg you">You <b>${esc(rec)}</b></span>` : ""}`; };
+  function build(){ hs.innerHTML = `<div class="hs-w" aria-hidden="true"></div><div class="hs-in"><div class="hs-tx"><h2 class="hs-n"></h2><p class="hs-tt"></p><div class="hs-tg"></div><p class="hs-do"></p><div class="hs-go"><button type="button" class="hs-open"><span class="hs-o"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div></div></div>`; }
+  /* a champion walks on: the old picture leaves under the new one, the words change line by line. Quick, so walking along the roster never has to wait for it */
+  function feature(id, how = "auto"){
+    const c = byId[id]; if (!c || !has(id)) return; if (id === cur && hs.firstElementChild) { if (how === "words") words(c); return; } if (!hs.firstElementChild) build();
+    cur = id; const w = hs.firstElementChild, old = $$(".hs-p", w), n = document.createElement("div"), move = full() && shown && how !== "cut"; n.className = "hs-p"; n.style.cssText = at(id); n.innerHTML = art(id, `<span class="pic hs-seat" style="--fw:${(faceOf(id)[2] / 1280).toFixed(4)}"></span>`); hs.style.cssText = at(id); w.append(n); hs.querySelector(".hs-open").dataset.pick = id; words(c);
+    const img = n.querySelector("img"), go = () => { if (move) { FX.run(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" }); FX.run(img, [{ transform: "scale(1.05) translateX(14px)" }, { transform: "none" }], { duration: 900 }); setTimeout(() => old.forEach(e => e.remove()), 430); $$(".hs-tx > *", hs).forEach((e, i) => FX.run(e, [{ transform: `translateY(${i ? 10 : 22}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, delay: i * 34 })); } else old.forEach(e => e.remove()); };
+    if (move && img && !img.complete) { n.style.visibility = "hidden"; const f = () => { n.style.visibility = ""; if (cur === id) go(); else n.remove(); }; img.decode().then(f, f); } else go(); world(how === "cut" ? "cut" : how === "auto" ? "fade" : "travel");
+  }
+  function words(c){ const q = s => hs.querySelector(s), ab = abilities(c), t = tell(c); q(".hs-n").textContent = c.n; q(".hs-n").style.setProperty("--n", c.n.length); q(".hs-tt").textContent = ab ? ab.title : c.r; q(".hs-tg").innerHTML = tags(c); q(".hs-do").innerHTML = t ? `<b>${esc(t[0])}</b>${esc(t[1])}` : ""; q(".hs-o").textContent = `Open ${c.n}`; }
+
+  /* ----- when it shows. It folds away while you filter or search, so the matches are what you see; a lane kept from last time doesn't count, only one you pick now ----- */
+  let was = null, touched = false; const wel = document.getElementById("welcome"); if (wel) hall.after(wel); /* a first visit starts with the picture too; on a phone the welcome has the first screen to itself */
+  function sync(){
+    const k = role + "|" + easyOnly; if (was != null && was !== k && mode === "champ") touched = true; was = k; if (role === "All" && !easyOnly) touched = false;
+    const on = mode === "champ" && CHAMPS.length && A && !mainsView(), open = on && !query.trim() && !touched && (wide() || !wel || wel.hidden), y0 = shown && !open && scrollY > 4 ? hall.offsetHeight : 0; B.dataset.hall = open ? "open" : "fold"; if (mode === "game") delete B.dataset.wall; else B.dataset.wall = mainsView() ? "big" : "all"; hs.hidden = !open; const change = open !== shown; shown = !!open;
+    /* folding while you're further down: the row you were looking at stays where it was */
+    if (y0 && change) { const d = y0 - hall.offsetHeight; if (d > 0) scrollTo(0, Math.max(0, scrollY - d)); }
+    if (open && (!cur || !byId[cur])) { const f = first(); why = f[1]; feature(f[0], "auto"); } else if (open) feature(cur, "words"); if (change) world("fade");
+  }
+  const grid0 = renderGrid; renderGrid = () => { sync(); grid0(); }; const favs0 = renderFavs; renderFavs = () => { favs0(); if (shown && cur) words(byId[cur]); };
+  /* the champion you have open is the one waiting on the stage when you come back */
+  const panel0 = renderPanel; renderPanel = () => { panel0(); if (mode === "champ" && current) { why = ""; if (favs.has(current)) store.set("rcs.hall", current); if (current !== cur && A) feature(current, "cut"); page(); } else if (paged) unpage(); };
+
+  /* ----- browsing. Rest on a card, with the mouse or the keyboard, and its champion takes the stage; only while you can see the stage ----- */
+  if ("IntersectionObserver" in window) new IntersectionObserver(l => { near = l[l.length - 1].intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(hs);
+  let restT = 0, over = null; const linger = (b, ms) => { clearTimeout(restT); if (!b) return; const id = b.dataset.pick; if (id === cur) return; const c = byId[id]; if (c && has(id)) { const i = new Image(); i.src = cine(id); } restT = setTimeout(() => { if (shown && near && !current && !B.classList.contains("finding") && performance.now() > hold) { why = ""; feature(id, "walk"); } }, ms); };
+  addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || mode !== "champ") return; const b = e.target.closest && e.target.closest(".hc > .card-btn,#recent [data-pick]"); if (b === over) return; over = b; linger(b, 190); }, { passive: true });
+  addEventListener("focusin", e => { const b = e.target; if (b.matches && b.matches(".hc > .card-btn:focus-visible") && mode === "champ") linger(b, 260); });
+  addEventListener("pointerdown", () => clearTimeout(restT), true);
+  /* the whole picture opens its champion, not only the button */
+  hs.addEventListener("click", e => { if (e.target.closest("button,a")) return; const b = hs.querySelector(".hs-open"); if (b) b.click(); });
+
+  /* ----- the frames are things: the one under your cursor turns towards it, the painting sits deeper than its frame, and a lamp in your hand slides over the canvas and along the metal. One live spring
+     for each card that is moving, measured once when you arrive on it; its neighbours give way a little ----- */
+  const live = new Map(); let lead = null, job = null, last = 0, moved = []; const cell = b => b && b.isConnected && b.parentElement;
+  function touch(b){ let L = live.get(b); if (!L) { const i = b.querySelector(".hc-in"); if (!i) return null; L = { b, i, m: i.querySelector(".hc-m"), l: i.querySelector(".hc-l"), e: i.querySelector(".hc-e"), v: { rx: [0, 0, 0], ry: [0, 0, 0], z: [0, 0, 0] }, x: 0, y: 0 }; live.set(b, L); b.classList.add("live"); } const r = b.getBoundingClientRect(); L.zm = r.width / (b.offsetWidth || 1) || 1; L.r = { x: r.left, y: r.top, w: r.width, h: r.height }; return L; }
+  function yieldTo(b){ for (const e of moved) e.style.translate = ""; moved = []; const c = cell(b); if (!c) return; const all = [...c.parentElement.children], i = all.indexOf(c), n = Math.max(1, Math.round(c.parentElement.clientWidth / (c.offsetWidth + 6))), col = i % n; for (const [d, x, y] of [[-1, -5, 0], [1, 5, 0], [-n, 0, -5], [n, 0, 5], [-n - 1, -3, -3], [-n + 1, 3, -3], [n - 1, -3, 3], [n + 1, 3, 3]]) { const e = all[i + d], k = (i + d) % n; if (!e || !e.classList.contains("hc") || Math.abs(k - col) > 1) continue; e.style.translate = `${x}px ${y}px`; moved.push(e); } }
+  function leave(){ if (!lead) return; const L = live.get(lead); lead.classList.remove("lit"); const c = cell(lead); if (c) c.classList.remove("hot"); lead = null; yieldTo(null); if (L) { L.v.rx[2] = L.v.ry[2] = L.v.z[2] = 0; spin(); } }
+  function spin(){ if (!job) { last = FLOW.now(); job = FLOW.job(tick); } }
+  FLOW.follow(p => { const b = full() && p.in && p.el && p.el.isConnected && p.el.closest ? p.el.closest(".hc > .card-btn") : null; if (b !== lead) { leave(); if (b) { const L = touch(b); if (!L) return; lead = b; b.classList.add("lit"); b.parentElement.classList.add("hot"); yieldTo(b); } } if (!lead) return; const L = live.get(lead), x = (p.x - L.r.x) / L.r.w, y = (p.y - L.r.y) / L.r.h; L.x = p.x - L.r.x; L.y = p.y - L.r.y; L.v.ry[2] = clamp(x - .5, -.6, .6) * 17; L.v.rx[2] = -clamp(y - .5, -.6, .6) * 13; L.v.z[2] = 1; spin(); });
+  function tick(t){ const d = clamp((t - last) / 1000, .001, .034); last = t; const w = 2 * Math.PI / .36, c = 2 * .72 * w; let any = false;
+    for (const [b, L] of live) { if (!b.isConnected) { live.delete(b); continue; } let busy = false; for (const k in L.v) { const q = L.v[k]; for (let n = Math.ceil(d / .004), h = d / n; n--;) { q[1] += (-w * w * (q[0] - q[2]) - c * q[1]) * h; q[0] += q[1] * h; } if (Math.abs(q[0] - q[2]) > .004 || Math.abs(q[1]) > .05) busy = true; else { q[0] = q[2]; q[1] = 0; } }
+      const { rx, ry, z: u } = L.v; if (!busy && !u[2]) { live.delete(b); b.classList.remove("live"); L.i.style.transform = L.m.style.transform = ""; continue; }
+      L.i.style.transform = `perspective(640px) translate3d(0,${(-7 * u[0]).toFixed(2)}px,${(10 * u[0]).toFixed(2)}px) rotateX(${rx[0].toFixed(2)}deg) rotateY(${ry[0].toFixed(2)}deg)`; L.m.style.transform = `translate(${(-ry[0] * .55).toFixed(2)}px,${(rx[0] * .5).toFixed(2)}px) scale(${(1 + .07 * u[0]).toFixed(4)})`; const at = `translate(${(L.x / L.zm).toFixed(1)}px,${(L.y / L.zm).toFixed(1)}px)`; if (L.l) L.l.style.transform = at; if (L.e) L.e.style.transform = at; if (busy) any = true; }
+    if (any) return; job = null; return false; }
+  addEventListener("scroll", leave, { passive: true, capture: true }); addEventListener("blur", leave); addEventListener("resize", leave);
+
+  /* ----- the portrait leaves its painting and comes back to it. While it's away the frame stands dark ----- */
+  const lift0 = PAGEFLOW.lift; PAGEFLOW.lift = (s, c, r) => { const up = lift0(s, c, r), fl = up && s.el.querySelector(".pg-up"); if (fl) fl.innerHTML = face(c, Math.round(r.width)); if (up && r) { const p = $$(`.hc [data-pick="${c.id}"] .pic,.hs-seat`).find(e => { const q = FX.rect(e); return q && Math.abs(q.x - r.x) < 14 && Math.abs(q.y - r.y) < 16; }), h = p && p.closest(".hc"); if (h) { h.classList.add("away"); setTimeout(() => h.classList.remove("away"), 1100); } } return up; };
+  /* pressed on the stage: it comes from the face in the big picture, and goes back there */
+  addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open]"); if (!b) return; from = b.classList.contains("hs-open") ? b.dataset.pick : null; const s = from && hs.querySelector(".hs-p:last-child .hs-seat"); if (s && FX.src) FX.src.pic = FX.rect(s); }, true);
+  const seat = id => { if (!shown || id !== cur) return null; const e = hs.querySelector(".hs-p:last-child .hs-seat"), r = e && FX.rect(e); return r && FX.seen(r) && (from === id || !$$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`).some(p => { const q = FX.rect(p); return q && FX.seen(q) && q.top > 40; })) ? e : null; };
+  /* it lands: the frame takes the weight and the metal rings */
+  function land(h){ const i = h.querySelector(".hc-in"); if (i) { FLOW.go(i, [{ transform: "scale(1.06)" }, { transform: "none" }], "pop"); h.classList.add("rung"); setTimeout(() => h.classList.remove("rung"), 620); } }
+
+  /* ----- the world behind (flow-world.js): it paints the champion, this says where their face stands and how far back the picture steps as you read on ----- */
+  let paged = false, wq = 0; const W = () => typeof WORLD !== "undefined" && WORLD.on ? WORLD : null, wrap = document.getElementById("panelWrap");
+  const spot = el => { const h = el && el.querySelector(".ha"), r = h && FX.rect(h); if (!r) return null; const s = getComputedStyle(h); return { x: r.left + r.width * +s.getPropertyValue("--tx"), y: r.top + r.height * +s.getPropertyValue("--ty"), h: r.height, top: r.top }; };
+  function world(via){ const w = W(); R.classList.toggle("hall-w", !!w); if (!w || current || mode !== "champ") return; try { if (shown && cur) { w.champ(cur, { stage: "hall", via }); frame(); } else w.place("hall", { kind: "fade" }); } catch {} }
+  /* where words are read, as soft-edged boxes in window pixels, so the world can be dark there and nowhere else. Measured with the layout, not while you scroll */
+  const read = (pg, y) => (pg ? [["#panel .hero .hero-in > div", 26, .8], ["#panel .stabs", 10, .5], [`#panel .sheet-cols .sg[data-g="${sheetTab}"]`, 30, .7]] : [[".hs-tx", 36, .8], ["#tools", 14, .6]]).map(([q, soft, amt]) => { const b = FX.rect($(q)); return b && { x: b.left - soft, y: b.top + y - soft, w: b.width + soft * 2, h: Math.min(b.height, innerHeight * 2) + soft * 2, soft, amt }; }).filter(Boolean);
+  let base = null; const mark = () => { base = null; };
+  function frame(){ wq = 0; const w = W(); if (!w) return; const pg = paged && current && mode === "champ"; if (!pg && !(shown && !current)) return; const y = pg ? wrap.scrollTop : scrollY; if (!base || base.pg !== pg) { const s = spot(pg ? $("#panel .hero") : hs); if (!s) return; base = { ...s, y: s.y + y, pg, ground: read(pg, y) }; } const p = clamp(y / (base.h * .9), 0, 1); try { w.frame({ shift: { x: base.x, y: base.y - y * (pg ? .45 : .8) }, dim: p * (pg ? .62 : .7), blur: p * .55, ground: base.ground, floor: { y: clamp((base.top + base.h - y * .8) / innerHeight, 0, 1), amt: pg ? .55 : .8 } }); } catch {} }
+  const later = () => { if (!wq) wq = requestAnimationFrame(frame); }; addEventListener("scroll", later, { passive: true, capture: true }); addEventListener("resize", () => { mark(); later(); }); addEventListener("world:arrive", e => { const d = e.detail || {}; if (!current && shown && mode === "champ" && cur && !d.champ && d.place === "hall") world("fade"); else { mark(); later(); } }); addEventListener("world:ready", () => { world("fade"); mark(); later(); });
+  function page(){ paged = true; if (wrap.scrollTop && wrap.scrollHeight - wrap.clientHeight < 3) wrap.scrollTop = 0; /* a short page after a long one starts at its top */ const t = tint(current); wrap.style.setProperty("--hla", t[0]); wrap.style.setProperty("--hlb", t[1]); mark(); later(); } function unpage(){ paged = false; mark(); world("fade"); }
+
+  /* ----- the top bar: clear while the picture is behind it, ink as soon as something scrolls under it ----- */
+  const bar = $(".bar"); let bq = 0; const tools = document.getElementById("tools"), see = () => { bq = 0; if (tools && mode !== "game" && !current) { const t = FX.rect(tools), b = FX.rect(bar); tools.classList.toggle("pin", !!(t && b && scrollY > 4 && t.top <= b.top + b.height + 1)); } bar.classList.toggle("solid", current && mode === "champ" && wide() ? wrap.scrollTop > 8 : scrollY > 8); }; const seeSoon = () => { if (!bq) bq = requestAnimationFrame(see); }; addEventListener("scroll", seeSoon, { passive: true, capture: true }); new MutationObserver(seeSoon).observe(B, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); see();
+  /* the seam under the open tab heals where it was: a last thread of light at the place it left */
+  const row = $(".modes"), nav = $(".nav"); const heal = (box, b) => { if (!full() || !b || !b.offsetWidth) return; const i = document.createElement("i"); i.className = "seam-h"; i.style.cssText = `left:${b.offsetLeft}px;width:${b.offsetWidth}px`; box.append(i); const a = FX.run(i, [{ transform: "scaleX(.7) scaleY(1)", opacity: .9 }, { transform: "scaleX(.06) scaleY(.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); a.finished.catch(() => {}).then(() => i.remove()); };
+  for (const box of [row, nav]) if (box) new MutationObserver(l => { const m = l.find(x => x.oldValue === "true" && x.target.getAttribute("aria-pressed") === "false"); if (m) heal(box, m.target); }).observe(box, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], attributeOldValue: true });
+
+  return { feature: id => { why = ""; feature(id, "walk"); }, art, at, face, seat, land, get id(){ return cur; }, get open(){ return shown; } };
 })();
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else { FIND.clear(); route(); } }
