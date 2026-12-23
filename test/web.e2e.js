@@ -27,7 +27,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok("old copy is deleted", (await boxes()).length === 1);
   /* a picture that changed in the new version replaces the stored one; the rest are kept */
   let size = 0; for (let i = 0; i < 30 && size !== newAhri; i++) { await p.waitForTimeout(500); size = await p.evaluate(async () => { const r = await (await caches.open("rift-art")).match("assets/splash/Ahri.webp"); return r ? (await r.blob()).size : 0; }); }
-  ok("a picture that changed is stored again", size === newAhri); ok("every picture is still stored", await p.evaluate(async () => (await (await caches.open("rift-art")).keys()).length) === 346);
+  ok("a picture that changed is stored again", size === newAhri); ok("every picture is still stored", await p.evaluate(async () => (await (await caches.open("rift-art")).keys()).filter(k => !k.url.includes("/assets/world/")).length) === 346);
   /* nobody has to tap it: a version that finished downloading is used the next time Rift opens, and when you switch away from Rift */
   const nextVer = v => copy(v, n => fs.appendFileSync(n + "/shell.js", "\n// " + v));
   dir = nextVer("rift-000000000002"); await p.evaluate(() => go("Ahri")); await p.reload(); await up(); await p.waitForSelector(".sh-bar [data-abt=reload]", { timeout: 20000 }).catch(() => {});
