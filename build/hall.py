@@ -15,3 +15,4 @@ rep('const cardOf = id => { const l =', 'const cardOf = id => { const st = typeo
 rep('FLOW.go(el, [{ transform: "scale(1.09)" }, { transform: "none" }], "pop"); glint(el, 0, 520);', 'const hc = el.closest(".hc,.hs"); if (hc) HALL.land(hc); else { FLOW.go(el, [{ transform: "scale(1.09)" }, { transform: "none" }], "pop"); glint(el, 0, 520); }')
 # the page now starts at the top of the window, behind the bar, so the name has that much less way to go before the tabs pin
 rep('s.setProperty("--nm-h", px(H.offsetHeight));', 's.setProperty("--nm-h", px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0)));')
+rep('rad = parseFloat(getComputedStyle(el).borderRadius) || 11', 'rad = el.closest(".hc,.hs") ? card.width * .18 : parseFloat(getComputedStyle(el).borderRadius) || 11')

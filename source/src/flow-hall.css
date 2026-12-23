@@ -42,11 +42,11 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hs-open:focus-visible{outline:0;clip-path:none;box-shadow:0 0 0 2px #050A14,0 0 0 4px var(--blue)}
 
 /* ----- a painting in its frame ----- */
-.hc .card-btn,.hc.fav .card-btn,.hc.big .card-btn{position:relative;display:block;width:100%;height:auto!important;aspect-ratio:4/5;min-height:0;padding:0!important;border:0!important;border-radius:3px 3px 13px 13px;background:none!important;box-shadow:0 10px 22px -8px rgb(0 0 0/.75);text-align:left}
-.hc .hc-in{position:absolute;inset:0;display:block;transform-style:flat}.card-btn.live .hc-in{will-change:transform}
+.hc .card-btn,.hc.fav .card-btn,.hc.big .card-btn{position:relative;display:block;width:100%;height:100%!important;min-height:0;padding:0!important;border:0!important;border-radius:3px 3px 13px 13px;background:none!important;box-shadow:0 10px 22px -8px rgb(0 0 0/.75);text-align:left}
+.hc .hc-in{position:absolute;inset:0;display:block;transform-style:flat}
 .hc-f,.hc-a{position:absolute;display:block;overflow:hidden;clip-path:var(--cut)}
 .hc-f{inset:0;background:var(--metal)}.hc-a{inset:1.5px;background:var(--ink-1)}
-.hc-m{position:absolute;left:0;right:0;top:0;aspect-ratio:3/4;display:block;overflow:hidden}.live .hc-m{will-change:transform}
+.hc-m{position:absolute;left:0;right:0;top:0;aspect-ratio:3/4;display:block;overflow:hidden}
 .hc-m img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}.hc-m img.cut{inset:auto;left:var(--ix);top:var(--iy);width:var(--iw);height:auto}
 .hc-m img.cut{left:calc(var(--ix)*1);top:calc(var(--iy)*1)}
 .hc .hc-p{position:absolute;aspect-ratio:1;height:auto;background:none!important;box-shadow:none!important;border-radius:14px;transform:none!important;transition:none!important}.hc .hc-p::after{content:none!important}
@@ -60,10 +60,10 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hc .pbadge.on-card,.hc .pbadge{position:absolute;left:8px;top:8px;bottom:auto;transform:none;z-index:2;font-size:.72rem;border-radius:2px;background:rgb(4 9 18/.9)}
 /* light: a lamp over the canvas, and the same lamp running along the metal */
 .hc-l,.hc-e{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .22s}.hc-l::before,.hc-e::before{content:"";position:absolute;border-radius:50%}
-.hc-l::before{inset:-130px;background:radial-gradient(closest-side,rgb(255 244 214/.34),rgb(255 236 196/.12) 46%,transparent)}.hc-l{mix-blend-mode:screen}
+.hc-l::before{inset:-120px;background:radial-gradient(closest-side,rgb(255 246 222/.62),rgb(255 236 196/.3) 42%,transparent)}.hc-l{mix-blend-mode:overlay}
 .hc-e::before{inset:-110px;background:radial-gradient(closest-side,#FFF9E6,#F3D798 34%,rgb(201 164 98/.5) 62%,transparent)}
 .lit .hc-l,.lit .hc-e{opacity:1}
-.hc{transition:translate .32s cubic-bezier(.2,1.1,.3,1)}.hc:has(.lit){z-index:3}.hc:has(.lit) .card-btn{box-shadow:0 24px 40px -12px rgb(0 0 0/.9)}
+.hc{transition:translate .32s cubic-bezier(.2,1.1,.3,1)}.hc.hot{z-index:3}.hc.hot .card-btn{box-shadow:0 24px 40px -12px rgb(0 0 0/.9)}
 /* the painting is brighter in your hand; the rest of the wall stays as it is */
 @media (hover:hover){.hc .card-btn:hover .hc-f{background:linear-gradient(155deg,#D9B878,#7C6238 22%,#43341F 48%,#8E713F 78%,#F0D69A)}}
 .hc .card-btn[aria-current="true"] .hc-f{background:linear-gradient(180deg,#FFF1C8,#D9B972 45%,#A27B3C)}.hc .card-btn[aria-current="true"] .hc-a{inset:2.5px}
@@ -73,11 +73,11 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hc.rung .hc-f::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 34%,#FFF9E6 50%,transparent 66%);animation:ring .6s ease-out both}@keyframes ring{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 :root:not([data-fx="2"]) .hc .card-btn:hover .hc-in{transform:translateY(-3px)}
 .hc .star,#grid .hc.card:not(.big):not(.fav) .star,#grid:not(:has(.card.big)) .hc.card .star{top:5px;right:5px;width:30px;height:30px;background:rgb(4 9 18/.78);z-index:4}
-#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto 186px;overflow-clip-margin:34px}
+.card.hc{aspect-ratio:4/5} /* the card has its size before it is ever drawn, so the wall never shifts while you scroll */
+#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto none;overflow-clip-margin:34px}
 /* the wall */
-@media (min-width:900px){body .grid:has(> .hc),body[data-view] .grid:has(> .hc){grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:12px 10px}body[data-view="list"] .grid:has(> .hc.big),body[data-view="sheet"] .grid:has(> .hc.big){grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}}
+@media (min-width:900px){body[data-wall] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:12px 10px}body[data-wall="big"] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}}
 .hc.big .nm{font-size:1.35rem}.hc.big .hc-t{padding-bottom:16px}.hc.big .rl,.hc.big .cwr{font-size:.92rem}.hc.big .cst{font-size:.88rem}
-.hc.big{contain-intrinsic-size:auto 280px!important}
 
 /* my mains stand beside the champion on show */
 @media (min-width:900px){
@@ -85,7 +85,7 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
   body[data-hall="open"][data-tab="champ"] #favsec > .label{justify-content:flex-end;margin:0 0 8px;text-shadow:0 1px 6px #02060E}body[data-hall="open"][data-tab="champ"] #favsec > .label::after{display:none}
   body[data-hall="open"][data-tab="champ"] .fav-row{display:flex;justify-content:flex-start;gap:10px;overflow-x:auto;scrollbar-width:none;padding:34px 14px 26px;margin:-34px -14px -26px}
   body[data-hall="open"][data-tab="champ"] #favs .hc{flex:0 0 clamp(104px,15.2vh/var(--z,1),150px)}
-  body[data-hall="open"][data-tab="champ"] #favs .hc .card-btn{aspect-ratio:3/4}
+  body[data-hall="open"][data-tab="champ"] #favs .hc.card{aspect-ratio:3/4}
   body[data-hall="open"][data-tab="champ"] .hall{margin-bottom:20px}
   body[data-tab="champ"] #list-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
@@ -98,12 +98,12 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}body::after{display:
   .hs{height:34vh;min-height:236px;margin:calc(-12px - var(--bar-h,56px)) calc(50% - 50vw) 12px}.hs .ha{--tx:.7;--ty:.43}.hs .ha > img{--w:calc(var(--k,1)*max(100cqw,205cqh))}.hs-seat{--w:calc(var(--k,1)*max(100cqw,205cqh))}
   .hs::before{background:linear-gradient(90deg,rgb(5 10 20/.8) 0,rgb(5 10 20/.4) 40%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.86),transparent 46%),linear-gradient(180deg,rgb(5 10 20/.7),transparent 30%);bottom:-40px}.hs-w{bottom:-40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 80px),transparent);mask-image:linear-gradient(#000 calc(100% - 80px),transparent)}
   .hs-in{padding-bottom:4px}.hs-tx{max-width:100%}.hs-n{font-size:min(3.9rem,calc(72vw/(var(--n,6)*.7)))}.hs-tt{margin-top:5px;font-size:.92rem}.hs-tg{margin-top:9px;gap:6px}.hs-tg .tg{min-height:27px;padding:2px 9px;font-size:.82rem}.hs-tg .you,.hs-do{display:none}.hs-go{margin-top:11px}.hs-open{min-height:44px;padding:0 16px 0 18px;font-size:.96rem}
-  .hall{margin-bottom:12px}#favsec{margin-bottom:0}#favs .fav-row{gap:8px!important;padding:2px 16px 8px!important}#favs .hc.card{flex:0 0 84px!important}#favs .hc .card-btn{aspect-ratio:3/4}
+  .hall{margin-bottom:12px}#favsec{margin-bottom:0}#favs .fav-row{gap:8px!important;padding:2px 16px 8px!important}#favs .hc.card{flex:0 0 84px!important}#favs .hc.card{aspect-ratio:3/4}
   body[data-hall="open"] #favsec > .label{display:none}
   .hc .nm{font:600 .86rem/1.1 var(--f-body);letter-spacing:0}.hc .hc-t{padding:0 4px 8px}.hc .rl{margin-top:3px;font-size:.76rem}
   .hc .card-btn{--cut:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px));border-radius:2px 2px 9px 9px}
-  .grid:has(> .hc):not(:has(> .hc.big)){gap:8px 7px!important}#grid:has(> .hc):not(:has(> .hc.big)){grid-template-columns:repeat(auto-fill,minmax(max(4.6rem,min(118px,(100% - 21px)/4)),1fr))!important;gap:8px 7px!important}
-  #grid .card.hc{contain-intrinsic-size:auto 106px;overflow-clip-margin:10px}.hc .star,#grid:not(:has(.card.big)) .hc.card .star{top:3px;right:3px;width:24px;height:24px}
+  body[data-wall="all"] #grid#grid#grid{grid-template-columns:repeat(auto-fill,minmax(max(4.6rem,min(118px,(100% - 21px)/4)),1fr))!important;gap:8px 7px!important}
+  #grid .card.hc{overflow-clip-margin:10px}.hc .star,#grid:not(:has(.card.big)) .hc.card .star{top:3px;right:3px;width:24px;height:24px}
   .hc.big .nm{font:700 1.15rem/1.1 var(--f-display)}
 }
 /* phones: a champion's page opens on their picture too, a quarter of the screen, and the build still starts above the middle */
@@ -124,6 +124,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}body::after{display:
   body[data-hall="open"][data-tab="champ"] #favsec{float:none!important;position:absolute;right:0;bottom:2px;max-width:44%}body[data-hall="open"][data-tab="champ"] #favs .hc.card{flex:0 0 66px!important}
 }
 /* the last champions you opened: one quiet line */
+#recentsec,#pchgF{position:relative;z-index:2}
 @media (min-width:900px){.recent{display:flex;align-items:center;gap:16px;margin:0 0 6px}.recent[hidden]{display:none}.rv-head{display:contents}.rv-head .label{flex:none;margin:0}.rv-head .label::after{display:none}.rv-row{flex:0 1 auto;flex-wrap:nowrap;overflow:hidden;min-width:0}.rv-x{order:3}}
 .rv{border:1px solid transparent;border-radius:3px;background:none;padding:4px 12px 4px 4px}.rv .pic{border-radius:3px}.rv:hover{border-color:var(--edge-m);background:rgb(201 164 98/.1)}
 
@@ -159,7 +160,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}body::after{display:
 #panel > .stabs button{letter-spacing:.02em}
 @media (min-width:900px){
   body[data-view="sheet"] .panel-wrap{top:0!important}
-  body[data-view="sheet"] #panel{background:radial-gradient(70vw 620px at 100% 60vh,color-mix(in srgb,var(--hla,#12DCCB) 13%,transparent),transparent 70%),radial-gradient(60vw 700px at -8% 90vh,color-mix(in srgb,var(--hlb,#7C5CFF) 13%,transparent),transparent 70%),linear-gradient(180deg,#070D19,#050A14)}
+  body[data-view="sheet"] #panel{min-height:calc(100% + 1px) /* always a pixel to scroll: a page with none leaves the scroll-driven name where it last was */;background:radial-gradient(70vw 620px at 100% 60vh,color-mix(in srgb,var(--hla,#12DCCB) 13%,transparent),transparent 70%),radial-gradient(60vw 700px at -8% 90vh,color-mix(in srgb,var(--hlb,#7C5CFF) 13%,transparent),transparent 70%),linear-gradient(180deg,#070D19,#050A14)}
   body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,35vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
