@@ -105,3 +105,6 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 .rkb::after{content:"";position:absolute;z-index:-1;left:-22px;right:-22px;top:-60px;bottom:8px;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--rc,var(--gold)) 34%,transparent),transparent 82%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent),linear-gradient(180deg,transparent,#000 90px);mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent),linear-gradient(180deg,transparent,#000 90px);-webkit-mask-composite:source-in;mask-composite:intersect;opacity:.7;transition:opacity .3s}.rkb.no::after{opacity:.16}.rkb:hover::after{opacity:1}.rk-wall{position:relative;isolation:isolate}
 @media (min-width:1100px){.rk-wall{gap:38px 20px;padding-top:26px}.rkb:nth-child(6n+1),.rkb:nth-child(6n){margin-top:0}.rkb:nth-child(6n+2),.rkb:nth-child(6n+5){margin-top:18px}.rkb:nth-child(6n+3),.rkb:nth-child(6n+4){margin-top:30px}}
 @media (max-width:599.98px){.rkb-v{font-size:1.7rem}.rkb-c{aspect-ratio:180/270}}
+/* ----- small answers ----- */
+:root[data-fx="2"] :is(#panel .rt-own > [data-wr],#gamesec .foe,.rkb-c):active{transform:scale(.975)}
+#gpop{border-color:rgb(201 164 94/.7);box-shadow:inset 0 1px 0 rgb(241 221 174/.28),0 18px 40px -10px #000}
