@@ -1,6 +1,6 @@
 /* ===== Rite (flow-rite.js): runes that ignite, items that are forged, two sides that push, two champions joined by light =====
    Metal never glows: hairlines, bevels and engraving are CSS. Whatever glows is drawn on .rt-c, which sits behind the words */
-:root{--rt-ink:linear-gradient(180deg,rgb(9 18 33/.93),rgb(5 10 20/.95));--rt-gold:linear-gradient(180deg,#F1DDAE,#C39A54 38%,#7B5A2A 72%,#B48E50);--rt-hair:#6E5530}
+:root{--rt-ink:var(--plate,linear-gradient(180deg,rgb(9 18 33/.93),rgb(5 10 20/.95)));--rt-gold:linear-gradient(180deg,#F1DDAE,#C39A54 38%,#7B5A2A 72%,#B48E50);--rt-hair:#6E5530}
 .rt-c{position:absolute;z-index:-1;pointer-events:none;display:block}.rt-en{position:absolute;z-index:-1;width:1px;height:1px;overflow:visible;pointer-events:none;fill:none}
 .rt-en .e{stroke:#5F4A29;stroke-width:6}.rt-en .g{stroke:#050B16;stroke-width:4}.rt-en .q .e{stroke:#2C4A58;stroke-width:4}.rt-en .q .g{stroke-width:2.4}
 .rt-en .gh{stroke:#C9D6E6;stroke-width:1.6;stroke-dasharray:1.500 6;stroke-linecap:round;opacity:.75}
@@ -52,7 +52,7 @@
 #panel .gtabs ~ .skc .skc-lv li::after{height:calc(var(--h)*.5 + 4px)}
 /* ----- counters and duos: two faces and the light between them ----- */
 #panel :is(.cf-list,.drl,.mul).rt-own{position:relative;isolation:isolate}#panel .rt-own > .rt-rows{z-index:2}
-#panel .rt-own > [data-wr] .wrb{display:block!important;position:relative;height:100%;min-height:62px;border-radius:0;background:none;overflow:hidden;align-self:stretch;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}#panel .rt-own > [data-wr] .wrb span{display:none}
+#panel .rt-own > [data-wr] .wrb{display:block!important;position:relative;height:100%;min-height:62px;border-radius:0;background:none;overflow:hidden;align-self:stretch;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}#panel .rt-own > [data-wr] .wrb > *{display:none!important}
 #panel .rt-own > [data-wr] .wrb::before,#panel .rt-own > [data-wr] .wrb::after{content:"";position:absolute;inset:0 42% 0 0;width:auto;background:none 50% 21%/cover no-repeat;background-image:var(--art);-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent);mask-image:linear-gradient(90deg,#000 55%,transparent);filter:brightness(.82);transition:filter .25s}
 #panel .rt-own > [data-wr] .wrb::after{inset:0 0 0 42%;background-image:var(--foe-art);-webkit-mask-image:linear-gradient(270deg,#000 55%,transparent);mask-image:linear-gradient(270deg,#000 55%,transparent)}
 #panel .cf-list.rt-own > [data-wr] .wrb::after{filter:brightness(.6) saturate(.8)}#panel .rt-own > [data-wr]:is(:hover,:focus-visible) .wrb::before,#panel .rt-own > [data-wr]:is(:hover,:focus-visible) .wrb::after{filter:brightness(1.1)}
@@ -74,7 +74,7 @@
 .rt-num{position:absolute;z-index:3;left:50%;top:26px;translate:-50% 0;text-align:center;display:grid;gap:3px;justify-items:center;white-space:nowrap;text-shadow:0 2px 10px #000,0 0 22px #000}.rt-num b{font:800 clamp(2.300rem,1.4rem + 2vw,3.6rem)/1 var(--f-display);color:#FFF6DF}.rt-num small{font-size:.95rem;font-weight:700;color:#F0E6D2;margin-top:66px}.rt-num em{font-style:normal;font-size:.82rem;color:#C5D0DE}
 @media (max-width:899.98px){#panel .hero.rt-foe,#panel .hero.rt-duo{min-height:280px!important}#panel .hero.rt-duo .rt-num{top:58px}
  #panel .rt-own > .cf-row.haswr{grid-template-columns:auto minmax(0,1fr) minmax(84px,.8fr) 58px;gap:9px}#panel .rt-own > .cf-row .fav-tag{display:none}#panel .rt-own > .cf-row .wrb{grid-column:3}#panel .rt-own > .cf-row .muv{grid-column:4}#panel .rt-own > .dr{grid-template-columns:16px auto minmax(0,1fr) 58px;gap:9px}#panel .rt-own > .dr .wrb{grid-column:1/-1;grid-row:2;min-height:54px}#panel .rt-own > .mur{grid-template-columns:auto minmax(0,1fr) minmax(84px,.9fr) 58px;gap:9px}}
-@media (forced-colors:active){#panel .rt-own > [data-wr] .wrb{min-height:0;height:6px;align-self:center}#panel .rt-own > [data-wr] .wrb span{display:block}.rt-c,.rt-en{display:none}}
+@media (forced-colors:active){#panel .rt-own > [data-wr] .wrb{min-height:0;height:6px;align-self:center}#panel .rt-own > [data-wr] .wrb > span{display:block!important}.rt-c,.rt-en{display:none}}
 #panel .rt-own > [data-b] .wrb::before{inset:0 58% 0 0!important}#panel .rt-own > [data-b] .wrb::after{inset:0 0 0 58%!important}#panel .rt-own > .dr{grid-template-columns:18px auto minmax(0,1fr) minmax(190px,1.7fr) 66px}#panel .rt-own > .mur{grid-template-columns:auto minmax(0,1fr) minmax(190px,2fr) 66px}
 @media (max-width:899.98px){#panel .rt-own > .dr{grid-template-columns:16px auto minmax(0,1fr) 58px}#panel .rt-own > .mur{grid-template-columns:auto minmax(0,1fr) minmax(110px,1.2fr) 58px}}
 /* ----- the war table: seats on both sides of a line of force ----- */
@@ -108,3 +108,5 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 /* ----- small answers ----- */
 :root[data-fx="2"] :is(#panel .rt-own > [data-wr],#gamesec .foe,.rkb-c):active{transform:scale(.975)}
 #gpop{border-color:rgb(201 164 94/.7);box-shadow:inset 0 1px 0 rgb(241 221 174/.28),0 18px 40px -10px #000}
+#panel .buy .lineup.six li.on .ico{box-shadow:0 0 0 1.500px #0A1220,0 0 0 3.500px #E9D29B,0 12px 18px -4px #000}#panel .buy .lineup.six li.on button{background:linear-gradient(180deg,rgb(217 185 114/.2),transparent 80%)}
+.rkb-v[data-rkk="mk"]{font-size:1.2rem;line-height:1.5}
