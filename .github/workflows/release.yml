@@ -2,7 +2,7 @@
 # They land on the repo's Releases page as one draft, so nothing goes public until you press Publish.
 # Signing and Apple's check (notarization) happen only when these repo secrets exist: CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID.
 name: Apps
-on: { push: { tags: ["v*"] }, workflow_dispatch: { inputs: { mac: { description: "Mac machine (pick another if the Mac build waits and gets cancelled)", type: choice, default: macos-26, options: [macos-26, macos-15, macos-latest, macos-15-intel] } } } }
+on: { push: { tags: ["v*"] }, workflow_dispatch: { inputs: { mac: { description: "Mac machine (pick another if the Mac build waits and gets cancelled)", type: choice, default: macos-26, options: [macos-26, macos-15, macos-latest, macos-15-intel, macos-26-intel] } } } }
 permissions: { contents: read }
 jobs:
   # publishing a release pushes its tag: when that version is already published there is nothing to build
