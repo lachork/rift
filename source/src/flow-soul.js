@@ -96,7 +96,7 @@ vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=
  float w1=fb3(vec2(x*2.1+kSeed+kLay*5.,y*1.5-t*.8))-.45;vec2 g=vec2(x*(FRONT?4.4:5.6)+w1*(2.6+2.*y),y*1.9-t*1.9);float n=fbm(g+vec2(0.,w1*1.4)),l=rdg(fb3(g*vec2(.62,.55)+vec2(7.,t*.35)),1.6),fine=fb3(vec2(x*15.+w1*7.,y*4.4-t*3.6));
  float h=y/max(up,.012),v=n*.62+l*.52+.16*(fine-.5);v=v-mix(.27,.92,pow(clamp(h,0.,1.6),.8));v-=.30*exp(-y*16.)*(1.-n);
  float k=clamp(v*2.5,0.,1.);k=mix(k,floor(k*4.+.5)/4.,ANG*.35);float br=mix(1.,.42,q)*(H<0.?.7:1.);
- vec3 col=mix(kA*kA*kA*.45,kA*vec3(1.,.82,.80),sst(.02,.38,k));col=mix(col,mix(kA,kB,.85),sst(.34,.66,k));col=mix(col,kB*1.45,sst(.72,1.,k));
+ vec3 col=mix(kA*kA*kA*.45,kA*vec3(1.,.82,.80),sst(.02,.38,k));vec3 hc=mix(kB,hot(kA,.55),sst(-.05,.22,kB.b-kB.g));/* a cold second colour would put out the fire's heart */col=mix(col,mix(kA,hc,.85),sst(.34,.66,k));col=mix(col,hc*1.45,sst(.72,1.,k));
  float on=sst(0.,.10,k);c=col*on*br*(.75+1.15*k);c+=kB*sst(.0,.05,v)*sst(.13,.04,v)*.50*br;a=on*.90*mix(1.,.6,q);
  float sm=fbm(vec2(x*2.4+w1*2.,y*1.7-t*.6)),sk=sst(.46,.78,sm)*sst(-.75,-.12,v)*(1.-on)*(1.-q)*step(0.,H);a=max(a,sk*.50);c+=kA*sk*.06;
  c+=kA*exp(-y/max(gr*.55,.05))*.15*br*(1.-kLay)*(1.-on);{float lo=sst(-.10,.12,y0);c*=lo;a*=lo;}if(H>0.&&!FRONT)c+=kA*exp(-dot(p,p)*3.)*exp(-H*7.)*.35;return vec4(c,a);}`,
@@ -263,8 +263,8 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.5,T);if(FRONT)
     veil: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.45,E+.6,T);vec2 g=rot(DIR-1.5708)*p;float t=kT*(.35+.5*SPD),y=g.y;
  for(int z=0;z<2;z++){float Z=float(z),s=g.x+.05*sin(y*2.6+t+Z)*(.4+SPD)-.02;float sd=s<0.?-1.:1.,x=abs(s);
   float cl=FRONT?.70:.92,o=H<0.?mix(1.15,.10+.16*Z,eo(T/max(kS,.05)*.36)):mix(.10+.16*Z,(FRONT?1.25:.78)+.28*Z,1.-exp(-max(H-Z*.05,0.)*mix(5.4,3.0,WGT)));float tr=(fb3(vec2(y*mix(1.1,3.6,ANG)+sd*3.,t*.7+Z*4.))-.5)*mix(.24,.40,ANG);float d=x-o-tr*.45-sd*SPN*.10*y;if(d<-.05)continue;
-  float w=fb3(vec2(x*1.5+sd*7.,y*.62-t*.6+Z*3.)),ph=(CNT+1.)*7.5*pow(max(x-o,0.)*.75+max(d,0.)*.25+.02,.62)+w*3.6+sd*kSeed+Z*2.-t*.8,fo=.5+.5*sin(ph),sh=fo*fo,rm=pow(fo,5.),strk=ns(vec2(ph*2.3,y*1.6-t)),in_=sst(-.004,.012,d);
-  float vg=sst(-.75,.35,y)*.75+.25,out_=1.-sst(E*.50,E-.02,T)*(1.),k=in_*out_;vec3 col=mix(kA,kB,clamp(w*1.3-.15+Z*.25,0.,1.));
+  float w=fb3(vec2(x*1.5+sd*7.,y*.62-t*.6+Z*3.)),ph=(CNT+1.)*7.5*pow(max(x-o,0.)*.75+max(d,0.)*.25+.02,.62)+w*3.6+5.5*fb3(vec2(x*1.3+sd*9.,Z*3.+kSeed))+sd*kSeed+Z*2.-t*.8,fo=.5+.5*sin(ph),sh=fo*fo,rm=pow(fo,5.),strk=ns(vec2(ph*2.3,y*1.6-t)),in_=sst(-.004,.012,d);
+  float vg=(sst(-.75,.35,y)*.75+.25)*(.22+1.05*sq(ns(vec2(x*3.1+sd*4.,y*.7+Z*5.)))),out_=1.-sst(E*.50,E-.02,T)*(1.),k=in_*out_;vec3 col=mix(kA,kB,clamp(w*1.3-.15+Z*.25,0.,1.));
   vec3 bd=col*col*.10+col*sh*(.22+.26*strk)*vg+col*rm*(.10+.30*strk)*vg;float fr=exp(-max(d,0.)*4.);bd+=col*fr*.16;
   c=mix(c,bd,k*.92);a=max(a,k*mix(.90,.62,sh)*(FRONT?.82:.92));c+=ln(d,.0015,mix(col,kB,.5))*out_*(.30+.45*exp(-abs(H)*5.));c+=col*exp(-max(-d,0.)*22.)*(1.-in_)*out_*.20;
   if(!FRONT&&Z<.5&&q>0.){float xx=max(x-.34,0.),p2=(CNT+1.)*5.*pow(xx+.02,.6)+w*4.+sd*2.-kT*.10,f2=pow(.5+.5*sin(p2),5.);c+=col*f2*q*.12*vg*sst(.34,.62,x)*(.7+.3*sin(kT*.3+x*3.));}}
