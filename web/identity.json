@@ -157,7 +157,7 @@
 "Volibear":{"realm":"storm","weather":["rain",0.8],"sig":"thunder","p":[270,4,0.7,0.7,1,1,0,0.3],"a":"#6FB6FF","b":"#DCEAFF","mood":["thunderous","ursine"]},
 "Warwick":{"realm":"forge","weather":["mist",0.5],"sig":"cuts","p":[245,4,1,0.3,0.9,0.45,0.3,1],"a":"#5FE382","b":"#F1563F","mood":["scenting","howling"]},
 "Xayah":{"realm":"bloom","weather":["feathers",0.7],"sig":"volley","p":[150,7,0.9,0.8,0.6,0.15,-0.5,0.4],"a":"#F04DCD","b":"#A277FA","mood":["rebellious","plumed"]},
-"Xerath":{"realm":"storm","weather":["sparks",0.5],"sig":"thunder","p":[200,2,0.6,0.3,0.8,0.6,0.5,0.6],"a":"#50A8FE","b":"#D2E9FF","mood":["unbound","arcane"]},
+"Xerath":{"realm":"storm","weather":["sparks",0.5],"sig":"thunder","p":[292,5,0.6,0.3,0.8,0.6,0.5,0.6],"a":"#50A8FE","b":"#D2E9FF","mood":["unbound","arcane"]},
 "XinZhao":{"realm":"dawn","weather":["dust",0.4],"sig":"volley","p":[8,3,0.85,0.6,0.7,0.55,0,0.8],"a":"#F6AE30","b":"#78B4F7","mood":["loyal","driving"]},
 "Yasuo":{"realm":"storm","weather":["leaves",0.5],"sig":"gale","p":[5,3,1,0.7,0.4,0.2,0.3,0.5],"a":"#66D3FC","b":"#DCF2FE","mood":["drifting","unforgiven"]},
 "Yone":{"realm":"mist","weather":["petals",0.4],"sig":"cuts","p":[82,2,0.9,0.7,0.6,0.3,0,0.4],"a":"#F94B6A","b":"#79C0FD","mood":["returned","masked"]},
