@@ -127,7 +127,7 @@
 "Sivir":{"realm":"dune","weather":["glints",0.4],"sig":"orbit","p":[-15,1,1,1,0.4,0.3,1,0.6],"a":"#F5BF36","b":"#51B9E6","mood":["mercenary","swift"]},
 "Skarner":{"realm":"dune","weather":["shards",0.4],"sig":"shatter","p":[200,10,0.5,0.7,0.9,0.85,-0.2,0.4],"a":"#EE9D35","b":"#A177F2","mood":["primordial","sealed"]},
 "Smolder":{"realm":"ember","weather":["embers",0.5],"sig":"blaze","p":[45,3,0.7,0.1,0.5,0.2,0.7,0.5],"a":"#F8851E","b":"#A987F9","mood":["young","sparking"]},
-"Sona":{"realm":"astral","weather":["motes",0.5],"sig":"gale","p":[62,3,0.4,0.2,0.3,0.3,0.3,0.7],"a":"#4DC9F6","b":"#F3D857","mood":["silent","harmonic"]},
+"Sona":{"realm":"astral","weather":["motes",0.5],"sig":"gale","p":[78,4,0.4,0.1,0.4,0.2,0.55,0.5],"a":"#4DC9F6","b":"#F3D857","mood":["silent","harmonic"]},
 "Soraka":{"realm":"astral","weather":["stars",0.5],"sig":"stars","p":[270,7,0.6,0.2,0.4,0.2,0,0.3],"a":"#A0E78E","b":"#F2E87D","mood":["healing","wished"]},
 "Swain":{"realm":"shade","weather":["feathers",0.8],"sig":"swarm","p":[90,8,0.7,0.7,0.9,0.6,0.6,0.4],"a":"#FB435B","b":"#97EAAB","mood":["plotting","ravenous"]},
 "Sylas":{"realm":"frost","weather":["sparks",0.4],"sig":"chains","p":[-30,3,1,0.8,0.7,0.7,0.2,0.9],"a":"#68B8FE","b":"#C8D8E8","mood":["unshackled","furious"]},

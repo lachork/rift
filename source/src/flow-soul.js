@@ -137,10 +137,10 @@ vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=
    float w0=1.;float sweep=h*mix(1.5,2.4,SPD),ph=fract(u-kT*.05*sg);float hd=min(sweep,1.);float bl=sst(0.,.35,u/max(hd,.01))*sst(hd,hd-.05,u);if(sweep<1.)w0=bl;else w0=.35+.65*pow(.5+.5*cos((u-sweep)*TAU),2.);u*=R*6.;dp*=w0;}
   else{if((mod(f,2.)>.5)!=FRONT)continue;vec2 g=rot(DIR)*(p-vec2(0.,-.05));u=g.x;float am=mix(.10,.035,ANG)*(1.-vib*.6);v=g.y-(f-(n-1.)*.5)*(.60/n)-(j-.5)*.05-am*sin(u*mix(2.6,4.,j)+j2*6.-kT*(1.2+2.*SPD));
    if(vib>.01)v-=vib*.034*sin(u*(9.+2.*f)+f)*sin(kT*(17.+3.*f))*exp(-max(h-.2,0.)*2.2)*exp(-u*u*1.5);
-   v-=sg*abs(SPN)*.5*u*u*(f/n-.5);float hd=-1.7+h*mix(4.5,8.5,SPD)*(1.-.3*WGT),b=hd-u,tl=mix(1.1,2.6,WGT+vib);dp=sst(0.,.05,b)*exp(-max(b,0.)/tl);if(vib>.01)dp=max(dp,sst(0.,.05,b)*.55*vib);}
-  float w=mix(.010,.046,j*j)*(1.+1.1*WGT)*(1.-vib*.75),x=v/w;if(abs(x)>5.)continue;
+   v-=sg*abs(SPN)*.5*u*u*(f/n-.5);float hd=-1.15+h*mix(4.6,8.,SPD)*(1.-.3*WGT),b=hd-u,tl=mix(1.5,2.8,WGT+vib);dp=sst(0.,.05,b)*exp(-max(b,0.)/tl);if(vib>.01)dp=max(dp,sst(0.,.05,b)*.55*vib);}
+  float w=mix(.012,.050,j*j)*(1.+1.1*WGT)*(1.-vib*.75)*mix(1.45,1.,wh),x=v/w;if(abs(x)>5.)continue;
   float fi=ns(vec2(u*2.2-kT*3.,x*4.5+f*11.)),f2=ns(vec2(u*5.-kT*5.,x*13.+f*3.)),env=exp(-x*x*1.1),fade=(1.-sst(E*.55-kS*.5,E-kS+.1,h))*dp;vec3 col=mix(kA,kB,clamp(j2+.25*x,0.,1.));
-  c+=col*env*(.10+.62*pow(fi,1.8)+.35*pow(f2,3.))*fade*1.15;c+=ln(v-w*.85,.0013+.0014*WGT,kB)*fade*(.45+.55*fi);c+=hot(kB,.5)*exp(-sq((v+w*.35)/(w*.10)))*pow(fi,3.)*fade*.6;a=max(a,env*.16*fade*(1.-j));
+  c+=col*env*(.10+.62*pow(fi,1.8)+.35*pow(f2,3.))*fade*mix(1.75,1.15,wh);c+=ln(v-w*.85,.0013+.0014*WGT,kB)*fade*mix(1.3,1.,wh)*(.45+.55*fi);c+=hot(kB,.5)*exp(-sq((v+w*.35)/(w*.10)))*pow(fi,3.)*fade*.6;a=max(a,env*.16*fade*(1.-j));
   float idl=q*exp(-x*x)*(.045+.10*pow(fi,2.5))*dp*(FRONT?.45:1.);c+=col*idl;if(vib>.5)c+=ln(v,.0010,col)*q*.16*exp(-u*u*1.4);}
  if(!FRONT&&H>0.)c+=kA*exp(-dot(p,p)*5.)*exp(-H*5.5)*.32;return vec4(c,a);}`,
     /* lightning that hits, flickers, hits again */
