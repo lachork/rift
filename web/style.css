@@ -3097,17 +3097,13 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 /* the opening: the sigil stays lit until the screen parts, then flies into the logo's place */
 #intro.pg .in-c{animation:none}#intro.pg .in-word{animation:in-out .26s ease-in 2.02s forwards}#intro.pg .in-tag{animation:in-show .4s ease 1.58s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg .in-line{animation:in-grow .5s ease-out 1.42s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg.skip :is(.in-word,.in-line,.in-tag){animation:in-fade .15s ease-in forwards}
 #intro .pg-sig{position:fixed;z-index:4;margin:0;transform:none;opacity:1;animation:none}#intro .pg-sig *{opacity:1;animation:none}
-/* ===== The Aether (flow-aether.js): the living world behind the glass. Without it (:root.ae missing) the painted light of base.html is what you see ===== */
-#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;animation:ae-in 1.4s ease-out}
-@keyframes ae-in{from{opacity:0}}
-:root.ae body::after{display:none} /* its own lattice takes over from the drawn one */
+/* ===== What the page wears while the living world (flow-world.js) is behind it: :root.ae alive, :root.ae-up under an open champion page ===== */
 /* the filter row floats free until cards slide under it */
 :root.ae .list-tools{transition:background-color .25s;background:rgb(5 13 26/.95);-webkit-backdrop-filter:none;backdrop-filter:none}:root.ae .list-tools:not(.over){background:rgb(5 13 26/0)}
 :root.ae-up .back{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(8 16 30/.84)!important} /* a blur over a moving picture would be worked out again for every frame */
 /* under an open champion page: the page's dark sheet fades away and the banner melts into the world */
 @property --ae-s{syntax:"<number>";inherits:false;initial-value:1}
 @media screen{
-  :root.ae-up #aether{z-index:39;animation:none}
   :root.ae-up #panelWrap,:root.ae-up #panel{--ae-s:0;transition:--ae-s .7s ease-out!important}
   :root.ae body[data-view="sheet"] #panelWrap,:root.ae body.sheet-open #panelWrap{background:rgb(8 18 34/var(--ae-s))}
   :root.ae body[data-view="sheet"] #panel,:root.ae body.sheet-open #panel{background:linear-gradient(rgb(11 23 42/calc(var(--ae-s)*.86 + .14)),rgb(7 16 29/calc(var(--ae-s)*.72 + .28)));border-color:transparent;box-shadow:none}
@@ -3125,15 +3121,36 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
   :root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{inset:0 0 -130px!important}
   :root.ae-up body[data-view="sheet"] #panel :is(.stabs,.sheet-cols){z-index:1}:root.ae-up body[data-view="sheet"] #panel .stabs{z-index:5}:root.ae-up body[data-view="sheet"] #panel .sheet-cols{position:relative}
 }
-@media (forced-colors:active){#aether{display:none}:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
+@media (forced-colors:active){:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
 /* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
 #intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
 #intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}
 /* a word explained: dark glass with a gold edge, like everything else, growing out of the word (the cream card was the one bright thing on the screen) */
 .gpop{background:rgb(9 20 38/.97);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 14px 40px rgb(0 0 0/.6),0 0 0 4px rgb(3 10 26/.35),inset 0 1px rgb(255 246 220/.10)}.gpop :is(b,strong){color:var(--gold-hi)}
 @media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}
-/* ===== Portals (flow-portal.js): the sheet of light a page or a tab opens through ===== */
-.pt-tab{position:absolute;inset:0;pointer-events:none}.pt-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+/* ===== The Fracture (flow-world.js). This file is what everybody gets: the same places as still paintings, dark enough to read over. Where the living world runs it lies on top of them ===== */
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,none) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
+:root[data-place="hall"]{--w-1:#0F2F44;--w-2:#050B16}:root[data-place="counter"]{--w-1:#2B1A24;--w-2:#070912}:root[data-place="duo"]{--w-1:#232B4A;--w-2:#070A16}:root[data-place="game"]{--w-1:#15283A;--w-2:#060B14}:root[data-place="stats"]{--w-1:#121A3C;--w-2:#05070F}:root[data-place="ember"]{--w-1:#3A150C;--w-2:#0B0708}:root[data-place="frost"]{--w-1:#1D3A52;--w-2:#070E18}:root[data-place="storm"]{--w-1:#14233F;--w-2:#060A13}:root[data-place="grove"]{--w-1:#12301F;--w-2:#060D0C}:root[data-place="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}:root[data-place="deep"]{--w-1:#07303C;--w-2:#040B12}:root[data-place="mist"]{--w-1:#173431;--w-2:#070D10}:root[data-place="astral"]{--w-1:#231648;--w-2:#07060F}:root[data-place="shade"]{--w-1:#1D1230;--w-2:#07060D}:root[data-place="forge"]{--w-1:#30200F;--w-2:#0A090B}:root[data-place="bloom"]{--w-1:#33183A;--w-2:#0A0712}:root[data-place="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
+/* a champion's page lies over the list, so it carries its realm itself */
+@media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,none) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
+:root.w-on body::after{display:none}
+/* the living one. Behind the list; under an open champion page once that page has arrived (flow-aether.js: .ae-up) */
+#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;background:#050A14}
+:root.w-on #aether{animation:w-in-cv .9s ease-out}@keyframes w-in-cv{from{opacity:0}}
+:root:not(.w-on) #aether{opacity:0}
+@media screen{:root.ae-up #aether{z-index:39;animation:none}}
+:root.ae-now #panelWrap,:root.ae-now #panel{transition:none!important}
+/* on the way (flow-portal.js): the page goes quickly, and the next one rises out of the mist. While a page lies over the world only the page fades, or its layer would drop under the picture */
+:root.w-go .wrap{opacity:0;transition:opacity .15s ease-in}:root.w-go.ae-up .wrap{opacity:1;transition:none}:root.w-go.ae-up #panelWrap{opacity:0;transition:opacity .15s ease-in}
+:root.w-in .wrap{animation:w-come .40s cubic-bezier(.16,1,.3,1)}@keyframes w-come{from{opacity:0;transform:translateX(calc(var(--w-d,0)*34px)) scale(.992)}}
+/* the versus screen: your side and theirs are light in the world, not coloured boxes */
+.pt-war{display:none}.cx-mx.war .cx-bg{background:rgb(2 7 16/.10)}
+/* the picture in the page's own banner is the one standing in the world now */
+@media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
+@media (forced-colors:active){body::after,#aether{display:none}:root:not(.ae) body[data-view="sheet"] #panelWrap{background:Canvas}}
+@media print{body::after,#aether{display:none}}
+/* ===== Portals (flow-portal.js): what a scene looks like when the world itself opens behind it ===== */
+.pt-tab{position:absolute;inset:0;pointer-events:none}
 .cx.pt .rz-rays{display:none}.cx-mx.war .cx-h{background:none!important;box-shadow:none!important}.cx-mx.war .cx-h::after,.cx-mx.war .cx-h::before,.cx-mx.war .cx-cut{display:none}
 .cx.pt{background:none}.cx.pt .cx-cam{visibility:hidden}.cx.pt > .cx-t,.cx.pt > .cx-bar,.cx.pt > .pg-up{z-index:3}
 /* ===== Veins (flow-veins.js): light that travels through what you chose ===== */

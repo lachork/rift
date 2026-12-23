@@ -9,6 +9,6 @@ for f in sorted(glob.glob(R + 'hd/*.webp')):
         g = [x for x, y in m.knnMatch(d1, d2, k=2) if x.distance < .78 * y.distance]
         if len(g) >= 8:
             M, inl = cv2.estimateAffinePartial2D(np.float32([k1[x.queryIdx].pt for x in g]), np.float32([k2[x.trainIdx].pt for x in g]), ransacReprojThreshold=4); n = int(inl.sum()) if M is not None else 0
-    if n < 8 or abs(M[0, 1]) > .03 or not .3 < M[0, 0] < 2: bad.append((i, n)); continue
+    if n < 8 or abs(M[0, 1]) > .03 or not .25 < M[0, 0] < 2: bad.append((i, n)); continue
     h, w = a.shape; H, W = b.shape; out[i] = [round(float(v), 4) for v in (M[0, 0] * w / W, M[0, 2] / W, M[1, 1] * h / H, M[1, 2] / H)]
 os.makedirs(R + 'world', exist_ok=True); json.dump(out, open(R + 'world/hd.json', 'w'), separators=(',', ':')); print(len(out), 'found; not found:', bad)
