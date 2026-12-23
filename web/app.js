@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "2378dba5f066") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "5ccc98f8e6cc") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -8159,12 +8159,13 @@ const WORLD = (() => {
   const ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const TABS = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" }, ORDER = ["hall", "counter", "duo", "game", "stats"];
 
-  /* ----- what each place is made of besides its painting: fog (colour, how thick), the colour of its light, its weather, and a light touch of grading. Colours are linear light ----- */
+  /* slice: the part a phone held upright looks at (0 left .. 1 right), when it isn't where the light is; world.json can say so too (phone).
+     ----- what each place is made of besides its painting: fog (colour, how thick), the colour of its light, its weather, and a light touch of grading. Colours are linear light ----- */
   const K = (fog, d, lc, w, amt, o = {}) => ({ fog, d, lc, w, amt, sat: 1, gain: 1, em: 1.2, ...o });
   const PLACES = {
-    hall: K([.030, .062, .105], .55, [.45, 1, .95], "motes", .55), counter: K([.050, .040, .070], .75, [1, .45, .22], "sparks", .5), duo: K([.050, .056, .125], .62, [.75, .80, 1], "mist", .6),
+    hall: K([.030, .062, .105], .55, [.45, 1, .95], "motes", .55), counter: K([.050, .040, .070], .75, [1, .45, .22], "sparks", .5, { slice: .5 }), duo: K([.050, .056, .125], .62, [.75, .80, 1], "mist", .6, { slice: .5 }),
     game: K([.030, .055, .080], .5, [.95, .70, .35], "motes", .35), stats: K([.022, .034, .075], .35, [.55, .70, 1], "stars", .6),
-    ember: K([.120, .030, .012], .7, [1, .42, .12], "embers", .9), frost: K([.075, .115, .160], .7, [.65, .90, 1], "snow", .9), storm: K([.030, .045, .085], .85, [.55, .70, 1], "rain", .9), grove: K([.030, .070, .040], .7, [.70, 1, .45], "leaves", .6),
+    ember: K([.120, .030, .012], .7, [1, .42, .12], "embers", .9, { slice: .40 }), frost: K([.075, .115, .160], .7, [.65, .90, 1], "snow", .9, { slice: .28 }), storm: K([.030, .045, .085], .85, [.55, .70, 1], "rain", .9), grove: K([.030, .070, .040], .7, [.70, 1, .45], "leaves", .6),
     dune: K([.150, .085, .035], .7, [1, .75, .40], "sand", .8), deep: K([.010, .060, .085], .9, [.25, .95, .95], "bubbles", .6), mist: K([.045, .085, .080], 1, [.45, 1, .80], "mist", .9), astral: K([.045, .025, .110], .5, [.70, .55, 1], "stars", .9),
     shade: K([.035, .020, .055], .8, [.70, .35, 1], "dust", .7), forge: K([.085, .045, .025], .7, [1, .60, .25], "sparks", .8), bloom: K([.090, .040, .085], .6, [1, .65, .90], "petals", .8), dawn: K([.150, .115, .075], .6, [1, .88, .62], "motes", .8) };
   /* until SOUL says who somebody is, their combo replay's material picks a realm close to it */
@@ -8220,30 +8221,41 @@ void main(){vec2 u=gl_FragCoord.xy/256.;vec2 w=vec2(f5(u,4.,1.),f5(u,4.,9.));flo
   const F_PREP = `uniform sampler2D uPic,uRaw;uniform vec2 uRes,uRt,uRg;out vec4 o;
 vec2 rw(vec2 q){q=clamp(q,uRt*.75,1.-uRt*.75);return vec2(q.x*.5,q.y);}
 float dp(vec2 q){return clamp((textureLod(uRaw,rw(q),0.).r-uRg.x)*uRg.y,0.,1.);}
-void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=textureLod(uPic,q,1.).rgb;float s=0.,w=1e-4;
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 t=q+vec2(x,y)*uRt*.9;vec3 d=textureLod(uPic,t,1.5).rgb-c;float k=exp(-dot(d,d)*60.)*exp(-float(x*x+y*y)*.35);s+=k*dp(t);w+=k;}
- float d=s/w;/* the near side owns its edge: the painting's own soft rim and glow belong to the stone, or they'd stay behind in the air when it moves */ vec2 e=uRt*1.15,e2=e*.72;d=max(d,max(max(max(dp(q+vec2(e.x,0.)),dp(q-vec2(e.x,0.))),max(dp(q+vec2(0.,e.y)),dp(q-vec2(0.,e.y)))),max(max(dp(q+e2),dp(q-e2)),max(dp(q+vec2(e2.x,-e2.y)),dp(q+vec2(-e2.x,e2.y))))));
+vec3 lc(vec2 q,float l){return sqrt(textureLod(uPic,q,l).rgb+.004);}
+void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=lc(q,0.);float lo=2.,hi=-1.,s=0.,w=0.;
+ for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 v=vec2(x,y)*.8;float d=dp(q+v*uRt),k=exp(-dot(v,v)*.9);lo=min(lo,d);hi=max(hi,d);s+=d*k;w+=k;}
+ float d=s/w; /* smooth ground: the average. Where near meets far a point is one or the other, never between: whichever side its colour belongs to */
+ if(hi-lo>.07){float mid=(lo+hi)*.5;vec3 cn=vec3(0.),cf=vec3(0.),vn=vec3(0.),vf=vec3(0.);float wn=1e-4,wf=1e-4,dn=0.,df=0.;
+  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 v=vec2(x,y)*.95,t=q+v*uRt;float e=dp(t),k=exp(-dot(v,v)*.28)*sst(0.,.35,abs(e-mid)/(hi-lo)+.02);vec3 u=lc(t,1.);if(e>mid){cn+=u*k;vn+=u*u*k;dn+=e*k;wn+=k;}else{cf+=u*k;vf+=u*u*k;df+=e*k;wf+=k;}}
+  cn/=wn;cf/=wf;vn=max(vn/wn-cn*cn,0.)+.0006;vf=max(vf/wf-cf*cf,0.)+.0006;vec3 a=c-cn,b=c-cf;float en=dot(a*a/vn,vec3(1.))*.5,ef=dot(b*b/vf,vec3(1.))*.5,pr=(dp(q)-mid)/(hi-lo);
+  d=wn<.01?df/wf:wf<.01?dn/wn:(clamp(ef-en,-4.,4.)*.16+pr*2.2>0.?dn/wn:df/wf);}
  vec2 g=vec2(0.);for(int i=1;i<=3;i++){vec2 r=uRt*float(i*2);g+=vec2(dp(q+vec2(r.x,0.))-dp(q-vec2(r.x,0.)),dp(q+vec2(0.,r.y))-dp(q-vec2(0.,r.y)))/(2.*r);}g/=3.;
  float l=textureLod(uRaw,rw(q)+vec2(.5,0.),0.).r;o=vec4(d,l,clamp(.5+g*.125,0.,1.));}`;
+  /* the near side owns its edge: the painting's own soft rim belongs to the stone, or it would stay behind in the air when the stone moves */
+  const F_GROW = `uniform sampler2D uPic;uniform vec2 uRes;out vec4 o;
+void main(){vec2 q=gl_FragCoord.xy/uRes,e=1.25/uRes;vec4 m=textureLod(uPic,q,0.);float d=m.r;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)d=max(d,textureLod(uPic,q+vec2(x,y)*e,0.).r);o=vec4(d,m.gba);}`;
 
   /* the painting as a place: the look goes from near to far through the depth map until it meets the picture (which is what makes the camera able to move), then water, sky, light and the far fog.
      uWin: middle and size of the window on the painting · uCam: how far the camera stands from its place, how far in it has gone, which depth stays still · uF: the point it goes towards */
   const F_SCENE = Q => `#define STEPS ${[7, 10, 16][Q]}
-#define THICK ${(1.4 / [7, 10, 16][Q] + .05).toFixed(3)}
 uniform sampler2D uPic,uMap;uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uWat,uCur,uFogK,uGr,uSwp;uniform vec3 uLc,uFog,uFl,uTint;uniform float uLod,uEm;out vec4 o;
 vec2 lay(vec2 q,float l){return uF+(q-uF)/(1.+uCam.z*(.12+1.5*l*l))-uCam.xy*(l-uCam.w);}
 void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
  vec2 q0=uWin.xy+(s-.5)*uWin.zw,q=q0,qa=lay(q0,1.);float l=0.,lp=1.,dpv=0.,hit=0.,ld0=uLod;
  for(int i=0;i<=STEPS;i++){float li=1.-float(i)/float(STEPS);vec2 qi=lay(q0,li);float d=textureLod(uMap,qi,0.).r;
-  if(d>=li&&d-li<THICK){float a=max(lp-dpv,0.),b=d-li,t=abs(d-dpv)>THICK*1.6?1.:a/(a+b+1e-4);l=mix(lp,li,t);q=lay(q0,l);hit=1.;break;}
-  if(d<li){lp=li;dpv=d;qa=qi;}}
- if(hit<.5){l=dpv;vec2 aw=qa-lay(q0,0.);q=qa+aw/(length(aw)+1e-5)*min(length(aw)*2.,.0036);ld0+=2.;} /* behind the edge of something near: the picture has nothing here, so what is beside it is used, a step clear of the edge */
+  if(d>=li&&d<=lp+.03){float t;if(abs(d-dpv)<.12){float a=max(lp-dpv,0.),b=d-li;t=mix(lp,li,a/(a+b+1e-4));}else t=min(d,lp);
+   /* found something: go to exactly its depth and look again. If it isn't there after all, the look passes beside its edge and goes on, so an edge is as fine as the map and never a stair */
+   vec2 qt=lay(q0,t);float e=textureLod(uMap,qt,0.).r;if(abs(e-t)>.02){t=clamp(e,li,lp);qt=lay(q0,t);e=textureLod(uMap,qt,0.).r;}
+   if(abs(e-t)<.05||i==0){l=t;q=qt;hit=1.;break;}}
+  if(d<li){lp=li;dpv=d;qa=qi;}else lp=li;}
+ /* behind the edge of something near the picture has nothing, so what is beside it is used, softly, a step clear of the edge and never from another near thing */
+ if(hit<.5){l=dpv;vec2 aw=qa-lay(q0,0.);q=qa+aw/(length(aw)+1e-5)*min(length(aw)*2.,.0032);if(textureLod(uMap,q,0.).r>dpv+.04)q=qa;ld0+=1.5;}
  vec4 m=textureLod(uMap,q,0.);vec2 g=(m.ba-.5)*8.;float has=uFogK.w;
  /* water: only flat ground inside the band moves, the stones that stand in it don't */
  float wk=0.,wy=0.;if(uWat.z>0.){wy=clamp((q.y-uWat.x)/max(uWat.y-uWat.x,.01),0.,1.);wk=sst(uWat.x,uWat.x+.02,q.y)*(1.-sst(uWat.y-.02,uWat.y+.01,q.y))*sst(.10,.45,g.y)*(1.-sst(.8,2.6,abs(g.x)))*has;
-  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.013,.017)*(.18+wy)*wk;}}
+  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.0075,.013)*(.18+wy)*wk;}}
  /* far clouds slide a little and come back, two pictures taking turns, so the sky never stops and never runs away */
- float sky=(1.-sst(.02,.10,l))*has;vec3 c;
+ float lit=max(textureLod(uMap,q,2.).g,textureLod(uMap,q,4.).g);float sky=(1.-sst(.02,.10,l))*(1.-sst(.05,.22,lit))*has; /* what shines stands still, only the clouds round it move */vec3 c;
  if(sky>.02){vec2 f=(vec2(nz(q*.35).x,nz(q*.35+.4).x)-.5)*vec2(.030,.012)+vec2(.011,.0);float p0=fract(uT*.020),p1=fract(p0+.5);vec2 qa2=q+f*(p0-.5)*sky,qb=q+f*(p1-.5)*sky;
   float da=textureLod(uMap,qa2,1.).r,db=textureLod(uMap,qb,1.).r;qa2=da>.14?q:qa2;qb=db>.14?q:qb;c=mix(textureLod(uPic,qa2,ld0).rgb,textureLod(uPic,qb,ld0).rgb,abs(2.*p0-1.));}
  else c=textureLod(uPic,q,ld0).rgb;
@@ -8251,7 +8263,7 @@ void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)d
  vec2 ld=(q-uL)*vec2(uWat.w,1.);float far=exp(-dot(ld,ld)*2.6);
  if(has<1.){float up=1.-q.y;vec3 n=vec3(0.);vec4 a=nz(q*vec2(.8,.5)+uT*.002);n=uFog*(.25+.9*up*a.x)+uLc*(.10*far+.30*exp(-abs(ld.x)*60.)*sst(.75,.2,abs(ld.y)))*(.6+.4*a.y);c=mix(n,c,has);}
  float lm=m.g*has,fl=nz(vec2(uT*.045,q.x*.31+q.y*.2)).x*.6+nz(vec2(uT*.16,q.x*.7)).y*.4;
- vec3 alb=c;c*=1.+sst(.45,1.,lm)*uEm*(.72+.56*fl);
+ vec3 alb=c;float cl=lum(c);c*=mix(vec3(1.),.30+.70*c,.72*sst(.04,.40,textureLod(uMap,q,5.).g))*(1.+sst(.80,.97,cl)*lm*uEm*.45*(.72+.56*fl)); /* the glow round a light steps back a little and only its core burns, so its shape is the one that was painted */
  if(sky>.5&&lm<.6){float lo=lum(sq3(textureLod(uPic,q,uLod+4.).rgb)),st=sst(.02,.20,lum(c)-lo)*(1.-sst(.03,.10,lo));c*=mix(1.,.35+1.5*nz(q*6.3+vec2(uT*.031,uT*.017)).y,st*sky);} /* stars: small bright points in the far sky, each at its own pace */
  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*1.5,z*2.1);float gl=nz(wp+vec2(uT*.016,-uT*.05)).z*nz(wp*vec2(1.3,1.9)-vec2(uT*.021,uT*.03)).x,path=exp(-sq((q.x-uL.x)*uWat.w*(6.-3.*wy)));gl=pow(clamp(gl*1.12,0.,1.),7.)*6.;float ml=max(lm,max(textureLod(uMap,q,3.).g,textureLod(uMap,q,5.).g*.8));c+=uLc*gl*wk*(.05*path+1.1*ml)*(.35+.65*path)*(1.-.5*wy);}
  /* the painting has a shape: a light near it rakes over the edges. gx, gy from the depth map, the grain of the stone from the picture itself */
@@ -8263,7 +8275,7 @@ void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)d
  /* fog lies in sheets at three depths and only covers what is behind its sheet, so the stones stand in it */
  vec2 fs=vec2(q0.x*uWat.w,q0.y);
  for(int i=0;i<${Q ? 3 : 2};i++){float k=float(i),dk=.16+.24*k;vec2 fp=(fs-uF)/(1.+uCam.z*(.12+1.5*dk*dk))+uF-uCam.xy*dk*vec2(uWat.w,1.);vec4 n=nz(fp*(.42-.07*k)+vec2(uT*(.0032+.0022*k),uT*.0012)+k*.37);${Q ? "vec4 n2=nz(fp*(1.1-.2*k)+vec2(uT*(.0075+.003*k),-uT*.002)+k*.61);float d=n.x*.68+n2.y*.32;" : "float d=n.x;"}
-  float low=sst(.28,.86,fs.y+(.5-k*.12)*.25),a=sst(.0,.16,dk-l)*sst(.30,.76,d)*uFogK.x*(.22+.80*low);a=min(a,.88);c=mix(c,uFog*(.55+.6*d)+uLc*far*(.055+.06*d),a);}
+  float low=sst(.28,.86,fs.y+(.5-k*.12)*.25),a=sst(.0,.16,dk-l)*sst(.30,.76,d)*uFogK.x*(.22+.80*low);a=min(a,.88)*(1.-.88*sst(.10,.6,lm));c=mix(c,uFog*(.55+.6*d)+uLc*far*(.055+.06*d),a);}
  float gy=lum(c);c=max(mix(vec3(gy),c,uGr.x),0.)*uGr.y*uTint;
  o=vec4(enc(c),cv);}`;
 
@@ -8344,7 +8356,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
  for(int i=0;i<4;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-w.xy;float l=length(d)+1e-4,r=w.z*(1.25-w.z*.22),x=(l-r)*(8.-2.*min(w.z,2.)),b=exp(-x*x)*w.w*exp(-w.z*2.1);off-=d/l*b*x*.045;ring+=uWc[i]*b*(.05+.10*exp(-abs(x)*5.));}
  vec2 q=clamp(u+off/vec2(uAsp,1.),.001,.999);vec3 c=dec(textureLod(uPic,q,0.).rgb);
  if(uV.x>.004){vec3 a=c;float w=1.,j=h1(gl_FragCoord.xy)*.8;for(int i=1;i<=${Q ? 7 : 4};i++){float k=(float(i)-j)/${Q ? "7." : "4."};a+=dec(textureLod(uPic,uVc+(q-uVc)*(1.-uV.x*k),0.).rgb);w+=1.;}c=a/w;}
- vec3 b=dec(textureLod(uBl,q,0.).rgb);c=mix(c,b,uK.w);c+=b*uK.x;c+=dec(textureLod(uRy,q,0.).rgb)*uK.y;
+ vec3 b=dec(textureLod(uBl,q,0.).rgb);c=mix(c,b,uK.w);float hl=1.-.9*sst(.10,.60,lum(c));c+=(b*uK.x+dec(textureLod(uRy,q,0.).rgb)*uK.y)*hl; /* glow falls on what is dark; what already shines keeps its own shape */
  c+=(b*4.+.02)*ring*1.6+ring*c*2.;
  float mx=max(max(c.r,c.g),c.b);c=mix(c,vec3(mx),sst(1.2,9.,mx)*.55);
  vec2 v=(u-vec2(.5,.52))*vec2(min(uAsp,1.6)*.72,1.);c*=1.-uV.y*sst(.32,.98,length(v));
@@ -8352,7 +8364,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
  /* where words are read: soft shapes that hold the light down only as far as reading needs. A dark picture is hardly touched, a white one is pressed under the line */
  float gm=0.;for(int i=0;i<6;i++){vec4 x=uBx[i],z=uBs[i];if(z.x<=0.)continue;float rd=min(x.z,x.w)*.85;vec2 e=abs(p-x.xy)-x.zw+rd*.72;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-rd,t=1.-clamp((d+z.y)/(z.y+z.z),0.,1.);gm=max(gm,min(1.,z.x*2.)*t*t*(3.-2.*t));}
  if(gm>.003){float L=dot(max(c,0.),vec3(.2126,.7152,.0722)),cap=.050,hold=cap/(L+cap)*.86;c*=mix(1.,hold,gm);}
- vec3 ov=max(c-.62,0.);c=min(c,vec3(.62))+.38*ov/(ov+.38);c=sqrt(clamp(c,0.,1.));
+ vec3 ov=max(c-.80,0.);c=min(c,vec3(.80))+.22*ov/(ov+.22);c=sqrt(clamp(c,0.,1.));
  float g1=h1(gl_FragCoord.xy+fract(uT*7.13)*61.),g2=h1(gl_FragCoord.yx+fract(uT*5.71)*43.);c+=(g1+g2-1.)*(1./255.+.0022*(1.-c.g));o=vec4(clamp(c,0.,1.),1.);}`;
 
   /* ================================================================ the machine ================================================================ */
@@ -8382,7 +8394,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
     const buf = (d, v) => { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return v; }; vFull = buf([-1, -1, 3, -1, -1, 3], gl.createVertexArray()); vQuad = buf([-1, -1, 1, -1, -1, 1, 1, 1], gl.createVertexArray()); gl.bindVertexArray(null);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.disable(gl.DEPTH_TEST); gl.disable(gl.DITHER); const px = (c, w) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); wrap(gl.CLAMP_TO_EDGE, gl.LINEAR); return t; }; blank = px([0, 0, 0, 255]); flatMap = px([0, 0, 128, 128]);
     const E = enc(hdr), F = (s, sm) => HEAD + E + NZ + (sm ? SEAM : "uniform float uAsp,uT;\n") + s, N = (n, v, f) => { const g = program(v, f); g.name = n; return g; };
-    P = { noise: N("noise", VERT, HEAD + F_NOISE), prep: N("prep", VERT, HEAD + F_PREP), scene: N("scene", VERT, F(F_SCENE(Q), 1)), art: N("art", V_ART, F(F_ART(Q), 1)), bit: N("bit", V_BIT, HEAD + E + F_BIT), near: N("near", VERT, F(F_NEAR)), fg: N("fg", VERT, F(F_FG, 1)), rim: N("rim", VERT, F(F_RIM, 1)), flat: N("flat", VERT, F(F_FLAT, 1)), down: N("down", VERT, HEAD + E + F_DOWN), up: N("up", VERT, HEAD + E + F_UP), rays: N("rays", VERT, HEAD + E + F_RAYS), post: N("post", VERT, HEAD + E + F_POST(Q)) };
+    P = { noise: N("noise", VERT, HEAD + F_NOISE), prep: N("prep", VERT, HEAD + F_PREP), grow: N("grow", VERT, HEAD + F_GROW), scene: N("scene", VERT, F(F_SCENE(Q), 1)), art: N("art", V_ART, F(F_ART(Q), 1)), bit: N("bit", V_BIT, HEAD + E + F_BIT), near: N("near", VERT, F(F_NEAR)), fg: N("fg", VERT, F(F_FG, 1)), rim: N("rim", VERT, F(F_RIM, 1)), flat: N("flat", VERT, F(F_FLAT, 1)), down: N("down", VERT, HEAD + E + F_DOWN), up: N("up", VERT, HEAD + E + F_UP), rays: N("rays", VERT, HEAD + E + F_RAYS), post: N("post", VERT, HEAD + E + F_POST(Q)) };
   }
   const allReady = () => { for (const k in P) if (!done(P[k])) return false; return true; }, allGood = () => { for (const k in P) if (!good(P[k])) return false; return true; };
   function first(){ const N = 256; noise = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); wrap(gl.REPEAT, gl.LINEAR); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, noise, 0); gl.viewport(0, 0, N, N); mode2(""); use(P.noise); full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); ready0 = true; }
@@ -8398,7 +8410,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
   function pic(url, o){ let r = tex.get(url); if (r) { r.used = ++seq; if (r.state !== -1 || performance.now() - r.t < 6e4) return r; } r = { url, state: 1, t: performance.now(), used: ++seq, tex: null, w: 1, h: 1, mip: !!o.mip, wait: [] }; tex.set(url, r); const g = gen, bad = () => { r.state = -1; r.t = performance.now(); call(r); };
     fetch(url).then(a => a.ok ? a.blob() : Promise.reject(0)).then(b => { const q = { premultiplyAlpha: "none", colorSpaceConversion: "none" }; if (!o.max) return createImageBitmap(b, q); return createImageBitmap(b, { ...q, resizeWidth: o.max, resizeQuality: "high" }).catch(() => createImageBitmap(b, q)); }).then(m => { if (g !== gen || tex.get(url) !== r) { m.close(); return; } r.bmp = m; if (o.map) r.rg = range(m); r.w = m.width; r.h = m.height; r.state = 2; pend.push(r); poke(); }).catch(bad); return r; }
   /* the nearest and the farthest a map has, so every painting uses the whole depth however it was made. Read from a tiny copy */
-  function range(m){ try { const c = document.createElement("canvas"), n = 96, h = 54, x = (c.width = n, c.height = h, c.getContext("2d", { willReadFrequently: true })); x.drawImage(m, 0, 0, m.width / 2, m.height, 0, 0, n, h); const d = x.getImageData(0, 0, n, h).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(d[i]); v.sort((a, b) => a - b); return [v[Math.floor(v.length * .02)] / 255, v[Math.floor(v.length * .99)] / 255]; } catch { return null; } }
+  function range(m){ try { const c = document.createElement("canvas"), n = 96, h = 54, x = (c.width = n, c.height = h, c.getContext("2d", { willReadFrequently: true })); x.drawImage(m, 0, 0, m.width / 2, m.height, 0, 0, n, h); const d = x.getImageData(0, 0, n, h).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(d[i]); v.sort((a, b) => a - b); const lo = v[Math.floor(v.length * .02)], hi = v[Math.floor(v.length * .99)]; let e = 0; for (let i = 4; i < d.length; i += 4) if (Math.abs(d[i] - d[i - 4]) > (hi - lo) * .3) e++; /* a painting full of hard edges is leaned into less */ return [lo / 255, hi / 255, lerp(1, .68, clamp(e / v.length / .05, 0, 1))]; } catch { return null; } }
   const call = r => { const l = r.wait; r.wait = []; for (const f of l) f(r); };
   function upload(){ const r = pend.shift(); if (!r) return false; if (tex.get(r.url) !== r) { r.bmp.close(); return true; } gl.activeTexture(gl.TEXTURE0); r.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, r.tex); let ok = true; try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, r.bmp); } catch { ok = false; } r.bmp.close(); r.bmp = null; if (r.mip && ok) gl.generateMipmap(gl.TEXTURE_2D); wrap(r.mip ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE, r.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); r.state = ok ? 3 : -1; call(r); trim(); return true; }
   const kept = new Set(); /* what is on the screen now or next is never thrown away */
@@ -8407,7 +8419,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
   /* a place: its painting, and the depth and light worked out from its map. Missing files leave a place of fog and light instead (F_SCENE draws it from the colours alone) */
   function room(id){ let r = rooms.get(id); if (r) { r.used = ++seq; if (!r.gone || performance.now() - r.t < 6e4) return r; } r = { id, S: PLACES[id], J: WJ.places[id] || {}, used: ++seq, t: performance.now(), pic: null, raw: null, fg: null, map: null, ok: false, gone: false, inK: 0 }; rooms.set(id, r); if (!has(`p/${id}.webp`)) { r.gone = true; return r; } const mx = [asp < 1 ? 1920 : 1440, 1920, 0][Q]; /* a phone held upright sees a narrow slice, so it needs the finer one */ r.pic = pic(WP + id + ".webp", { mip: true, max: mx }); r.pic.room = r; if (has(`p/${id}-map.webp`)) { r.raw = pic(WP + id + "-map.webp", { map: true }); r.raw.room = r; } if (Q && has(`p/${id}-fg.webp`) && files) { r.fg = pic(WP + id + "-fg.webp", { mip: true, max: 1920 }); r.fg.room = r; } return r; }
   const settled = p => !p || p.state === 3 || p.state === -1;
-  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"); if (t.ok) { into(t); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); const g = r.raw.rg || [0, 1]; u2("uRg", g[0], 1 / Math.max(.2, g[1] - g[0])); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
+  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"), t0 = target(w, h, "u8"); if (t.ok) { into(t0); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); const g = r.raw.rg || [0, 1]; u2("uRg", g[0], 1 / Math.max(.2, g[1] - g[0])); full(); const t1 = t0; into(t); use(P.grow); bind(0, t1.t, "uPic"); u2("uRes", w, h); full(); gl.bindTexture(gl.TEXTURE_2D, null); free(t1); r.lean = g[2] || 1; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
   const live = r => A && A.room === r || B && B.room === r, drop = r => { for (const p of [r.pic, r.raw, r.fg]) if (p) { if (p.tex) gl.deleteTexture(p.tex); tex.delete(p.url); } if (r.map) free(r.map); rooms.delete(r.id); };
   const enter = r => { const u = encodeURIComponent(r); return { c: `assets/cine/${u}.webp`, h: hdMap[r] && typeof HDSET !== "undefined" && HDSET.has(r) && bigScreen() ? `assets/hd/${u}.webp` : null }; };
 
@@ -8511,8 +8523,8 @@ float dep(vec2 p){return textureLod(uD,uSWin.xy+vec2(p.x/uAsp,-p.y)*uSWin.zw,1.)
   /* ================================================================ one frame ================================================================ */
   const eye = { x: 0, y: 0, s: 0, lx: .5, ly: .5, lk: 0 }, box = [0, 0, 0, 0], vbox = [0, 0, 0, 0], faceP = [0, 0]; let scrollAt = 0, up = false;
   /* the window a view has on its painting: as large as fits, with a little spare round it for the camera to lean into */
-  function aim(v, z, x){ const r = v.room, p = r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9, sx = (asp > p ? 1 : asp / p) / 1.085, sy = (asp > p ? p / asp : 1) / 1.085, L = r.J.light || [.5, .36], w = v.win || (v.win = [0, 0, 1, 1]), nar = clamp((1.1 - asp) * 2, 0, 1); w[0] = clamp(lerp(.5, L[0], nar), sx / 2 + .035, 1 - sx / 2 - .035); w[1] = .5; w[2] = sx; w[3] = sy; if (sx > .92) w[0] = .5;
-    v.L = L; v.F = v.F || [0, 0]; v.F[0] = lerp(w[0], L[0], .6); v.F[1] = lerp(.5, L[1], .6); const cam = v.cam || (v.cam = [0, 0, 0, 0]); const t = clock; cam[0] = (eye.x * .0125 + fr.x * .016 + .0040 * Math.sin(t * .11) + .0016 * Math.sin(t * .29 + 1)) * sx + x; cam[1] = (eye.y * .0085 + fr.y * .014 + .0026 * Math.sin(t * .137 + 2) + clamp(eye.s, 0, 1.2) * .012) * sy; cam[2] = z + .012 * Math.sin(t * .071); cam[3] = .34; return w; }
+  function aim(v, z, x){ const r = v.room, p = r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9, sx = (asp > p ? 1 : asp / p) / 1.085, sy = (asp > p ? p / asp : 1) / 1.085, L = r.J.light || [.5, .36], w = v.win || (v.win = [0, 0, 1, 1]), nar = clamp((1.1 - asp) * 2, 0, 1); w[0] = clamp(lerp(.5, r.J.phone != null ? r.J.phone : r.S.slice != null ? r.S.slice : L[0], nar), sx / 2 + .035, 1 - sx / 2 - .035); w[1] = .5; w[2] = sx; w[3] = sy; if (sx > .92) w[0] = .5;
+    v.L = L; v.F = v.F || [0, 0]; v.F[0] = lerp(w[0], L[0], .6); v.F[1] = lerp(.5, L[1], .6); const cam = v.cam || (v.cam = [0, 0, 0, 0]); const t = clock; const ln = r.lean || 1; cam[0] = (eye.x * .0125 * ln + fr.x * .016 + .0040 * Math.sin(t * .11) + .0016 * Math.sin(t * .29 + 1)) * sx + x; cam[1] = (eye.y * .0085 * ln + fr.y * .014 + .0026 * Math.sin(t * .137 + 2) + clamp(eye.s, 0, 1.2) * .012) * sy; cam[2] = z + .012 * Math.sin(t * .071); cam[3] = .34; return w; }
   const setView = v => { u4("uWin", v.win[0], v.win[1], v.win[2], v.win[3]); u4("uCam", v.cam[0], v.cam[1], v.cam[2], v.cam[3]); u2("uF", v.F[0], v.F[1]); };
   const setSeam = side => { u1("uAsp", asp); u1("uT", clock); const t = T; if (t && side) { IN[1] = OUT[1] = S.melt; u4("uSa", t.at[0], t.at[1], t.kind === "fade" ? 0 : S.open, S.lit); u4("uSb", S.bend, S.tilt, S.len, t.seed); u3("uMode", side > 0 ? IN : OUT); } else u3("uMode", ALL); };
   const ALL = [0, -1, 0], IN = [1, -1, 0], OUT = [-1, -1, 0], flashNow = [0, 0, 0], tintNow = [1, 1, 1];
