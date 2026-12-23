@@ -1,0 +1,59 @@
+# Paints Rift's places in Blender. Push to one/art; build/art/job.json says which places, how big and how fine. Results land on branch one/art-out.
+name: Art 3D
+on:
+  push:
+    branches: [one/art]
+    paths: ['build/art/**', '.github/workflows/art3d.yml']
+permissions:
+  contents: write
+concurrency:
+  group: art3d-${{ github.sha }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      job: ${{ steps.p.outputs.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "job=$(python3 -c "import json;print(json.dumps(json.load(open('build/art/job.json'))))")" >> "$GITHUB_OUTPUT"
+  paint:
+    needs: plan
+    if: ${{ fromJSON(needs.plan.outputs.job).places[0] != null }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        place: ${{ fromJSON(needs.plan.outputs.job).places }}
+    env:
+      W: ${{ fromJSON(needs.plan.outputs.job).w }}
+      SPP: ${{ fromJSON(needs.plan.outputs.job).spp }}
+      PLACE: ${{ matrix.place }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libgomp1
+          pip install -q --only-binary=:all: bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/ numpy scipy pillow scikit-image opencv-python-headless OpenEXR
+      - run: python3 build/art/run.py "$PLACE" --w "$W" --spp "$SPP" --fg --out art-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.place }}
+          path: art-out/*.exr
+          retention-days: 5
+      - name: Save on one/art-out
+        run: |
+          rm -f art-out/*.exr
+          git config user.name lachork; git config user.email lachork@users.noreply.github.com
+          mv art-out /tmp/got; mkdir /tmp/o; cd /tmp/o
+          for n in 1 2 3 4 5 6 7 8; do
+            rm -rf r; if git clone -q --depth 1 -b one/art-out "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; then cd r; else
+              git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; cd r; git checkout -q --orphan one/art-out; git rm -rfq .; fi
+            git config user.name lachork; git config user.email lachork@users.noreply.github.com
+            mkdir -p "w$W"; cp -r /tmp/got/. "w$W/"; git add -A; git commit -qm "$PLACE at $W" || true
+            if git push -q origin HEAD:one/art-out; then exit 0; fi
+            cd ..; sleep $((RANDOM % 12 + 2))
+          done; exit 1
