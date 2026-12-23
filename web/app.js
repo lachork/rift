@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "b5dcd33aeedd") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "c07f0fdfde5f") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -5298,7 +5298,7 @@ const FX = (() => {
      a double-click (or Enter held down), which lands on the scene its first half started and used to end it before the champion was ever seen. Escape always skips ----- */
   const GRACE = 500; let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m, id); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
   const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
@@ -5323,7 +5323,7 @@ const FX = (() => {
     s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
     s.show(); if (typeof AETHER !== "undefined") AETHER.rise(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
     requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; s.$$(s.flat ? ".cx-h" : ".cx-cam").forEach(e => { e.style.pointerEvents = "auto"; }); /* taps go to the page as soon as the picture is off it, never to a button still hidden under it */ const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
-      if (s.pt && s.pt.alive) { /* it burns away from the portrait outwards; presses go through once the middle of the page is clear */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
+      if (s.pt && s.pt.alive) { /* their realm stays and the page comes in over it; presses go through once it is there */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
       if (s.flat) { const bg = s.$(".cx-bg"); if (bg && s.war) s.war.out(ms + 160); else if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
       else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
       a.finished.catch(() => {}).then(() => s.end()); }));
@@ -5363,8 +5363,8 @@ const FX = (() => {
     let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
     const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
     hold.forEach(a => a.cancel()); letterbox(s); if (up) up.go(box);
-    /* with a graphics chip the picture comes through the lattice from where you pressed (flow-portal.js), otherwise it slides in */
-    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.bmp || m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); run(PORTAL.canvas, [{ transform: "scale(1.07)" }, { transform: "none" }], { duration: 1050, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); } else slabIn(s);
+    /* with a graphics chip the seam tears open where you pressed and their realm comes through (flow-portal.js, flow-world.js), otherwise the picture slides in */
+    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.bmp || m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); } else slabIn(s);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
@@ -5513,7 +5513,7 @@ const FX = (() => {
     if (!lv() || !c) return; const L = lv(), col = win ? GOLD : "#FF5A6E", hasArt = !OFF && A && A.splashSet.has(c.id); if (hasArt) load(c.id);
     const pic = hasArt ? `<img src="${artURL(c.id)}" alt="">` : "";
     const s = scene("cx-rz " + (win ? "win" : "loss"), slab(pic) + (win ? `<svg class="rz-rays" viewBox="-100 -100 200 200">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-7 -100L7 -100Z" transform="rotate(${i * 30})"/>`).join("")}</svg>` : `<svg class="rz-crk" viewBox="0 0 100 100" preserveAspectRatio="none">${["M50 46 38 30 41 18 28 0", "M50 46 64 34 70 20 88 8", "M50 46 34 52 22 48 0 60", "M50 46 62 60 60 76 74 100", "M50 46 72 50 84 44 100 52", "M50 46 44 66 30 80 26 100"].map(d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`) + (L === 2 ? embers(win ? 10 : 5, col) : "") + LB + `<div class="cx-t"><div class="rz-c">${win ? `<svg viewBox="-150 -60 300 130"><g class="wl" transform="translate(-16 0)"><g>${WING}</g></g><g class="wr" transform="translate(16 0) scale(-1 1)"><g>${WING}</g></g><polygon class="rz-g" points="0,-52 28,-18 18,40 0,62 -18,40 -28,-18"/><polygon class="rz-i" points="0,-34 15,-13 10,26 0,40 -10,26 -15,-13"/></svg>` : ""}</div><strong>${win ? "Victory" : "Defeat"}</strong><small>${win ? `${esc(c.n)}, ${esc(label)}` : "Shake it off. The next one is yours."}</small></div>`);
-    s.el.style.setProperty("--rc", col); const im = art.get(c.id), pt = hasArt && im && im.ok && typeof PORTAL !== "undefined" && PORTAL.scene(s.el, im.bmp || im.i, c.id, null, win ? [[.96, .78, .42], [.28, .86, .80]] : [[1, .24, .36], [.42, .20, .62]], win ? 1 : -1); if (pt) { s.pt = pt; s.el.classList.add("pt"); s.el.prepend(PORTAL.canvas); pt.in(330); run(PORTAL.canvas, [{ transform: win ? "scale(1.14)" : "scale(1.02)" }, { transform: win ? "scale(1.02)" : "scale(1.08)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }); } else slabIn(s, 260); letterbox(s); drift(s); watch(1500);
+    s.el.style.setProperty("--rc", col); const im = art.get(c.id), pt = hasArt && im && im.ok && typeof PORTAL !== "undefined" && PORTAL.scene(s.el, im.bmp || im.i, c.id, null, win ? [[.96, .78, .42], [.28, .86, .80]] : [[1, .24, .36], [.42, .20, .62]], win ? 1 : -1); if (pt) { s.pt = pt; s.el.classList.add("pt"); pt.in(330); } else slabIn(s, 260); letterbox(s); drift(s); watch(1500);
     s.$$(".cx-h img").forEach(i => run(i, [{ transform: win ? "scale(1.22)" : "scale(1.02)" }, { transform: win ? "scale(1.04)" : "scale(1.1)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }));
     if (win) { run(s.$(".rz-rays"), [{ transform: "translate(-50%,-50%) rotate(-24deg) scale(1.4)", opacity: 0 }, { transform: "translate(-50%,-50%) rotate(0deg) scale(3)", opacity: .9, offset: .35 }, { transform: "translate(-50%,-50%) rotate(26deg) scale(3.2)", opacity: .7 }], { duration: 2400, easing: "linear", fill: "both" }); s.$$(".wl > g,.wr > g").forEach(g => run(g, [{ transform: "rotate(-58deg) scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 200, easing: HIT, fill: "both" })); run(s.$(".rz-c"), [{ transform: "translateY(40px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay: 120 }); }
     else s.$$(".rz-crk path").forEach((p, i) => run(p, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 330 + i * 26, fill: "both" }));
@@ -8035,12 +8035,10 @@ const PAGEFLOW = (() => {
 
   return { lift, gone: () => performance.now() - went < 900, get going(){ return !!going; }, dark, glint };
 })();
-/* ===== The Aether: the world behind the glass =====
-   One small WebGL picture behind the whole app: slow rivers of energy, a hextech lattice, drifting motes. It isn't wallpaper, it is a place, and it answers what you do:
-   every hit in Rift (FX.burst) sends a wave through the lattice, the cells near your cursor wake up, and it takes the colours of where you are (a champion's own, red for Counters, gold in game).
-   What it costs: up to the screen's own pixels at 60 frames a second on a graphics card, about a million at 30 on a chip built into the processor, a quarter of that on a phone; only at full motion, only with Rift in front, and it falls asleep when nobody touches anything. On a computer without a
-   graphics chip, or one that can't keep up, it isn't there at all and the painted light in base.html stays, so nothing may ever depend on it.
-   GLX is the shared kit (also used by flow-portal.js): GLX.make(canvas, fragment, {alpha}) returns { gl, set(name, ...values), draw() } or null. */
+/* ===== The Aether: what joins the page to the world behind it =====
+   The world itself (its places, its weather, who is in it) is flow-world.js. This file keeps what the rest of Rift has always asked for: a champion's two colours (theme), a ripple (wave), and the moment an
+   open page and the world change places (rise, lower), so a page lies over its own world and never over the list. Nothing may depend on it: without a graphics chip the still painting stays (flow-world.css).
+   GLX is the small shared kit: is there a graphics chip, how much can it take, and GLX.make(canvas, fragment, {alpha}) for a picture of one shader. */
 const GLX = (() => {
   const force = (() => { try { return localStorage.getItem("rift.gl"); } catch { return null; } })(); /* "1" even in software (tests, film strips), "0" never */
   let ok = null, soft = false, chip = "";
@@ -8062,17 +8060,13 @@ const GLX = (() => {
     canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = checked = true; if (K.onlost) K.onlost(); }); canvas.addEventListener("webglcontextrestored", () => { build(); if (K.onback) K.onback(); });
     build(); return K;
   }
-  /* pieces of shader both pictures share: noise, slow smoke, and the hexagons of the lattice (hexa gives: xy the place inside the cell, zw which cell). sq and sst stand in for pow(x,2.) and smoothstep, which graphics chips may
-     answer with nonsense for a negative x or for edges given from high to low */
+  /* pieces of shader that are shared: noise and slow smoke. sq and sst stand in for pow(x,2.) and smoothstep, which graphics chips may answer with nonsense for a negative x or for edges given from high to low */
   const LIB = `precision highp float;
 float sq(float x){return x*x;}
 float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
-float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.8660254,.5)),p.y);}
-vec4 hexa(vec2 p){const vec2 s=vec2(1.7320508,1.);vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;return vec4(g,floor((p-g)/s*2.+.5));} /* the cell as two whole numbers; its middle is hexc(cell) */
-vec2 hexc(vec2 k){return k*vec2(.8660254,.5);}
 `;
   /* how much this machine can take, going by its graphics chip's name: 2 a card of its own (or an Apple M chip), 1 one built into the processor, 0 a phone, or software in the tests. Everything drawn starts at
      the sharpest its tier allows, up to the screen's own pixels, and steps down by itself if frames come late (keep() below) */
@@ -8082,192 +8076,953 @@ vec2 hexc(vec2 k){return k*vec2(.8660254,.5);}
 })();
 
 const AETHER = (() => {
-  const R = document.documentElement, W = 4, MOODS = { /* where you are: river, second river, how strong */
-    champ: ["#12DCCB", "#7C5CFF", 1], counter: ["#FF4D6A", "#7C3BD8", .95], duo: ["#12DCCB", "#FF7FB0", .9], game: ["#F0A03A", "#12A8DC", .9], games: ["#4C8DFF", "#9C7BFF", 1] };
-  const FRAG = GLX.LIB + `uniform vec2 uR,uP;uniform vec3 uA,uB;uniform float uT,uS,uL,uE,uC,uN;uniform vec4 uW[${W}];uniform vec3 uK[${W}];
-float motes(vec2 p,float n,float sp,float r){p*=n;p.y-=uT*sp;p.x+=sin(uT*.13+floor(p.y)*2.4)*.35;vec2 c=floor(p),f=fract(p)-.5;float k=h1(c+n);if(k<.6)return 0.;vec2 o=vec2(h1(c+7.1),h1(c+3.7))-.5;o=o*.6+.12*vec2(sin(uT*.5+k*40.),cos(uT*.42+k*31.));float d=length(f-o);return sst(r,0.,d)*(.35+.65*pow(.5+.5*sin(uT*(.5+k)+k*50.),2.));}
-void main(){
- vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.);vec2 m=(uP-.5)*vec2(asp,1.);vec2 par=m*.06;
- float lit=0.;vec3 wc=vec3(0.);vec2 push=vec2(0.);
- for(int i=0;i<${W};i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-(w.xy-.5)*vec2(asp,1.);float l=length(d),r=w.z*(1.15-w.z*.16),b=exp(-sq((l-r)*(9.-2.*min(w.z,2.))))*w.w*exp(-w.z*1.7);lit+=b;wc+=uK[i]*b;push-=d/(l+.02)*b*.05;}
- vec2 q=p+push;
- float edge=sst(.12,1.05,length((p-vec2(0.,-.06))*vec2(1.25/max(asp,.8),1.35)));
- float top=sst(.0,1.,uv.y);
- vec3 col=mix(vec3(.010,.032,.078),vec3(.022,.058,.120),top);
- float t=uT*.03;vec2 f=q*1.15+par*.7+vec2(0.,uS*.10);
- float n1=fbm(f+vec2(t,-t*.7)),n2=fbm(f*1.55+n1*1.9+vec2(-t*1.1,t*.8)),n3=fbm(f*.8-n1*1.2+vec2(t*.5,4.+t));
- float body=sst(.34,.86,n2),bod2=sst(.40,.86,n3);
- float right=sst(-.35,.75,q.x/asp*1.6+q.y*.9),left=sst(-.35,.8,-q.x/asp*1.6+q.y*.55);
- col+=uE*edge*(uA*body*(.05+.40*right)+uB*bod2*(.05+.36*left));
- float v1=pow(1.-abs(2.*n2-1.),16.),v2=pow(1.-abs(2.*n3-1.),20.);
- col+=uE*edge*(uA*v1*(.10+.40*right)*(.5+n1)+uB*v2*(.08+.30*left));
- col+=uC*vec3(.85,.72,.45)*.10*sst(.75,0.,length((p-vec2(0.,-.62))*vec2(.8,1.6)));
- float cw=uR.y/uL;vec4 h=hexa((p+par*.45+push*1.3)*cw+vec2(0.,uS*cw*.12));float e=hexd(h.xy),lw=max(.022,1.5/uL),line=sst(.5-lw,.5,e)*.9*sqrt(.026/max(lw,.026))+sst(.40,.5,e)*.16;
- float id=h1(h.zw*.37+.5),tw=pow(max(0.,sin(uT*(.16+id*.24)+id*40.)),24.);
- float near=exp(-dot(p-m,p-m)*26.)*step(0.,uP.x);
- float mask=.20+.80*edge;
- col+=line*(mix(uB,uA,top)*.085*mask+uA*tw*.38*mask+uA*near*uN+wc*1.5*(uN<.3?.42:.7));
- col+=(1.-sst(.0,.5,e))*(uA*tw*.05*mask+wc*.16+uA*near*.035);
- vec2 mp=q+par;float d1=motes(mp+par*1.2+vec2(0.,uS*.22),7.,.10,.062),d2=motes(mp*1.03+par*2.6+vec2(3.3,uS*.38),4.2,.085,.042);
- col+=mask*(uA*(d1*.5+d1*d1*.7)+mix(uA,uB,.4)*(d2*.6+d2*d2*.9))*(.5+.5*uE);
- col*=1.-.30*sst(.55,1.25,length(p*vec2(.9/max(asp,.8),1.)));
- col+=(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)/200.;
- gl_FragColor=vec4(max(col,0.),1.);
-}`;
-  /* pixels and frames a second, best first */
-  const STEPS = [[5.2e6, 60], [2.2e6, 60], [1.1e6, 30], [6e5, 30], [2.8e5, 30]]; let step = 4, tired = 0, cv = null, K = null, on = false;
-  const cur = { a: GLX.rgb(MOODS.champ[0]), b: GLX.rgb(MOODS.champ[1]), e: 1, c: 1, p: [-1, .5], s: 0, up: 0 }, want = { a: [...cur.a], b: [...cur.b], e: 1, c: 1 }, waves = Array.from({ length: W }, () => ({ x: 0, y: 0, t: 0, p: 0, c: [0, 1, 1] })); let nw = 0;
-  const wrap = document.getElementById("panelWrap"), bufW = new Float32Array(W * 4), bufK = new Float32Array(W * 3);
+  const R = document.documentElement, wrap = document.getElementById("panelWrap"); let up = false;
   /* a champion's own two colours (the ones its combo replay uses), kept rich enough to glow and dark enough to read over */
   const theme = id => { const T = typeof CFX !== "undefined" && CFX.THEMES[id]; if (!T) return null; const sat = v => (Math.max(...v) - Math.min(...v)) / Math.max(.01, ...v), P = [T.a, T.b].map(c => { const v = c.map(x => x / 255), hi = Math.max(...v), lo = Math.min(...v), g = (hi + lo) / 2; return v.map(x => Math.max(0, Math.min(1, (g + (x - g) * 1.35) / Math.max(.72, hi) * .86))); });
     /* a nearly white or grey colour makes smoke, not light: it borrows from its partner */ return P.map((v, i) => { const o = P[1 - i]; return sat(v) < .3 && sat(o) > sat(v) ? v.map((x, k) => x * .35 + o[k] * .55) : v; }); };
-  let was = "";
-  function mood(){ const id = mode === "champ" ? current : mode === "counter" ? enemy : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = MOODS[mode] || MOODS.champ, T = id && mode !== "counter" && theme(id); want.a = T ? T[0] : GLX.rgb(M[0]); want.b = T ? T[1] : GLX.rgb(M[1]); want.e = T ? 1.1 : M[2]; want.c = T ? .35 : 1;
-    const css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; R.style.setProperty("--ae-a", css(want.a)); R.style.setProperty("--ae-b", css(want.b)); }
-
-  /* ----- asleep and awake: 40 seconds after you last touched anything (15 on a phone) the world slows to a stop, and one movement wakes it ----- */
-  let touched = performance.now(), pace = 1; let asleep = false; const wake = () => { touched = performance.now(); if (asleep) { asleep = false; R.classList.remove("asleep"); } }; /* taking the class off starts the loops again (flow.js watches it) */ for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"]) addEventListener(e, wake, { passive: true, capture: true });
-  /* ----- keeping up: if frames come late while it runs, it draws fewer pixels, then goes away until Rift is opened again ----- */
-  const fit = { n: 0, late: 0, last: 0 }; function keep(){ if (GLX.forced) return; const t = performance.now(), d = t - fit.last; fit.last = t; if (d > 400) return; fit.n++; if (d > (STEPS[step][1] === 60 ? 26 : 46)) fit.late++; if (fit.n < 90) return; const bad = fit.late / fit.n; fit.n = fit.late = 0; if (bad < .4) return; if (step < STEPS.length - 1) { step++; fresh(); restart(); } else if (++tired > 1) off(); else { off(); setTimeout(() => { if (FX.level === 2) resume(); }, 6e5); } } /* one busy spell (a game loading) only puts it away for ten minutes */
-
-  const lerp = (a, b, k) => a + (b - a) * k;
-  function size(){ const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(dpr, Math.sqrt(STEPS[step][0] / (w * h))); K.size(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); }
-  function draw(t, dt){
-    if (!on || K.dead) return; const now = performance.now(), sleepy = now - touched > (innerWidth < 900 ? 15e3 : 40e3) && FLOW.held === false; pace = lerp(pace, sleepy ? 0 : 1, 1 - Math.exp(-dt * (sleepy ? .9 : 6))); if (sleepy && pace < .012) { fit.last = 0; asleep = true; R.classList.add("asleep"); return false; } if (GLX.tier() < 2 && document.querySelector("#fx .pt-cv")) { fit.last = 0; return; } keep(); /* a small chip draws one picture at a time */
-    mood(); const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) { cur.a[i] = lerp(cur.a[i], want.a[i], k); cur.b[i] = lerp(cur.b[i], want.b[i], k); } cur.e = lerp(cur.e, want.e, k); cur.c = lerp(cur.c, want.c, k);
-    const P = FLOW.ptr, px = P.in ? P.x / innerWidth : -1, py = P.in ? 1 - P.y / innerHeight : .5; if (px < 0) { cur.p[0] = -1; } else if (cur.p[0] < 0) cur.p = [px, py]; else { cur.p[0] = lerp(cur.p[0], px, kp); cur.p[1] = lerp(cur.p[1], py, kp); }
-    const sy = (cur.up ? wrap.scrollTop : scrollY) / innerHeight; cur.s = Math.abs(cur.s - sy) > 3 ? sy : lerp(cur.s, sy, kp); clock += dt * pace;
-    waves.forEach((w, i) => { if (w.p) { w.t += dt; if (w.t > 3) w.p = 0; } bufW.set([w.x, w.y, w.t, w.p], i * 4); bufK.set(w.c, i * 3); });
-    K.set("uR", cv.width, cv.height); K.set("uT", clock); K.set("uP", cur.p[0], cur.p[1]); K.set("uA", ...cur.a); K.set("uB", ...cur.b); K.set("uE", cur.e); K.set("uC", cur.c); K.set("uN", cur.up ? .17 : .36); K.set("uS", cur.s); K.set("uL", cv.height * 58 / innerHeight); K.set("uW[0]", bufW, 4); K.set("uK[0]", bufK, 3); K.draw();
-  }
-  let clock = 20 + Math.random() * 60;
-  /* a wave through the lattice from a place on the screen */
-  function wave(x, y, power = 1, col){ if (!on || FLOW.lv() !== 2) return; const w = waves[nw = (nw + 1) % W]; w.x = x / innerWidth; w.y = 1 - y / innerHeight; w.t = 0; w.p = Math.min(1.5, power) * (cur.up ? .7 : 1); w.c = cur.up ? cur.a.map(v => v * .8 + .1) : GLX.rgb(/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA"); wake(); }
+  let was = ""; function mood(){ const id = mode === "champ" ? current : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = { counter: ["#FF7A45", "#5FA8FF"], duo: ["#8FA8FF", "#FF9CC4"], game: ["#E3BE72", "#12A8DC"], games: ["#7FA2FF", "#9C7BFF"] }[mode] || ["#12DCCB", "#D9B972"], T = id && theme(id) || M.map(GLX.rgb), css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; R.style.setProperty("--ae-a", css(T[0])); R.style.setProperty("--ae-b", css(T[1])); }
+  const wave = (x, y, power = 1, col) => { if (typeof WORLD !== "undefined") WORLD.pulse(x, y, power, up && T1(current) || (/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA")); }, T1 = id => id && (theme(id) || [])[0];
 
   /* ----- a champion's page lies over the list. Once it has arrived, the world comes forward to just under it and its own dark sheet fades out; the moment it starts to leave, the sheet is back.
      flow-aether.css does the looks from :root.ae (alive) and :root.ae-up (under the open page) ----- */
-  let riseT = 0; const open = () => on && FLOW.lv() === 2 && wrap.dataset.open === "true" && (s => s.position === "fixed" && s.display !== "none")(getComputedStyle(wrap)) && !wrap.classList.contains("pg-go") && !wrap.classList.contains("pg-hold"), busy = () => document.querySelector("#fx .cx,#fx .pt-tab") || wrap.getAnimations().some(a => a.playState === "running" && a.timeline === document.timeline), again = ms => { clearTimeout(riseT); riseT = setTimeout(() => { riseT = 0; look(); }, ms); };
-  function lower(){ clearTimeout(riseT); riseT = 0; if (cur.up) { cur.up = 0; R.classList.remove("ae-up"); } }
-  function look(){ if (!open()) { lower(); return; } if (cur.up) return; if (busy()) { again(120); return; } rise(); }
+  let on = false, riseT = 0; const open = () => on && FLOW.lv() === 2 && wrap.dataset.open === "true" && (s => s.position === "fixed" && s.display !== "none")(getComputedStyle(wrap)) && !wrap.classList.contains("pg-go") && !wrap.classList.contains("pg-hold"), busy = () => document.querySelector("#fx .cx,#fx .pt-tab") || wrap.getAnimations().some(a => a.playState === "running" && a.timeline === document.timeline), again = ms => { clearTimeout(riseT); riseT = setTimeout(() => { riseT = 0; look(); }, ms); };
+  function lower(){ clearTimeout(riseT); riseT = 0; if (up) { up = false; R.classList.remove("ae-up", "ae-now"); } }
+  function look(){ mood(); if (typeof WORLD !== "undefined" && on) WORLD.follow(false); if (!open()) { lower(); return; } if (up) return; if (busy()) { again(120); return; } come(false); }
+  function come(now){ if (!open() || up) return up; clearTimeout(riseT); riseT = 0; up = true; R.classList.toggle("ae-now", now); R.classList.add("ae-up"); return true; }
   /* at once: an entrance that covers the screen calls this just before it lets go, so the page it uncovers already lies over its own world */
-  function rise(){ if (!open() || cur.up) return; clearTimeout(riseT); riseT = 0; cur.up = 1; R.classList.add("ae-up"); }
-
-  function off(){ if (!on) return; lower(); on = false; R.classList.remove("ae"); if (cv) cv.remove(); if (stop) stop(); stop = null; }
-  let stop = null, tried = false; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][1]); };
-  function start(){ if (on || tried || FLOW.lv() !== 2 || !GLX.able()) return; tried = true; cv = document.createElement("canvas"); cv.id = "aether"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG); if (!K) return; K.onlost = off; K.onback = () => { if (FX.level === 2) resume(); }; let n = 0;
-    const go = () => { if (!K.ready() && n++ < 100) { setTimeout(go, 60); return; } if (K.dead) return; on = true; step = [GLX.forced && innerWidth >= 900 ? 3 : 4, /uhd|hd graphics/i.test(GLX.chip) ? 3 : 2, /apple/i.test(GLX.chip) ? 1 : 0][GLX.tier()]; /* a MacBook runs on its battery */ size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); }; go(); }
-  const resume = () => { if (on || !cv || !K || K.dead) return; on = true; size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!tried) setTimeout(start, 300); /* opened in a hidden tab */ else if (on) setTimeout(look, 50); });
-  /* a new size wipes the picture, so it is drawn again at once, also while the loop rests */
-  const fresh = () => { size(); if (FLOW.lv() !== 2) return; wake(); pace = 1; draw(0, 0); };
-  addEventListener("resize", () => { if (on) { fresh(); look(); see(); } });
+  const rise = () => come(true);
+  /* the world says when it is there and when it is gone */
+  function alive(v){ on = v; if (v) { look(); see(); } else lower(); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && on) setTimeout(look, 50); }); addEventListener("resize", () => { if (on) { look(); see(); } });
   /* the filter row only needs its dark band while cards slide under it (flow-aether.css) */
   const T = document.getElementById("tools"), bar = document.querySelector(".bar"); let q = 0, had = false; function see(){ q = 0; if (!on || !T) return; const a = FX.rect(T), b = FX.rect(bar), s = !!(a && b && scrollY > 4 && a.top <= b.top + b.height + 1); if (s !== had) T.classList.toggle("over", had = s); } if (T) addEventListener("scroll", () => { if (on && !q) q = requestAnimationFrame(see); }, { passive: true });
-  new MutationObserver(look).observe(wrap, { attributes: true, attributeFilter: ["class", "data-open"] }); new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] });
-  /* motion turned down in Settings: the painted light comes back; turned up again: so does the world */
-  new MutationObserver(() => { if (FX.level === 2) { if (cv && K) resume(); else start(); } else off(); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
-  /* after the first screen is up, so it never slows the opening */
+  new MutationObserver(look).observe(wrap, { attributes: true, attributeFilter: ["class", "data-open"] }); new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); setTimeout(mood);
+  const w = () => typeof WORLD !== "undefined" ? WORLD : null;
+  return { wave, lower, rise, look, theme, mood, alive, wake: () => w() && w().wake(), get on(){ return on; }, get up(){ return up; }, get canvas(){ return w() && w().canvas; }, get step(){ return w() ? w().step : 0; } };
+})();
+/* ===== WORLD: the Fracture, a place behind the app =====
+   One WebGL2 canvas. It takes a still painting (colour + depth + light mask) and stands you in it: the camera moves, fog drifts between the stones, water answers, weather falls at real depth, and a
+   champion's own picture is melted into it. Without WebGL2, with motion on Light or Off, or in high contrast, flow-world.css shows the same painting still, so nothing may depend on this being on.
+
+   ----- what other files use -----
+   WORLD.on / .tier (2 a card of its own or Apple M, 1 a chip built in, 0 a phone) / .canvas / .at ({place, champ, stage} you are in or on the way to)
+   WORLD.place(id, {from:{x,y}, kind:"travel"|"cut"|"fade", dir:1|-1}) -> Promise       from: a screen point in CSS px. dir is worked out from the tab order when left out
+   WORLD.champ(id, {via:"signature"|"travel"|"fade"|"cut", at:{x,y}, stage:"page"|"hall", sig:"name", ms}) -> Promise      stage "page": their realm. "hall": they stand in the hall, the painting stays
+   WORLD.preload(id)       the picture, the realm and the signature's programs, made ready while nothing happens
+   WORLD.frame({x, y, zoom, dim, blur, shift, floor})     every one is optional, all move on springs, null puts one back to its default. place() and a new champ() reset it, so call it after them
+       x, y -1..1 where the camera stands (0 the middle) · zoom 1 the champion's picture at its normal size · dim 0..1 · blur 0..1 · shift {x,y} the screen point (CSS px) their face sits on
+       floor {y, amt} below this part of the screen (0 top .. 1 bottom) the picture sinks into dark ground, for reading · side {x, amt} the same from the left edge to x
+   WORLD.pulse(x, y, power, color) · WORLD.light(color, power, ms) · WORLD.weather(kind|null, amount) null = the place's own · WORLD.mood({grade:{sat, gain, tint:[r,g,b]}})
+       kinds: none dust embers snow rain petals leaves sand sparks stars spores mist motes bubbles
+   events on window: "world:ready", "world:arrive" with detail {place, champ, stage}
+
+   ----- signatures: WORLD.sig(name, fn, {ms}) -----
+   fn(o) is called twice a frame while a champion arrives: once with o.layer "back" (after the realm, behind their picture) and once with "front" (over it). o is the same object every time, so don't keep it.
+     o.gl, o.kit, o.layer, o.t 0..1 (how far along), o.sec (seconds since it began), o.ms, o.params (what SOUL gave)
+     o.at [x, y] where it began, o.face [x, y] their face, both in p space (below); o.colors {a, b, hot} linear [r,g,b] triples; o.tex {art, noise, depth, map} WebGL textures
+     o.art [x0, y0, x1, y1] the box their picture fills, in p space
+   Everything is drawn into the scene itself (linear light, HDR): 1 is white paper, 2 to 8 glows and blooms by itself. Don't clear, don't bind framebuffers; leave blending to the kit.
+   p space: the middle of the screen is 0,0; y goes up from -.5 to .5; x from -asp/2 to asp/2. One unit is the screen's height, so a circle is round on every screen.
+
+   o.kit.pass(key, frag, uniforms, {blend, box})          one full-screen pass. key names the program (compiled once), so keep it the same and change only uniforms
+       frag must define   vec4 fx(vec2 p, vec2 uv)        and returns light with premultiplied alpha
+       blend "add" (default, alpha ignored) | "over" | "mul" (darkens: returns what to multiply by)      box [x0,y0,x1,y1] in p space: only that part is worked out. Use it, it's free speed
+   o.kit.points(key, {n, vert, frag}, uniforms, {blend})  n quads on the graphics chip (n is cut down by itself on small chips). No state: say where number i is at time uP and it is there
+       vert must define   void pt(int i, vec4 r, vec4 r2, out vec2 pos, out vec2 size, out float rot, out vec4 col)      r, r2: eight random numbers 0..1 that belong to i; pos and size in p space
+       frag must define   vec4 dot4(vec2 q, vec4 col)     q runs -1..1 over the quad. Leave frag out for a soft round dot
+   uniforms: { uName: number | [2,3 or 4 numbers] | {tex: WebGLTexture} }. Declare your own in frag/vert. Always there, never declare them:
+       uP progress 0..1 · uS seconds since it began · uT the world's clock · uAsp · uAt · uFace · uArt (box) · uA uB uHot colours (vec3) · uN noise texture · uD the scene's map (r depth 1 near, g light)
+       uRgb their picture: vec3 art(vec2 p) samples it where it stands on the screen, never warped
+   shader library: sq(x) x*x · sst(a,b,x) smoothstep that never breaks · h1(vec2) h4(float) hashes · ns(p) fbm(p) noise worked out · nz(p) four ready noises in one look (r soft clouds, g finer clouds, b veins 0..1
+       peaks thin, a cells), period 1, so nz(p*.3) is large · ridge(x,k) thin line where x is .5 · rot(a) mat2 · seg(p,a,b) distance to a line · seamx(y,t) the seam's bend · dep(p) the scene's depth under p
+       ez(a,b,x) ramp 0..1 between a and b, eased · bump(a,b,c,x) up from a to b, down to c
+   o.kit.k(a, b) the same ramp of o.t in JavaScript · o.kit.tier · o.kit.asp · o.kit.lerp(a,b,k)
+   Budgets: at most 3 passes and 2 points calls a layer; loops up to 6. Try one alone: node test/sig.js Annie fire --file my-sig.js  (a film strip in one picture, see that file).
+
+   Example:
+   WORLD.sig("ring", o => {
+     if (o.layer === "back") o.kit.pass("ring", `vec4 fx(vec2 p, vec2 uv){float d=abs(length(p-uFace)-uP*.9);return vec4(mix(uA,uHot,sst(.02,0.,d))*exp(-d*30.)*3.*(1.-uP),0.);}`);
+     else o.kit.points("ringp", { n: 200, vert: `void pt(int i, vec4 r, vec4 r2, out vec2 pos, out vec2 size, out float rot, out vec4 col){float a=r.x*6.283;pos=uFace+vec2(cos(a),sin(a))*(.1+uP*r.y);size=vec2(.004+.006*r.z);rot=0.;col=vec4(uB*4.*(1.-uP),0.);}` });
+   });
+
+   WORLD.play(name, {at, face, a, b, params, ms}) -> Promise    runs a signature on its own over whatever is there (Victory, a rune, a test) */
+const WORLD = (() => {
+  const R = document.documentElement, $ = q => document.querySelector(q), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+  const ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const TABS = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" }, ORDER = ["hall", "counter", "duo", "game", "stats"];
+
+  /* ----- what each place is made of besides its painting: fog (colour, how thick), the colour of its light, its weather, and a light touch of grading. Colours are linear light ----- */
+  const K = (fog, d, lc, w, amt, o = {}) => ({ fog, d, lc, w, amt, sat: 1, gain: 1, em: 1.6, ...o });
+  const PLACES = {
+    hall: K([.030, .062, .105], .55, [.45, 1, .95], "motes", .55), counter: K([.050, .040, .070], .75, [1, .45, .22], "sparks", .5), duo: K([.075, .080, .140], .8, [.75, .80, 1], "mist", .6),
+    game: K([.030, .055, .080], .5, [.95, .70, .35], "motes", .35), stats: K([.022, .034, .075], .35, [.55, .70, 1], "stars", .6),
+    ember: K([.120, .030, .012], .7, [1, .42, .12], "embers", .9), frost: K([.075, .115, .160], .7, [.65, .90, 1], "snow", .9), storm: K([.030, .045, .085], .85, [.55, .70, 1], "rain", .9), grove: K([.030, .070, .040], .7, [.70, 1, .45], "leaves", .6),
+    dune: K([.150, .085, .035], .7, [1, .75, .40], "sand", .8), deep: K([.010, .060, .085], .9, [.25, .95, .95], "bubbles", .6), mist: K([.045, .085, .080], 1, [.45, 1, .80], "mist", .9), astral: K([.045, .025, .110], .5, [.70, .55, 1], "stars", .9),
+    shade: K([.035, .020, .055], .8, [.70, .35, 1], "dust", .7), forge: K([.085, .045, .025], .7, [1, .60, .25], "sparks", .8), bloom: K([.090, .040, .085], .6, [1, .65, .90], "petals", .8), dawn: K([.150, .115, .075], .6, [1, .88, .62], "motes", .8) };
+  /* until SOUL says who somebody is, their combo replay's material picks a realm close to it */
+  const MOT = { fire: "ember", blood: "shade", sword: "dawn", steel: "forge", ice: "frost", frost: "frost", storm: "storm", bolt: "storm", spark: "storm", thorn: "grove", leaf: "grove", sand: "dune", stone: "dune", water: "deep", tide: "deep", ghost: "mist", shadow: "shade", void: "astral", star: "astral", arcane: "astral", gear: "forge", tech: "forge", gun: "forge", petal: "bloom", heart: "bloom", light: "dawn", holy: "dawn" };
+  const hueRealm = c => { const [r, g, b] = c, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo; if (d < .18) return "mist"; const h = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4; return h < .55 || h > 5.7 ? "ember" : h < 1.05 ? "dawn" : h < 2.4 ? "grove" : h < 3.15 ? "deep" : h < 3.7 ? "storm" : h < 4.7 ? "astral" : "bloom"; };
+  const GOLDL = [.85, .63, .25];
+  function who(id){ let s = null; try { s = typeof SOUL !== "undefined" && SOUL && SOUL.of ? SOUL.of(id) : null; } catch {} const T = (typeof AETHER !== "undefined" && AETHER.theme(id)) || [[.07, .86, .8], [.85, .72, .45]], M = typeof CFX !== "undefined" && CFX.THEMES[id], col = c => c == null ? null : Array.isArray(c) ? (Math.max(...c) > 1 ? c.map(v => v / 255) : c) : GLX.rgb(c);
+    return { realm: s && PLACES[s.realm] ? s.realm : M && MOT[M.m] || hueRealm(T[0]), weather: s && s.weather, sig: s && s.sig, a: s && col(s.a) || T[0], b: s && col(s.b) || T[1], params: s && s.params || {} }; }
+
+  /* ================================================================ shaders ================================================================
+     Colours are kept as light: a picture's value squared (its own gamma, near enough, and an exact way there and back). s is the screen with y down, 0..1; q is a place in the painting, y down as well. */
+  const HEAD = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+float sq(float x){return x*x;}
+float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float ez(float a,float b,float x){return sst(a,b,x);}
+float bump(float a,float b,float c,float x){return sst(a,b,x)*(1.-sst(b,c,x));}
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h4(float n){uint x=uint(n)*1597334677u;x=(x^(x>>15))*3812015801u;x^=x>>14;return float(x&0xffffffu)/16777216.;}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float ridge(float x,float k){return pow(clamp(1.-abs(2.*x-1.),0.,1.),k);}
+float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),1e-6),0.,1.));}
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+`, NZ = `uniform sampler2D uN;
+vec4 nz(vec2 p){vec2 x=p*256.+.5,i=floor(x),f=x-i;f=f*f*(3.-2.*f);return textureLod(uN,(i+f-.5)/256.,0.);}
+`;
+  const VERT = `#version 300 es
+precision highp float;layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+  /* HDR scene light goes out as it is; on a chip that can only draw 8 bits it is folded so 0..4 fits and the darks keep their steps */
+  const enc = h => h ? "vec3 enc(vec3 c){return min(max(c,0.),vec3(60.));}\nvec3 dec(vec3 c){return c;}\n" : "vec3 enc(vec3 c){return sqrt(clamp(c*.25,0.,1.));}\nvec3 dec(vec3 c){return c*c*4.;}\n";
+  /* the seam: a thin tear, slightly bent. uSa: where (s space), half width, light · uSb: bend, tilt, half length, seed. Below 0 is inside. cover() says how much of the inside is open here, uSide which side this
+     picture is on: 0 everywhere, 1 inside, -1 outside. uMelt instead lets one picture dissolve into the other through noise */
+  const SEAM = `uniform vec4 uSa,uSb;uniform vec3 uMode;uniform float uAsp,uT; /* uMode: side, melt 0..1 (or -1), unused */
+float seamx(float y,float t){return sin(y*2.3+uSb.w*6.)*.5+.55*sin(y*5.1-uSb.w*9.)*.35;}
+float seamd(vec2 s){vec2 p=(s-uSa.xy)*vec2(uAsp,1.);p.x+=p.y*uSb.y;float len=max(uSb.z,1e-3),y=p.y/len;vec4 n=nz(vec2(p.y*.21+uSb.w,uT*.021)),m=nz(vec2(p.y*.93-uSb.w,p.x*.12+uT*.05));
+ float x=p.x-uSb.x*seamx(p.y,uT)-(n.x-.5)*.10*min(1.,uSa.z*5.+.35)-(m.y-.5)*.055*min(1.,uSa.z*4.+.25);float w=uSa.z*max(0.,1.-y*y);return abs(x)-w+max(0.,abs(y)-1.)*len;}
+float cover(vec2 s){if(uMode.y>=0.){float n=nz(vec2(s.x*uAsp,s.y)*.33+.17).x*.75+nz(vec2(s.x*uAsp,s.y)*1.3).y*.25;return sst(0.,.30,uMode.y*1.30-n);}return uSa.z<=0.?0.:1.-sst(-.007,0.,seamd(s));}
+float side(vec2 s){return uMode.x==0.?1.:uMode.x>0.?cover(s):(cover(s)>.996?0.:1.);}
+`;
+  /* four noises that tile, worked out once on the graphics chip: r soft clouds, g finer clouds, b veins, a cells */
+  const F_NOISE = `out vec4 o;
+float hp(vec2 i,float per,float k){i=mod(i,per);return h1(i*1.013+k*7.31+.5);}
+float vn(vec2 p,float per,float k){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hp(i,per,k),hp(i+vec2(1,0),per,k),f.x),mix(hp(i+vec2(0,1),per,k),hp(i+vec2(1,1),per,k),f.x),f.y);}
+float f5(vec2 u,float per,float k){float a=.5,s=0.,w=0.;for(int i=0;i<5;i++){s+=a*vn(u*per,per,k+float(i));w+=a;per*=2.;a*=.52;}return s/w;}
+void main(){vec2 u=gl_FragCoord.xy/256.;vec2 w=vec2(f5(u,4.,1.),f5(u,4.,9.));float a=f5(u+w*.18,4.,20.),b=f5(u-w*.10,8.,31.),v=0.,c=9.;v=1.-abs(2.*f5(u+w*.22,5.,44.)-1.);
+ vec2 g=u*12.,i=floor(g),f=fract(g);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 d=vec2(x,y),r=vec2(hp(i+d,12.,3.),hp(i+d,12.,5.));c=min(c,length(d+r-f));}
+ o=vec4(clamp((a-.5)*1.7+.5,0.,1.),clamp((b-.5)*1.7+.5,0.,1.),clamp(v,0.,1.),clamp(c,0.,1.));}`;
+  /* once for every painting: the depth map is small and soft, so it is drawn again sharper, following the edges of the picture; which way each surface faces is worked out from it as well.
+     out: r depth, g light, ba the slope */
+  const F_PREP = `uniform sampler2D uPic,uRaw;uniform vec2 uRes,uRt;out vec4 o;
+vec2 rw(vec2 q){q=clamp(q,uRt*.75,1.-uRt*.75);return vec2(q.x*.5,q.y);}
+float dp(vec2 q){return textureLod(uRaw,rw(q),0.).r;}
+void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=textureLod(uPic,q,1.).rgb;float s=0.,w=1e-4;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 t=q+vec2(x,y)*uRt*.9;vec3 d=textureLod(uPic,t,1.5).rgb-c;float k=exp(-dot(d,d)*60.)*exp(-float(x*x+y*y)*.35);s+=k*dp(t);w+=k;}
+ float d=s/w;vec2 e=uRt*.55;d=max(d,min(max(max(dp(q+vec2(e.x,0.)),dp(q-vec2(e.x,0.))),max(dp(q+vec2(0.,e.y)),dp(q-vec2(0.,e.y)))),d+.25));
+ vec2 g=vec2(0.);for(int i=1;i<=3;i++){vec2 r=uRt*float(i*2);g+=vec2(dp(q+vec2(r.x,0.))-dp(q-vec2(r.x,0.)),dp(q+vec2(0.,r.y))-dp(q-vec2(0.,r.y)))/(2.*r);}g/=3.;
+ float l=textureLod(uRaw,rw(q)+vec2(.5,0.),0.).r;o=vec4(d,l,clamp(.5+g*.125,0.,1.));}`;
+
+  /* the painting as a place: the look goes from near to far through the depth map until it meets the picture (which is what makes the camera able to move), then water, sky, light and the far fog.
+     uWin: middle and size of the window on the painting · uCam: how far the camera stands from its place, how far in it has gone, which depth stays still · uF: the point it goes towards */
+  const F_SCENE = Q => `#define STEPS ${[7, 10, 16][Q]}
+#define THICK ${(1.4 / [7, 10, 16][Q] + .05).toFixed(3)}
+uniform sampler2D uPic,uMap;uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uWat,uCur,uFogK,uGr,uSwp;uniform vec3 uLc,uFog,uFl,uTint;uniform float uLod,uEm;out vec4 o;
+vec2 lay(vec2 q,float l){return uF+(q-uF)/(1.+uCam.z*(.12+1.5*l*l))-uCam.xy*(l-uCam.w);}
+void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
+ vec2 q0=uWin.xy+(s-.5)*uWin.zw,q=q0,qa=lay(q0,1.);float l=0.,lp=1.,dpv=0.,hit=0.;
+ for(int i=0;i<=STEPS;i++){float li=1.-float(i)/float(STEPS);vec2 qi=lay(q0,li);float d=textureLod(uMap,qi,0.).r;
+  if(d>=li&&d-li<THICK){float a=max(lp-dpv,0.),b=d-li,t=abs(d-dpv)>THICK*1.6?1.:a/(a+b+1e-4);l=mix(lp,li,t);q=lay(q0,l);hit=1.;break;}
+  if(d<li){lp=li;dpv=d;qa=qi;}}
+ if(hit<.5){q=qa;l=dpv;}
+ vec4 m=textureLod(uMap,q,0.);vec2 g=(m.ba-.5)*8.;float has=uFogK.w;
+ /* water: only flat ground inside the band moves, the stones that stand in it don't */
+ float wk=0.,wy=0.;if(uWat.z>0.){wy=clamp((q.y-uWat.x)/max(uWat.y-uWat.x,.01),0.,1.);wk=sst(uWat.x,uWat.x+.02,q.y)*(1.-sst(uWat.y-.02,uWat.y+.01,q.y))*sst(.10,.45,g.y)*(1.-sst(.8,2.6,abs(g.x)))*has;
+  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.020,.030)*(.22+wy)*wk;}}
+ /* far clouds slide a little and come back, two pictures taking turns, so the sky never stops and never runs away */
+ float sky=(1.-sst(.02,.10,l))*has;vec3 c;
+ if(sky>.02){vec2 f=(vec2(nz(q*.35).x,nz(q*.35+.4).x)-.5)*vec2(.030,.012)+vec2(.011,.0);float p0=fract(uT*.020),p1=fract(p0+.5);vec2 qa2=q+f*(p0-.5)*sky,qb=q+f*(p1-.5)*sky;
+  float da=textureLod(uMap,qa2,1.).r,db=textureLod(uMap,qb,1.).r;qa2=da>.14?q:qa2;qb=db>.14?q:qb;c=mix(textureLod(uPic,qa2,uLod).rgb,textureLod(uPic,qb,uLod).rgb,abs(2.*p0-1.));}
+ else c=textureLod(uPic,q,uLod).rgb;
+ c*=c;
+ vec2 ld=(q-uL)*vec2(uWat.w,1.);float far=exp(-dot(ld,ld)*2.6);
+ if(has<1.){float up=1.-q.y;vec3 n=vec3(0.);vec4 a=nz(q*vec2(.8,.5)+uT*.002);n=uFog*(.25+.9*up*a.x)+uLc*(.10*far+.30*exp(-abs(ld.x)*60.)*sst(.75,.2,abs(ld.y)))*(.6+.4*a.y);c=mix(n,c,has);}
+ float lm=m.g*has,fl=nz(vec2(uT*.045,q.x*.31+q.y*.2)).x*.6+nz(vec2(uT*.16,q.x*.7)).y*.4;
+ vec3 alb=c;c*=1.+lm*uEm*(.72+.56*fl);
+ if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*2.2,z*.9);float gl=nz(wp+vec2(uT*.02,-uT*.05)).z*nz(wp*1.7-vec2(uT*.03,uT*.02)).x;gl=pow(clamp(gl,0.,1.),5.)*7.;c+=uLc*gl*wk*(.05+.9*exp(-sq((q.x-uL.x)*uWat.w*(5.-2.6*wy))))*(.25+.75*max(lm,far));}
+ /* the painting has a shape: a light near it rakes over the edges. gx, gy from the depth map, the grain of the stone from the picture itself */
+ vec3 N=normalize(vec3(-g*.55,1.));
+ if(uCur.z>.003){vec2 cd=(uCur.xy-s)*vec2(uAsp,1.);float r=dot(cd,cd),f=exp(-r*uCur.w)*uCur.z;if(f>.004){vec2 e=vec2(1.5/uRes.x,1.5/uRes.y)*uWin.zw;float y0=lum(textureLod(uPic,q,uLod).rgb);N=normalize(N+vec3((y0-lum(textureLod(uPic,q+vec2(e.x,0.),uLod).rgb))*5.,(y0-lum(textureLod(uPic,q+vec2(0.,e.y),uLod).rgb))*5.,0.));
+  vec3 L=normalize(vec3(cd,.16+l*.10));float df=max(dot(N,L),0.);c+=(alb*2.6+.010)*uLc*(.35+.9*df+1.6*pow(df,14.))*f*(1.-sky);}}
+ if(uSwp.w>.002){float b=(s.x*uAsp+s.y*.35-uSwp.x)*uSwp.y,bb=exp(-b*b);c+=(alb*3.+.006)*uLc*bb*uSwp.w*(.35+1.1*max(N.x*uSwp.z+.35,0.));}
+ c+=(alb*1.6+.004)*uFl*(.35+.65*max(dot(N,normalize(vec3((uL-q)*2.,.5))),0.)+sky*.5);
+ /* fog lies in sheets at three depths and only covers what is behind its sheet, so the stones stand in it */
+ vec2 fs=vec2(q0.x*uWat.w,q0.y);
+ for(int i=0;i<${Q ? 3 : 2};i++){float k=float(i),dk=.16+.24*k;vec2 fp=(fs-uF)/(1.+uCam.z*(.12+1.5*dk*dk))+uF-uCam.xy*dk*vec2(uWat.w,1.);vec4 n=nz(fp*(.42-.07*k)+vec2(uT*(.0032+.0022*k),uT*.0012)+k*.37);${Q ? "vec4 n2=nz(fp*(1.1-.2*k)+vec2(uT*(.0075+.003*k),-uT*.002)+k*.61);float d=n.x*.68+n2.y*.32;" : "float d=n.x;"}
+  float low=sst(.28,.86,fs.y+(.5-k*.12)*.25),a=sst(.0,.16,dk-l)*sst(.34,.80,d)*uFogK.x*(.16+.62*low);a=min(a,.85);c=mix(c,uFog*(.55+.6*d)+uLc*far*(.055+.06*d),a);}
+ float gy=lum(c);c=max(mix(vec3(gy),c,uGr.x),0.)*uGr.y*uTint;
+ o=vec4(enc(c),cv);}`;
+
+  /* a champion's own picture, whole and never bent: big, bright, and at the edges it turns to mist and lets the realm through */
+  const V_ART = `#version 300 es
+precision highp float;layout(location=0) in vec2 a;uniform vec4 uBox;uniform float uAsp;out vec2 c;void main(){c=vec2(a.x*.5+.5,.5-a.y*.5);vec2 p=mix(uBox.xy,uBox.zw,a*.5+.5);gl_Position=vec4(p.x*2./uAsp,p.y*2.,0.,1.);}`;
+  const F_ART = Q => `uniform sampler2D uPic;uniform vec2 uRes,uTs,uFc;uniform vec4 uCur,uIn,uFe;uniform vec3 uLc,uFl,uFog,uA;in vec2 c;out vec4 o;
+vec3 cat(vec2 u){${Q ? `vec2 p=u*uTs-.5,f=fract(p),b=(floor(p)+.5);vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,t0=(b-1.)/uTs,t3=(b+2.)/uTs,t1=(b+w2/w)/uTs;
+ vec4 r=vec4(textureLod(uPic,vec2(t1.x,t0.y),0.).rgb,1.)*(w.x*w0.y)+vec4(textureLod(uPic,vec2(t0.x,t1.y),0.).rgb,1.)*(w0.x*w.y)+vec4(textureLod(uPic,t1,0.).rgb,1.)*(w.x*w.y)+vec4(textureLod(uPic,vec2(t3.x,t1.y),0.).rgb,1.)*(w3.x*w.y)+vec4(textureLod(uPic,vec2(t1.x,t3.y),0.).rgb,1.)*(w.x*w3.y);return clamp(r.rgb/max(r.a,.01),0.,1.);` : "return textureLod(uPic,u,0.).rgb;"}}
+void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
+ vec2 f=(c-uFc)*vec2(1.7,1.);vec4 n=nz(c*vec2(.62,.35)+vec2(uT*.004,-uT*.003)),n2=nz(c*vec2(1.9,1.07)-vec2(uT*.007,uT*.004));float w=n.x*.62+n2.y*.38-.5;
+ vec4 e=vec4(c.x,1.-c.x,c.y,1.-c.y)/max(uFe,vec4(.001));e=clamp(e,0.,1.);float edge=e.x*(2.-e.x)*e.y*(2.-e.y)*e.z*(2.-e.z)*e.w*(2.-e.w);
+ float m=sst(.10,.78,edge+w*.95*(1.-edge)*sst(0.,.25,edge));m=max(m,sst(.34,.10,length(f))*sst(0.,.1,min(min(c.x,1.-c.x),min(c.y,1.-c.y))));
+ float d=uIn.x>=1.?1.:sst(0.,.22,uIn.x*1.22-(n.x*.45+n2.x*.15+length(f)*.42));m*=d;if(m<.003)discard;
+ vec3 a=fwidth(c.x)*uTs.x>1.15?texture(uPic,c).rgb:cat(c);a*=a;vec3 k=a;
+ float out_=1.-sst(.25,.95,edge);a=mix(a,a*(.55+uLc*.65)+uFog*.35,out_*.55); /* only the edges take the realm's light */
+ a*=1.+uIn.y;a+=uA*uIn.w*(1.-d)*d*5.;
+ if(uCur.z>.003){vec2 cd=(uCur.xy-s)*vec2(uAsp,1.);a+=k*uLc*exp(-dot(cd,cd)*uCur.w)*uCur.z*.55;}
+ a+=k*uFl*.9;o=vec4(enc(a),m*cv*uIn.z);}`;
+
+  /* weather. Number i has a place in a box of air; where it is now follows from the clock alone, so nothing is stored and nothing is lost with the chip. Near ones are large, soft and fast */
+  const V_BIT = `#version 300 es
+`+ HEAD.slice(16) + `layout(location=0) in vec2 a;uniform sampler2D uMap;uniform vec4 uWin,uCam,uVel,uSz,uZr,uCl;uniform vec2 uF,uRes;uniform vec3 uC1,uC2;uniform float uAsp,uT,uSeed,uAmt,uN0,uRush;out vec2 q;out vec4 col;out vec3 sh;
+void main(){float i=float(gl_InstanceID)+uSeed;vec4 r=vec4(h4(i*4.+1.),h4(i*4.+2.),h4(i*4.+3.),h4(i*4.+4.)),r2=vec4(h4(i*4.+4001.),h4(i*4.+4002.),h4(i*4.+4003.),h4(i*4.+4004.));
+ float z=.06+1.24*pow(r.z,uCl.w);gl_Position=vec4(3.,3.,0.,1.);q=a;col=vec4(0.);sh=vec3(0.);if(z<uZr.x||z>=uZr.y||(float(gl_InstanceID)+.5)/uN0>uAmt)return;
+ float k=.35+.75*z,sp=(.7+.6*r2.x);vec2 v=uVel.xy*k*sp,ph=r.xy+v*uT/vec2(1.3,1.3);vec2 s=fract(ph)*1.3-.15;float life=1.;
+ float w1=uT*(.3+.5*r2.y)*uVel.w+r.w*6.283,w2=uT*(.23+.4*r2.z)*uVel.w+r2.w*6.283;vec2 sw=vec2(sin(w1)+.5*sin(w2*1.7),cos(w2)*.6+.3*sin(w1*1.3));s+=sw*uVel.z*k;v+=vec2(cos(w1),-sin(w2))*uVel.z*uVel.w*.35;
+ vec2 fs=.5+(uF-uWin.xy)/uWin.zw;float zm=1.+uCam.z*(.12+1.5*z*z);vec2 s0=s;s=fs+(s-fs)*zm+uCam.xy*(z-uCam.w)/uWin.zw*1.6;
+ vec2 qd=uWin.xy+(s0-.5)*uWin.zw;float d=textureLod(uMap,qd,1.).r,vis=z>1.?1.:sst(-.07,.02,z-d);
+ vis*=sst(-.15,-.08,s0.y)*(1.-sst(1.08,1.15,s0.y))*sst(-.15,-.08,s0.x)*(1.-sst(1.08,1.15,s0.x));if(vis<.01)return;
+ v=(v+(s-fs)*uRush*(.12+1.5*z*z))*vec2(uAsp,1.);float sz=uSz.x*(.30+1.15*z*z)*(.55+.9*r2.x)*sqrt(max(zm,.2)),vl=length(v);
+ float bl=sst(.95,1.3,z);sz*=1.+bl*1.6;vec2 dir=vl>1e-4?v/vl:vec2(0.,1.);float len=max(sz,min(vl*uSz.z,.5));
+ float an=uSz.y>0.?r.w*6.283+uT*uSz.y*(r2.y-.5)*2.:0.;vec2 ax=uSz.z>0.||uRush>.02?dir:vec2(cos(an),sin(an)),ay=vec2(-ax.y,ax.x);if(uSz.z<=0.&&uRush>.02)len=max(sz,min(vl*.035,.5));
+ float flip=uSz.w>0.?mix(1.,abs(cos(uT*(1.1+2.*r2.z)+r.x*6.)),uSz.w):1.;vec2 px=ax*a.x*len+ay*a.y*sz*max(flip,.12);
+ vec2 g=vec2((s.x-.5)*2.,(.5-s.y)*2.)+vec2(px.x/uAsp,-px.y)*2.;gl_Position=vec4(g,0.,1.);
+ float tw=mix(1.,.25+.75*sq(.5+.5*sin(uT*(.6+2.2*r2.y)+r.w*40.)),uCl.z),mn=min(1.,sz*uRes.y/1.1);col=vec4(mix(uC1,uC2,step(.55,r2.w))*uCl.y,uCl.x*vis*tw*(1.-bl*.72)*mn*mn*(1.-.5*min(1.,(len/sz-1.)*.05)));sh=vec3(bl,r2.y,an);}`;
+  const F_BIT = `uniform int uKind;uniform float uAdd;in vec2 q;in vec4 col;in vec3 sh;out vec4 o;
+void main(){float r=length(q),a=0.;vec3 c=col.rgb;
+ if(uKind==0){a=sst(1.,.1+.5*(1.-sh.x),r);a*=a;} /* a round mote */
+ else if(uKind==1){a=sq(sst(1.,0.,abs(q.y)))*sst(1.,.3,abs(q.x));} /* a streak: rain, sand */
+ else if(uKind==2){a=sst(1.,.0,r);float co=sst(.45,.0,r);c=mix(c,vec3(max(max(c.r,c.g),c.b)),co*.6)*(1.+3.*co);a=a*a*.55+co;} /* a hot bit: spark, ember, star */
+ else if(uKind==3){vec2 p=q;p.x*=.9;float w=.52*sqrt(max(0.,1.-p.x*p.x))*(1.+.35*p.x);float d=abs(p.y)-w;a=sst(.16+sh.x*.5,-.12,d);c*=.62+.38*sst(-.5,.6,p.x)+.22*sst(.12,.0,abs(p.y));} /* a petal */
+ else if(uKind==4){vec2 p=q;float w=.42*(1.-p.x*p.x)*(1.-.35*p.x);float d=abs(p.y+.12*p.x*p.x)-w;a=sst(.12+sh.x*.5,-.06,d);c*=.6+.5*sst(.07,.0,abs(p.y+.12*p.x*p.x));} /* a leaf */
+ else if(uKind==5){a=exp(-r*r*3.4)*sst(1.,.55,r);} /* a wisp */
+ else if(uKind==6){float e=abs(r-.72);a=sst(.2,.0,e)*.8+sst(.28,.0,length(q-vec2(-.28,.34)))*.9+.10*sst(.8,.7,r);} /* a bubble */
+ else {a=sst(1.,.25,r)*(.75+.25*cos(6.*atan(q.y,q.x+1e-5)+sh.y*6.));} /* snow */
+ a*=col.a;if(a<.002)discard;o=vec4(enc(c)*a,a*uAdd);}`;
+
+  /* what is between you and everything else: near fog (it rushes past when you travel) and the painting's own foreground layer */
+  const F_NEAR = `uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uNr;uniform vec3 uFog,uLc;out vec4 o;
+void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;vec2 fs=.5+(uF-uWin.xy)/uWin.zw,p=(s-fs)*vec2(uAsp,1.);vec2 cm=uCam.xy/uWin.zw*vec2(uAsp,1.);float a=0.,b=0.;
+ float low=sst(.55,1.12,s.y);vec4 n=nz((p-cm*1.0)*.34+vec2(uT*.0065,uT*.0010)),n2=nz((p-cm*1.3)*.85+vec2(uT*.013,-uT*.003));a=sst(.42,.95,n.x*.6+n2.y*.4)*low*uNr.x;
+ if(uNr.y>.002){for(int i=0;i<3;i++){float k=fract(uNr.z+float(i)/3.),w=sin(k*3.14159);vec4 m=nz(p*(.55/(.10+k*1.4))*.5+float(i)*.31+uNr.w);b+=w*sst(.46,.86,m.x*.7+m.y*.3)*sst(.02,.5,length(p)*(.6+k));}b=min(1.,b*uNr.y);}
+ float t=1.-(1.-a)*(1.-b);if(t<.003)discard;vec2 ld=(s-(.5+(uL-uWin.xy)/uWin.zw))*vec2(uAsp,1.);vec3 c=uFog*(.75+.5*n2.x)+uLc*(.03+.12*exp(-dot(ld,ld)*3.))*(.4+b);o=vec4(enc(c),t);}`;
+  const F_FG = `uniform sampler2D uPic;uniform vec2 uRes,uF;uniform vec4 uWin,uCam;uniform vec3 uFl;uniform float uLod;out vec4 o;
+void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;vec2 q=uWin.xy+(s-.5)*uWin.zw;q=uF+(q-uF)/(1.+uCam.z*2.6)-uCam.xy*1.15;vec4 t=textureLod(uPic,q,uLod+.6);if(t.a<.004||q.x<0.||q.x>1.||q.y<0.||q.y>1.)discard;vec3 c=t.rgb*t.rgb;c+=c*uFl*.6;o=vec4(enc(c),t.a*cv*(1.-sst(.25,.7,uCam.z)));}`;
+  /* the light of the tear itself, and the wisps it throws off. It is drawn into the scene, so it blooms with everything else */
+  const F_RIM = `uniform vec2 uRes;uniform vec3 uA,uB;out vec4 o;
+void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float d=seamd(s),e=abs(d);if(e>.6)discard;vec2 p=(s-uSa.xy)*vec2(uAsp,1.);vec4 n=nz(p*.9+vec2(uT*.02,uT*.11)),m=nz(p*2.7+vec2(-uT*.05,uT*.23));
+ float core=exp(-e*240.),in_=exp(-e*26.),out_=exp(-e*7.),wisp=pow(clamp(n.z*.7+m.z*.3,0.,1.),4.)*exp(-e*9.);vec3 hot=mix(uA,vec3(1.),.75);
+ vec3 c=hot*core*7.+uA*in_*(1.1+1.2*m.x)+mix(uA,uB,n.x)*(out_*.28+wisp*1.7);o=vec4(enc(c*uSa.w)*1.,0.);}`;
+  const F_FLAT = `uniform sampler2D uPic;uniform vec2 uRes,uF;uniform float uZ;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes,s=vec2(u.x,1.-u.y);float cv=side(s);if(cv<.004)discard;vec2 f=vec2(uF.x,1.-uF.y);o=vec4(textureLod(uPic,f+(u-f)/(1.+uZ),0.).rgb,cv);}`;
+  /* bloom: the scene made small in steps and laid back over itself; the same small pictures are the blur behind text */
+  const F_DOWN = `uniform sampler2D uPic;uniform vec2 uTx;uniform vec2 uRes;uniform float uK;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uPic,u,0.).rgb)*4.;c+=dec(textureLod(uPic,u+uTx*vec2(-1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(-1.,1.),0.).rgb)+dec(textureLod(uPic,u+uTx,0.).rgb);c*=.125;if(uK>0.)c/=1.+max(max(c.r,c.g),c.b)*uK;if(!(c.r+c.g+c.b<1e5))c=vec3(0.);o=vec4(enc(c),1.);}`; /* one broken pixel would grow into a black square otherwise */
+  const F_UP = `uniform sampler2D uPic,uSm;uniform vec2 uTx,uRes;uniform float uK;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uSm,u,0.).rgb)*4.;c+=2.*(dec(textureLod(uSm,u+vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u-vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u+vec2(0.,uTx.y),0.).rgb)+dec(textureLod(uSm,u-vec2(0.,uTx.y),0.).rgb));c+=dec(textureLod(uSm,u+uTx,0.).rgb)+dec(textureLod(uSm,u-uTx,0.).rgb)+dec(textureLod(uSm,u+vec2(uTx.x,-uTx.y),0.).rgb)+dec(textureLod(uSm,u+vec2(-uTx.x,uTx.y),0.).rgb);
+ o=vec4(enc(mix(dec(textureLod(uPic,u,0.).rgb),c/16.,uK)),1.);}`;
+  /* god rays: bright parts smeared away from the light. What stands in front of it is dark, so it casts its shadow into the air by itself */
+  const F_RAYS = `uniform sampler2D uPic;uniform vec2 uRes,uL;uniform float uT;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes,d=(u-uL)*.92/20.;float j=h1(gl_FragCoord.xy+.5);vec2 q=u-d*j;vec3 c=vec3(0.);float w=1.,t=0.;for(int i=0;i<20;i++){vec3 x=dec(textureLod(uPic,clamp(q,0.,1.),0.).rgb);float l=max(max(x.r,x.g),x.b);c+=x*sst(.22,1.1,l)*w;t+=w;w*=.93;q-=d;}
+ o=vec4(enc(min(c/t,vec3(6.))*exp(-length(u-uL)*1.3)),1.);}`;
+  /* the last pass: ripples bend it, the lens adds bloom and rays, the camera's speed smears it, then exposure, reading light and a grain too fine to see that keeps dark skies from banding */
+  const F_POST = Q => `uniform sampler2D uPic,uBl,uRy;uniform vec2 uRes,uVc;uniform vec4 uK,uFlo,uSid,uW[4],uV;uniform vec3 uWc[4];uniform float uT,uAsp;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3 ring=vec3(0.);
+ for(int i=0;i<4;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-w.xy;float l=length(d)+1e-4,r=w.z*(1.25-w.z*.22),x=(l-r)*(8.-2.*min(w.z,2.)),b=exp(-x*x)*w.w*exp(-w.z*2.1);off-=d/l*b*x*.045;ring+=uWc[i]*b*(.05+.10*exp(-abs(x)*5.));}
+ vec2 q=clamp(u+off/vec2(uAsp,1.),.001,.999);vec3 c=dec(textureLod(uPic,q,0.).rgb);
+ if(uV.x>.004){vec3 a=c;float w=1.,j=h1(gl_FragCoord.xy)*.8;for(int i=1;i<=${Q ? 7 : 4};i++){float k=(float(i)-j)/${Q ? "7." : "4."};a+=dec(textureLod(uPic,uVc+(q-uVc)*(1.-uV.x*k),0.).rgb);w+=1.;}c=a/w;}
+ vec3 b=dec(textureLod(uBl,q,0.).rgb);c=mix(c,b,uK.w);c+=b*uK.x;c+=dec(textureLod(uRy,q,0.).rgb)*uK.y;
+ c+=(b*4.+.02)*ring*1.6+ring*c*2.;
+ float mx=max(max(c.r,c.g),c.b);c=mix(c,vec3(mx),sst(1.2,9.,mx)*.55);
+ vec2 v=(u-vec2(.5,.52))*vec2(min(uAsp,1.6)*.72,1.);c*=1.-uV.y*sst(.32,.98,length(v));
+ vec3 ink=vec3(.0004,.0016,.0060);float y=1.-u.y,k=1.-uK.z;k*=1.-uFlo.y*sst(uFlo.x-uFlo.z,uFlo.x+uFlo.z,y);k*=1.-uSid.y*(1.-sst(uSid.x-uSid.z,uSid.x+uSid.z,u.x));c=mix(ink,c,k*k);
+ vec3 ov=max(c-.62,0.);c=min(c,vec3(.62))+.38*ov/(ov+.38);c=sqrt(clamp(c,0.,1.));
+ float g1=h1(gl_FragCoord.xy+fract(uT*7.13)*61.),g2=h1(gl_FragCoord.yx+fract(uT*5.71)*43.);c+=(g1+g2-1.)*(1./255.+.006*(1.-c.g));o=vec4(clamp(c,0.,1.),1.);}`;
+
+  /* ================================================================ the machine ================================================================ */
+  const TIER = GLX.tier, soft = () => GLX.forced; let gl = null, cv = null, hdr = false, Q = 1, on = false, tried = false, gen = 0, P = null, ready0 = false;
+  /* canvas pixels, the scene's share of them (each way), frames a second; best first. A computer that can't keep up walks down by itself */
+  const STEPS = [[4.2e6, .92, 60], [2.7e6, .85, 60], [1.7e6, .82, 60], [1.2e6, .8, 30], [7e5, .8, 30], [2.8e5, 1, 30]]; let step = 5;
+  const wantQ = () => ({ low: 0, mid: 1, high: 2 })[ls("rift.q")];
+  /* a shader program: its uniforms are looked up once, and set by plain calls so a frame makes no garbage */
+  function program(vs, fs){ const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); return { p, v, f, at: new Map(), state: 0, tick: 0 }; }
+  let par = null; const done = g => g.state !== 0 || !par || gl.getProgramParameter(g.p, par.COMPLETION_STATUS_KHR);
+  function good(g){ if (g.state) return g.state > 0; if (gl.isContextLost() || !gl.getProgramParameter(g.p, gl.LINK_STATUS)) { g.state = -1; if (GLX.forced && !gl.isContextLost()) console.warn("GLX", g.name || "", gl.getProgramInfoLog(g.p), gl.getShaderInfoLog(g.v), gl.getShaderInfoLog(g.f)); return false; } g.state = 1; gl.deleteShader(g.v); gl.deleteShader(g.f); return true; }
+  let cur = null; const use = g => { if (cur !== g) { gl.useProgram(g.p); cur = g; } return g; }, loc = n => { let l = cur.at.get(n); if (l === undefined) { l = gl.getUniformLocation(cur.p, n); cur.at.set(n, l); } return l; };
+  const u1 = (n, a) => gl.uniform1f(loc(n), a), u2 = (n, a, b) => gl.uniform2f(loc(n), a, b), u3 = (n, v) => gl.uniform3f(loc(n), v[0], v[1], v[2]), u4 = (n, a, b, c, d) => gl.uniform4f(loc(n), a, b, c, d), ui = (n, a) => gl.uniform1i(loc(n), a);
+  const bind = (unit, t, n) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); if (n) ui(n, unit); };
+  /* an empty picture to draw into */
+  function target(w, h, kind, filter = 1){ const t = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); const F = kind === "f16" ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : kind === "f11" ? [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]; gl.texImage2D(gl.TEXTURE_2D, 0, F[0], w, h, 0, F[1], F[2], null); wrap(gl.CLAMP_TO_EDGE, filter ? gl.LINEAR : gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; return { t, f, w, h, ok }; }
+  const wrap = (w, min, mag = gl.LINEAR) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag); };
+  const free = o => { if (o && gl) { gl.deleteTexture(o.t); if (o.f) gl.deleteFramebuffer(o.f); } }, into = o => { gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null); gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height); };
+  let vFull, vQuad, noise, blank, flatMap, fmt = "u8"; const full = () => { gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLES, 0, 3); }, quad = n => { gl.bindVertexArray(vQuad); if (n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); else gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+  const mode2 = m => { if (!m) { gl.disable(gl.BLEND); return; } gl.enable(gl.BLEND); if (m === "sa") gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else if (m === "add") gl.blendFunc(gl.ONE, gl.ONE); else if (m === "mul") gl.blendFunc(gl.ZERO, gl.SRC_COLOR); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
+
+  function build(){
+    gen++; cur = null; P = null; tex.clear(); rooms.clear(); own.clear(); pend.length = 0; RT = null; rtKey = ""; snap = null; ready0 = false; par = gl.getExtension("KHR_parallel_shader_compile");
+    /* half floats can be drawn into with either of two extensions (older iPhones have only the second), and what a driver says it can do is still tried once */
+    const cf = gl.getExtension("EXT_color_buffer_float"), ch = gl.getExtension("EXT_color_buffer_half_float"); gl.getExtension("OES_texture_float_linear"); fmt = "u8";
+    for (const f of Q === 2 ? ["f16", "f11"] : ["f11", "f16"]) if (f === "f11" ? cf : cf || ch) { const t = target(4, 4, f); const ok = t.ok; gl.bindFramebuffer(gl.FRAMEBUFFER, null); free(t); if (ok) { fmt = f; break; } } if (ls("rift.hdr") === "0") fmt = "u8"; hdr = fmt !== "u8"; while (gl.getError()) if (gl.isContextLost()) return;
+    const buf = (d, v) => { gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return v; }; vFull = buf([-1, -1, 3, -1, -1, 3], gl.createVertexArray()); vQuad = buf([-1, -1, 1, -1, -1, 1, 1, 1], gl.createVertexArray()); gl.bindVertexArray(null);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.disable(gl.DEPTH_TEST); gl.disable(gl.DITHER); const px = (c, w) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); wrap(gl.CLAMP_TO_EDGE, gl.LINEAR); return t; }; blank = px([0, 0, 0, 255]); flatMap = px([0, 0, 128, 128]);
+    const E = enc(hdr), F = (s, sm) => HEAD + E + NZ + (sm ? SEAM : "uniform float uAsp,uT;\n") + s, N = (n, v, f) => { const g = program(v, f); g.name = n; return g; };
+    P = { noise: N("noise", VERT, HEAD + F_NOISE), prep: N("prep", VERT, HEAD + F_PREP), scene: N("scene", VERT, F(F_SCENE(Q), 1)), art: N("art", V_ART, F(F_ART(Q), 1)), bit: N("bit", V_BIT, HEAD + E + F_BIT), near: N("near", VERT, F(F_NEAR)), fg: N("fg", VERT, F(F_FG, 1)), rim: N("rim", VERT, F(F_RIM, 1)), flat: N("flat", VERT, F(F_FLAT, 1)), down: N("down", VERT, HEAD + E + F_DOWN), up: N("up", VERT, HEAD + E + F_UP), rays: N("rays", VERT, HEAD + E + F_RAYS), post: N("post", VERT, HEAD + E + F_POST(Q)) };
+  }
+  const allReady = () => { for (const k in P) if (!done(P[k])) return false; return true; }, allGood = () => { for (const k in P) if (!good(P[k])) return false; return true; };
+  function first(){ const N = 256; noise = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); wrap(gl.REPEAT, gl.LINEAR); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, noise, 0); gl.viewport(0, 0, N, N); mode2(""); use(P.noise); full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); ready0 = true; }
+
+  /* the pictures a frame passes through. Everything soft is small */
+  let RT = null, rtKey = "", snap = null, W = 2, H = 2, vw = innerWidth, vh = innerHeight, asp = vw / vh;
+  function size(){ vw = innerWidth; vh = innerHeight; asp = vw / Math.max(1, vh); const S = STEPS[step], dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(dpr, Math.sqrt(S[0] / (vw * vh))); W = Math.max(2, Math.round(vw * k)); H = Math.max(2, Math.round(vh * k)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } }
+  function targets(){ const S = STEPS[step], w = Math.max(8, Math.round(W * S[1])), h = Math.max(8, Math.round(H * S[1])), key = w + "x" + h; if (key === rtKey) return; if (RT) { free(RT.hd); RT.d.forEach(free); RT.u.forEach(free); free(RT.ry); } if (snap) { free(snap); snap = null; } rtKey = key; const n = [3, 5, 6][Q], d = [], u = []; let a = w, b = h; for (let i = 0; i < n; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); d.push(target(a, b, fmt)); if (i < n - 1) u.push(target(a, b, fmt)); } RT = { w, h, hd: target(w, h, fmt), d, u, ry: Q ? target(Math.max(2, w >> 2), Math.max(2, h >> 2), fmt) : null }; into(null); }
+
+  /* ----- pictures from disk: read, unpacked and shrunk away from the page's own work, handed to the graphics chip one a frame, and forgotten oldest first ----- */
+  const tex = new Map(), rooms = new Map(), pend = [], own = new Map(); let files = null, WJ = { champs: {}, places: {} }, seq = 0;
+  const maxTex = () => [6, 14, 30][Q], maxRooms = () => [3, 6, 9][Q];
+  function pic(url, o){ let r = tex.get(url); if (r) { r.used = ++seq; if (r.state !== -1 || performance.now() - r.t < 6e4) return r; } r = { url, state: 1, t: performance.now(), used: ++seq, tex: null, w: 1, h: 1, mip: !!o.mip, wait: [] }; tex.set(url, r); const g = gen, bad = () => { r.state = -1; r.t = performance.now(); call(r); };
+    fetch(url).then(a => a.ok ? a.blob() : Promise.reject(0)).then(b => { const q = { premultiplyAlpha: "none", colorSpaceConversion: "none" }; if (!o.max) return createImageBitmap(b, q); return createImageBitmap(b, { ...q, resizeWidth: o.max, resizeQuality: "high" }).catch(() => createImageBitmap(b, q)); }).then(m => { if (g !== gen || tex.get(url) !== r) { m.close(); return; } r.bmp = m; r.w = m.width; r.h = m.height; r.state = 2; pend.push(r); poke(); }).catch(bad); return r; }
+  const call = r => { const l = r.wait; r.wait = []; for (const f of l) f(r); };
+  function upload(){ const r = pend.shift(); if (!r) return false; if (tex.get(r.url) !== r) { r.bmp.close(); return true; } gl.activeTexture(gl.TEXTURE0); r.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, r.tex); let ok = true; try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, r.bmp); } catch { ok = false; } r.bmp.close(); r.bmp = null; if (r.mip && ok) gl.generateMipmap(gl.TEXTURE_2D); wrap(r.mip ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE, r.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); r.state = ok ? 3 : -1; call(r); trim(); return true; }
+  const kept = new Set(); /* what is on the screen now or next is never thrown away */
+  function trim(){ const l = []; for (const r of tex.values()) if (r.state === 3 && !r.room && !kept.has(r)) l.push(r); if (l.length <= maxTex()) return; l.sort((a, b) => a.used - b.used); for (let i = 0; i < l.length - maxTex(); i++) { gl.deleteTexture(l[i].tex); tex.delete(l[i].url); } }
+  const has = f => !files || files.has(f), WP = "assets/world/p/";
+  /* a place: its painting, and the depth and light worked out from its map. Missing files leave a place of fog and light instead (F_SCENE draws it from the colours alone) */
+  function room(id){ let r = rooms.get(id); if (r) { r.used = ++seq; if (!r.gone || performance.now() - r.t < 6e4) return r; } r = { id, S: PLACES[id], J: WJ.places[id] || {}, used: ++seq, t: performance.now(), pic: null, raw: null, fg: null, map: null, ok: false, gone: false, inK: 0 }; rooms.set(id, r); if (!has(`p/${id}.webp`)) { r.gone = true; return r; } const mx = [1440, 1920, 0][Q]; r.pic = pic(WP + id + ".webp", { mip: true, max: mx }); r.pic.room = r; if (has(`p/${id}-map.webp`)) { r.raw = pic(WP + id + "-map.webp", {}); r.raw.room = r; } if (Q && has(`p/${id}-fg.webp`) && files) { r.fg = pic(WP + id + "-fg.webp", { mip: true, max: 1920 }); r.fg.room = r; } return r; }
+  const settled = p => !p || p.state === 3 || p.state === -1;
+  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"); if (t.ok) { into(t); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
+  const live = r => A && A.room === r || B && B.room === r, drop = r => { for (const p of [r.pic, r.raw, r.fg]) if (p) { if (p.tex) gl.deleteTexture(p.tex); tex.delete(p.url); } if (r.map) free(r.map); rooms.delete(r.id); };
+  const enter = r => { const u = encodeURIComponent(r); return { c: `assets/cine/${u}.webp`, h: typeof HDSET !== "undefined" && HDSET.has(r) && bigScreen() ? `assets/hd/${u}.webp` : null }; };
+
+  /* ================================================================ where you are ================================================================
+     A view is one side of the seam: a place, and maybe somebody in it. A is the one you are in; while you travel B is the one you are coming out in, T is the way there. A is drawn outside the seam and
+     B inside it (closing a champion turns that round). Asked to go somewhere else half way, the picture as it is becomes a still (a view of its own) and the new way starts from there */
+  let A = null, B = null, T = null, goal = { place: "hall", champ: null, stage: null }, clock = 20 + Math.random() * 90, warp = 0;
+  const lay0 = (id, o = {}) => { const w = who(id), u = enter(id), j = WJ.champs[id] || {}; return { id, w, c: pic(u.c, { mip: true }), h: u.h ? pic(u.h, { mip: true }) : null, f: Array.isArray(j.f) ? j.f : [.5, .30], lum: j.lum, k: 0, to: 1, sp: o.sp || 1.7, stage: o.stage || "page" }; };
+  const view = (place, ch, stage) => ({ place, room: room(place), ch, old: null, stage, still: null, z: 0, cx: 0, wk: 1 });
+  const same = (a, b) => a.place === b.place && a.champ === b.champ && a.stage === b.stage;
+  /* the frame: where the camera stands and what the picture does for the page. Every number runs after its goal on a soft spring */
+  const FR = { x: 0, y: 0, zoom: 1, dim: 0, blur: 0, sx: 0, sy: 0, sk: 0, fy: 1.4, fa: 0, dx: -.4, da: 0 }, fr = { ...FR }, ft = { ...FR }, fv = {}; for (const k in FR) fv[k] = 0; let framed = false;
+  const base = () => { Object.assign(ft, FR); framed = false; if (goal.champ && goal.stage === "page") { ft.fy = vw < 900 ? .46 : .44; ft.fa = .80; ft.da = .55; ft.dx = vw < 900 ? -.4 : .30; } else { ft.dim = .30; ft.fy = .62; ft.fa = .35; } };
+  function frame(o = {}){ framed = true; const D = { ...FR }, n = (k, v) => { if (v !== undefined) ft[k] = v == null || !isFinite(v) ? D[k] : v; }; n("x", o.x); n("y", o.y); n("zoom", o.zoom); n("dim", o.dim); n("blur", o.blur); if (o.shift !== undefined) { if (o.shift && isFinite(o.shift.x) && isFinite(o.shift.y)) { const x = (o.shift.x / vw - .5) * asp, y = .5 - o.shift.y / vh; if (ft.sk === 0 && fr.sk < .02) { fr.sx = x; fr.sy = y; } ft.sx = x; ft.sy = y; ft.sk = 1; } else ft.sk = 0; } if (o.floor !== undefined) { ft.fy = o.floor ? clamp(o.floor.y, -.5, 1.5) : FR.fy; ft.fa = o.floor ? clamp(o.floor.amt == null ? .8 : o.floor.amt, 0, 1) : 0; } if (o.side !== undefined) { ft.dx = o.side ? clamp(o.side.x, -.5, 1.5) : FR.dx; ft.da = o.side ? clamp(o.side.amt == null ? .6 : o.side.amt, 0, 1) : 0; } ft.dim = clamp(ft.dim, 0, 1); ft.blur = clamp(ft.blur, 0, 1); wake(); }
+  function springs(dt){ const w = 9.5; for (const k in fr) { const x = fr[k] - ft[k]; if (x === 0 && fv[k] === 0) continue; const h = dt / 2; for (let i = 0; i < 2; i++) { fv[k] += (-w * w * (fr[k] - ft[k]) - 2 * w * fv[k]) * h; fr[k] += fv[k] * h; } if (Math.abs(fr[k] - ft[k]) < 1e-4 && Math.abs(fv[k]) < 1e-3) { fr[k] = ft[k]; fv[k] = 0; } } }
+
+  /* ----- the way from one place to the next. Every kind is a list of numbers that follow from how far along it is (e, in ms), so it can be held, stepped and cut short -----
+     travel: a breath back, a dive into the light, fog rushes past, the seam splits the picture on the side you are heading for, and light sweeps over the new place as you come out
+     tear:   a champion. The seam strikes at the card you pressed and their realm floods out · swap: the same, quicker · heal: it draws shut on the card again */
+  const KIND = { travel: 900, tear: 860, swap: 640, heal: 640, fade: 520 }, N0 = { za: 0, zb: 0, xa: 0, xb: 0, open: 0, len: 0, lit: 0, rush: 0, vel: 0, sweep: 0, swa: 0, melt: -1, bend: .05, tilt: 0, inv: false }, S = { ...N0 };
+  const io = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3, out4 = k => 1 - (1 - k) ** 4, in2 = k => k * k, seg = (e, a, b) => clamp((e - a) / (b - a), 0, 1), hump = (e, a, b, c) => seg(e, a, b) * (1 - seg(e, b, c));
+  function shape(t){ const e = t.e, d = t.dir, far = asp * .75 + .55; Object.assign(S, N0); S.inv = t.kind === "heal";
+    if (t.kind === "travel") { const br = Math.sin(Math.PI * seg(e, 0, 150)); S.za = -.045 * br + 1.15 * in2(seg(e, 90, 600)); S.xa = d * .035 * in2(seg(e, 90, 560)); S.zb = -.24 * (1 - out4(seg(e, 250, 900))); S.xb = -d * .030 * (1 - out3(seg(e, 260, 900))); S.len = .02 + 1.1 * out3(seg(e, 190, 330)) + 3.6 * in2(seg(e, 330, 620)); S.open = .004 * seg(e, 200, 260) + far * 1.25 * in2(seg(e, 270, 700)) * (1 + .25 * seg(e, 500, 700)); S.lit = seg(e, 180, 300) * (1 - .92 * seg(e, 560, 760)) * (1 - seg(e, 760, 860)); S.rush = hump(e, 60, 330, 800); S.vel = .16 * hump(e, 110, 400, 760); S.tilt = d * .16; S.bend = .06; S.sweep = lerp(-.5, 1.6, out3(seg(e, 420, 900))); S.swa = .9 * hump(e, 420, 600, 900); }
+    else if (t.kind === "tear" || t.kind === "swap") { const q = t.kind === "swap" ? 1.35 : 1, x = e * q; S.za = -.02 * Math.sin(Math.PI * seg(x, 0, 110)) + .16 * in2(seg(x, 80, 600)); S.zb = .30 * (1 - out4(seg(x, 130, 860))); S.len = .30 * out3(seg(x, 50, 190)) + 3.8 * in2(seg(x, 190, 600)); S.open = .006 * seg(x, 60, 150) + .05 * out3(seg(x, 120, 240)) + far * 1.9 * in2(seg(x, 200, 640)); S.lit = 1.25 * seg(x, 40, 120) * (1 - .9 * seg(x, 460, 700)) * (1 - seg(x, 700, 820)); S.rush = .5 * hump(x, 120, 300, 720); S.vel = .07 * hump(x, 120, 300, 620); S.bend = .035 + .05 * seg(x, 190, 600); S.tilt = .10 * (t.at[0] > .5 ? 1 : -1); S.sweep = lerp(-.3, 1.7, out3(seg(x, 360, 860))); S.swa = .6 * hump(x, 360, 520, 860); }
+    else if (t.kind === "heal") { S.za = .10 * in2(seg(e, 0, 420)); S.zb = -.07 * (1 - out4(seg(e, 40, 640))); S.open = far * 1.9 * (1 - out3(seg(e, 0, 330))) * (1 - seg(e, 260, 400)) + .012 * (1 - seg(e, 360, 520)); S.len = lerp(3.8, .16, out3(seg(e, 90, 470))) * (1 - .9 * seg(e, 470, 620)); S.lit = 1.1 * seg(e, 0, 120) * (1 - seg(e, 470, 630)); S.bend = .05; S.tilt = .10 * (t.at[0] > .5 ? 1 : -1); S.rush = .3 * hump(e, 0, 140, 420); }
+    else S.melt = io(seg(e, 0, t.ms)); }
+  function finish(){ const t = T; T = null; if (t) { A = B; B = null; if (snap) { free(snap); snap = null; } A.z = 0; A.cx = 0; arrive(); for (const f of t.done) f(); } }
+  const arrive = () => { dispatchEvent(new CustomEvent("world:arrive", { detail: { place: A ? A.place : goal.place, champ: goal.champ, stage: goal.stage } })); };
+  /* the new way. v is where to; whoever waited for the old one is told it is over */
+  function depart(v, kind, at, dir, ms){ return new Promise(res => { if (T) { const old = T; still(); T = null; for (const f of old.done) f(); } B = v; T = { kind, ms: ms || KIND[kind], e: 0, held: 0, at: at || [.5, .5], dir: dir || 1, seed: Math.random(), done: [res], hold: kind === "travel" ? 240 : kind === "heal" ? 0 : kind === "fade" ? 0 : 110 }; wake(); if (kind === "cut") finish(); }); }
+  /* the picture as it is now, kept as a still, to leave from in the middle of a journey */
+  function still(){ if (!RT || !gl || gl.isContextLost()) { A = B || A; return; } if (!snap) snap = target(RT.w, RT.h, fmt); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.hd.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, snap.f); gl.blitFramebuffer(0, 0, RT.w, RT.h, 0, 0, RT.w, RT.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); into(null); A = { ...(B || A), still: snap, ch: null, old: null }; }
+  const loaded = v => !v || (v.room.ok || v.room.gone) && (!v.ch || settled(v.ch.c));
+
+  const put = p => p && isFinite(p.x) && isFinite(p.y) ? [clamp(p.x / vw, -.1, 1.1), clamp(p.y / vh, -.1, 1.1)] : null;
+  let led = 0, ledKey = ""; const lead = () => { led = performance.now() + 1500; ledKey = key(); }; /* somebody said where to go before the page got there: the world doesn't turn back meanwhile */
+  function place(id, o = {}){ if (!PLACES[id]) return Promise.resolve(); lead(); const to = { place: id, champ: null, stage: null }; if (same(goal, to)) return T ? new Promise(r => T.done.push(r)) : Promise.resolve(); const was = goal; goal = to; sigs.length = 0; mark(); base(); weatherOf(); if (!on || !A) { if (A) { A = view(id, null, null); } setTimeout(arrive); return Promise.resolve(); }
+    if (was.place === id && was.stage === "hall") { const v = B || A; if (v.ch) { v.ch.to = 0; v.old = v.ch; v.ch = null; } setTimeout(arrive); return Promise.resolve(); } /* the stage empties, the place stays */
+    const at = put(o.from), kind = o.kind === "cut" ? "cut" : o.kind === "fade" ? "fade" : was.champ && was.stage === "page" && at ? "heal" : "travel", a = ORDER.indexOf(was.place), b = ORDER.indexOf(id), dir = o.dir || (was.champ && was.stage === "page" ? -1 : Math.sign(b - a) || 1); return depart(view(id, null, null), kind, kind === "travel" ? [.5 + dir * .16, .5] : at, dir); }
+  function champ(id, o = {}){ if (typeof byId !== "undefined" && !byId[id]) return Promise.resolve(); lead(); const w = who(id), hall = o.stage === "hall", to = { place: hall ? PLACES[o.place] ? o.place : goal.stage === "page" || !ORDER.includes(goal.place) ? "hall" : goal.place : PLACES[o.realm] ? o.realm : w.realm, champ: id, stage: hall ? "hall" : "page" }; if (same(goal, to)) { if (o.via === "signature") play(o.sig || w.sig, id, o); return T ? new Promise(r => T.done.push(r)) : Promise.resolve(); }
+    const was = goal; goal = to; if (!hall || was.stage !== "hall") sigs.length = 0; mark(); base(); weatherOf(); if (!on || !A) { if (A) A = view(to.place, lay0(id, { stage: to.stage }), to.stage); setTimeout(arrive); return Promise.resolve(); }
+    const at = put(o.at), sig = o.via === "signature" && play(o.sig || w.sig, id, o); let p;
+    if (hall && was.place === to.place && was.stage !== "page") { const v = B || A, l = lay0(id, { stage: "hall", sp: o.via === "cut" ? 99 : 2.2 }); if (v.ch) { v.ch.to = 0; v.ch.sp = 2.8; v.old = v.ch; } v.ch = l; p = T ? new Promise(r => T.done.push(r)) : new Promise(r => { l.land = r; }); wake(); }
+    else { const v = view(to.place, lay0(id, { stage: to.stage, sp: o.via === "fade" ? 2.4 : 1.9 }), to.stage); p = depart(v, o.via === "cut" ? "cut" : o.via === "fade" ? "fade" : was.stage === "page" ? "swap" : "tear", at || [.5, .42], 1); if (o.via === "cut") v.ch.k = 1; else if (o.via !== "fade") flash(w.a, .9, 700, 130); }
+    return sig ? Promise.all([p, sig]).then(() => {}) : p; }
+  function preload(id){ if (!on || !id) return; if (PLACES[id]) { room(id); return; } const w = who(id), u = enter(id); pic(u.c, { mip: true }); if (u.h) pic(u.h, { mip: true }); room(w.realm); if (w.sig) warm(w.sig, id); }
+
+  /* ----- light that comes and goes, ripples, weather, mood ----- */
+  const FL = { c: [0, 0, 0], p: 0, t: 0, ms: 1, wait: 0 }, flash = (c, p = 1, ms = 500, wait = 0) => { FL.c = c.map(v => v * v); FL.p = p; FL.t = 0; FL.ms = Math.max(60, ms); FL.wait = wait; wake(); };
+  const col = c => Array.isArray(c) ? Math.max(...c) > 1 ? c.map(v => v / 255) : c : /^#[0-9a-f]{6}$/i.test(c || "") ? GLX.rgb(c) : [.5, .96, .92];
+  function light(c, p = 1, ms = 500){ if (on) flash(col(c), clamp(p, 0, 4), ms); }
+  const waves = Array.from({ length: 4 }, () => ({ x: 0, y: 0, t: 0, p: 0, c: [0, 1, 1] })), bufW = new Float32Array(16), bufC = new Float32Array(12); let nw = 0;
+  function pulse(x, y, power = 1, c){ if (!on || FLOW.lv() !== 2) return; const w = waves[nw = (nw + 1) % 4], k = col(c); w.x = (x / vw - .5) * asp; w.y = .5 - y / vh; w.t = 0; w.p = clamp(power, 0, 1.6) * (goal.stage === "page" ? .75 : 1); w.c = k.map(v => v * v); wake(); }
+  /* kind: how many (on a big chip), size, spin, stretch, flip · velocity x, y, sway, its speed · shape, over instead of light · alpha, light, twinkle, how many are far · colours: 0 a, 1 b, or its own */
+  const BITS = { dust: [420, .0030, 0, 0, 0, .006, -.004, .012, .8, 0, 0, .34, .9, .7, 1.1, [.9, .85, .75], [.7, .75, .9]], motes: [260, .0046, 0, 0, 0, .004, -.014, .020, 1, 0, 0, .55, 1.6, .9, 1.3, 0, 1], embers: [420, .0042, 0, .030, 0, .035, -.085, .030, 2.2, 2, 0, .85, 3.2, .8, 1.2, [1, .36, .08], [1, .62, .20]], sparks: [300, .0030, 0, .045, 0, .060, -.13, .035, 3, 2, 0, .9, 4, .6, 1.4, [1, .55, .16], 0],
+    snow: [620, .0060, .5, 0, 0, .022, .070, .020, 1.2, 7, 1, .75, .85, 0, 1.1, [.80, .90, 1], [.95, .98, 1]], rain: [700, .0014, 0, .055, 0, -.09, 1.25, 0, 1, 1, 0, .34, .85, 0, 1, [.50, .66, .95], [.75, .85, 1]], petals: [170, .0130, .9, 0, 1, .070, .062, .040, 1.3, 3, 1, .95, .85, 0, .9, [.95, .42, .62], [1, .74, .84]], leaves: [120, .0125, .8, 0, 1, .085, .070, .050, 1.2, 4, 1, .95, .75, 0, .9, [.36, .52, .12], [.72, .46, .10]],
+    sand: [620, .0017, 0, .070, 0, .34, .030, .030, 1.6, 1, 0, .32, .9, .3, .9, [1, .74, .42], [.85, .58, .30]], stars: [340, .0032, 0, 0, 0, .0016, -.0010, .002, .3, 2, 0, .9, 2.2, 1, 1.9, [.85, .90, 1], 0], spores: [220, .0058, 0, 0, 0, .008, -.020, .034, .9, 2, 0, .5, 1.4, .9, 1.1, 0, 1], mist: [34, .150, .06, 0, 0, .012, -.002, .030, .4, 5, 1, .13, .30, 0, .8, [.55, .72, .85], [.75, .82, .95]], bubbles: [150, .0062, 0, 0, 0, .004, -.050, .022, 1.7, 6, 0, .5, .8, 0, 1.1, [.45, .90, .95], [.80, 1, 1]] };
+  const sky = [{ k: null, a: 0, to: 0, seed: 1 }, { k: null, a: 0, to: 0, seed: 7000 }]; let forced = undefined;
+  function setSky(k, amt){ if (!BITS[k]) k = null; amt = clamp(amt == null ? 1 : amt, 0, 1); const c = sky.find(s => s.k === k && k); for (const s of sky) s.to = 0; if (!k || !amt) return; if (c) { c.to = amt; return; } const s = sky[0].a <= sky[1].a ? sky[0] : sky[1]; s.k = k; s.a = 0; s.to = amt; }
+  function weatherOf(){ if (forced !== undefined) return; const w = goal.champ && goal.stage === "page" ? who(goal.champ) : null, S = PLACES[goal.place]; let k = S.w, a = S.amt; if (w && w.weather) { const x = w.weather; if (typeof x === "string") { k = x; a = .9; } else { k = x.kind || k; a = x.amount == null ? .9 : x.amount; } } setSky(k, a); }
+  function weather(k, amt){ if (k == null) { forced = undefined; weatherOf(); } else { forced = k; setSky(k, amt); } wake(); }
+  const GR = { sat: 1, gain: 1, tint: [1, 1, 1] }, gr = { sat: 1, gain: 1, tint: [1, 1, 1] }, mood = (o = {}) => { const g = o.grade || {}; GR.sat = g.sat == null ? 1 : g.sat; GR.gain = g.gain == null ? 1 : g.gain; GR.tint = Array.isArray(g.tint) ? g.tint : [1, 1, 1]; wake(); };
+  /* the colours everything alive uses: the place's own light, or the champion's */
+  const hue = { a: [.07, .8, .74], b: [.85, .63, .25] };
+  const theme = () => { if (!goal.champ) { const l = PLACES[goal.place].lc; return [l, GOLDL]; } const w = who(goal.champ); return [w.a, w.b]; };
+
+  /* ================================================================ signatures ================================================================ */
+  const SG = new Map(), sigs = [], LIBU = "uniform float uP,uS,uT,uAsp;uniform vec2 uAt,uFace,uSRes;uniform vec4 uArt;uniform vec3 uA,uB,uHot;uniform sampler2D uD,uRgb;uniform vec4 uSWin;\n" + NZ + `float seamx(float y,float t){return sin(y*2.3+1.7)*.5+.55*sin(y*5.1-t*.4)*.35;}
+vec3 art(vec2 p){vec2 c=vec2((p.x-uArt.x)/max(uArt.z-uArt.x,1e-4),(uArt.w-p.y)/max(uArt.w-uArt.y,1e-4));if(c.x<0.||c.y<0.||c.x>1.||c.y>1.)return vec3(0.);vec3 a=textureLod(uRgb,c,0.).rgb;return a*a;}
+float dep(vec2 p){return textureLod(uD,uSWin.xy+vec2(p.x/uAsp,-p.y)*uSWin.zw,1.).r;}
+`;
+  const sig = (name, fn, o = {}) => { SG.set(name, { fn, ms: o.ms || 1400 }); };
+  const O = { gl: null, kit: null, layer: "back", t: 0, sec: 0, ms: 1, params: {}, at: [0, 0], face: [0, 0], art: [0, 0, 0, 0], colors: { a: [1, 1, 1], b: [1, 1, 1], hot: [1, 1, 1] }, tex: { art: null, noise: null, depth: null, map: null } };
+  let dry = false, lyr = null; /* dry: only have the programs made, draw nothing */
+  function sprog(k, points, frag, vert){ let g = own.get(k); if (!g) { g = program(points ? `#version 300 es\n${HEAD.slice(16)}layout(location=0) in vec2 a;out vec2 zq;out vec4 zc;uniform float uSeed;\n${LIBU}${vert}\nvoid main(){int i=gl_InstanceID;float n=float(i)*4.+uSeed;vec4 r=vec4(h4(n+1.),h4(n+2.),h4(n+3.),h4(n+4.)),r2=vec4(h4(n+40001.),h4(n+40002.),h4(n+40003.),h4(n+40004.));vec2 pos=vec2(0.),size=vec2(0.);float ro=0.;vec4 col=vec4(0.);pt(i,r,r2,pos,size,ro,col);vec2 m=a*size;float c=cos(ro),s=sin(ro);pos+=vec2(c*m.x-s*m.y,s*m.x+c*m.y);zq=a;zc=col;gl_Position=vec4(pos.x*2./uAsp,pos.y*2.,0.,1.);}` : VERT,
+      HEAD + enc(hdr) + LIBU + (points ? `in vec2 zq;in vec4 zc;out vec4 zo;\n${frag || "vec4 dot4(vec2 q,vec4 col){float a=sst(1.,0.,length(q));return col*a*a;}"}\nvoid main(){vec4 c=dot4(zq,zc);if(!(abs(c.r)+abs(c.g)+abs(c.b)+abs(c.a)<1e4))discard;zo=vec4(enc(c.rgb),clamp(c.a,0.,1.));}` : `out vec4 zo;\n${frag}\nvoid main(){vec2 uv=gl_FragCoord.xy/uSRes;vec4 c=fx((uv-.5)*vec2(uAsp,1.),uv);if(!(abs(c.r)+abs(c.g)+abs(c.b)+abs(c.a)<1e4))discard;zo=vec4(enc(c.rgb),clamp(c.a,0.,1.));}`)); g.name = "sig " + k; own.set(k, g); }
+    g.used = ++seq; if (!done(g) || !good(g)) return null; return g; }
+  function given(o, U){ const w = lyr; u1("uP", o.t); u1("uS", o.sec); u1("uT", clock); u1("uAsp", asp); u2("uAt", o.at[0], o.at[1]); u2("uFace", o.face[0], o.face[1]); u4("uArt", o.art[0], o.art[1], o.art[2], o.art[3]); u3("uA", o.colors.a); u3("uB", o.colors.b); u3("uHot", o.colors.hot); u2("uSRes", RT.w, RT.h); if (w) u4("uSWin", w.win[0], w.win[1], w.win[2], w.win[3]); bind(1, o.tex.map, "uD"); bind(2, noise, "uN"); bind(3, o.tex.art, "uRgb"); let n = 4;
+    if (U) for (const k in U) { const v = U[k]; if (typeof v === "number") u1(k, v); else if (v && v.tex) bind(n++, v.tex, k); else if (v && v.length === 2) u2(k, v[0], v[1]); else if (v && v.length === 3) u3(k, v); else if (v) u4(k, v[0], v[1], v[2], v[3]); } }
+  const kit = { get tier(){ return Q; }, get asp(){ return asp; }, lerp, k: (a, b) => { const x = clamp((O.t - a) / (b - a || 1e-6), 0, 1); return x * x * (3 - 2 * x); },
+    pass(k, frag, U, o = {}){ const g = sprog(k, false, frag); if (!g || dry) return; use(g); mode2(o.blend === "over" ? "pm" : o.blend === "mul" ? "mul" : "add"); given(O, U); const b = o.box; if (b) { const x0 = clamp(Math.floor((b[0] / asp + .5) * RT.w), 0, RT.w), x1 = clamp(Math.ceil((b[2] / asp + .5) * RT.w), 0, RT.w), y0 = clamp(Math.floor((b[1] + .5) * RT.h), 0, RT.h), y1 = clamp(Math.ceil((b[3] + .5) * RT.h), 0, RT.h); if (x1 <= x0 || y1 <= y0) return; gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, x1 - x0, y1 - y0); } full(); if (b) gl.disable(gl.SCISSOR_TEST); },
+    points(k, s, U, o = {}){ const g = sprog(k, true, s.frag, s.vert); if (!g || dry) return; use(g); mode2(o.blend === "over" ? "pm" : "add"); given(O, U); u1("uSeed", s.seed || 0); quad(Math.max(1, Math.round(Math.min(s.n, 4000) * [.35, .65, 1][Q]))); } };
+  function run(s, layer){ O.gl = gl; O.kit = kit; O.layer = layer; O.t = clamp(s.e / s.ms, 0, 1); O.sec = s.e / 1000; O.ms = s.ms; O.params = s.params; O.at = s.at; O.colors = s.colors; const l = lyr && lyr.box, ch = B && B.ch || A && A.ch; if (s.face) O.face = s.face; else if (l) { O.face = lyr.face; } O.art = l || O.art; O.tex.art = ch && artTex(ch) ? artTex(ch).tex : blank; O.tex.noise = noise; O.tex.map = O.tex.depth = lyr && lyr.map || flatMap; O.id = s.id; try { s.fn(O); } catch (x) { s.e = s.ms; if (GLX.forced) console.warn("GLX sig", s.name, x); } cur = null; gl.disable(gl.SCISSOR_TEST); }
+  function play(name, id, o = {}){ const d = SG.get(name); if (!d || !on) return null; const w = id ? who(id) : { a: hue.a, b: hue.b, params: {} }, a = col(o.a || w.a).map(v => v * v), b = col(o.b || w.b).map(v => v * v), at = put(o.at) || [.5, .42], fc = put(o.face); return new Promise(res => { sigs.push({ name, id, fn: d.fn, e: 0, ms: o.ms || w.params && w.params.ms || d.ms, params: { ...(w.params || {}), ...(o.params || {}) }, at: [(at[0] - .5) * asp, .5 - at[1]], face: fc && [(fc[0] - .5) * asp, .5 - fc[1]], colors: { a, b, hot: a.map(v => lerp(Math.min(1, v * 1.6), 1, .7)) }, done: res }); if (sigs.length > 3) { const x = sigs.shift(); x.done(); } wake(); }); }
+  /* have a signature's programs made before anybody presses: it is run without drawing */
+  function warm(name, id){ const d = SG.get(name); if (!d || d.warm === gen || !gl || !RT) return; d.warm = gen; dry = true; const w = who(id); for (const l of ["back", "front"]) for (const e of [.02, .5, .98]) run({ name, id, fn: d.fn, e: d.ms * e, ms: d.ms, params: w.params || {}, at: [0, 0], colors: { a: w.a, b: w.b, hot: [1, 1, 1] } }, l); dry = false; if (own.size > 40) { const l = [...own].sort((a, b) => a[1].used - b[1].used); for (const [k, g] of l.slice(0, own.size - 40)) { gl.deleteProgram(g.p); own.delete(k); } } }
+
+  /* ================================================================ one frame ================================================================ */
+  const eye = { x: 0, y: 0, s: 0, lx: .5, ly: .5, lk: 0 }, box = [0, 0, 0, 0], vbox = [0, 0, 0, 0], faceP = [0, 0]; let scrollAt = 0, up = false;
+  /* the window a view has on its painting: as large as fits, with a little spare round it for the camera to lean into */
+  function aim(v, z, x){ const r = v.room, p = r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9, sx = (asp > p ? 1 : asp / p) / 1.085, sy = (asp > p ? p / asp : 1) / 1.085, L = r.J.light || [.5, .36], w = v.win || (v.win = [0, 0, 1, 1]), nar = clamp((1.1 - asp) * 2, 0, 1); w[0] = clamp(lerp(.5, L[0], nar), sx / 2 + .035, 1 - sx / 2 - .035); w[1] = .5; w[2] = sx; w[3] = sy; if (sx > .92) w[0] = .5;
+    v.L = L; v.F = v.F || [0, 0]; v.F[0] = lerp(w[0], L[0], .6); v.F[1] = lerp(.5, L[1], .6); const cam = v.cam || (v.cam = [0, 0, 0, 0]); const t = clock; cam[0] = (eye.x * .0125 + fr.x * .016 + .0040 * Math.sin(t * .11) + .0016 * Math.sin(t * .29 + 1)) * sx + x; cam[1] = (eye.y * .0085 + fr.y * .014 + .0026 * Math.sin(t * .137 + 2) + clamp(eye.s, 0, 1.2) * .012) * sy; cam[2] = z + .012 * Math.sin(t * .071); cam[3] = .34; return w; }
+  const setView = v => { u4("uWin", v.win[0], v.win[1], v.win[2], v.win[3]); u4("uCam", v.cam[0], v.cam[1], v.cam[2], v.cam[3]); u2("uF", v.F[0], v.F[1]); };
+  const setSeam = side => { u1("uAsp", asp); u1("uT", clock); const t = T; if (t && side) { IN[1] = OUT[1] = S.melt; u4("uSa", t.at[0], t.at[1], t.kind === "fade" ? 0 : S.open, S.lit); u4("uSb", S.bend, S.tilt, S.len, t.seed); u3("uMode", side > 0 ? IN : OUT); } else u3("uMode", ALL); };
+  const ALL = [0, -1, 0], IN = [1, -1, 0], OUT = [-1, -1, 0], flashNow = [0, 0, 0], tintNow = [1, 1, 1];
+  const lod = (r, s) => Math.max(0, Math.log2(Math.max(1e-3, r.pic.w * s / RT.w))) + fr.blur * 2.6;
+
+  function drawPlace(v, side, sweep){ const r = v.room, D = r.S; use(P.scene); bind(0, r.ok ? r.pic.tex : blank, "uPic"); bind(1, r.map ? r.map.t : flatMap, "uMap"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); setView(v); u2("uL", v.L[0], v.L[1]); const w = r.J.water; u4("uWat", w ? w[0] : 0, w ? w[1] : 0, w ? 1 : 0, r.pic && r.pic.state === 3 ? r.pic.w / r.pic.h : 16 / 9); u4("uCur", eye.lx, eye.ly, eye.lk * (v.ch && v.stage === "page" ? .5 : 1), 26); u4("uFogK", D.d * (1 + .5 * S.rush), 0, 0, r.inK); u1("uEm", D.em); u1("uLod", r.ok ? lod(r, v.win[2]) : 0); u4("uGr", D.sat * gr.sat, D.gain * gr.gain, 0, 0); tintNow[0] = gr.tint[0]; tintNow[1] = gr.tint[1]; tintNow[2] = gr.tint[2]; u3("uTint", tintNow); u3("uLc", D.lc); u3("uFog", D.fog); u3("uFl", flashNow); if (sweep) u4("uSwp", S.sweep * asp, 3.2, T ? T.dir : 1, S.swa); else u4("uSwp", 0, 1, 1, 0); full(); }
+  /* where somebody's picture lies, in p space: big enough to matter, whole, and with their face on the spot the page wants it */
+  function lieOf(l, ma){ const page = l.stage === "page", nar = vw < 900 || asp < 1.1, fx = l.f[0], fy = l.f[1]; let tx, ty, w; if (page) { tx = nar ? 0 : .185 * asp; ty = nar ? .5 - .235 : .5 - .335; w = nar ? Math.max(1.18, asp * 1.02) : .84 * asp; } else { tx = nar ? 0 : .20 * asp; ty = nar ? .16 : .10; w = nar ? Math.max(.92, asp) : .70 * asp; }
+    tx = lerp(tx, fr.sx, fr.sk); ty = lerp(ty, fr.sy, fr.sk); let h = w / ma, k = 1; if (page) { if (h * fy < .54 - ty) k = Math.max(k, (.54 - ty) / Math.max(.05, h * fy)); if (!nar && w * (1 - fx) < asp / 2 + .02 - tx) k = Math.max(k, (asp / 2 + .02 - tx) / Math.max(.05, w * (1 - fx))); k = Math.min(k, 1.32); } const e = 1 - (1 - clamp(l.k, 0, 1)) ** 3; k *= fr.zoom * (1 + .010 * Math.sin(clock * .09 + 1)) * lerp(1.10, 1, e); w *= k; h *= k;
+    const px = (eye.x * .010 + fr.x * .012 + .0030 * Math.sin(clock * .11)) * -1.0, py = (eye.y * .007 + fr.y * .010) + clamp(eye.s, 0, 1.2) * .05; vbox[0] = tx - fx * w - px * -1; vbox[2] = vbox[0] + w; vbox[3] = ty + fy * h + py; vbox[1] = vbox[3] - h; faceP[0] = vbox[0] + fx * w; faceP[1] = vbox[3] - fy * h; }
+  const artTex = l => l.h && l.h.state === 3 ? l.h : l.c.state === 3 ? l.c : null;
+  function drawArt(v, l, side){ const t = artTex(l); if (!t || l.k <= 0 || l.dead) return; lieOf(l, t.w / t.h); const D = v.room.S, page = l.stage === "page"; use(P.art); mode2("sa"); bind(0, t.tex, "uPic"); bind(2, noise, "uN"); u4("uBox", vbox[0], vbox[1], vbox[2], vbox[3]); u2("uRes", RT.w, RT.h); setSeam(side); u2("uTs", t.w, t.h); u2("uFc", l.f[0], l.f[1]); u4("uCur", eye.lx, eye.ly, eye.lk * .6, 20); u4("uIn", l.k, l.to ? .55 * (1 - clamp(l.k, 0, 1)) : 0, 1, l.to ? .6 : 1.2); if (page) u4("uFe", vw < 900 ? .10 : .34, vw < 900 ? .10 : .06, .05, .46); else u4("uFe", .30, .26, .16, .40); u3("uLc", D.lc); u3("uFl", flashNow); u3("uFog", D.fog); u3("uA", hue.a); quad(0); }
+  function drawView(v, side, sweep){ if (v.still) { use(P.flat); mode2(side > 0 ? "sa" : ""); bind(0, v.still.t, "uPic"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); u2("uF", T ? T.at[0] : .5, T ? T.at[1] : .5); u1("uZ", side > 0 ? 0 : Math.max(0, S.za) * .5); full(); return; }
+    mode2(side > 0 ? "sa" : ""); drawPlace(v, side, sweep); const mine = v === (B || A); if (mine) { const l = v.ch; lyr = v; v.map = v.room.map ? v.room.map.t : flatMap; v.box = null; if (l) { const t = artTex(l); lieOf(l, t ? t.w / t.h : 16 / 9); for (let i = 0; i < 4; i++) box[i] = vbox[i]; v.box = box; v.face = fc2; fc2[0] = faceP[0]; fc2[1] = faceP[1]; } for (const s of sigs) run(s, "back"); }
+    if (v.old) drawArt(v, v.old, side); if (v.ch) drawArt(v, v.ch, side); if (mine) for (const s of sigs) run(s, "front");
+    if (v.room.fg && v.room.fg.state === 3) { use(P.fg); mode2("sa"); bind(0, v.room.fg.tex, "uPic"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(side); setView(v); u3("uFl", flashNow); u1("uLod", Math.max(0, Math.log2(v.room.fg.w * v.win[2] / RT.w)) + fr.blur * 2.6); full(); } }
+  const fc2 = [0, 0], WHITE = [1, 1, 1];
+  const hueOf = (c, d) => c === 0 ? hue.a : c === 1 ? hue.b : c || d;
+  function drawSky(v, z0, z1, amt){ for (const s of sky) { if (!s.k || s.a < .01) continue; const b = BITS[s.k], n = Math.max(1, Math.round(b[0] * [.30, .6, 1][Q])); use(P.bit); mode2("pm"); bind(1, v.room.map ? v.room.map.t : flatMap, "uMap"); setView(v); u4("uVel", b[5], b[6], b[7], b[8]); u4("uSz", b[1], b[2], b[3], b[4]); u4("uZr", z0, z1, 0, 0); u4("uCl", b[11] * amt, b[12], b[13], b[14]); u3("uC1", hueOf(b[15], WHITE)); u3("uC2", hueOf(b[16], WHITE)); u2("uRes", RT.w, RT.h); u1("uAsp", asp); u1("uT", clock); u1("uSeed", s.seed); u1("uAmt", s.a); u1("uN0", n); u1("uRush", S.vel * 12); u1("uAdd", b[10]); ui("uKind", b[9]); quad(n); } }
+
+  function paint(){
+    const v = B || A, a = S.inv ? B : A, b = S.inv ? A : B; if (!A) return; targets(); aim(A, S.za, S.xa); if (B) aim(B, S.zb, S.xb);
+    into(RT.hd); gl.disable(gl.SCISSOR_TEST); drawView(a, b ? -1 : 0, a === v); if (b) { drawView(b, 1, b === v); if (T.kind !== "fade" && S.lit > .004) { use(P.rim); mode2("pm"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); setSeam(1); u3("uA", hue.a); u3("uB", hue.b); full(); } }
+    /* somebody's picture stands at a depth of its own: what falls behind it was drawn into it already, so only what is nearer than it goes on top */
+    const w = v.still ? A : v; if (v.win) { const ch = v.ch && v.ch.k > .5; drawSky(v, ch ? .62 : 0, 9, ch ? .9 : 1); }
+    if (v.win) { use(P.near); mode2("sa"); bind(2, noise, "uN"); u2("uRes", RT.w, RT.h); u1("uAsp", asp); u1("uT", clock); setView(v); const D = v.room.S; u2("uL", v.L[0], v.L[1]); u4("uNr", D.d * .62, S.rush, warp, .13); u3("uFog", D.fog); u3("uLc", D.lc); full(); }
+    /* small copies, then back up again */
+    mode2(""); use(P.down); let s = RT.hd; for (let i = 0; i < RT.d.length; i++) { const t = RT.d[i]; into(t); bind(0, s.t, "uPic"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", i ? 0 : .12); full(); s = t; }
+    use(P.up); for (let i = RT.u.length - 1; i >= 0; i--) { const t = RT.u[i]; into(t); bind(0, RT.d[i].t, "uPic"); bind(1, s.t, "uSm"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", .68); full(); s = t; }
+    if (RT.ry) { into(RT.ry); use(P.rays); bind(0, RT.d[1].t, "uPic"); u2("uRes", RT.ry.w, RT.ry.h); let lx = .5, ly = .6; if (v.win) { const z = 1 + v.cam[2] * .12; lx = .5 + (v.F[0] + (v.L[0] - v.F[0]) * z - v.win[0]) / v.win[2]; ly = .5 - (v.F[1] + (v.L[1] - v.F[1]) * z - v.win[1]) / v.win[3]; } u2("uL", clamp(lx, -.3, 1.3), clamp(ly, -.3, 1.3)); full(); }
+    into(null); use(P.post); bind(0, RT.hd.t, "uPic"); bind(1, s.t, "uBl"); bind(3, RT.ry ? RT.ry.t : blank, "uRy"); u2("uRes", W, H); u1("uAsp", asp); u1("uT", clock % 97); u4("uK", .10 + .05 * S.lit, RT.ry ? .34 : 0, fr.dim, fr.blur * .85); u4("uFlo", fr.fy, fr.fa, .20, 0); u4("uSid", fr.dx, fr.da, .26, 0); u4("uV", S.vel, .52, 0, 0); if (T) u2("uVc", T.at[0], 1 - T.at[1]); else u2("uVc", .5, .5); gl.uniform4fv(loc("uW[0]"), bufW); gl.uniform3fv(loc("uWc[0]"), bufC); full();
+    for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
+  }
+
+  /* ----- asleep and awake: 40 seconds after you last touched anything (15 on a phone) the world slows to a stop, and one movement wakes it ----- */
+  let touched = performance.now(), pace = 1, asleep = false; const wake = () => { touched = performance.now(); if (asleep) { asleep = false; R.classList.remove("asleep"); } }; /* taking the class off starts the loops again (flow.js watches it) */
+  for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"]) addEventListener(e, wake, { passive: true, capture: true });
+  const poke = () => { if (asleep) wake(); };
+  /* ----- keeping up: if frames come late while it runs, it draws fewer pixels, then goes away until Rift is opened again ----- */
+  const fit = { n: 0, late: 0, last: 0 }; let tired = 0; function keep(){ if (GLX.forced) return; const t = performance.now(), d = t - fit.last; fit.last = t; if (d > 400) return; fit.n++; if (d > (STEPS[step][2] === 60 ? 26 : 46)) fit.late++; if (fit.n < 90) return; const bad = fit.late / fit.n; fit.n = fit.late = 0; if (bad < .4) return; if (step < STEPS.length - 1) { step++; size(); restart(); } else if (++tired > 1) off(); else { off(); setTimeout(() => { if (FX.level === 2) resume(); }, 6e5); } } /* one busy spell (a game loading) only puts it away for ten minutes */
+
+  function draw(_, dt){
+    if (!on || !ready0 || gl.isContextLost()) return; const now = performance.now(), sleepy = !T && !sigs.length && !pend.length && now - touched > (vw < 900 ? 15e3 : 40e3) && FLOW.held === false; pace = lerp(pace, sleepy ? 0 : 1, 1 - Math.exp(-dt * (sleepy ? .9 : 6))); if (sleepy && pace < .012) { fit.last = 0; asleep = true; R.classList.add("asleep"); return false; } keep(); if (!on) return false;
+    follow(false); clock += dt * pace; if (clock > 3600) clock -= 3600; upload(); for (const r of rooms.values()) if (!r.ok && prep(r)) { break; } for (const r of rooms.values()) if (r.ok && r.inK < 1) r.inK = Math.min(1, r.inK + (live(r) ? dt * 2.2 : 1));
+    const th = theme(), k = 1 - Math.exp(-dt * (T ? 9 : 3)); for (let i = 0; i < 3; i++) { hue.a[i] = lerp(hue.a[i], th[0][i], k); hue.b[i] = lerp(hue.b[i], th[1][i], k); gr.tint[i] = lerp(gr.tint[i], GR.tint[i], k); } gr.sat = lerp(gr.sat, GR.sat, k); gr.gain = lerp(gr.gain, GR.gain, k);
+    const p = FLOW.ptr, kp = 1 - Math.exp(-dt * 4.5), inn = p.in; eye.x = lerp(eye.x, inn ? clamp(p.x / vw * 2 - 1, -1, 1) : 0, kp * .7); eye.y = lerp(eye.y, inn ? clamp(p.y / vh * 2 - 1, -1, 1) : 0, kp * .7); if (inn) { if (eye.lk < .02) { eye.lx = p.x / vw; eye.ly = p.y / vh; } const kl = 1 - Math.exp(-dt * 11); eye.lx = lerp(eye.lx, p.x / vw, kl); eye.ly = lerp(eye.ly, p.y / vh, kl); } eye.lk = lerp(eye.lk, inn ? .42 : 0, kp); eye.s = lerp(eye.s, scrollAt, kp * 1.4); springs(dt);
+    for (const s of sky) { s.a += clamp(s.to - s.a, -dt * 1.1, dt * .9); if (s.a <= 0 && !s.to) s.k = null; }
+    for (let i = 0; i < 4; i++) { const w = waves[i]; if (w.p) { w.t += dt; if (w.t > 2.6) w.p = 0; } const j = i * 4; bufW[j] = w.x; bufW[j + 1] = w.y; bufW[j + 2] = w.t; bufW[j + 3] = w.p; bufC[i * 3] = w.c[0]; bufC[i * 3 + 1] = w.c[1]; bufC[i * 3 + 2] = w.c[2]; }
+    let f = 0; if (FL.p > 0) { if (FL.wait > 0) FL.wait -= dt * 1000; else { FL.t += dt * 1000; const x = FL.t / FL.ms; f = x >= 1 ? 0 : FL.p * Math.min(1, x * 12) * (1 - x) ** 2; if (x >= 1) FL.p = 0; } } for (let i = 0; i < 3; i++) flashNow[i] = f * FL.c[i];
+    /* on the way: it waits a moment in the fog when the next place is still being unpacked, never longer than a glance */
+    if (T) { const t = T, ms = dt * 1000; let g = ms; if (t.e + ms > t.hold && !loaded(B) && t.held < 900) { t.held += ms; g = Math.max(0, Math.min(ms, t.hold - t.e)); t.e += (ms - g) * .04; } t.e += g; warp += dt * (.35 + 2.4 * S.rush); if (warp > 64) warp -= 64; shape(t); if (t.e >= t.ms) finish(); } if (!T) Object.assign(S, N0);
+    for (const v of [A, B]) if (v) { const l = v.ch; if (l && (v === (B || A)) && l.k < 1 && (artTex(l) || l.c.state === -1) && (!T || T.e > (T.kind === "tear" ? 210 : 120))) { l.k = Math.min(1, l.k + dt * l.sp); if (l.k >= 1 && l.land) { l.land(); l.land = null; arrive(); } } const o = v.old; if (o) { o.k = Math.min(o.k, 1) - dt * o.sp; if (o.k <= 0) v.old = null; } }
+    for (const s of sigs) s.e += dt * 1000; kept.clear(); for (const v of [A, B]) if (v && v.ch) { v.ch.c.used = ++seq; if (v.ch.h) v.ch.h.used = ++seq; kept.add(v.ch.c); if (v.ch.h) kept.add(v.ch.h); }
+    paint(); for (let i = sigs.length - 1; i >= 0; i--) if (sigs[i].e >= sigs[i].ms) { sigs[i].done(); sigs.splice(i, 1); }
+    if (!seen) { seen = true; R.classList.add("w-on"); dispatchEvent(new Event("world:ready")); }
+  }
+  let seen = false;
+
+  /* ================================================================ life ================================================================ */
+  /* the world goes where the page goes by itself. Anyone who wants a certain way there says so first (place, champ), and then this finds it already on its way */
+  const wrapEl = document.getElementById("panelWrap"), key = () => mode + "|" + (current || "") + "|" + (wrapEl.classList.contains("pg-go") ? 1 : 0); let ledAt = "";
+  function follow(force){ const k = key(); if (!force && k === ledAt) return; if (k === ledKey && performance.now() < led) return; ledAt = k; ledKey = ""; if (mode === "champ" && current && !wrapEl.classList.contains("pg-go")) { if (goal.champ !== current || goal.stage !== "page") champ(current, { via: on && A && goal.stage === "page" ? "travel" : "fade" }); ledKey = ""; return; } const h = TABS[mode] || "hall"; if (goal.place !== h || goal.stage === "page") place(h, { from: goal.stage === "page" ? home(goal.champ) : null, kind: "travel" }); ledKey = ""; }
+  /* the card somebody came from, for the seam to close on */
+  function home(id){ for (const e of document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)) { const r = FX.rect(e); if (r && FX.seen(r)) return r; } return { x: vw / 2, y: vh * .5 }; }
+  const mark = () => { R.dataset.place = goal.place; };
+  let stop = null; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][2]); };
+  const show = () => { on = true; size(); document.body.prepend(cv); if (!A) { const c = goal.champ; A = view(goal.place, c ? lay0(c, { stage: goal.stage }) : null, goal.stage); if (A.ch) A.ch.k = .4; weatherOf(); if (!framed) { base(); Object.assign(fr, ft); } } ledAt = ""; restart(); R.classList.add("ae"); if (typeof AETHER !== "undefined") AETHER.alive(true); };
+  function off(){ if (!on) return; if (T) finish(); for (const s of sigs) s.done(); sigs.length = 0; if (typeof AETHER !== "undefined") AETHER.alive(false); on = false; seen = false; R.classList.remove("ae", "w-on"); if (stop) stop(); stop = null; if (cv) cv.remove(); }
+  const context = () => cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: !GLX.forced });
+  function start(){ if (on || tried || FLOW.lv() !== 2 || !GLX.able()) return; tried = true; cv = document.createElement("canvas"); cv.id = "aether"; cv.className = "world"; cv.setAttribute("aria-hidden", "true"); try { gl = context(); } catch {} if (!gl) return; const t = TIER(), q = wantQ(); Q = q != null ? q : t === 2 ? 2 : t === 1 ? /uhd|hd graphics/i.test(GLX.chip) ? 0 : 1 : 0; step = q != null ? [5, 3, 0][q] : t === 2 ? /apple/i.test(GLX.chip) ? 1 : 0 : t === 1 ? Q ? 3 : 4 : soft() ? 5 : 4; /* a MacBook runs on its battery */
+    cv.addEventListener("webglcontextlost", e => { e.preventDefault(); off(); A = B = T = null; }); cv.addEventListener("webglcontextrestored", () => { tried = true; build(); come(); }); index.then(() => { build(); come(); }); }
+  /* programs are made side by side by the driver; asking about one waits for it, so nobody asks until they say they are done */
+  function come(n = 0){ if (gl.isContextLost() || !P) return; if (!allReady() && n < 200) { setTimeout(come, 60, n + 1); return; } if (!par) { for (const k in P) if (!P[k].state) { if (!good(P[k])) return; setTimeout(come, 30, n + 1); return; } } if (!allGood()) return; if (!ready0) { size(); first(); } if (FX.level === 2 && !on) { A = null; show(); } }
+  const resume = () => { if (on || !gl || !ready0 || gl.isContextLost()) return; for (const v of [A]) if (v && v.still) A = null; show(); follow(true); };
+  /* what there is on disk: world.json (where the light is, the water, everybody's face) and the list of files the build wrote, so nothing that doesn't exist is ever asked for */
+  const get = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null), index = Promise.all([get("assets/world/world.json"), get("assets/world/files.json")]).then(([w, f]) => { if (w && typeof w === "object") WJ = { champs: w.champs || {}, places: w.places || {} }; files = new Set(Array.isArray(f) ? f : []); if (files.size) R.classList.add("w-art"); });
+  addEventListener("resize", () => { if (!on) return; size(); if (!framed) base(); if (FLOW.lv() !== 2) return; wake(); pace = 1; draw(0, 0); }); /* a new size wipes the picture, so it is drawn again at once, also while the loop rests */
+  addEventListener("scroll", e => { const t = e.target === document ? document.scrollingElement : e.target; if (t !== document.scrollingElement && t !== wrapEl) return; if ((t === wrapEl) !== !!(goal.stage === "page")) return; scrollAt = t.scrollTop / vh; if (!framed && goal.stage === "page") { const k = clamp(scrollAt * 1.7, 0, 1); ft.fy = lerp(vw < 900 ? .46 : .44, -.1, k); ft.fa = lerp(.80, .86, k); ft.blur = k * .7; } }, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!tried) setTimeout(start, 300); }); /* opened in a hidden tab */
+  /* motion turned down in Settings: the still painting comes back; turned up again: so does the world */
+  new MutationObserver(() => { if (FX.level === 2) { if (gl && ready0) resume(); else start(); } else off(); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
+  const watchPage = new MutationObserver(() => { if (!on) follow(false); }); watchPage.observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); watchPage.observe(wrapEl, { attributes: true, attributeFilter: ["data-open", "class"] });
+  /* after the first screen is up, so it never slows the opening; the other tabs' places a while later, one at a time */
   const soon = () => ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(start, { timeout: 1200 }); if (document.getElementById("intro")) addEventListener("rift:open", () => setTimeout(soon, 60), { once: true }); else setTimeout(soon, 120); setTimeout(soon, 6000);
-  return { wave, lower, rise, look, theme, mood, wake, get on(){ return on; }, get up(){ return !!cur.up; }, get canvas(){ return cv; }, get step(){ return step; } };
+  addEventListener("world:ready", () => { let i = 0; const next = () => { if (!on || i >= ORDER.length || !Q) return; if (T || document.hidden) { setTimeout(next, 700); return; } room(ORDER[i++]); setTimeout(next, 900); }; setTimeout(next, 1500); }, { once: true }); setTimeout(mark);
+
+  return { place, champ, preload, frame, pulse, light, weather, mood, sig, wake, start, follow, PLACES, who, play: (name, o = {}) => play(name, o.id || goal.champ, o) || Promise.resolve(), get on(){ return on; }, get tier(){ return Q; }, get canvas(){ return cv; }, get at(){ return goal; }, get travelling(){ return T ? T.kind : null; }, get step(){ return step; }, get gl(){ return gl; }, set up(v){ up = v; }, get info(){ return { Q, fmt, step, W, H, scene: RT && [RT.w, RT.h], tex: tex.size, rooms: [...rooms.keys()], own: own.size, sky: sky.map(s => [s.k, +s.a.toFixed(2)]), e: T && T.e, held: T && T.held }; } };
+})();
+/* ===== Soul: who each champion is =====
+   identity.json gives every champion a realm, a weather, two colours and a signature: one of eighteen families of light and matter, tuned by eight numbers. This file plays them.
+   A signature has four beats: it gathers, strikes, settles, and leaves embers; after that a very quiet trace stays behind the champion for as long as the page is open. Families are WebGL2 programs that
+   WORLD (flow-world.js) runs twice a frame, behind the champion's picture and in front of it. Nothing here copies an ability from the game: a family says how someone moves, not what they cast.
+   Without WebGL2, or with motion on Light or Off, only the colours and a small CSS accent remain. */
+const SOUL = (() => {
+  /* what every family can use. p: origin at the champion's face, y up, 1 is the height of the screen (less on a phone). T seconds since the start, H seconds since the strike, E when the entrance ends, I how much of the quiet trace is there.
+     sst is smoothstep that may run backwards; eo leaves fast and lands softly; pu goes up and down again; ln is a line of light: a hot core and a coloured glow */
+  const LIB = `uniform vec2 kO;uniform float kT,kS,kE,kSeed,kPx,kFr;uniform vec4 kP,kQ;uniform vec3 kA,kB;float kLay=0.;
+#define T kT
+#define H (kT-kS)
+#define E kE
+#define DIR kP.x
+#define CNT kP.y
+#define SPD kP.z
+#define ANG kP.w
+#define DEN kQ.x
+#define WGT kQ.y
+#define SPN kQ.z
+#define RHY kQ.w
+#define FRONT (kLay>.5)
+#define TAU 6.2831853
+vec2 h2(vec2 p){float a=h1(p);return vec2(a,h1(p+a*7.7+3.1));}
+float fb3(vec2 p){float a=.55,s=0.;for(int i=0;i<3;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+float rdg(float n,float k){return pow(max(0.,1.-abs(2.*n-1.)),k);}
+float eo(float x){return 1.-exp2(-9.*clamp(x,0.,3.));}
+float pu(float x,float a,float b){return sst(0.,a,x)*(1.-sst(a,b,x));}
+float spr(float t,float f){return t<=0.?0.:1.-exp(-t*f*.62)*cos(t*f);}
+vec3 hot(vec3 c,float k){return mix(c,vec3(1.,.99,.96),k);}
+vec3 ln(float d,float w,vec3 c){float x=d/max(w,kPx*.7),k=min(1.,w/(kPx*.7));return (hot(c,.78)*exp(-x*x)*1.25+c*exp(-abs(x)*.42)*.42)*k;}
+float seg(vec2 p,vec2 a,vec2 b,out float h){vec2 q=p-a,d=b-a;h=clamp(dot(q,d)/max(dot(d,d),1e-5),0.,1.);return length(q-d*h);}
+/* their head and shoulders, roughly: whatever plays behind them fades out here, so the picture stays whole and the light seems to pass at their back */
+float body(vec2 p){p-=vec2(0.,-.05);float w=p.y<0.?1.-.35*sst(0.,-.5,p.y):1.;p.y*=p.y<0.?.62:1.;return sst(.12,.33,length(p*vec2(w,1.)));}
+vec3 vor(vec2 p,out vec2 id){vec2 n=floor(p),f=fract(p),mr=vec2(0.),mg=vec2(0.);float md=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+.12+.76*h2(n+g+kSeed)-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
+ md=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=mg+vec2(i,j),r=g+.12+.76*h2(n+g+kSeed)-f;vec2 df=r-mr;float q=dot(df,df);if(q>1e-5)md=min(md,dot(.5*(mr+r),df/sqrt(q)));}id=n+mg;return vec3(md,mr);}
+`;
+  /* the family's two halves, one over the other: what passes in front of them, and what plays at their back. The world counts in light (a colour times itself), so it is handed over that way, with the
+     hottest parts above white: those bloom by themselves */
+  const MAIN = `
+vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=body(p);vec4 f=vec4(0.);if(kFr>.5){kLay=1.;f=sig(p,uv);f.rgb*=1.-.55*(1.-m);}
+ if(m>.003){kLay=0.;vec4 b=sig(p,uv);b.a=max(b.a,.50*sst(0.,kS*.8,T)*(1.-sst(kS+.05,kS+.55,T)));b*=m;f=vec4(f.rgb+b.rgb*(1.-clamp(f.a,0.,1.)),1.-(1.-clamp(f.a,0.,1.))*(1.-clamp(b.a,0.,1.)));}
+ f.rgb=max(f.rgb,0.);float x=max(f.r,max(f.g,f.b)),l=1.-exp(-x*1.45);vec3 c=mix(f.rgb/max(x,1e-4),vec3(1.),.55*sst(1.1,3.2,x))*l;return vec4(c*c*(1.05+2.2*l*l*l*l),clamp(f.a,0.,.96));}`;
+
+  /* ----- the eighteen families. Each returns light in rgb and, in a, how much of what lies behind it hides (matter, smoke, the dark inside a cut) ----- */
+  const SIG = {
+    /* quick cuts, one after another, each opening for a moment into a dark gash, then silence */
+    cuts: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.;float gap=mix(.17,.085,RHY)*(1.+WGT*.9),slow=mix(.10,.26,WGT);
+ for(int i=0;i<5;i++){if(float(i)>=CNT)break;float f=float(i),last=step(CNT-1.5,f);bool fr=mod(CNT-1.-f,2.)<.5;if(fr!=FRONT&&last<.5||last>.5&&!FRONT&&T<E-.2&&H-f*gap<0.)continue;if(last<.5&&fr!=FRONT)continue;
+  float h=H-f*gap;if(h<-.16)continue;float odd=mod(f,2.),an=DIR+(h1(vec2(f,kSeed))-.5)*.7+odd*mix(.7,2.2,h1(vec2(f+3.,kSeed)))*(1.-last*.5);
+  vec2 o=(h2(vec2(f+7.,kSeed))-.5)*vec2(.62,.40)*(1.-.7*last)+vec2(0.,-.05);vec2 q=rot(an)*(p-o);float len=mix(.62,1.05,h1(vec2(f+1.,kSeed+2.)))*mix(1.,1.25,last),x=q.x/len;if(abs(x)>1.25)continue;
+  float cv=mix(.62,.02,ANG)*(odd>.5?-1.:1.)+SPN*.3,d=(q.y-cv*(q.x*q.x-.10))/sqrt(1.+sq(2.*cv*q.x));
+  float hd=-1.15+2.35*eo(h/slow*.42),lit=sst(hd+.01,hd-.06,x),tp=pow(max(0.,1.-x*x),.75),w=mix(.0022,.0075,WGT)*tp+.0004;
+  if(h<0.){float k=sst(-.13,0.,h);c+=kA*exp(-sq(d/.0016))*k*.35*tp;continue;}
+  float op=pu(h-slow*.35,.07+.08*WGT,.42+.32*WGT)*mix(.016,.075,WGT)*tp*tp*(1.+.35*(fb3(vec2(x*9.,f))-.5)),in_=sst(op,op*.55,abs(d))*step(.0006,op);
+  float life=exp(-max(0.,h-slow)*mix(5.2,3.,WGT))*(1.-sst(E-.3,E,T));
+  a=max(a,in_*.94*lit);c*=1.-in_*lit*.9;c+=kB*in_*lit*rdg(fb3(vec2(x*5.-h*3.,d*30.)),5.)*.55*life;
+  c+=ln(abs(d)-op,w*(1.+1.8*exp(-h*16.)),kA)*lit*life*1.35;
+  float side=step(0.,d*cv+1e-6*d),wk=ns(vec2(x*2.2-h*5.,d*150.+f*9.));c+=mix(kA,kB,.35)*pow(wk,3.)*exp(-abs(d)/mix(.035,.10,WGT))*lit*exp(-h*9.)*tp*(.35+.95*side);
+  if(hd<1.15)c+=hot(kA,.85)*exp(-length(vec2((x-hd)*len,d*7.))*26.)*1.6;
+ }
+ float lt=H-(CNT-1.)*gap;if(!FRONT&&lt>0.){float r=length(p);c+=kA*exp(-r*r*5.)*.42*exp(-lt*6.5)*(.6+.8*WGT);float ry=pow(ns(vec2(atan(p.y,p.x)*9.,kSeed)),4.);c+=kB*ry*exp(-r*2.6)*exp(-lt*9.)*.9;}
+ if(!FRONT&&T>E-.4){float s=sst(E-.4,E+.5,T);vec2 q=rot(DIR)*(p-vec2(.02,-.04));float x=q.x/.95,cv=mix(.45,.02,ANG)+SPN*.3,d=q.y-cv*(q.x*q.x-.10),tp=max(0.,1.-x*x),g=fract(kT*.13)*5.-2.;c+=ln(d,.0012*tp+.0002,kA)*tp*s*(.16+.9*exp(-sq((x-g)*5.)));}
+ return vec4(c,a);}`,
+    /* straight, fast lines: shots that cross the whole screen, with rings where they broke through the air */
+    volley: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sp=mix(5.5,10.,SPD)*(1.-.35*WGT),grp=CNT<4.?1.:RHY>.6?1.:RHY<.35?CNT:2.;
+ for(int i=0;i<9;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f+CNT,2.)>.5;if(CNT<1.5)fr=true;if(fr!=FRONT)continue;
+  float m=f-(CNT-1.)*.5,gp=min(.17,.66/max(CNT,1.)),j=h1(vec2(f,kSeed)),off=m*gp+(j-.5)*gp*.7*(1.-ANG*.6),h=H-floor(f/grp)*mix(.16,.075,RHY)-j*.035;if(h<-.1)continue;
+  float an=DIR+m*mix(.10,.0,ANG)+SPN*.05*m;vec2 q=rot(an)*(p-vec2(0.,-.06));float v=q.y-off,u=q.x,hd=-.95+max(h,0.)*sp;
+  float th=mix(.0030,.0100,WGT)*mix(1.,.62,min(1.,CNT/9.))*(.75+.5*j)*(CNT<2.5?1.7:1.),tl=mix(.5,1.15,WGT),b=hd-u,on=sst(-.004,.006,b);
+  if(h<0.){c+=kA*exp(-sq(v/.0013))*.20*sst(-.1,0.,h);continue;}
+  float t=on*exp(-b/tl*2.2);c+=ln(v,th*(.35+.65*sst(0.,.5,b)*exp(-b*.8)),mix(kA,kB,j*.6))*t*1.5;
+  c+=hot(kA,.9)*exp(-sq(length(vec2(b*.32,v))/(th*3.2)))*1.9+kA*exp(-length(vec2(b*.45,v))*mix(34.,17.,WGT))*.75;
+  float cone=abs(v)-max(b,0.)*mix(.10,.21,WGT);c+=kB*exp(-sq(cone/(.0035+.02*max(b,0.))))*exp(-max(b,0.)*4.2)*on*.42;
+  float age=max(0.,b/sp),wob=(fb3(vec2(u*4.-kT*.3,f*7.+age*2.))-.5)*.05*age*3.,wd=th*1.4+age*.022;float tr=on*exp(-sq((v-wob)/wd))*exp(-age*(CNT<3.5?2.:3.3));c+=mix(kA,kB,.5)*tr*.42*(.4+.6*ns(vec2(u*16.,v*140.)));
+  for(int r=0;r<2;r++){float ur=(float(r)-.5)*.72+(j-.5)*.3,ag=(hd-ur)/sp;if(ag<0.||ag>.5)continue;float R=mix(.035,.13,WGT)*(.5+.9*eo(ag*2.4))*(.7+j*.6);vec2 g=vec2((u-ur-ag*.10)/.34,v);float l=length(g),e=abs(l-R);c+=ln(e*mix(.4,1.,abs(g.y)/max(l,1e-3)),.0016,kB)*exp(-ag*9.)*(.45+.55*WGT);}
+ }
+ if(!FRONT){float h=H-.8/sp;if(h>0.){float r=length(p);c+=kA*exp(-r*r*7.)*exp(-h*7.)*.4;}}
+ if(!FRONT&&T>E-.4){float s=sst(E-.4,E+.5,T);for(int i=0;i<3;i++){float f=float(i);vec2 q=rot(DIR)*(p-vec2(0.,-.06));float v=q.y-(f-1.)*.19-(h1(vec2(f,kSeed+4.))-.5)*.12,g=fract(kT*(.045+.02*f)+f*.37)*4.4-2.2,b=g-q.x;c+=ln(v,.0011,kA)*s*(.035+.55*step(0.,b)*exp(-b*3.))*exp(-abs(q.x)*.9);}}
+ return vec4(c,a);}`,
+    /* the picture's air breaks like glass from one point; plates tilt, catch the light and drift apart */
+    shatter: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.;vec2 o=vec2(cos(DIR),sin(DIR))*.13+vec2(0.,-.03),q=p-o;float r=length(q);vec2 dr=q/(r+1e-3);float ex=sst(.04,1.05,H)*(1.-.35*WGT);
+ float sc=mix(2.6,4.6,CNT/12.),lr=log(1.+r*4.5)/4.5*2.4;vec2 g=mix(dr*lr,q*1.15,ANG*.45)/(1.+ex*.38)*sc;g=rot(SPN*ex*.35)*g;vec2 id;vec3 v=vor(g*vec2(1.,mix(1.,.62,ANG)),id);float k=h1(id+kSeed),k2=h1(id*1.7+9.);
+ float R=1.7*eo(H/.55),seen=sst(R,R-.10,r+k*.12),px=max(sc*.9*kPx,.004);
+ float shr=mix(.012,.42,ex*ex)*(.5+k)+ex*.02,pl=sst(shr,shr+px*2.5,v.x)*seen,al=1.-sst(.35+k*.35,.75+k*.45,H/(E-kS));
+ vec2 nd=vec2(cos(k*TAU),sin(k*TAU));float sh=.5+.5*sin(dot(q,nd)*7.+k2*TAU+H*(2.+3.*k)),gl=pow(sh,7.),bv=sst(shr+.10,shr,v.x);
+ bool mine=FRONT?(k>.62&&r>.30):(k<=.62||r<=.30);
+ if(mine){vec3 pc=mix(kA,kB,k2);float m=FRONT?.75:1.;c+=pc*pl*al*(.07+.62*gl+.55*bv*(.3+gl))*m;c+=hot(pc,.8)*pl*al*pow(sh,42.)*.8*m;a=pl*al*(.34+.28*k)*(1.-.5*gl);}
+ float e=v.x/sc*1.6,fr=exp(-sq((r-R*.98)*13.))*exp(-H*3.);if(!FRONT&&H>0.){c+=ln(e,.0016+.004*exp(-H*8.)*exp(-r*2.),kA)*seen*exp(-H*3.4)*exp(-r*.7)*1.2;c+=kB*fr*.35;c+=hot(kA,.7)*exp(-r*r*mix(40.,16.,WGT))*exp(-H*9.)*1.5;}
+ if(H<0.&&!FRONT){float w=sst(-.12,0.,H);c+=kA*exp(-sq(r/mix(.16,.04,w)))*w*.5;c+=ln(e,.0012,kA)*exp(-r*18.)*w;}
+ if(!FRONT&&T>E-.5){float s=sst(E-.5,E+.5,T),far=sst(.24,.62,r)*exp(-max(0.,r-.6)*1.5),gl2=pow(.5+.5*sin(kT*.35+k*TAU+dot(q,nd)*4.),14.);vec2 i2;vec3 v2=vor(q*vec2(1.,mix(1.,.62,ANG))*sc*.62+3.,i2);float kk=h1(i2+2.);c+=ln(v2.x/sc,.0010,kA)*far*s*(.05+.40*pow(.5+.5*sin(kT*.3+kk*TAU),10.));}
+ return vec4(c,a);}`,
+    /* fire that rises round them, leans, and sinks to a low burn */
+    blaze: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,t=kT*(.8+.7*SPD),lean=cos(DIR),y=uv.y,x=p.x-lean*y*.8;
+ float gr=H<0.?.16*sst(0.,kS,T):mix(.16,1.,eo(H/mix(.34,.60,WGT)))*(1.-.90*sst(.24+.14*WGT,E-kS+.12,H)),q=sst(E-.35,E+.3,T);gr=mix(gr,.10,q);
+ float side=sst(.05,.75,abs(p.x+.12*lean)),lob=(FRONT?.30+.45*side:.62+.55*side)+.13*cos(p.x*CNT*1.7+SPN*4.+kSeed),up=gr*lob*(1.15-.2*WGT);
+ float w1=fb3(vec2(x*2.1+kSeed+kLay*5.,y*1.5-t*.8))-.45;vec2 g=vec2(x*(FRONT?4.4:5.6)+w1*(2.6+2.*y),y*1.9-t*1.9);float n=fbm(g+vec2(0.,w1*1.4)),l=rdg(fb3(g*vec2(.62,.55)+vec2(7.,t*.35)),1.6),fine=fb3(vec2(x*15.+w1*7.,y*4.4-t*3.6));
+ float h=y/max(up,.012),v=n*.62+l*.52+.16*(fine-.5);v=v-mix(.18,.92,pow(clamp(h,0.,1.6),.8));v-=.30*exp(-y*16.)*(1.-n);
+ float k=clamp(v*2.5,0.,1.);k=mix(k,floor(k*4.+.5)/4.,ANG*.35);float br=mix(1.,.42,q)*(H<0.?.7:1.);
+ vec3 col=mix(kA*kA*kA*.45,kA*vec3(1.,.82,.80),sst(.02,.38,k));col=mix(col,mix(kA,kB,.85),sst(.34,.66,k));col=mix(col,hot(kB,.35)*1.35,sst(.72,1.,k));
+ float on=sst(0.,.10,k);c=col*on*br*(.75+1.15*k);c+=kB*sst(.0,.05,v)*sst(.13,.04,v)*.50*br;a=on*.90*mix(1.,.6,q);
+ float sm=fbm(vec2(x*2.4+w1*2.,y*1.7-t*.6)),sk=sst(.46,.78,sm)*sst(-.75,-.12,v)*(1.-on)*(1.-q)*step(0.,H);a=max(a,sk*.50);c+=kA*sk*.06;
+ c+=kA*exp(-y/max(gr*.55,.05))*.15*br*(1.-kLay)*(1.-on);if(H>0.&&!FRONT)c+=kB*exp(-dot(p,p)*3.)*exp(-H*6.)*.45;return vec4(c,a);}`,
+    /* water that comes in, stands up, breaks, and drains to a low shining line */
+    tide: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,cs=cos(DIR),s=cs<-.05?-1.:1.,mid=1.-sst(.25,.6,abs(cs)),t=kT,q=sst(E-.35,E+.45,T),n=clamp(CNT*.5,1.,3.);float bot=-kO.y/clamp(uAsp,.62,1.);
+ for(int i=0;i<3;i++){float f=float(i);if(f>=n)break;float bk=1.-kLay,dl=f*.10+(FRONT?.10:0.),h=H-dl;
+  float go=clamp((h+.12)/mix(.62,.95,WGT),0.,1.5),xc=mix(-1.5+3.1*(1.-exp(-go*2.1))/.9,0.,mid),ri=pu(h+.10,mix(.26,.40,WGT),E-kS+.05),hi=(FRONT?.30:.78)*(.72+.28*DEN)*(1.-.17*f);
+  float x=p.x*s;float ly=p.y-bot;float over=.55*(1.-mid)*sq(max(ly-.12,0.))*ri;x-=over;
+  float hump=exp(-sq((x-xc)/mix(.34,.62,WGT))),bkS=x<xc?.42:.0;hump=max(hump,(1.-mid)*sst(xc+.05,xc-.45,x)*.62);
+  float lvl=(FRONT?.035:.075)*(1.+f*.55)*sst(-.15,.15,h)*mix(1.,.8,q)+ri*hi*hump;
+  float rp=.013*sin(x*(9.+3.*f)-t*(2.1+f*.6)*(.6+SPD)+f*2.)+.008*sin(x*21.+t*2.7+f)+(ANG*.03+.012)*(fb3(vec2(x*7.-t*1.2,f+t*.4))-.5)*(1.+5.*ri);rp+=SPN*.03*sin(x*5.-t*2.4)*ri;
+  float d=lvl+rp-ly;if(d<-.10)continue;
+  float in_=sst(0.,.0035,d),dp=exp(-max(d,0.)*5.5);vec2 cp=vec2(x*3.4+over*2.,ly*5.2-ri*1.6)+vec2(-t*.35,t*.15);float w=fb3(cp+f*5.),ca=rdg(fb3(cp*1.3+w*1.9+vec2(t*.28,-t*.22)),7.);
+  vec3 body=mix(kA*kA*.05,kA*kA*.46,dp*dp)+mix(kA,kB,.4)*ca*(.03+.46*dp)*(1.-.45*ri*hump);float br=mix(1.,.55,q)*(FRONT?.9:1.-.18*f);
+  float str=ns(vec2(d*26.+w*3.,x*3.-t));body+=kA*pow(str,2.5)*.42*ri*hump*dp;
+  c=mix(c,body*br,in_*.86);a=max(a,in_*mix(.62,.80,ri)*(FRONT?.72:.9)*mix(1.,.45,q));
+  float fo=in_*exp(-max(d,0.)*mix(48.,11.,ri*hump))*sst(.40,.64,fb3(vec2(x*13.-t*1.7,ly*13.+t*.5))+.25*ri*hump);c+=hot(kB,.72)*fo*(.30+.75*ri*hump)*br;
+  c+=ln(d,.0021,kB)*(.40+.65*ri)*br;c+=kA*exp(-max(-d,0.)*26.)*(1.-in_)*.22*ri;
+ }
+ if(!FRONT&&H>0.)c+=kA*exp(-dot(p,p)*4.)*exp(-H*5.)*.22;return vec4(c,a);}`,
+    /* a flower of light that opens ring by ring from behind their shoulders */
+    bloom: `vec4 sig(vec2 p,vec2 uv){if(FRONT){float h=H-.02;if(h<0.)return vec4(0.);float r=length(p),R=.95*eo(h*.42),d=r-R;return vec4(ln(d,.0016,kB)*exp(-h*4.2)*.8+kA*exp(-max(R-r,0.)*9.)*step(r,R)*exp(-h*5.5)*.16,0.);}
+ vec3 c=vec3(0.);float a=0.;vec2 o=vec2(0.,-.05),pp=p-o;float r=length(pp),an=atan(pp.y,pp.x),q=sst(E-.4,E+.4,T);
+ for(int j=3;j>=0;j--){float f=float(j),op=spr(H-f*.075+.05,mix(15.,8.,WGT))*(H-f*.075+.05>0.?1.:0.);if(op<=.01)continue;float n=max(3.,CNT+(f>1.5?CNT*.0+2.:0.)),L=(.15+.145*f)*op*(1.+.06*q),as=an-DIR+f*TAU*.5/n+SPN*(.9*(1.-exp(-max(H,0.)*3.))+kT*.035)*(mod(f,2.)<.5?1.:-.7)-(1.-op)*1.1;
+  float se=TAU/n,la=as-se*floor(as/se+.5);vec2 l=vec2(cos(la),sin(la))*r;float s=l.x/max(L,.001);if(s<=0.||s>1.02)continue;
+  float pt=mix(1.35,.62,ANG),wd=L*tan(min(1.,PIN(n)))*mix(.92,1.05,ANG)*pow(max(0.,sin(3.14159*pow(clamp(s,0.,1.),mix(.72,.62,ANG)))),pt)*.80;wd*=1.+.05*sin(s*26.+f)*(1.-ANG);
+  float e=wd-abs(l.y),m=sst(0.,.0045,e);float vein=exp(-sq(l.y/.0016))*.5+.32*rdg(fract(abs(l.y)/max(wd,.01)*2.5+s*1.4),9.)*sst(0.,.4,s);
+  float er=sst(.0,1.,(H-.50-f*.05)/(E-kS-.42)),dis=sst(er*1.25-.18,er*1.25,ns(pp*24.+f)+.30*(1.-s));float lv=mix(dis,1.,0.)*(1.-sst(E-.3,E,T));
+  vec3 pc=mix(kA,kB,clamp(f*.30+.35*s-.1,0.,1.));float sh=(.10+.70*s*s+.22*sst(0.,1.,.5+l.y/max(wd,.01)*.5));vec3 col=pc*sh+hot(pc,.45)*vein*.35*s+hot(pc,.7)*exp(-sq(e/.0032))*.62;
+  col+=kB*exp(-sq((er*1.25-.09-ns(pp*24.+f)-.30*(1.-s))*14.))*er*.9*(1.-sst(E-.3,E,T));
+  float al=m*lv;c=mix(c,col*(.8+.5*exp(-max(H,0.)*4.)),al*.86);a=max(a,al*.74);
+  c+=pc*q*(exp(-sq(e/.0022))*.20+m*.028*s)*(.75+.25*sin(kT*.5+f*1.7));}
+ float g=exp(-r*r*34.);c+=hot(kB,.55)*g*(H>0.?exp(-H*3.2)*1.5:sst(-.12,0.,H)*1.0);c+=kA*exp(-r*r*5.)*(H>0.?exp(-H*3.):0.)*.35;return vec4(c,a);}`,
+    /* wind you can see: long brush strokes that go round them or tear past */
+    gale: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,wh=sst(.32,.45,abs(SPN)),sg=SPN<0.?-1.:1.,vib=sst(.65,.9,RHY)*(1.-sst(.05,.25,ANG)),q=sst(E-.35,E+.4,T);
+ for(int i=0;i<8;i++){float f=float(i),n=CNT+1.;if(f>=n)break;float j=h1(vec2(f,kSeed)),j2=h1(vec2(f+4.,kSeed)),h=H-f*mix(.05,.03,SPD)+.06;if(h<=0.)continue;float u,v,dp=1.;
+  if(wh>.5){vec2 g=p-vec2(.03*sin(kT*2.+f),mix(-.42,.34,(f+.5)/n));float ti=.24+.06*j,R=mix(.40,.20,(f+.5)/n)*(1.+.5*j)*(1.+.35*WGT)*mix(1.5,1.,eo(h*.5));g=rot((j-.5)*.35)*g;bool lo=g.y<0.;if(lo!=FRONT)continue;g.y/=ti;float r=length(g),an=atan(g.y,g.x)*sg;v=(r-R)/length(vec2(g.x/r,g.y/r/ti));u=mod(an-f*2.1,TAU)/TAU;dp=.55+.45*(FRONT?1.:.6);
+   float w0=1.;float sweep=h*mix(1.5,2.4,SPD),ph=fract(u-kT*.05*sg);float hd=min(sweep,1.);float bl=sst(0.,.35,u/max(hd,.01))*sst(hd,hd-.05,u);if(sweep<1.)w0=bl;else w0=.35+.65*pow(.5+.5*cos((u-sweep)*TAU),2.);u*=R*6.;dp*=w0;}
+  else{if((mod(f,2.)>.5)!=FRONT)continue;vec2 g=rot(DIR)*(p-vec2(0.,-.05));u=g.x;float am=mix(.10,.035,ANG)*(1.-vib*.6);v=g.y-(f-(n-1.)*.5)*(.60/n)-(j-.5)*.05-am*sin(u*mix(2.6,4.,j)+j2*6.-kT*(1.2+2.*SPD));
+   if(vib>.01)v-=vib*.034*sin(u*(9.+2.*f)+f)*sin(kT*(17.+3.*f))*exp(-max(h-.2,0.)*2.2)*exp(-u*u*1.5);
+   v-=sg*abs(SPN)*.5*u*u*(f/n-.5);float hd=-1.7+h*mix(4.5,8.5,SPD)*(1.-.3*WGT),b=hd-u,tl=mix(1.1,2.6,WGT+vib);dp=sst(0.,.05,b)*exp(-max(b,0.)/tl);if(vib>.01)dp=max(dp,sst(0.,.05,b)*.55*vib);}
+  float w=mix(.010,.046,j*j)*(1.+1.1*WGT)*(1.-vib*.75),x=v/w;if(abs(x)>5.)continue;
+  float fi=ns(vec2(u*2.2-kT*3.,x*4.5+f*11.)),f2=ns(vec2(u*5.-kT*5.,x*13.+f*3.)),env=exp(-x*x*1.1),fade=(1.-sst(E*.55-kS*.5,E-kS+.1,h))*dp;vec3 col=mix(kA,kB,clamp(j2+.25*x,0.,1.));
+  c+=col*env*(.10+.62*pow(fi,1.8)+.35*pow(f2,3.))*fade*1.15;c+=ln(v-w*.85,.0013+.0014*WGT,kB)*fade*(.45+.55*fi);c+=hot(kB,.5)*exp(-sq((v+w*.35)/(w*.10)))*pow(fi,3.)*fade*.6;a=max(a,env*.16*fade*(1.-j));
+  float idl=q*exp(-x*x)*(.045+.10*pow(fi,2.5))*dp*(FRONT?.45:1.);c+=col*idl;if(vib>.5)c+=ln(v,.0010,col)*q*.16*exp(-u*u*1.4);}
+ if(!FRONT&&H>0.)c+=kA*exp(-dot(p,p)*5.)*exp(-H*5.5)*.32;return vec4(c,a);}`,
+    /* lightning that hits, flickers, hits again */
+    thunder: `float gv=9.;float jg(float u,float s){float o=0.,a=1.,f=5.;for(int i=0;i<4;i++){float x=u*f+s*13.7,k=floor(x);o+=a*(mix(h1(vec2(k,s)),h1(vec2(k+1.,s)),x-k)-.5);a*=.52;f*=2.17;}return o;}
+float bo(vec2 p,vec2 a,vec2 b,float s,float am,out float u){vec2 d=b-a;float L=length(d);d/=L;vec2 q=p-a;u=dot(q,d)/L;gv=9.;if(u<-.05||u>1.05)return 9.;float v=dot(q,vec2(-d.y,d.x)),e=sst(0.,.12,u)*(.35+.65*sst(1.,.85,u)),o=jg(u*L*1.4,s)*am*e,o2=jg((u+.012/L)*L*1.4,s)*am*e;gv=abs(v-o*.35);return abs(v-o)/sqrt(1.+sq((o2-o)/.012));}
+vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sum=0.;vec2 dv=vec2(cos(DIR),sin(DIR)),nv=vec2(-dv.y,dv.x);float am=mix(.10,.30,ANG)*(1.+.3*WGT);
+ for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;float j=h1(vec2(f,kSeed)),h=H-f*mix(.15,.07,RHY)*(1.+.4*WGT);if(h<-.08)continue;bool fr=mod(f+CNT,2.)>.5;
+  float re=step(.11,h)+step(.21+.05*j,h)*step(.5,j),h0=h<.11?h:h<.21+.05*j||j<.5?h-.11:h-.21-.05*j,env=h<0.?0.:(exp(-h0*mix(17.,10.,WGT))*(re>.5?.72:1.)+.10*exp(-h*4.))*(1.-sst(E-.3,E,T));sum+=env;if(fr!=FRONT)continue;
+  float m=(f-(CNT-1.)*.5)/max(CNT-1.,1.);vec2 e=nv*m*1.15+dv*(.18+.25*j)+vec2(0.,-.08),s=e-dv*1.65+nv*(j-.5)*.8;if(CNT>3.5&&FRONT)e+=nv*sign(m+.01)*.18;float sd=f*3.1+kSeed+re*7.;
+  float u,d=bo(p,s,e,sd,am,u),gr=h<.05?h/.05:1.,lit=sst(gr+.01,gr-.03,u);float w=mix(.0018,.0065,WGT)*(1.-.45*u)*(.6+env);
+  if(h<0.){c+=kA*exp(-length(p-e)*26.)*sst(-.08,0.,h)*.6;continue;}
+  c+=(ln(d,w,kA)*1.7+kA*exp(-gv*9.)*.38*sst(1.05,.9,u))*env*lit;
+  for(int b=0;b<3;b++){float fb=float(b),ub=.28+.22*fb+.12*h1(vec2(sd,fb)),sg=mod(fb+f,2.)<.5?1.:-1.;vec2 L=e-s,dn=normalize(L),bn=vec2(-dn.y,dn.x),o=s+L*ub+bn*jg(ub*length(L)*1.4,sd)*am,x=rot(-sg*(.45+.4*h1(vec2(fb,sd))))*dn;float u2,d2=bo(p,o,o+x*(.20+.26*h1(vec2(fb+2.,sd))),sd+fb+20.,am*.7,u2);c+=ln(d2,w*.45*(1.-.8*clamp(u2,0.,1.)),mix(kA,kB,.4))*env*step(ub,gr)*(1.-.7*clamp(u2,0.,1.))*.85;}
+  float r=length((p-e)*vec2(1.,2.6)),R=.30*eo(h*1.2);c+=ln((r-R)*.6,.0018,kB)*exp(-h*8.)*.7+hot(kA,.6)*exp(-length(p-e)*20.)*env*1.1;}
+ if(!FRONT){float cl=fbm(p*2.1+vec2(kT*.12,kSeed)),b=rdg(fb3(p*3.3+cl*2.),3.);c+=mix(kA,kB,cl)*min(sum,1.4)*(.10+.75*sst(.42,.8,cl)*(.35+.65*b))*sst(-.45,.5,p.y+.25)*.62;a=.32*sst(.45,.75,cl)*sst(-.1,.12,T)*(1.-sst(E*.55,E,T));
+  if(T>E-.2){float s=sst(E-.2,E+.6,T);for(int i=0;i<2;i++){float f=float(i),cy=4.3+f*2.6,k=floor(kT/cy+f*.5),x=fract(kT/cy+f*.5)*cy,en=(exp(-x*9.)+.6*exp(-max(x-.16,0.)*11.)*step(.16,x));if(en<.02)continue;float sx=h1(vec2(k,f))-.5,u;vec2 o=vec2(sx*1.7,.52);float d=bo(p,o,o+vec2((h1(vec2(k,f+3.))-.5)*.9,-.45),k+f*9.,am*.8,u);c+=(ln(d,.0014,kA)*.55+kA*exp(-gv*9.)*.12)*en*s*(1.-.8*clamp(u,0.,1.));c+=kB*sst(.45,.8,cl)*en*s*.05;}}}
+ return vec4(c,a);}`,
+    /* bodies on tilted rings that swing in from far out, pass behind them and in front of them, and slow down */
+    orbit: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,sg=SPN<0.?-1.:1.,q=sst(E-.4,E+.5,T),vis=sst(0.,.10,T);p-=vec2(0.,-.10);
+ for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;float j=h1(vec2(f,kSeed)),ti=DIR*.5+(f-(CNT-1.)*.5)*mix(.55,.95,j)*step(1.5,CNT),sqz=mix(.20,.36,j),big=CNT<2.5?1.25:1.;float in_=eo(T/(kS+.30)),R=(.30+.075*mod(f*2.,CNT)*(CNT<2.5?1.6:1.))*(1.+1.5*(1.-in_))*(1.+.05*q),ph=j*TAU+f*2.4+sg*((8.5+5.*SPD)*(1.-exp(-T*2.3))/2.3*1.15+kT*.16);
+  vec2 g=rot(ti)*p;g.y/=sqz;float r=length(g),an=atan(g.y,g.x),gl=length(vec2(g.x,g.y/sqz))/max(r,1e-3),d=abs(r-R)/max(gl,1e-3);bool lo=g.y<0.;float da=mod((ph-an)*sg,TAU),v=exp(-T*2.3);
+  float tr=exp(-da*mix(2.6,.55,v))*(.25+1.1*v+.10*q),per=lo?1.:.62;vec3 col=mix(kA,kB,j*.9);
+  if(lo==FRONT){c+=ln(d,(.0014+.0046*tr)*per*big,col)*(tr*1.2+.055)*vis*mix(1.,.50,q)*per;}
+  vec2 b=vec2(cos(ph),sin(ph)*sqz)*R;b=b*rot(ti);bool bl=sin(ph)<0.;if(bl==FRONT){float dep=1.-.35*sin(ph),rb=(.013+.015*DEN+.012*WGT)*big*dep*(1.+.5*exp(-sq(H*9.)));vec2 l=(p-b)/rb;float m=ANG>.6?abs(l.x)*1.25+abs(l.y)*.78:length(l),k=sst(1.,.86,m);
+   vec2 ln2=normalize(-b+1e-4);float z=sqrt(max(0.,1.-dot(l,l))),li=ANG>.6?(l.x*ln2.x>0.?.9:.32)+(l.y>0.?.25:0.):.16+1.0*max(0.,dot(vec3(l,z),normalize(vec3(ln2,.55))));float dim=mix(1.,.62,q)*vis;
+   c=mix(c,(ANG>.6?col*(.15+1.2*li)+hot(col,.7)*pow(clamp(li,0.,1.),8.)*.5:col*(.35+.9*z*z)+hot(col,.85)*pow(z,3.5)*1.1+mix(kB,kA,j)*exp(-sq((m-.86)*7.))*.5)*dim*1.15,k);a=max(a,k*.95*vis);c+=col*exp(-max(m-1.,0.)*1.35)*(1.-k)*.42*dim*(1.+2.2*exp(-sq(H*7.)));}
+ }
+ if(H>0.){float r=length(p*vec2(1.,2.2)),R=1.15*eo(H*.5);if((p.y<0.)==FRONT)c+=ln((r-R)*.6,.0020,kA)*exp(-H*4.6)*.9;if(!FRONT)c+=mix(kA,kB,.4)*exp(-dot(p,p)*7.)*exp(-H*4.5)*.62;}
+ return vec4(c,a);}`,
+    /* links of light that fly in, snap tight, carry one pulse to the middle and come apart */
+    chains: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.3,E+.5,T);p-=vec2(0.,-.10);
+ for(int i=0;i<6;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f+CNT,2.)>.5;if(fr!=FRONT)continue;float j=h1(vec2(f,kSeed)),h=T-kS*.35-f*mix(.07,.035,SPD);if(h<0.)continue;
+  float an=DIR+3.14159+(f-(CNT-1.)*.5)*min(TAU/CNT,1.15)+(j-.5)*.35;vec2 o=vec2(cos(an),sin(an)*.86),s=o*1.75,e=-o*1.5+vec2(-o.y,o.x)*(j-.5)*.9;vec2 aw=vec2(-o.y,o.x)*(FRONT?sign(j-.5)*.26:(j-.5)*.3);s+=aw;e+=aw;
+  vec2 d=e-s;float L=length(d);d/=L;vec2 g=p-s;float u=dot(g,d),v=dot(g,vec2(-d.y,d.x)),tt=h-mix(.24,.14,SPD),x=u/L;if(u<-.1||u>L+.08)continue;
+  float hd=L*min(1.,eo(h/mix(.55,.36,SPD))*1.01),wb=(tt<0.?sin(x*9.-h*30.)*.06*(1.-x):exp(-tt*mix(9.,5.5,WGT))*cos(tt*46.)*.045)*sin(3.14159*clamp(x,0.,1.))+q*.010*sin(kT*.7+j*6.)*sin(3.14159*clamp(x,0.,1.));v-=wb;
+  float P=mix(.038,.070,WGT)*mix(1.12,.88,j)*(FRONT?1.25:.9),bk=sst(.38,.95,tt/(E-kS)),X=u-hd*0.;
+  float x1=(fract(X/(2.*P))-.5)*2.*P,x2=(fract(X/(2.*P)+.5)-.5)*2.*P,k1=floor(X/(2.*P)),k2=floor(X/(2.*P)+.5)+.5,th=P*mix(.10,.16,WGT);
+  float hl=P*.36,rr=P*mix(.40,.30,ANG);vec2 l=vec2(abs(x1),abs(v));float st=ANG>.55?max(l.x-hl-rr*.5,(l.y-rr)):length(vec2(max(l.x-hl,0.),l.y))-rr;if(ANG>.55)st=max(st,(l.x-hl+l.y*.75)-rr*.78);float d1=abs(st)-th,d2=length(vec2(max(abs(x2)-hl-rr*.2,0.),v))-th*1.05;
+  float r1=h1(vec2(k1,f+kSeed)),r2=h1(vec2(k2,f+kSeed+5.));float o1=1.-sst(r1*.7,r1*.7+.3,bk),o2=1.-sst(r2*.7,r2*.7+.3,bk);float on=sst(hd+.004,hd-.004,u)*sst(-.02,.0,u);
+  float wv=exp(-sq((x-clamp(tt*3.4,-.2,1.6))*5.)),base=.36+.9*exp(-max(tt,0.)*5.)+1.7*wv*step(0.,tt);vec3 col=mix(kA,kB,j*.55);
+  for(int z=0;z<2;z++){float D=z==0?d1:d2,O=(z==0?o1:o2)*on;float m=sst(kPx,-kPx,D),li=.5+.5*sst(-th,th,z==0?v*sign(st)*-1.+th*.3:v);c=mix(c,col*(.22+.65*li*li)*base,m*O);c+=hot(col,.75)*exp(-sq((D+th*.35)/(th*.40)))*li*base*O*.75;a=max(a,m*O*.92);c+=col*exp(-max(D,0.)/(P*.42))*(1.-m)*O*.22*base;}
+  c+=col*q*.10*(sst(kPx*2.,0.,abs(min(d1,d2)))+.25*sst(kPx,-kPx,min(d1,d2)))*sst(1.15,.2,x);
+  if(tt>0.)c+=hot(col,.7)*exp(-length(p-e)*30.)*exp(-tt*8.)*1.3;else c+=hot(col,.8)*exp(-length(vec2((u-hd)*.4,v))*40.);}
+ if(!FRONT&&H>0.){float r=length(p),R=.8*eo(H*.6);c+=ln(r-R,.0018,kA)*exp(-H*6.)*.8+kA*exp(-r*r*8.)*exp(-H*5.)*.45;}return vec4(c,a);}`,
+    /* engraved rings that turn in beats and lock */
+    clock: `float gear(float r,float an,float R,float n,float h,float sh){float t=cos(an*n);t=mix(clamp(t*3.2,-1.,1.),1.-2.*abs(fract(an*n/TAU)*2.-1.),sh);return r-R-h*.5*t;}
+vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.4,T),bt=mix(3.2,6.5,SPD);float tk=T*bt*(1.-.0*q);if(T>E)tk=E*bt+(kT-E)*.45;float st=floor(tk)+eo(fract(tk)*mix(.9,1.6,SPD)),sg=SPN<0.?-1.:1.;
+ float lock=exp(-max(H,0.)*5.)*step(0.,H),fr=kLay;vec2 g=p-vec2(0.,-.03);float sc=1.;if(FRONT){g=p-vec2(sg*.86,-.46);sc=1.05;}
+ g=rot(DIR*.25)*g;g.y*=1.08;float r=length(g),an=atan(g.y,g.x),sum=0.;
+ for(int j=0;j<5;j++){float f=float(j);if(f>=max(3.,min(CNT,5.)))break;if(FRONT&&f>1.5)break;float d0=T-kS*.4-f*.055;if(d0<0.)continue;float op=spr(d0,mix(17.,10.,WGT)),R=(.155+.088*f+(f>2.5?.02:0.))*op*sc;if(FRONT)R=(f<.5?.34:.25)*op;float di=mod(f,2.)<.5?1.:-1.,n=floor(8.+CNT*1.5+f*7.),th=an+sg*di*(st*TAU/(n)*(j==1?2.:1.)+f+(1.-min(op,1.))*2.);
+  float rv=sst(0.,.35,d0*3.2-abs(an+3.14159*0.)/3.14159*.6),li=.38+.62*pow(.5+.5*cos(th*2.+.6),2.5),e=9.,fill=0.;int ty=(j+int(kSeed*3.))%3;if(FRONT)ty=j==0?0:2;if(j==1&&!FRONT)ty=0;
+  if(ty==0){float G=gear(r,th,R,n,mix(.018,.030,WGT)*(FRONT?1.7:1.),ANG);e=min(abs(G),abs(r-R+.030));e=min(e,abs(r-R+.036)+.0008);fill=sst(kPx,-kPx,G)*sst(-.030-kPx,-.030+kPx,r-R);float sp=abs(fract(th*3./TAU)-.5)*TAU/3.*r;if(FRONT){fill*=1.;e=min(e,max(abs(sp-.012),max(r-R+.03,.05-r)));}}
+  else if(ty==1){float m=floor(n*2.),x=abs(fract(th*m/TAU+.5)-.5)*TAU/m*R,lg=mod(floor(th*m/TAU+.5),4.)<.5?.022:.010;e=max(x-.0004,abs(r-R)-lg);e=max(e,0.);e=min(e,abs(r-R-.026));}
+  else{float m=3.+floor(CNT*.5),x=fract(th*m/TAU),gp=max(.0,(abs(x-.5)-.36)*TAU/m*R);float b=max(abs(r-R)-.007*(1.+WGT),gp);e=abs(b);fill=sst(kPx,-kPx,b);float y=abs(fract(th*m/TAU+.5)-.5)*TAU/m*R;e=min(e,abs(length(vec2(y,r-R))-.007));}
+  vec3 col=mix(kA,kB,mod(f,2.)*.75);float live=(1.-sst(E*.62+f*.04,E,T))*rv,W=.0013*(FRONT?1.8:1.);
+  c+=ln(e,W,col)*li*live*(1.05+1.5*lock+.8*exp(-fract(tk)*7.));c=mix(c,c+col*.16*li,fill*live);a=max(a,fill*live*.58);c+=ln(e,.0010,col)*q*li*(FRONT?.05:.17)*(.65+.35*exp(-fract(tk)*5.));}
+ if(!FRONT&&H>0.){float R=1.2*eo(H*.45),sp=pow(max(0.,cos(an*floor(6.+CNT*2.)*.5+st)),40.);c+=ln(r-R,.0018,kB)*exp(-H*5.)*.8+kA*sp*exp(-abs(r-R*.8)*9.)*exp(-H*6.)*.7+kA*exp(-r*r*8.)*exp(-H*5.)*.45;}
+ return vec4(c*(FRONT?.7:1.),a);}`,
+    /* pigment dropped in water: dark, slow, bright at its edge */
+    ink: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.35,E+.5,T),fd=-9.;float w1=fbm(p*2.3+vec2(kSeed,-T*.55)),w2=fbm(p*2.3+vec2(5.2+T*.45,kSeed*2.));vec2 pw=p+(vec2(w1,w2)-.47)*mix(.62,.36,ANG);float lat=0.;
+ for(int i=0;i<9;i++){float f=float(i);if(f>CNT+.5)break;float j=h1(vec2(f,kSeed)),h=H-f*mix(.075,.045,SPD);if(h<0.)continue;vec2 o;float R;
+  if(FRONT){if(f>2.5)break;o=vec2((f-1.)*.86+(j-.5)*.2,-.62+.05*j);R=.20+.13*j;}
+  else{float an=DIR+f*2.39996;o=vec2(cos(an),sin(an))*(f<.5?.02:.27+.22*j)*vec2(1.35,.95)+vec2(0.,-.06);R=(f<.5?.31:.10+.15*j)*mix(.85,1.2,DEN);}
+  float g=eo(h*mix(.55,.85,SPD))+h*.10;fd=max(fd,R*g-length((pw-o)*(f<.5?vec2(.85,1.):vec2(1.)))*1.);fd=mix(fd,max(fd,R*g*1.06-length(pw-o)),.5);}
+ float e=max(0.,H-.40-.2*WGT)/(E-kS-.36);float det=fb3(p*13.+vec2(w2*3.,-T*.6));fd-=(det-.42)*.055;fd-=e*e*.30*(.5+w1);float br=(1.-sst(E-.28,E+.02,T));
+ float n1=fbm(pw*3.1+vec2(w1*2.4,w2*2.2-T*.35)),n2=fbm(pw*6.4+n1*2.7+vec2(T*.2,4.));fd+=(n2-.5)*.10;float m=sst(-.012,.035,fd),in2=clamp(fd*6.,0.,1.);
+ float bi=sst(.30,.72,n1),fo=sst(.38,.70,n2);vec3 pg=mix(kA,kB,sst(.38,.62,w2+.25*(n1-.5)));vec3 body=pg*pg*.05+pg*(bi*bi*.62+.34*fo*fo*bi)*(1.-.35*in2)+hot(pg,.4)*rdg(n2,14.)*bi*.40;c=body*m*br;a=m*mix(.80,.95,in2)*br;
+ c+=pg*exp(-sq((fd-.012)/.016))*br*.42;c+=kA*exp(-max(-fd,0.)*12.)*(1.-m)*br*.22*step(-1.,fd);
+ if(H<0.&&!FRONT){float k=sst(0.,kS,T),d=length((p-vec2(0.,mix(.55,.0,k*k)))*vec2(1.,.72));c+=kA*exp(-sq(d/.016))*1.2+kA*exp(-d*18.)*.35;}
+ if(!FRONT&&q>0.){float n=fbm(p*1.9+vec2(kT*.028,-kT*.02)+w1*.8),v=rdg(n,16.),r=length(p*vec2(.8,1.));c+=mix(kA,kB,w2)*v*q*.09*sst(.12,.42,r)*sst(1.05,.45,r);}
+ return vec4(c,a);}`,
+    /* stars that find each other: points, then lines, then the whole figure rings */
+    stars: `vec2 st(float f){float a=DIR+f/CNT*TAU*.86+(h1(vec2(f,kSeed))-.5)*.75+SPN*.5*(1.-exp(-max(T,0.)*2.))+SPN*kT*.012;float r=.25+.21*h1(vec2(f+9.,kSeed))+(mod(f,2.)*.05);return vec2(cos(a)*1.18,sin(a)*.84)*r*(1.+.5*exp(-max(T-f*.03,0.)*7.))+vec2(0.,-.02);}
+float gls(vec2 p,float s){p/=s;vec2 b=abs(p);float x=exp(-b.x*1.15)*exp(-b.y*13.)+exp(-b.y*1.15)*exp(-b.x*13.),r=length(p);return x*1.1+exp(-r*r*7.)*1.5+exp(-r*2.6)*.16;}
+vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.5,T);if(FRONT){float h=H-.22;if(h<0.||h>.9)return vec4(0.);float r=length(p*vec2(1.,1.25)),R=1.25*eo(h*.36);return vec4(ln(r-R,.0016,kB)*exp(-h*4.)*.7,0.);}
+ float ring=exp(-max(H-.22,0.)*4.2)*step(.22,H),nb=fbm(p*1.7+vec2(kSeed,kT*.02)+.6*fb3(p*2.6-kT*.015)),r=length(p*vec2(.85,1.15));
+ float up=sst(0.,.28,H)*mix(1.,.22,q);vec3 nc=mix(kA,kB,sst(.35,.65,nb+.35*(p.x)));c+=nc*(sst(.36,.85,nb)*.60+rdg(nb,5.)*.10)*exp(-r*r*2.6)*up*(1.+1.2*ring);a=.40*exp(-r*r*3.)*up;
+ vec2 g=p*34.,k=floor(g);float s=h1(k+kSeed);if(s>.86){vec2 o=h2(k+1.)-.5;float d=length(fract(g)-.5-o*.6);c+=hot(nc,.7)*exp(-d*d*mix(160.,40.,(s-.86)*7.))*(.35+.65*pow(.5+.5*sin(kT*(1.+s*2.)+s*90.),2.))*exp(-r*1.4)*sst(0.,.35,H+.1)*mix(1.,.45,q)*.9;}
+ vec2 pr=st(0.);float gp=mix(.05,.032,SPD);
+ for(int i=0;i<12;i++){float f=float(i);if(f>=CNT)break;vec2 s0=st(f);float h=T-kS*.4-f*gp;float j=h1(vec2(f+2.,kSeed));if(h>0.){float pop=1.+2.6*exp(-h*9.),tw=.82+.18*sin(kT*(.9+j)+j*30.);c+=mix(hot(kA,.35),hot(kB,.35),j)*gls(p-s0,(.017+.022*j)*pop*(1.+.9*ring))*min(1.,h*22.)*mix(1.15,.60,q)*tw;}
+  if(i>0){float u,L=length(s0-pr),d=seg(p,pr,s0,u),g2=clamp((T-kS*.4-(f-.6)*gp)*9.,0.,1.);if(g2>0.){float on=sst(g2+.01,g2-.02,u),hd=exp(-sq((u-g2)*L*30.))*(1.-step(1.,g2)),e=min(u,1.-u)*L;c+=ln(d,.0011+.0016*ring,mix(kA,kB,f/CNT))*on*sst(.012,.045,e)*(mix(.62,.20,q)+1.3*ring+.45*q*exp(-sq((u+f-mod(kT*.8,CNT+4.))*3.)));c+=hot(kA,.9)*hd*exp(-d*150.);}}
+  if(f>2.&&mod(f,3.)<.5){vec2 s2=st(f-3.);float u,L=length(s0-s2),d=seg(p,s2,s0,u),e=min(u,1.-u)*L;c+=ln(d,.0009,kB)*sst(.10,.3,H)*sst(.012,.045,e)*(mix(.20,.07,q)+.8*ring);}
+  pr=s0;}
+ if(H>.0)c+=hot(kA,.5)*exp(-dot(p,p)*16.)*exp(-max(H-.0,0.)*7.)*.8;return vec4(c,a);}`,
+    /* weight: the ground answers. Slabs break up round them, light in the cracks, and sink back */
+    quake: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,bot=-kO.y/clamp(uAsp,.62,1.),gy=max(bot+.24,-.34),q=sst(E-.35,E+.5,T),nb=RHY>.45?min(CNT,3.):1.,sh=0.,R=0.,hl=H;
+ for(int i=0;i<3;i++){float f=float(i);if(f>=nb)break;float h=H-f*mix(.24,.15,SPD);if(h>0.){hl=h;R=max(R,(1.5+.5*WGT)*eo(h/1.5)*(1.-.2*(nb-1.-f)));sh+=exp(-h*7.);}}
+ if(!FRONT&&p.y<gy+.10){float z=.20/max(gy+.105-p.y,.008);vec2 w=vec2(p.x*z*1.15,z-1.25)*vec2(1.,.62);float r=length(w),fl=sst(gy+.10,gy+.03,p.y),lod=clamp(z*.35,0.,1.);
+  vec2 id;vec3 v=vor(w*mix(2.2,3.4,ANG)+kSeed,id);float e=v.x*z*.0+v.x,cr=exp(-e*mix(42.,26.,exp(-hl*4.)))*sst(R*1.1,R*.9-.1,r+h1(id)*.35)*exp(-r*.75);
+  float heat=H<0.?0.:exp(-hl*mix(3.2,2.2,WGT));c+=(mix(kA,hot(kB,.5),heat)*cr*(.16+1.7*heat)+kA*exp(-e*7.)*cr*.5*heat)*fl;a=max(a,fl*.55*sst(R+.1,R-.4,r)*(1.-q)*step(0.,H));
+  for(int i=0;i<3;i++){float f=float(i);if(f>=nb)break;float h=H-f*mix(.24,.15,SPD);if(h<0.)continue;float R2=(2.3+WGT)*eo(h/1.4),d=(r-R2);c+=(hot(kA,.5)*exp(-sq(d*(9.-3.*WGT)))+kA*exp(-max(-d,0.)*3.5)*step(d,0.)*.35)*exp(-h*4.8)*fl*1.1*(1.-.6*lod);}
+  c+=kA*q*exp(-e*30.)*exp(-r*1.3)*fl*(.17+.07*sin(kT*.7+h1(id)*TAU));}
+ float n=FRONT?4.:5.+CNT*1.0;for(int i=0;i<10;i++){float f=float(i);if(f>=n)break;float j=h1(vec2(f,kSeed+kLay*5.)),j2=h1(vec2(f+6.,kSeed)),m=n<1.5?0.:(f/(n-1.)-.5)*2.;float x0=m*(FRONT?1.02:.88)+(j-.5)*.10,ds=abs(x0);
+  if(FRONT)x0+=sign(m)*.14;float h=H-ds*mix(.16,.09,SPD)-mod(f,nb)*mix(.24,.15,SPD)*step(1.5,nb);if(h<0.)continue;
+  float dn=sst(.40+.15*j,E-kS+.02,h),up=spr(h*1.,mix(24.,13.,WGT))*(1.-dn),Hh=(FRONT?.22:.18+.30*(1.-ds*.35)*mix(.6,1.1,WGT))*(.55+.75*j2)*up,wd=(.055+.075*j)*(1.+.4*WGT)*(FRONT?1.5:1.),y0=(FRONT?bot-.05:gy-.05-.03*j),lean=m*.42+(j-.5)*.3;
+  float ly=p.y-y0;if(ly<-.10||ly>Hh+.02)continue;float lx=p.x-x0-lean*ly,s=clamp(ly/max(Hh,.01),0.,1.),wj=wd*(1.-pow(s,mix(1.9,1.1,ANG)))*(1.+.10*(ns(vec2(ly*36.,f))-.5)),ap=(j-.5)*wd*.8*(1.-s*.3),ed=wj-abs(lx);if(ed<-.02)continue;float in_=sst(0.,.0025,ed)*sst(-.07,.0,ly);
+  float rl=lx-ap*(1.-s)-.006*(ns(vec2(ly*50.,f+3.))-.5),fc=rl>0.?1.:0.,face=(m>0.?1.-fc:fc);float gr=fb3(vec2(lx*22.,ly*15.)+f*7.);vec3 rock=vec3(.030,.040,.062)*(1.1+1.7*face)*(.55+.9*gr)+kA*.13*face*gr;
+  float hh=exp(-h*3.2),cy=rdg(ns(vec2(lx*26.+gr*2.,ly*13.+f)),12.)*exp(-s*2.8);rock+=hot(kA,.25)*cy*(.25+1.5*hh)+kA*exp(-s*3.6)*(.10+.55*hh);rock+=mix(kA,kB,.5)*(exp(-sq(ed/.0032))*(.30+.55*face)+exp(-sq(rl/.0022))*.34)*(.45+.9*hh);
+  float al=in_*(1.-sst(.6,1.,dn));c=mix(c,rock,al);a=max(a,al*.985);c+=kA*exp(-max(-ed,0.)*60.)*(1.-in_)*.10*hh;}
+ if(H>0.){float ly=p.y-(FRONT?bot:gy),ds=fbm(vec2(p.x*3.2-sign(p.x)*H*.9,ly*3.8-H*.75)+kSeed),k=sst(.38,.80,ds+.18*exp(-hl*3.))*exp(-max(ly,0.)*mix(7.,3.6,DEN))*sst(-.12,.02,ly+.06)*sst(.0,.12,H)*(1.-sst(E*.5,E,T));k*=FRONT?.75:1.;c=mix(c,c*.45+mix(vec3(.10,.11,.13),kB,.30)*(.25+.5*ds),k*.62);a=max(a,k*.52);}
+ if(!FRONT&&sh>.01)c+=kA*exp(-sq((p.y-gy)*3.6))*exp(-p.x*p.x*1.4)*min(sh,1.3)*.55;if(H<0.&&!FRONT)c+=kA*exp(-sq((p.y-gy+.04)*24.))*exp(-p.x*p.x*9.)*sst(0.,kS,T)*.55;
+ return vec4(c,a);}`,
+    /* things that grow: stems curl in from the edges and put out leaves or thorns as they pass */
+    roots: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.35,E+.6,T);p-=vec2(0.,-.05);float r=length(p*vec2(.82,1.)),an=atan(p.y,p.x*.82);
+ for(int i=0;i<9;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f,3.)>1.5;if(fr!=FRONT)continue;float j=h1(vec2(f,kSeed)),sg=(SPN>.35?1.:SPN<-.35?-1.:mod(f,2.)<.5?1.:-1.),a0=DIR+3.14159+(f-(CNT-1.)*.5)*min(TAU/CNT,.95)+(j-.5)*.4,h=H-f*.028+kS*.7;if(h<0.)continue;
+  float R0=(FRONT?.47:.27)+.13*j,k=mix(.85,1.5,j),mx=mix(1.5,2.7,j)*mix(.8,1.1,DEN),s=mod((an-a0)*sg,TAU),g=mx*eo(h/mix(1.1,1.9,WGT)),wv=mix(.012,.030,1.-ANG);
+  float rs=R0+.72*exp(-s*k),dr=-.72*k*exp(-s*k),l=.72*(1.-exp(-s*k))+R0*s;if(s>mx+.25)continue;float v=(r-rs-wv*sin(l*15.+f*2.))/sqrt(1.+sq(dr/max(rs,.05)));
+  float th=mix(.017,.036,WGT)*(FRONT?1.4:1.)*(1.-.86*s/max(g,.01))*sst(g,g-.12,s)*(1.+.22*(ns(vec2(l*30.,f))-.5));float gl=.72*(1.-exp(-g*k))+R0*g,ret=sst(E*.62-kS,E-kS+.05,H-j*.1),live=(1.-ret);
+  vec3 col=mix(kA,kB,j*.35);float m=sst(.0025,-.001,abs(v)-th)*step(.0008,th),li=.5+.5*clamp(v/max(th,.001),-1.,1.);vec3 bark=col*col*(.07+.38*li*li)+col*pow(ns(vec2(l*9.,v*170.)),3.)*.35;
+  float tip=exp(-abs(l-gl)*7.)*exp(-max(h-.35,0.)*4.);
+  float P=mix(.125,.090,DEN)*(FRONT?1.4:1.),lc=(floor(l/P)+.5)*P,id=floor(l/P),sd=mod(id,2.)<.5?1.:-1.,j3=h1(vec2(id,f+kSeed)),gw=sst(0.,.22,gl-lc-.02)*sst(1.,.86,lc/max(.01,.72*(1.-exp(-mx*k))+R0*mx))*sst(0.,.10,lc);vec2 b=vec2(l-lc+P*.32,v*sd-th*.6);float lm=0.,le=9.;
+  if(ANG>.7){float Lt=P*.55*(.6+.6*j3)*gw,y=b.y/max(Lt,1e-3),x=b.x-y*Lt*.45;le=(1.-y)*P*.13-abs(x);lm=y>-.3&&y<1.?sst(0.,.002,le):0.;if(y<0.||y>1.)le=9.;}
+  else{vec2 e=rot(.72)*b;float Lt=P*mix(1.05,1.45,j3)*gw,x=e.x/max(Lt,1e-3);le=Lt*.27*pow(max(0.,sin(3.14159*pow(clamp(x,0.,1.),.72))),1.15)-abs(e.y);lm=x>0.&&x<1.?sst(0.,.002,le):0.;if(x<=0.||x>=1.)le=9.;li=mix(li,e.y>0.?.95:.45,lm);}
+  if(gw<.03)lm=0.;vec3 lf=mix(kB,kA,ANG>.7?.3:j3)*(.14+.52*li*li)+hot(kA,.55)*exp(-sq(le/.0022))*.42;
+  c=mix(c,lf,lm*live);a=max(a,lm*.93*live);c=mix(c,bark,m*live);a=max(a,m*.96*live);c+=hot(col,.4)*exp(-sq((v-th*.75)/.0016))*step(.001,th)*live*.75;c+=hot(kA,.5)*(exp(-length(vec2((l-gl)*.6,v))*60.)*1.1)*step(h,1.)*exp(-max(h-.3,0.)*6.);
+  float fl=exp(-sq((l-mod(H*2.6-j*.3,3.))*5.))*exp(-H*1.4)*step(0.,H);c+=hot(kB,.35)*exp(-abs(v)*90.)*fl*live*1.1*step(s,g);c+=col*exp(-abs(v)*30.)*tip*.22;
+  if(!FRONT&&q>0.){float pl=exp(-sq((l-mod(kT*.22+j*2.,3.2))*5.));c+=ln(v,.0012,col)*q*(.10+.42*pl)*sst(mx,mx-.4,s)*step(s,mx);c+=mix(kB,kA,j3)*q*lm*(.055+.10*pl);}}
+ if(!FRONT&&H>0.)c+=kA*exp(-r*r*7.)*exp(-H*4.5)*.42;return vec4(c,a);}`,
+    /* heavy cloth of mist and light that closes over them and parts */
+    veil: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.45,E+.6,T);vec2 g=rot(DIR-1.5708)*p;float t=kT*(.35+.5*SPD),y=g.y;
+ for(int z=0;z<2;z++){float Z=float(z),s=g.x+.05*sin(y*2.6+t+Z)*(.4+SPD)-.02;float sd=s<0.?-1.:1.,x=abs(s);
+  float cl=FRONT?.70:.92,o=H<0.?mix(1.15,.10+.16*Z,eo(T/max(kS,.05)*.36)):mix(.10+.16*Z,(FRONT?1.25:.78)+.28*Z,1.-exp(-max(H-Z*.05,0.)*mix(5.4,3.0,WGT)));float tr=(fb3(vec2(y*mix(2.,7.,ANG)+sd*3.,t*.7+Z*4.))-.5)*mix(.16,.42,ANG);float d=x-o-tr*.45-sd*SPN*.10*y;if(d<-.05)continue;
+  float w=fb3(vec2(x*1.5+sd*7.,y*.62-t*.6+Z*3.)),ph=(CNT+1.)*7.5*pow(max(d,0.)+.02,.62)+w*3.6+sd*kSeed+Z*2.-t*.8,fo=.5+.5*sin(ph),sh=fo*fo,rm=pow(fo,5.),strk=ns(vec2(ph*2.3,y*1.6-t)),in_=sst(-.004,.012,d);
+  float vg=sst(-.75,.35,y)*.75+.25,out_=1.-sst(E*.50,E-.02,T)*(1.),k=in_*out_;vec3 col=mix(kA,kB,clamp(w*1.3-.15+Z*.25,0.,1.));
+  vec3 bd=col*col*.10+col*sh*(.22+.26*strk)*vg+col*rm*(.10+.30*strk)*vg;float fr=exp(-max(d,0.)*4.);bd+=col*fr*.16;
+  c=mix(c,bd,k*.92);a=max(a,k*mix(.90,.62,sh)*(FRONT?.82:.92));c+=ln(d,.0015,mix(col,kB,.5))*out_*(.30+.45*exp(-abs(H)*5.));c+=col*exp(-max(-d,0.)*22.)*(1.-in_)*out_*.20;
+  if(!FRONT&&Z<.5&&q>0.){float xx=max(x-.34,0.),p2=(CNT+1.)*5.*pow(xx+.02,.6)+w*4.+sd*2.-kT*.10,f2=pow(.5+.5*sin(p2),5.);c+=col*f2*q*.12*vg*sst(.34,.62,x)*(.7+.3*sin(kT*.3+x*3.));}}
+ if(!FRONT&&H>0.){float r=length(p);c+=mix(kA,kB,.5)*exp(-r*r*6.)*exp(-H*4.5)*.50;c+=kA*exp(-sq(g.x*7.))*exp(-H*7.)*.45;}
+ return vec4(c,a);}`,
+    /* one white beam comes in and leaves as many: light through cut stone */
+    prism: `float pol(vec2 p,float n,float R){float a=atan(p.y,p.x),s=TAU/n;return cos(floor(.5+a/s)*s-a)*length(p)-R;}
+vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.6,T);vec2 o=vec2(0.,-.04),g=rot(DIR)*(p-o);float r=length(g),an=atan(g.y,g.x),live=1.-sst(E*.6,E,T),sp=mix(.34,.72,DEN)*(CNT<3.5?.75:1.)*(1.-.45*WGT*step(CNT,3.5));
+ float hd=-2.+2.*eo(T/max(kS,.05)*.40);if(!FRONT){float in_=sst(hd,hd-.05,g.x)*step(g.x,.0)*(H<0.?1.:exp(-H*3.2)),w=mix(.0024,.0085,WGT);c+=(ln(g.y,w,kA)*1.25+kA*exp(-abs(g.y)*22.)*.28)*in_*sst(0.,.05,T);}
+ if(H>0.){float L=2.2*eo(H*.7);for(int i=0;i<9;i++){float f=float(i);if(f>=CNT)break;float j=h1(vec2(f,kSeed)),m=CNT<1.5?0.:f/(CNT-1.)*2.-1.;if((FRONT)!=(mod(f+floor(CNT*.5),4.)==2.))continue;float th=m*sp+(j-.5)*.05+SPN*.4*exp(-H*3.)+(ANG<.4?.015*sin(kT*.6+f):0.),da=an-th;da-=TAU*floor(da/TAU+.5);if(abs(da)>1.2)continue;
+   float d=r*sin(da),W=mix(.0025,.006,WGT)+r*mix(.030,.012,ANG)*(1.+1.2*WGT)*(.6+.8*j)*(1.+.6*exp(-H*7.)),x=d/W;vec3 col=mix(kA,kB,(m+1.)*.5);
+   float sb=ANG>.6?sst(1.08,.92,abs(x)):exp(-x*x*1.3),du=.62+.38*ns(vec2(x*2.2+f*5.,r*3.-kT*.8))+.25*pow(ns(vec2(x*6.+f,r*8.-kT*.5)),4.);float ey=exp(-r*mix(1.35,.8,WGT))*sst(L,L-.25,r)*step(0.,cos(da));
+   float e=ey*(exp(-H*mix(3.6,2.4,WGT))*1.35+.42*live*exp(-H*1.1));c+=col*sb*du*e*.95+hot(col,.8)*exp(-x*x*9.)*e*.55+(ANG>.6?hot(col,.5)*exp(-sq((abs(x)-1.)*7.))*e*.45:vec3(0.));
+   c+=col*sb*du*exp(-r*1.5)*q*(FRONT?.03:.085)*(.75+.25*sin(kT*.35+f*1.3));}}
+ if(!FRONT){float n=ANG>.55?(CNT<5.?4.:6.):3.+step(5.5,CNT)*2.;for(int k=0;k<3;k++){float f=float(k),h=H-f*.05+.05;if(h<0.)continue;float op=spr(h,mix(16.,9.,WGT)),R=(.115+.095*f)*op,ro=(mod(f,2.)<.5?1.:-1.)*(f*.52+SPN*.5+.9*exp(-h*4.)+kT*.03);vec2 z=rot(ro)*g;float d=pol(z,n,R),m=sst(.002,-.002,d);vec3 col=mix(kA,kB,f*.5);
+   float fc=.5+.5*cos(floor(.5+atan(z.y,z.x)/(TAU/n))*2.4+f*2.+kT*.12),lv=live*(1.-.2*f);c+=col*m*(.05+.22*fc*fc)*lv+col*m*exp(d*30.)*.32*lv;a=max(a,m*.20*lv);c+=ln(d,.0016,col)*(.55+1.3*exp(-max(H,0.)*5.))*lv;c+=ln(d,.0010,col)*q*.13+col*m*fc*q*.022;}
+  c+=hot(kA,.75)*exp(-r*r*70.)*(H<0.?sst(-.10,0.,H)*.9:exp(-H*6.)*2.)+kA*exp(-r*r*6.)*(H<0.?0.:exp(-H*4.2))*.5;}
+ else if(H>0.)for(int k=0;k<4;k++){float f=float(k);vec2 z=g-vec2(-.30-.27*f+.10*H,0.);float R=.018+.030*h1(vec2(f,kSeed)),d=pol(z,6.,R);vec3 col=mix(kB,kA,f*.33);c+=col*(sst(.002,-.002,d)*.13+exp(-sq(d/.0022))*.20)*exp(-H*3.4)*sst(0.,.08,H);}
+ return vec4(c,a);}`,
+    /* many small things with one mind. The bodies are the instanced points below; this is the pull they leave in the air */
+    swarm: `vec4 sig(vec2 p,vec2 uv){if(FRONT)return vec4(0.);vec3 c=vec3(0.);float q=sst(E-.4,E+.5,T),r=length(p*vec2(.9,1.)),an=atan(p.y,p.x),sg=SPN<0.?-1.:1.;float lr=log(r+.04),u=an*sg/TAU+lr*.42+T*.22+kT*.012;
+ float n=fb3(vec2(fract(u)*6.,lr*3.+T*.7)),n2=fb3(vec2(abs(fract(u*2.)-.5)*7.,lr*4.2+T*1.1+4.)),arm=pow(.5+.5*cos((u*CNT)*TAU*.5*2.+n2*2.2),4.);float in_=sst(0.,kS+.06,T)*exp(-max(H-.05,0.)*2.9);
+ float ring=exp(-sq((r-.30)*mix(7.,5.,DEN)));c+=mix(kA,kB,n)*arm*(.25+.75*n2)*exp(-r*1.5)*sst(.05,.26,r)*in_*.80;c+=kA*rdg(n2,9.)*exp(-r*2.)*in_*.4;
+ float a=exp(-r*r*7.)*.55*sst(0.,kS,T)*(1.-sst(.1,E-kS,H));if(H>0.){float R=1.3*eo(H*.40);c+=ln(r-R,.0020,kA)*exp(-H*4.5)*.75+hot(kB,.3)*exp(-r*r*20.)*exp(-H*6.5)*.95+kA*exp(-r*r*4.)*exp(-H*4.)*.35;}
+ c+=mix(kA,kB,n)*q*arm*ring*.075;return vec4(c,a);}`
+  };
+  SIG.bloom = "#define PIN(n) (3.14159/(n))\n" + SIG.bloom;
+
+  /* ----- secondary motion: a few hundred points of matter, each a small drawn thing, placed by its number alone, so nothing is ever stored or updated -----
+     burst: [where they start (0 middle, 1 along the floor, 2 a ring, 3 along the stroke, 4 a flock, 5 from above), speed, spread, gravity, drag, what they are, size, life, how many]
+     idle: [what they are, rise, drift, wobble, size, how many] */
+  const SH = { mote: 0, streak: 1, petal: 2, shard: 3, leaf: 4, ash: 5, grain: 6, bubble: 7, glint: 8, dart: 9 };
+  const PTS = {
+    cuts: { burst: [3, 1.5, .5, -.5, 4, SH.streak, .5, .55, 46], idle: [SH.mote, .01, .02, .5, .45, 8] }, volley: { burst: [3, 1.9, .35, -.35, 3.4, SH.streak, .5, .6, 50], idle: [SH.mote, .012, .03, .4, .45, 9] },
+    shatter: { burst: [0, 1.7, 1, -.75, 2.6, SH.shard, 1.15, 1.1, 74], idle: [SH.shard, -.018, .008, .5, .7, 11] }, blaze: { burst: [1, 1.5, .4, .55, 2.2, SH.mote, .62, 1, 120], idle: [SH.mote, .085, .02, 1, .5, 20] },
+    tide: { burst: [1, 1.35, .75, -1.7, 1.3, SH.bubble, .62, .95, 84], idle: [SH.bubble, .05, .012, 1, .7, 13] }, bloom: { burst: [2, .95, 1, -.13, 2.4, SH.petal, 1.2, 1.35, 44], idle: [SH.petal, -.045, .03, 1.2, 1.05, 13] },
+    gale: { burst: [2, 1.2, .5, .06, 2, SH.leaf, .72, 1.1, 40], idle: [SH.streak, .012, .12, .8, .4, 12] }, thunder: { burst: [0, 1.9, 1, -.9, 3, SH.streak, .55, .5, 70], idle: [SH.glint, .02, .015, .4, .55, 9] },
+    orbit: { burst: [2, .7, 1, 0, 3, SH.glint, .8, .9, 34], idle: [SH.mote, .012, .012, .6, .55, 13] }, chains: { burst: [2, 1.1, 1, -1, 2.6, SH.shard, .62, .8, 44], idle: [SH.ash, -.016, .012, .8, .6, 9] },
+    clock: { burst: [2, 1.2, 1, -.35, 3, SH.streak, .42, .55, 46], idle: [SH.glint, .008, .01, .3, .5, 10] }, ink: { burst: [0, 1.05, 1, -.28, 2.3, SH.bubble, .95, 1.05, 32], idle: [SH.mote, -.02, .012, 1, .8, 10] },
+    stars: { burst: [2, .55, 1, 0, 2.6, SH.glint, 1, 1.1, 38], idle: [SH.glint, .004, .005, .3, .72, 16] }, quake: { burst: [1, 1.75, .65, -2.5, 1, SH.shard, 1.25, 1.05, 70], idle: [SH.ash, .025, .012, .8, .55, 11] },
+    roots: { burst: [2, .8, 1, -.18, 2.4, SH.leaf, 1.1, 1.3, 38], idle: [SH.leaf, -.035, .03, 1.1, .9, 10] }, veil: { burst: [0, .6, 1, .05, 2.2, SH.ash, .8, 1.2, 40], idle: [SH.mote, .014, .02, 1.2, .7, 14] },
+    prism: { burst: [0, 1.4, .8, 0, 3, SH.glint, .9, .85, 40], idle: [SH.glint, .01, .008, .4, .6, 12] }, swarm: { burst: [4, 1, 1, 0, 1, SH.dart, 1, 1, 420], idle: [SH.dart, .01, .05, 1, .8, 26] } };
+  /* a champion's weather decides what drifts about afterwards, so two of one family still leave different things in the air */
+  const DRIFT = { petals: SH.petal, leaves: SH.leaf, feathers: SH.leaf, stars: SH.glint, glints: SH.glint, bubbles: SH.bubble, shards: SH.shard, ash: SH.ash, snow: SH.mote, embers: SH.mote, sand: SH.grain };
+  const PV = `#define TAU 6.2831853
+uniform vec2 kO;uniform float kT,kS,kE,kSeed,kMode;uniform vec4 kP,kQ,kU,kV,kW;uniform vec2 kX;
+float hn(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
+mat2 R2(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 fly(float i,float t,out float lf){float a=hn(i+1.3),b=hn(i*1.7+4.1),c=hn(i*2.3+7.7),sp=kU.y*(.25+1.05*b*b)*(.7+.5*kP.z),k=kV.x,e=(1.-exp(-k*t))/k,bot=-kO.y/clamp(uAsp,.62,1.);vec2 o,v;float w=kU.x;lf=1.;
+ if(w<.5){float an=a*TAU;o=vec2(0.,-.05)+vec2(cos(an),sin(an))*.05;v=vec2(cos(an),sin(an))*sp;v=mix(v,vec2(cos(kP.x),sin(kP.x))*sp*(1.+(a-.5)*.4)+v*.45,1.-kU.z);}
+ else if(w<1.5){float x=(a-.5)*2.;x=x*abs(x);o=vec2(x*1.1,bot+.10+.06*c);v=vec2(x*.8+(c-.5)*.5+cos(kP.x)*.4,1.)*sp*vec2(kU.z*1.3,.95)*(1.15-.45*abs(x));}
+ else if(w<2.5){float an=a*TAU;o=vec2(cos(an)*1.1,sin(an)*.8)*(.16+.20*c);v=vec2(cos(an),sin(an))*sp;v=R2(kQ.z*1.3)*v;}
+ else{vec2 d=vec2(cos(kP.x),sin(kP.x));o=d*(a-.5)*1.3+vec2(-d.y,d.x)*(c-.5)*.24+vec2(0.,-.05);v=d*sp*(.55+.6*b)+vec2(-d.y,d.x)*(hn(i+9.)-.5)*sp*kU.z*1.5;}
+ vec2 p=o+v*e+vec2(0.,kU.w)*t*t*.5;p=R2(kQ.z*.5*(1.-exp(-t*1.5)))*p;p+=.012*vec2(sin(t*5.+a*30.),cos(t*4.+c*30.))*t;return p;}
+/* a flock: everything comes in along spirals, closes round the middle at the strike, bursts, and thins out into a loose ring */
+vec2 flock(float i,float T,out float lf){float a=hn(i+1.3),b=hn(i*1.7+4.1),c=hn(i*2.3+7.7),sg=kQ.z<0.?-1.:1.,g=floor(a*kP.y),H=T-kS-.05-.06*c;float th=kP.x+g/kP.y*TAU+(b-.5)*.9,in_=clamp(T/(kS+.05),0.,1.),r;
+ float r0=1.45+.5*c,r1=.20+.13*b;r=mix(r0,r1,1.-pow(1.-in_,2.4));if(H>0.)r=r1+(.95+.6*kP.z)*(.15+b*b)*(1.-exp(-H*4.6))-.05*H;float w=sg*(2.6*in_*in_*(1.+.6*c)+max(H,0.)*(1.3+1.4*c)*exp(-H*.8));th+=w+.18*sin(T*7.+b*40.);
+ vec2 p=vec2(cos(th)*1.18,sin(th)*.86)*r+vec2(0.,-.05);p+=.028*vec2(sin(T*9.+i),cos(T*8.+i*1.7))*(.4+kP.w);lf=sst(0.,.08,T-.05*c)*(1.-sst(.30+.55*b,.62+.55*b,H/(kE-kS)));return p;}
+void pt(int n,vec4 r0,vec4 r1,out vec2 pos,out vec2 size,out float rt,out vec4 col){pos=vec2(9.);size=vec2(0.);rt=0.;col=vec4(0.);float i=float(n)+kSeed*37.,z=hn(i*3.1+2.),fr=step(.60,z); float k=clamp(uAsp,.62,1.),al=0.,sz=0.,sh,st=1.;vec2 p,d=vec2(0.,1.);float c=hn(i*5.3+1.);float vK=c,vF=0.;
+ if(kMode<.5){sh=kV.y;float t=kT-kS-.10*hn(i*7.7)*(kU.x>.5?1.6:1.),lf;
+  if(kU.x>3.5){if(kT>kE+.1)return;p=flock(i,kT,lf);vec2 p2=flock(i,kT-.014,lf);d=p-p2;al=lf;sz=.0105*(.55+.9*c);st=1.+min(3.4,length(d)*62.);}
+  else{if(t<=0.)return;p=fly(i,t,lf);vec2 p2=fly(i,max(0.,t-.012),lf);d=p-p2;float L=kV.w*(.45+.75*hn(i*9.1));if(t>L)return;al=sst(0.,.03,t)*(1.-sst(L*.45,L,t));sz=.0105*(.45+1.1*c*c);if(sh>.5&&sh<1.5)st=1.+min(14.,length(d)*420.);}
+  sz*=kV.z*(1.+.35*kQ.y);}
+ else{sh=kW.x;float L=7.+6.*c,ph=kT/L+hn(i*4.7)*9.,cy=floor(ph),t=(ph-cy);float a=hn(i+cy*17.3),b=hn(i*1.9+cy*5.1);vec2 fl=vec2(kW.z*cos(kP.x)+kQ.z*.008,kW.y);p=vec2((a-.5)*2.1,(b-.5)*1.1)+fl*L*(t-.5)*1.+kW.w*.018*vec2(sin(kT*.5+i),cos(kT*.41+i*2.));d=vec2(-.3+.6*c,1.);if(sh>.5&&sh<1.5){d=vec2(cos(kP.x),sin(kP.x));st=9.;}
+  if(sh>8.5){float th=i*2.4+kT*.22*(kQ.z<0.?-1.:1.)*(.6+c),r=.30+.26*b;vec2 e=vec2(cos(th)*1.2,sin(th)*.8);p=e*r+.02*vec2(sin(kT+i),cos(kT*1.2+i));d=vec2(-sin(th)*1.2,cos(th)*.8)*(kQ.z<0.?-1.:1.);st=1.7;}
+  al=sst(0.,.22,t)*(1.-sst(.72,1.,t))*sst(kE-.5,kE+.8,kT)*(.35+.4*hn(i*8.1));sz=.0072*(.45+c*c)*kX.x;}
+ float nr=fr*sst(.60,1.,z);float big=sst(.90,1.,z)*fr;sz*=mix(.75,1.25,nr)*(1.+1.6*big);al*=mix(1.,.40,big);vF=big;
+ vec2 bp=p-vec2(0.,-.05);bp.y*=bp.y<0.?.62:1.;al*=mix(sst(.10,.30,length(bp)),mix(.25,1.,sst(.07,.20,length(p))),fr);
+ bool tum=sh>1.5&&sh<5.5;float spn=(kMode<.5?6.*exp(-max(kT-kS,0.)*1.2)+1.:.6)*(c-.5)*2.;rt=st>1.01||sh>8.5?atan(d.y,d.x):sh>7.5?0.:c*TAU+kT*spn;vec2 l=vec2(st,1.);float bk=0.;if(tum){float fl=cos((kMode<.5?kT*5.:kT*.9)*(1.+c)+c*20.);l.y*=.30+.70*abs(fl);vK=fract(c+.12*fl);bk=fl>0.?0.:10.;}
+ size=l*sz*k*(sh<.5?1.9:sh>7.5&&sh<8.5?3.4:sh>1.5&&sh<2.5?2.:sh>3.5&&sh<4.5?2.:sh>5.5&&sh<6.5?.75:1.55);pos=uFace+p*k;float w=hn(i*6.1);col=vec4(w*w*.85,sh+.49*clamp(vF,0.,1.)+bk,vK,al);}`;
+  /* col carries what it is, how blurred, and which side it shows: a colour, a kind and a number packed into four */
+  const PF = `uniform vec3 kA,kB;
+vec4 dot4(vec2 q,vec4 col){vec2 p=q;float back=step(9.9,col.g),g=col.g-back*10.,vS=floor(g+.001),bl=clamp((g-vS)*2.04,0.,1.),vK=col.b,vA=col.a;vec3 vC=mix(kA,kB,col.r);float r=length(p),s=mix(.16,.7,bl),a=0.,m=0.;vec3 h=mix(vC,vec3(1.,.99,.95),.7),c=vec3(0.);
+ if(vS<.5||vS>5.5&&vS<6.5){float k=exp(-r*r*mix(9.,2.6,bl));c=mix(vC,h,sst(.5,1.,k)*(1.-bl))*k+vC*exp(-r*r*2.4)*.30*(1.-bl);c*=sst(1.,.7,r);a=k*.20;}
+ else if(vS<1.5){float w=(1.-abs(p.y)),hd=p.x*.5+.5;float k=exp(-p.y*p.y*mix(16.,5.,bl))*hd*hd*sst(1.,.86,p.x);c=mix(vC,h,hd*hd)*k*1.35;}
+ else if(vS<2.5){float x=p.x*.5+.5,w=.62*pow(max(0.,sin(3.14159*pow(x,.70))),.8)*(1.-.18*sst(.8,1.,x)),e=w-abs(p.y);m=sst(0.,s,e);float cr=exp(-abs(p.y)*22.);c=vC*(.22+.55*x+.18*step(0.,p.y))*mix(1.,.5,back)+h*cr*.16+h*exp(-e*e*260.)*.25*(1.-bl);a=m*.85;c*=m;}
+ else if(vS<3.5){vec2 q=p;float k=vK*2.;float d=max(max(-q.y-.62,q.y*.62+q.x*(.75+.3*k)-.52),q.y*.72-q.x*(.62+.5*fract(k*3.))-.50);m=sst(0.,-s*.5,d);float f=q.x*.7+q.y*.4>(vK-.5)*.5?1.:0.;c=(vC*mix(.18,.62,f)*mix(1.,.55,back)+h*sst(-.14,-.02,d)*.55*(1.-bl)+h*step(.90,vK)*f*.5)*m;a=m*.88;}
+ else if(vS<4.5){float x=p.x*.5+.5,w=.40*pow(max(0.,sin(3.14159*pow(x,.82))),1.25),y=p.y-.22*sin(x*3.1)+.10,e=w-abs(y);m=sst(0.,s*.7,e);c=(vC*(.20+.42*step(0.,y)+.25*x)*mix(1.,.55,back)+h*exp(-abs(y)*26.)*.26)*m;a=m*.88;}
+ else if(vS<5.5){float an=atan(p.y,p.x),w=.52+.20*sin(an*3.+vK*30.)+.13*sin(an*7.+vK*70.),e=w-r;m=sst(0.,s,e);c=(vC*.20*mix(1.4,.7,back)+vC*exp(-abs(e)*9.)*.55)*m;a=m*.62;}
+ else if(vS<7.5){float e=abs(r-.72);c=vC*exp(-e*e*mix(170.,20.,bl))*.75+h*exp(-dot(p-vec2(-.28,.34),p-vec2(-.28,.34))*46.)*.9+vC*sst(.76,.1,r)*.10;a=sst(.80,.70,r)*.16;}
+ else if(vS<8.5){vec2 b=abs(p);float k=exp(-b.x*4.2)*exp(-b.y*34.)+exp(-b.y*4.2)*exp(-b.x*34.);c=(h*k+h*exp(-r*r*70.)+vC*exp(-r*6.)*.35)*sst(1.,.75,r);if(bl>.3)c=vC*exp(-r*r*3.)*.5;}
+ else{float x=p.x,w=.40*(1.-x)*.5,y=abs(p.y),wing=sst(.26,.04,abs(x+y*1.15-.30))*sst(.95,.25,y),bd=sst(.17,.0,y)*sst(-.8,.55,x)*sst(.92,.70,x);m=clamp(wing*.8+bd,0.,1.);c=(mix(vC*.55,h,sst(.2,.8,x))*m)*1.05+vC*exp(-r*r*4.)*.14;a=m*.45;}
+ c=min(c,vec3(1.));return vec4(c*c*vA*(1.2+1.6*max(c.r,max(c.g,c.b))),a*vA);}`;
+
+  /* ----- running them. WORLD keeps the programs and makes them ready before they are needed ----- */
+  const TAU = Math.PI * 2, R = document.documentElement, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), full = () => FLOW.lv() === 2, lit = () => typeof WORLD !== "undefined" && WORLD.on;
+  const seedOf = id => { let n = 7; for (const c of id || "x") n = (n * 31 + c.charCodeAt(0)) % 9973; return n / 997; };
+  /* seconds. The heavier they are, the longer it gathers and the longer it takes */
+  const timing = w => ({ strike: .13 + .17 * w, end: 1.1 + .3 * w });
+  let film = null; /* film strips hold the clock at one moment */
+  const STAYS = new Set(["orbit", "gale", "blaze", "tide"]); /* the front half of these goes on afterwards, very low; the others leave the front to a few drifting points */
+  const uni = (s, id, o, T, tm) => { const [dir, n, spd, ang, den, wt, spin, rhy] = s.p, asp = o.kit.asp; return { kO: [o.face[0] / asp + .5, o.face[1] + .5], kT: T, kS: tm.strike, kE: tm.end, kSeed: seedOf(id), kP: [dir * TAU / 360, n, spd, ang], kQ: [den, wt, spin, rhy], kA: rgb(s.a), kB: rgb(s.b) }; };
+  function draw(o, sig){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const den = s.p[4], tm = timing(s.weight), T = film != null ? film : o.sec, idle = T > tm.end + .9, few = o.kit.tier < 1 ? 1.6 : 1, U = uni(s, o.id, o, T, tm), c = PTS[sig], q = c.burst, i = c.idle;
+    /* the kit is asked for both kinds of points even when only one shows, so the programs are there before the first press; a kind that isn't due draws a single point nobody sees */
+    o.kit.pass("soul-" + sig, LIB + SIG[sig] + MAIN, { ...U, kPx: 1 / Math.max(320, o.gl.drawingBufferHeight), kFr: idle && !STAYS.has(sig) ? 0 : 1 }, { blend: "over" });
+    const w = DRIFT[s.air], k = w == null || sig === "swarm" ? i[0] : w, fall = /snow|petals|leaves|feathers|ash/.test(s.air), P = { ...U, kU: q.slice(0, 4), kV: q.slice(4, 8), kW: [k, k !== i[0] && fall ? -.045 : i[1], i[2], i[3]], kX: [i[4] * (k === SH.leaf || k === SH.petal ? 1.15 : 1), 0] };
+    if (T < tm.end + .5) o.kit.points("soul-bits", { n: Math.round(q[8] * (.55 + .75 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 0 }, { blend: "over" });
+    if (T > tm.end - .5) o.kit.points("soul-bits", { n: Math.round(i[5] * (.7 + .6 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 1 }, { blend: "over" }); }
+  /* a small answer in the champion's own matter, for a press inside their page: a ring that suits them and a handful of what they leave in the air */
+  const SPARK = `uniform vec3 kA,kB;uniform vec4 kP,kQ;uniform float kT,kPow;
+vec4 fx(vec2 p,vec2 uv){p-=uFace;float r=length(p),a=atan(p.y,p.x),k=1.-exp2(-9.*kT),R=(.02+.075*kPow)*k,f=max(3.,floor(kP.y))*.5,j=mix(1.+.10*sin(a*f*2.+kT*3.),1./max(.35,cos(mod(a+kQ.z*kT*2.+kP.x,6.2831853/max(3.,floor(kP.y)))-3.1415927/max(3.,floor(kP.y)))),kP.w*.6),d=abs(r*j-R*(1.+.0*j)),w=mix(.0012,.0034,kQ.y);
+ float on=1.-sst(.12,.42,kT);vec3 c=mix(kA,vec3(1.),.5)*exp(-sq(d/w))*on+kA*exp(-d*70.)*.35*on+kA*exp(-r*r*mix(900.,420.,kPow))*exp(-kT*13.)*1.2;return vec4(c*c*2.,0.);}`;
+  function flick(o){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const pw = o.params.power || 1, T = film != null ? film : o.sec, U = uni(s, o.id, o, T, { strike: 0, end: .6 }), q = PTS[s.sig].burst, [x, y] = o.face, r = .16 * pw + .03;
+    o.kit.pass("soul-spark", SPARK, { ...U, kPow: pw }, { blend: "over", box: [x - r, y - r, x + r, y + r] });
+    o.kit.points("soul-bits", { n: Math.round(16 * pw + 6), vert: PV, frag: PF }, { ...U, kSeed: U.kSeed + (o.params.turn || 0), kU: [0, .55 * pw, 1, q[3] * .5], kV: [5, q[0] > 3 ? SH.dart : q[5], q[6] * .62, .5], kW: [0, 0, 0, 0], kX: [1, 0], kMode: 0 }, { blend: "over" }); }
+  let turn = 0;
+  function spark(x, y, power = 1){ const s = worn && of(worn); if (!s || !full() || !isFinite(x) || !isFinite(y)) return; const pw = Math.max(.3, Math.min(1.6, power)); if (!lit()) { FX.burst(x, y, 40 * pw, s.a, .5 * pw); return; } turn = (turn + 1) % 97; WORLD.play("soul-spark", { id: s.id, at: { x, y }, face: { x, y }, ms: 620, params: { power: pw, turn } }); }
+
+  /* ----- who is who ----- */
+  let DB = {}, worn = null; const memo = new Map();
+  /* the world's own weather is one of its fourteen kinds; what an identity calls it decides what drifts close by (DRIFT) */
+  const SKY = { ash: "dust", sleet: "snow", smoke: "mist", feathers: "motes", glints: "stars", shards: "dust" };
+  /* how a name arrives, by family: cut in, driven in straight, pressed like metal, opened, come out of smoke, or lit */
+  const NAMES = { cuts: "cut", volley: "drive", shatter: "press", blaze: "smoke", tide: "open", bloom: "open", gale: "drive", thunder: "cut", orbit: "lit", chains: "press", clock: "press", ink: "smoke", stars: "lit", quake: "press", roots: "open", veil: "smoke", prism: "lit", swarm: "smoke" };
+  /* a colour light enough to read on Rift's dark ground (7 to 1), still theirs */
+  const lum = c => { const [r, g, b] = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ink = h => { let c = rgb(h), n = 0; while ((lum(c) + .05) / .0575 < 7 && n++ < 24) c = c.map(v => v + (1 - v) * .08); return "#" + c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join(""); };
+  function of(id){ let s = memo.get(id); if (s) return s; const d = DB[id]; if (!d) return null; const ms = timing(d.p[5]).end * 1000; s = { id, realm: d.realm, air: d.weather[0], weather: { kind: SKY[d.weather[0]] || d.weather[0], amount: d.weather[1] }, sig: d.sig, p: d.p, weight: d.p[5], a: d.a, b: d.b, ink: ink(d.a), mood: d.mood, name: NAMES[d.sig], params: { ms } }; memo.set(id, s); return s; }
+
+  /* ----- the page wears them: three colours and a realm on :root while a champion is open ----- */
+  function wear(id = mode === "champ" && current || null){ const s = id && of(id); if (worn === (s ? id : null)) return; worn = s ? id : null; const S = R.style; if (!s) { for (const k of ["a", "b", "ink"]) S.removeProperty("--soul-" + k); delete R.dataset.realm; delete R.dataset.soul; return; } S.setProperty("--soul-a", s.a); S.setProperty("--soul-b", s.b); S.setProperty("--soul-ink", s.ink); R.dataset.realm = s.realm; R.dataset.soul = s.sig; }
+  /* their name comes in the way they do. Only what the entrance itself doesn't move is moved here (the shape it is cut to, its light), so the two never pull at one element */
+  function name(el, id){ const s = of(id); if (!s || !el || !full()) return; const w = s.weight, ms = 300 + 260 * w, N = { cut: [[{ clipPath: "polygon(0 0,0 0,-12% 100%,-12% 100%)" }, { clipPath: "polygon(0 -10%,118% -10%,106% 110%,-12% 110%)" }], ms * .7, "cubic-bezier(.1,.9,.2,1)"], drive: [[{ clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% -4% -10% 0)" }], ms * .9, "cubic-bezier(.12,.85,.2,1)"],
+      press: [[{ filter: "brightness(3.2) blur(3px)" }, { filter: "brightness(1.7) blur(0)", offset: .4 }, { filter: "none" }], ms * 1.5, "cubic-bezier(.2,.8,.2,1)"], open: [[{ clipPath: "inset(-10% 50% -10% 50%)", filter: "blur(2px)" }, { clipPath: "inset(-10% -4% -10% -4%)", filter: "none" }], ms * 1.4, "cubic-bezier(.2,.7,.2,1)"],
+      smoke: [[{ filter: "blur(12px) brightness(1.8)" }, { filter: "none" }], ms * 1.4, "cubic-bezier(.2,.7,.2,1)"], lit: [[{ filter: "brightness(.25)" }, { filter: "brightness(2.4)", offset: .3 }, { filter: "none" }], ms * 1.7, "ease-out"] }[s.name]; const a = FX.run(el, N[0], { duration: Math.round(N[1]), delay: 0, easing: N[2] }); return a; }
+  /* the big title of the entrance, and the page's own when no entrance covered it */
+  const fx = document.getElementById("fx"), panel = document.getElementById("panel"); let said = null;
+  const see = () => { const id = mode === "champ" && current || null; wear(); if (id === said) return; said = id; if (!id || !panel) return; if (fx && fx.querySelector(".cx")) return; name(panel.querySelector(".hero h2"), id); };
+  if (panel) new MutationObserver(see).observe(panel, { childList: true }); new MutationObserver(see).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] });
+  if (fx) new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.classList && n.classList.contains("cx") && !n.classList.contains("cx-rz")) { const t = n.querySelector(".cx-t strong"), c = t && CHAMPS.find(x => x.n === t.textContent.trim()); if (c) { wear(c.id); name(t, c.id); } } }).observe(fx, { childList: true });
+
+  /* ----- a card under the cursor breathes in its champion's colours. One at a time, one element, moved by the browser alone (flow-soul.css) ----- */
+  const halo = document.createElement("i"); halo.className = "soul-halo"; halo.setAttribute("aria-hidden", "true"); let near = null, offT = 0, soonT = 0;
+  function rest(){ if (!near) return; near = null; clearTimeout(soonT); halo.classList.remove("on"); clearTimeout(offT); offT = setTimeout(() => { if (!near) halo.remove(); }, 260); }
+  addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest && e.target.closest(".card-btn[data-pick]"); if (b === near) return; rest(); const s = b && full() && of(b.dataset.pick); if (!s) return; near = b; clearTimeout(offT); halo.style.setProperty("--sa", s.a); halo.style.setProperty("--sb", s.b); halo.style.setProperty("--st", (3.6 - 1.8 * s.p[2] + s.weight).toFixed(2) + "s"); halo.dataset.as = s.name; b.prepend(halo); requestAnimationFrame(() => { if (near === b) halo.classList.add("on"); });
+    /* resting on it is reason enough to get their entrance ready */ soonT = setTimeout(() => { if (near === b && lit()) WORLD.preload(s.id); }, 140); }, { passive: true });
+  addEventListener("scroll", rest, { passive: true, capture: true }); addEventListener("blur", rest);
+
+  /* a champion's entrance from a place on the screen. Resolves when it is over, or at once when there is nothing to show */
+  function enter(id, o = {}){ const s = of(id); if (!s) return Promise.resolve(); wear(id); if (!lit() || !full()) return Promise.resolve(); return WORLD.champ(id, { via: "signature", at: o.at || null, stage: o.stage || "page" }); }
+  const ready = fetch("identity.json").then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { DB = d; see(); return d; });
+  if (typeof WORLD !== "undefined" && WORLD.sig) { for (const k in SIG) WORLD.sig(k, o => draw(o, k), { ms: 1400, keep: true }); WORLD.sig("soul-spark", flick, { ms: 620 }); }
+  return { of, enter, spark, wear, ready, timing, families: Object.keys(SIG), set film(v){ film = v; }, get film(){ return film; }, get worn(){ return worn; } };
 })();
 /* ===== Portals: how one place becomes another =====
-   A champion's page and the five main tabs open through one shader, flow-portal's gate. The gate is a sheet of light that covers the screen, lets the page change behind it and burns away. What
-   makes each one itself is only the shape of its front (a number, uM): 0 a champion: the hexagons round your press light one after another and each turns into a piece of the picture, which later burns away
-   from the portrait outwards; 1 Champions: the logo's cut, tiled; 2 Counters: shards; 3 Duos: two lights that meet; 4 In game: an iris; 5 Stats: rising banners.
-   fx.js asks for one (PORTAL.scene, PORTAL.tab) where it used to slide a panel across. Without a graphics chip both return null and the panel slides as before, so nothing depends on this.
-   A front is drawn from the page's own clock, so the page is only rebuilt while the gate covers everything and stands still. */
+   Changing tabs, opening a champion, Victory, Defeat and the versus screen are all one move: the seam opens in the world behind the page (flow-world.js) and you come out somewhere else. This file is the part
+   that has to do with the page: it lets what is on the screen go quickly, holds still while the page is rebuilt, and brings the new page in over a world that has already changed.
+   fx.js asks for one (PORTAL.scene, PORTAL.tab, PORTAL.clash) where it would otherwise slide a panel across. Without a graphics chip all of them return null and the panel slides, so nothing depends on this. */
 const PORTAL = (() => {
-  const FRAG = GLX.LIB + `uniform sampler2D uTex;uniform vec2 uR,uO,uX,uTS;uniform float uM,uIn,uOut,uT,uL,uD,uG;uniform vec3 uA,uB;
-vec3 pic(vec2 uv){float a=uR.x/uR.y,b=uTS.x/uTS.y;vec2 s=a>b?vec2(1.,b/a):vec2(a/b,1.);vec2 o=(1.-s)*vec2(.5,.25);vec2 t=vec2(uv.x,1.-uv.y)*s+o;return texture2D(uTex,clamp(t,.001,.999)).rgb;}
-float front(vec2 uv,vec2 p,vec2 o,float dir,float leave){
- float n=fbm(p*3.2+uT*.25);
- if(uM<.5)return length(p-o)*.62+(n-.5)*.42;
- if(uM<1.5){vec4 h=hexa(p*9.);vec2 c=hexc(h.zw)/9.;float x=(c.x/(uR.x/uR.y)*dir+.5);return (x+c.y*.32*dir)*.72+.12+h1(h.zw)*.13+hexd(h.xy)*.10;}
- if(uM<2.5){float x=uv.x*dir+(dir<0.?1.:0.);float y6=(uv.y+uv.x*.35)*6.,k=floor(y6),g6=fract(y6)-.5,s=abs(g6);return x*.62+mix(h1(vec2(k,3.)),h1(vec2(k+sign(g6),3.)),.5*sst(.3,.5,s))*.26+s*.30+(n-.5)*.05;}
- if(uM<3.5){float x=leave>.5?abs(uv.x-.5)*2.:1.-abs(uv.x-.5)*2.;return x*.80+(n-.5)*.34+.10*sin(uv.y*9.+uT*3.)*.5+.05;}
- if(uM<4.5){vec2 q=p-o*(1.-leave);float d=hexd(q);return (leave>.5?d*.95:max(0.,.98-d*.95))+(n-.5)*.025;}
- float c=floor(uv.x*(uR.x>uR.y?12.:6.)),y=leave>.5?uv.y:uv.y;return y*.66+h1(vec2(c,1.))*.24+abs(fract(uv.x*(uR.x>uR.y?12.:6.))-.5)*.07;}
-void main(){
- vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.),o=(uO-.5)*vec2(asp,1.),x=(uX-.5)*vec2(asp,1.);
- if(uM>5.5&&uM<6.5){ /* the versus screen: two currents, yours from below and theirs from above, grinding against each other along one line of lightning. uIn is how hard they meet */
-  float n1=fbm(p*vec2(1.8,2.6)+vec2(uT*.5,uT*.22)),n9=fbm(p*vec2(5.,3.)+vec2(-uT*1.1,uT*.4)),j=(n1-.5)*.20+(n9-.5)*.07,s=p.y+j*(.35+.65*uIn),b=step(s,0.);float m=fbm(p*2.2+n1*2.+vec2(uT*.3,b>0.?-uT*.5:uT*.5));vec3 side=mix(uB,uA,b),c=mix(vec3(.020,.010,.028),vec3(.006,.026,.050),b);
-  c+=side*sst(.34,.9,m)*.30+side*pow(1.-abs(2.*m-1.),16.)*.42;vec4 h=hexa(p*8.);c+=side*sst(.465,.5,hexd(h.xy))*.12;float l=abs(s),pw=.35+.65*uIn;c+=side*exp(-l*9.)*.55*pw+mix(side,vec3(1.),.8)*exp(-l*(110.-50.*uIn))*1.3*pw;
-  float arc=pow(1.-abs(2.*fbm(vec2(p.x*4.+uT*2.,p.y*7.-uT*1.7))-1.),26.)*exp(-l*7.);c+=mix(side,vec3(1.),.6)*arc*1.1*uIn;c*=1.-.45*sst(.5,1.2,length(p*vec2(1./asp*1.5,1.)));
-  float k=1.;if(uOut>0.){k=sst(uOut*.9-.02,uOut*.9+.02,l);c+=side*exp(-max(l-uOut*.9,0.)*20.);k*=1.-sst(.9,1.,uOut);}k*=sst(0.,.12,uIn+.12);c=min(c,vec3(1.));gl_FragColor=vec4(c*k,k);return;}
- if(uOut>0.){float d0=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,uD,1.);if(d0-(uOut*(uM<.5?1.62:1.30)-.10)<-.25){gl_FragColor=vec4(0.);return;}} /* nothing of it left here: the cheapest pixel is the one not worked out */
- else if(uM>.5){if(uIn*1.26-front(uv,p,o,uD,0.)<-.25){gl_FragColor=vec4(0.);return;}}
- else{vec4 h0=hexa(p*uL);if(length(hexc(h0.zw)/uL-o)/length(vec2(asp*.5+abs(o.x),.5+abs(o.y)))*.74+h1(h0.zw*.71)*.10-uIn>.2){gl_FragColor=vec4(0.);return;}}
- vec3 col;float a=1.;float n2=fbm(p*2.+vec2(uT*.2,-uT*.16)+fbm(p*1.4-uT*.1)*1.5);vec3 A=uM>2.5&&uM<3.5?mix(uA,uB,sst(.44,.56,uv.x)):uA,hot=mix(A,vec3(1.),.72); /* Duos: each light has its own colour */
- if(uM<.5){
-  float sc=uL;vec4 h=hexa(p*sc);vec2 c=hexc(h.zw)/sc;float far=length(vec2(asp*.5+abs(o.x),.5+abs(o.y)));float at=length(c-o)/far*.74+h1(h.zw*.71)*.10;
-  float k=clamp((uIn-at)/.16,0.,1.);k=k*k*(3.-2.*k);float e=hexd(h.xy)*2.;
-  vec2 lens=h.xy/sc*(1.-k)*.55;float seen=sst(e-.05,e+.05,k*1.12);
-  float sp=.0035*(1.-k)+.0008;vec2 zu=uv-lens*vec2(1./asp,1.);
-  vec3 mid=pic(zu),im=vec3(pic(zu+vec2(sp,0.)).r,mid.g,pic(zu-vec2(sp,0.)).b);vec2 px=1.1/uTS;vec3 soft=(pic(zu+px)+pic(zu-px)+pic(zu+vec2(px.x,-px.y))+pic(zu-vec2(px.x,-px.y)))*.25;im=max(im+(mid-soft)*.85,0.); /* the art is 1280 wide at most: its edges are drawn crisper on bigger screens */
-  if(uG!=0.){float an=atan(p.y,p.x),l=length(p);vec2 dn=p/(l+1e-3);float ray=pow(.5+.5*sin(an*(uG>0.?11.:5.)+uT*.35+fbm(dn*1.7+uT*.12)*6.),3.);
-   if(uG>0.){im=im*.80+uA*ray*exp(-l*1.5)*.62*uIn*sst(.03,.24,l)+uA*exp(-l*4.5)*.38;vec2 gm=p*13.;gm.y-=uT*1.1;gm.x+=sin(uT*.8+floor(gm.y)*2.)*.35;vec2 gc=floor(gm),gf=fract(gm)-.5;float gk=h1(gc+2.);im+=step(.66,gk)*mix(uA,vec3(1.),.45)*sst(.055+.05*gk,0.,length(gf-(vec2(h1(gc+3.),h1(gc+5.))-.5)*.6))*(.5+.5*sin(uT*3.+gk*40.));}
-   else{float g=dot(im,vec3(.3,.55,.15));im=mix(vec3(g),im,.32)*vec3(.82,.70,.76);im+=uA*pow(1.-abs(2.*fbm(p*3.1+fbm(p*2.-uT*.08))-1.),22.)*.75*sst(.12,.7,l);im*=1.-.35*sst(.3,1.,l);}}
-  im*=1.-.42*sst(.5,1.,dot(im,vec3(.2126,.7152,.0722))); /* white art would hit like a flash in a dark app */
-  float vg=sst(.45,1.15,length((uv-vec2(.5,.62))*vec2(1.15,1.35)))*.72;im=mix(im,vec3(.008,.027,.063),vg);im=mix(im,vec3(.008,.027,.063),sst(.5,.03,uv.y)*.86);
-  float vein=pow(1.-abs(2.*n2-1.),14.);im+=(uA*vein*.40+uB*pow(1.-abs(2.*fbm(p*2.6-uT*.18)-1.),18.)*.30)*sst(.30,.95,length(p*vec2(1./asp*1.6,1.5)));
-  float rim=sst(.10,0.,abs(e-k*1.12))*(1.-k)*step(.001,k);float edge=sst(.90,1.,e)*(1.-sst(.75,1.,uIn-at*.2))*step(.001,k);
-  float flash=(1.-k)*sst(0.,.25,k);
-  col=mix(vec3(.006,.022,.055),im,seen);col+=uA*flash*.75*seen+hot*rim*1.15+uA*edge*.8*(1.-k*.8);
-  float ahead=sst(.20,0.,at-uIn)*step(uIn,at);
-  a=max(k>0.?max(seen,.90*k):0.,ahead*.5);if(k<=0.)col=uA*sst(.86,1.,e)*ahead*.9+vec3(.004,.016,.04)*ahead;a=mix(a,1.,sst(.97,1.,uIn));if(uIn>=.999)col=im;
- }else{
-  float d=front(uv,p,o,uD,0.);float w=uIn*1.26-d;a=sst(0.,.012,w);
-  vec4 h=hexa(p*7.+vec2(uT*.15,0.));float e=hexd(h.xy),ln=sst(.465,.5,e);
-  vec3 base=mix(vec3(.018,.050,.115),vec3(.010,.028,.070),uv.y);float r1=sst(.35,.8,n2);
-  col=base+A*r1*.13+uB*(1.-r1)*.06+A*pow(1.-abs(2.*n2-1.),16.)*.34+mix(uB,A,uv.x)*ln*.13;
-  float g=exp(-max(w,0.)*17.),core=exp(-max(w,0.)*90.);col+=A*g*.62+hot*core*1.05;
-  float halo=exp(-max(-w,0.)*26.)*(1.-a);col=mix(col,A,1.-a);a=max(a,halo*.55*step(.001,uIn));if(uIn>=.999)a=1.;
- }
- if(uOut>0.){
-  float d=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,-uD>0.?1.:-1.,1.);if(uM>.5&&uM<2.5)d=front(uv,p,x,uD,1.);
-  float w=d-(uOut*(uM<.5?1.62:1.30)-.10);float live=sst(0.,.010,w);
-  float g=exp(-max(w,0.)*(uM<.5?20.:15.)),core=exp(-max(w,0.)*85.);
-  if(uM<.5){col=mix(col,col*vec3(.25,.22,.3),g*.7);}
-  col+=A*g*.95+hot*core*1.25;
-  vec2 ap=p*46.+vec2(uOut*3.,-uOut*9.)+(n2-.5)*5.,ac=floor(ap),af=fract(ap)-.5;float cell=h1(ac+2.3);float ash=step(.80,cell)*sst(.10+.16*(cell-.8)*5.,0.,length(af-(vec2(h1(ac+5.),h1(ac+9.))-.5)*.5))*sst(-.15,-.005,w)*(1.-live);
-  float halo=exp(-max(-w,0.)*24.)*.45;float al=max(live,max(halo,ash*.9));col=mix(mix(A,hot,min(1.,ash*1.6)),col,live);a*=al;a*=1.-sst(.93,1.,uOut);
- }
- col=min(col,vec3(1.));gl_FragColor=vec4(col*a,a);
-}`;
-  let fin = null, cv = null, K = null, failed = false, job = null, owner = 0, clock = 0; const st = { in: 0, out: 0 };
-  function kit(){ if (failed) return null; if (K) return K; /* asking K.dead here would wait for the shader */ cv = document.createElement("canvas"); cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG, { alpha: true }); if (!K) failed = true; else { K.onback = () => { tex = null; }; } return K; }
-  let tex = null, blank = null;
-  const cap = () => Math.min(dpr(), Math.sqrt([6e5, 11e5, 84e5][GLX.tier()] / (innerWidth * innerHeight))), dpr = () => Math.min(2, devicePixelRatio || 1);
-  function fit(k = 1){ const s = cap() * k; K.size(Math.max(2, Math.round(innerWidth * s)), Math.max(2, Math.round(innerHeight * s))); }
-  function load(img, id){ const gl = K.gl; if (tex && tex.id === id) { gl.bindTexture(gl.TEXTURE_2D, tex.t); return true; } let t = null; try { if (tex) gl.deleteTexture(tex.t); tex = null; t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); tex = { id, t }; return true; } catch { if (t) gl.deleteTexture(t); tex = null; return false; } }
-  const ez = { out: k => 1 - (1 - k) ** 1.6, io: k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, lin: k => k };
-  /* one gate at a time: whoever opened the last one owns the canvas, and an older one that is still running lets go */
-  function gate(host, m, from, a, b, dir, glory = 0){
-    const me = ++owner, u = r => r ? [r.x / innerWidth, 1 - r.y / innerHeight] : [.5, .5], mine = () => me === owner && cv.isConnected && !K.dead; st.in = st.out = 0; if (job) job(); if (fin) fin(); let to = from, run = null, last = FLOW.now(), was = last; host.append(cv); cv.style.pointerEvents = "none";
-    K.set("uR", cv.width, cv.height); K.set("uM", m); K.set("uD", dir || 1); K.set("uG", glory); K.set("uA", ...a); K.set("uB", ...b); K.set("uTS", tex ? tex.w || 16 : 16, tex ? tex.h || 9 : 9); K.set("uL", innerWidth < 900 ? 9 : 7.5);
-    const paint = () => { K.set("uO", ...u(from)); K.set("uX", ...u(to)); K.set("uIn", st.in); K.set("uOut", st.out); K.set("uT", clock % 600); K.draw(); };
-    job = FLOW.job(t => { if (!mine()) { if (run) { const f = run.done; run = null; f(); } return false; } clock += Math.min(50, t - last) / 1000; last = t; const d = t - was; was = t; if (run) { run.at += run.t0 ? Math.min(d, 40) : 0; if (!run.t0) run.t0 = t; const k = t - run.t0 > run.ms * 2.2 ? 1 : Math.min(1, run.at / run.ms); st[run.k] = run.e(k); if (k >= 1) { const f = run.done; run = null; paint(); f(); return; } } paint(); });
-    fin = () => { if (run) { const f = run.done; run = null; f(); } }; /* a gate that is replaced still reports that it is over, so whoever waits for it can clean up */
-    /* the first frame after a long pause (the page being built) must not swallow the start of a movement, so each starts from its own first frame, and one late frame counts as a short one (never more than about twice the time in all) */
-    const go = (k, ms, e) => new Promise(done => { if (!mine()) { done(); return; } if (run) run.done(); run = { k, ms, e, t0: 0, at: 0, done }; }); paint();
-    return { in: ms => go("in", ms, ez.out), out: (ms, at) => { if (at) to = at; return go("out", ms, ez.io); }, full(){ if (!mine()) return; if (run && run.k === "in") { const f = run.done; run = null; f(); } st.in = 1; paint(); }, get alive(){ return mine(); }, drop(){ if (me === owner) { owner++; if (cv.isConnected && cv.parentNode === host) cv.remove(); } } };
-  }
-  /* may the gate open now? Only at full motion, on a graphics chip, and once its shader is ready (it is compiled while Rift is idle, never at the press) */
-  let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5; const can = () => !gone && FLOW.lv() === 2 && GLX.able() && kit() && K.ready() && !K.dead;
-  /* a champion: the picture comes through the lattice from where you pressed */
-  function scene(host, img, id, from, cols, glory){ const iw = img && (img.naturalWidth || img.width), ih = img && (img.naturalHeight || img.height); if (!can() || !iw) return null; fit(); if (!load(img, id)) return null; tex.w = iw; tex.h = ih; return gate(host, 0, from || { x: innerWidth / 2, y: innerHeight / 2 }, ...cols, 1, glory); }
-  /* the versus screen's backdrop. in() is the clash itself */
-  function clash(host, a, b){ if (!can()) return null; fit(.8); return gate(host, 6, null, GLX.rgb(a), GLX.rgb(b), 1); }
-  const FACE = { champ: [1, "#12DCCB", "#D9B972"], counter: [2, "#FF5C78", "#7C3BD8"], duo: [3, "#2BE3D2", "#FF7FB0"], game: [4, "#E3BE72", "#12A8DC"], games: [5, "#5B93FF", "#9C7BFF"] };
-  /* a main tab: its own front, its own two colours */
-  function tab(want, dir, from){ if (!can()) return null; const F = FACE[want]; if (!F) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); fit(GLX.tier() === 2 ? 1 : .7); const g = gate(e, F[0], from || { x: innerWidth / 2, y: innerHeight / 2 }, GLX.rgb(F[1]), GLX.rgb(F[2]), dir); g.el = e; return g; }
+  const R = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), wrap = document.querySelector(".wrap"); let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5, owner = 0;
+  const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
+  /* what is on the screen goes (:root.w-go) and comes back (w-in). Whoever asked last owns it, and it always comes back, also when a scene is thrown away half way */
+  function go(host){ const me = ++owner; R.classList.remove("w-in"); R.classList.add("w-go"); const eye = () => { if (me !== owner) return; if (!host.isConnected) { back(me); return; } setTimeout(eye, 60); }; setTimeout(eye, 60); return me; }
+  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; R.style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
+  const PLACE = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" };
+  /* a main tab. in(): the page goes and the camera dives; it is resolved once nothing of the old page is left. out(): the new page rises out of the mist while the world is still arriving */
+  function tab(want, dir, from){ if (!can() || !PLACE[want]) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); const me = go(e); WORLD.place(PLACE[want], { kind: "travel", dir, from });
+    return { el: e, get alive(){ return e.isConnected; }, in: ms => wait(Math.min(ms, 190)), full(){}, out(ms){ back(me, dir); return wait(ms); }, drop(){ back(me); e.remove(); } }; }
+  /* a champion, or how a game ended. The scene's own words and the portrait that was pressed stay above it all; what opens behind them is the world itself */
+  function scene(host, img, id, from, cols, glory){ if (!can()) return null; if (glory) return ending(host, id, glory); const me = go(host); WORLD.champ(id, { via: "signature", at: from || null, stage: "page" });
+    let n = 0; const lift = () => { if (!host.isConnected) return; /* as soon as the page is there (still unseen) the world comes forward to lie right under it */ if (AETHER.rise()) { if (me === owner) { owner++; R.classList.remove("w-go", "w-in"); } return; } if (n++ < 120) setTimeout(lift, 16); };
+    return { get alive(){ return host.isConnected; }, in: ms => { setTimeout(lift, 160); return wait(ms); }, full(){}, out(ms){ if (!AETHER.up) back(me); return wait(Math.min(ms, 420)); }, drop(){ back(me); } }; }
+  /* Victory and Defeat: the page steps aside, their realm stands in gold light, or the light goes out of it */
+  function ending(host, id, glory){ const me = go(host), win = glory > 0; WORLD.champ(id, { via: "fade", stage: "page" }); WORLD.frame({ dim: win ? 0 : .30, zoom: win ? 1.06 : 1.02, floor: { y: .70, amt: .7 }, side: null, blur: 0, shift: { x: innerWidth / 2, y: innerHeight * .36 } }); WORLD.mood({ grade: win ? { sat: 1.1, gain: 1.15, tint: [1.12, 1, .82] } : { sat: .35, gain: .62, tint: [1.15, .82, .86] } }); WORLD.weather(win ? "embers" : "dust", 1);
+    setTimeout(() => { if (host.isConnected) { WORLD.light(win ? "#FFD98A" : "#FF3D5A", win ? 1.6 : .8, win ? 1100 : 700); WORLD.play(win ? "world-glory" : "world-fall", { ms: 2200, a: win ? "#FFD27A" : "#FF3D5A", b: win ? "#7FF5EA" : "#7A3BD8" }); } }, 300);
+    let over = false; const end = () => { if (over) return; over = true; WORLD.mood(); WORLD.weather(null); WORLD.frame({ dim: null, zoom: null, blur: null, shift: null, floor: { y: innerWidth < 900 ? .46 : .44, amt: .8 }, side: innerWidth < 900 ? null : { x: .30, amt: .55 } }); back(me); dispatchEvent(new CustomEvent("world:arrive", { detail: WORLD.at })); };
+    const eye = () => { if (over) return; if (!host.isConnected) end(); else setTimeout(eye, 80); }; setTimeout(eye, 80); return { get alive(){ return host.isConnected; }, in: ms => wait(ms), full(){}, out(ms){ end(); return wait(Math.min(ms, 420)); }, drop: end }; }
+  /* the versus screen: the Divide itself, and the two sides grinding against each other along one line of lightning. in() is the clash */
+  function clash(host, a, b){ if (!can()) return null; const me = go(host), c = document.createElement("i"); c.className = "pt-war"; host.append(c); WORLD.place("counter", { kind: "fade" }); WORLD.frame({ dim: .25, floor: null, side: null }); const p = { k: 0 }; WORLD.play("world-clash", { ms: 9000, a, b, params: p });
+    let over = false; const end = () => { if (over) return; over = true; p.off = true; back(me); WORLD.follow(true); }, eye = () => { if (over) return; if (!host.isConnected) end(); else setTimeout(eye, 80); }; setTimeout(eye, 80);
+    return { get alive(){ return host.isConnected; }, in(ms){ p.hit = true; WORLD.light("#FFFFFF", 1.2, 420); WORLD.pulse(innerWidth / 2, innerHeight / 2, 1.5, "#FFF1CC"); return wait(ms); }, full(){}, out(ms){ end(); return wait(ms); }, drop: end }; }
+
+  /* the three little programs those scenes need, in the same kit the champions' signatures use */
+  WORLD.sig("world-glory", o => { const k = o.kit; if (o.layer === "back") k.pass("w-glory", `vec4 fx(vec2 p,vec2 uv){vec2 q=p-vec2(0.,.12);float r=length(q),a=atan(q.y,q.x+1e-5),n=nz(vec2(a*.32,uT*.012)).x,m=nz(vec2(a*.9,r*.2-uS*.05)).y;float ray=pow(clamp(n*.6+m*.4,0.,1.),3.)*3.;float up=ez(0.,.18,uP)*(1.-ez(.72,1.,uP));return vec4((uA*ray*exp(-r*2.1)*1.5+uA*exp(-r*6.)*.5)*up*sst(.02,.20,r),0.);}`);
+    else k.points("w-gloryp", { n: 260, vert: `void pt(int i,vec4 r,vec4 r2,out vec2 pos,out vec2 size,out float rot,out vec4 col){float t=clamp(uP*1.7-r.w*.5,0.,1.),a=1.5708+(r.x-.5)*2.6,d=(.25+r.y*1.1)*(1.-pow(1.-t,3.));pos=vec2(cos(a),sin(a))*d+vec2(0.,-.18-.55*t*t);size=vec2(.0026+.005*r.z);rot=0.;col=vec4(mix(uA,uB,step(.82,r2.x))*3.5*(1.-t)*step(.001,t)*(.4+.6*sq(sin(uS*9.*r2.y+r.x*30.))),0.);}` }); });
+  WORLD.sig("world-fall", o => { if (o.layer === "front") o.kit.pass("w-fall", `vec4 fx(vec2 p,vec2 uv){vec4 n=nz(p*.55+vec2(0.,uS*.03)),m=nz(p*1.7);float v=pow(n.z,18.)*(.4+m.x),g=ez(.0,.25,uP)*(1.-ez(.75,1.,uP)),r=length(p*vec2(.8,1.));return vec4(uA*v*2.2*g*sst(.12,.6,r),0.);}`); });
+  WORLD.sig("world-clash", o => { const q = o.params; q.k = q.k || 0; q.g = q.off ? Math.max(0, (q.g == null ? 1 : q.g) - .06) : 1; if (q.hit) q.k += (1 - q.k) * .12; if (o.layer !== "front" || q.g <= 0) return; o.kit.pass("w-clash", `uniform float uHit,uG;vec4 fx(vec2 p,vec2 uv){vec4 n=nz(p*vec2(.45,.62)+vec2(uT*.10,uT*.04)),m=nz(p*vec2(1.3,.8)+vec2(-uT*.26,uT*.09));float s=p.y+((n.x-.5)*.20+(m.y-.5)*.09)*(.35+.65*uHit),b=step(s,0.),l=abs(s),w=.35+.65*uHit;vec3 c=mix(uB,uA,b);float f=nz(p*.5+n.xy*.35+vec2(uT*.05,(b*2.-1.)*-uT*.09)).z;
+ vec3 o=c*pow(f,7.)*.55*exp(-l*1.6)+c*exp(-l*9.)*.55*w+mix(c,vec3(1.),.8)*exp(-l*(170.-80.*uHit))*5.*w;float arc=pow(nz(vec2(p.x*.9+uT*.45,p.y*1.5-uT*.35)).z,22.)*exp(-l*6.);o+=mix(c,vec3(1.),.6)*arc*3.*uHit;return vec4(o*uG,0.);}`, { uHit: q.k, uG: q.g }); });
+
   /* a computer that couldn't keep up with them gets the sliding panels for a week. False if they weren't in use */
-  function tire(){ if (gone || !K) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
-  /* the picture, unpacked away from the page's own work, so handing it to the graphics chip takes no time when the gate opens */
-  function ready(m){ if (m.bmp || !window.createImageBitmap || FLOW.lv() !== 2 || !GLX.able()) return; fetch(m.i.src).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then(b => { m.bmp = b; }, () => {}); }
-  /* made ready while nothing is happening, after the world itself */
-  const warm = () => { if (FLOW.lv() === 2 && GLX.able()) ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(() => { if (!kit()) return; let n = 0; const go = () => { if (K.ready()) { if (!K.dead && !cv.isConnected) { K.size(2, 2); K.draw(); } } else if (n++ < 80) setTimeout(go, 80); }; go(); }, { timeout: 3000 }); }; setTimeout(warm, 2600);
-  return { scene, tab, tire, ready, clash, can, get canvas(){ return cv; } };
+  function tire(){ if (gone || !WORLD.on) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
+  /* the picture and its realm, on the graphics chip before the press is over */
+  const ready = (m, id) => { if (id) WORLD.preload(id); };
+  return { scene, tab, tire, ready, clash, can };
 })();
 /* ===== Veins: light that travels through what you chose =====
    The Aether is the world and the portals are its doors; this is the current that runs through the page itself, and only through what matters right now. Four pieces, all short, all drawn in a

@@ -7,9 +7,6 @@ float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
-float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.8660254,.5)),p.y);}
-vec4 hexa(vec2 p){const vec2 s=vec2(1.7320508,1.);vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;return vec4(g,floor((p-g)/s*2.+.5));} /* the cell as two whole numbers; its middle is hexc(cell) */
-vec2 hexc(vec2 k){return k*vec2(.8660254,.5);}
 uniform vec2 uR;uniform float uT,uO;
 float streaks(float ang,float r,float n,float t,float dir){float a=ang*n/6.2832,k=floor(a),h=h1(vec2(k,n)),f=abs(fract(a)-.5);float z=fract(log(r+.05)*.42*1.+h*7.-dir*t*(.7+h*.9));return sst(.30,.0,f)*sst(.80,.985,z)*sst(1.,.985,z)*step(.45,h)*sst(.04,.35,r);}
 void main(){

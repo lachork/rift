@@ -4,6 +4,7 @@ Nothing in web/ is edited by hand."""
 import hashlib, json, os, re, shutil, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = ROOT + '/source/'; W = ROOT + '/web/'
 cfg = json.load(open(ROOT + '/config.json')); rd = lambda p: open(p, encoding='utf8').read()
+subprocess.run([sys.executable, ROOT + '/build/identity.py'], check=True)  # everybody is somebody, and nobody is twice
 subprocess.run([sys.executable, ROOT + '/build/build_page.py'], check=True, cwd=ROOT + '/build')
 h = rd(S + 'index.html'); os.remove(S + 'index.html')
 icons = W + 'icons'; keep = os.path.isdir(icons) and shutil.move(icons, ROOT + '/.icons')
