@@ -30,7 +30,7 @@ in vec4 a;in vec2 n;uniform vec2 uR;uniform float W;out vec4 v;out vec2 q,px;
 void main(){vec2 p=a.xy+n*W*a.w;px=p;q=n;v=vec4(a.z,a.w,a.xy);vec2 c=p/uR*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}`;
     const FRAG = {
       /* energy along a path. s: how far along (px), d: how far from its middle (px). H..K is the part that is lit, S0..S1 the part being traced */
-      ribbon: `uniform float H,K,W,J,L,F,N,S0,S1,M,Q;
+      ribbon: `uniform float H,K,W,J,L,F,N,S0,S1,M,Q,Z0,Z1;
 void main(){float s=v.x,d=v.y*W,t=T*F;float on=sst(K-9.,K+9.,s)*(1.-sst(H-5.,H+5.,s)),pin=sst(0.,26.,s)*(1.-sst(L-26.,L,s));
  float w1=(fbm(vec2(s*.011-t*.9,1.7+M))-.47)*2.,w2=(ns(vec2(s*.05-t*2.6,8.3+M))-.5)*2.,y=(w1*.8+w2*.22)*N*pin;
  float c=exp(-sq((d-y)/J)),y2=sin(s*.036-t*3.1+M)*N*.8*pin+w2*N*.35,y3=sin(s*.029+2.1-t*2.4)*N*1.05*pin-w1*N*.3;
@@ -41,6 +41,7 @@ void main(){float s=v.x,d=v.y*W,t=T*F;float on=sst(K-9.,K+9.,s)*(1.-sst(H-5.,H+5
  vec3 col=mix(A,B,clamp(s/L,0.,1.)),x=col*e+HOT*c*c*c*(.34+.8*pk);
  float tr=S1>S0?mix(.34,1.5,sst(S0-14.,S0+14.,s)*(1.-sst(S1-14.,S1+14.,s))):1.;
  float hx=s-H,hd=exp(-sq(hx/(hx<0.?26.:7.)))*exp(-sq(d/5.))*1.5+exp(-sq(hx/(hx<0.?64.:16.)))*exp(-abs(d)/9.)*.7;
+ x*=Z0>0.?(.66+.44*cos(s*Z0+Z1))*sst(0.,L*.14,s)*(1.-sst(L*.86,L,s)):1.; /* wound strands: bright in front, dim behind */
  put((x*on*tr+mix(col,HOT,.45)*hd*Q)*I*(1.-sst(.72,1.,abs(v.y))));}`,
       /* fire round a stone. The glow itself shimmers with heat; U: how high it burns, G: glow, Z.xy: a shock ring (radius, strength) */
       burn: `uniform vec2 C,Z;uniform float Rr,U,G;
@@ -55,13 +56,13 @@ void main(){vec2 p=(px-C)/Rr;p.y=-p.y;float l=length(p),t=T;vec2 h=vec2(ns(p*2.7
  float k=l-Z.x;x+=(A+HOT*.5)*exp(-sq(k/.075))*Z.y+A*exp(-sq(k/.3))*Z.y*.3;
  float inn=sst(.95,1.04,l);put(x*inn*I*(1.-sst(2.9,3.6,l)));}`,
       /* two lights pressing against each other. The push runs along x (or y when V is 1); E holds where they meet, in up to eight lanes across it */
-      front: `uniform vec4 X;uniform float V,E[8],En,U,Y,Cw;
+      front: `uniform vec4 X;uniform float V,E[8],En,U,Y,Cw,D;
 void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X.w:X.z,wid=V>.5?X.z:X.w;
  float k=clamp(c*En-.5,0.,En-1.);int i=int(floor(k));float m=E[i],m2=E[min(i+1,int(En)-1)],fr=sst(0.,1.,fract(k));float at=mix(m,m2,fr)*len;
  float s=u*len,y=c*wid,t=T;float wob=(fbm(vec2(y*.028,t*.75))-.47)*2.;at+=(wob*13.+(ns(vec2(y*.13,t*3.))-.5)*7.)*U;
  float d=s-at,a=abs(d);bool lft=d<0.;vec3 col=lft?A:B;float dir=lft?1.:-1.;
  float st=fbm(vec2(s*.013*dir-t*1.1,y*.085+(lft?0.:9.))),st2=ns(vec2(s*.035*dir-t*2.6,y*.3));
- float bd=exp(-a/(len*.17))*(.12+1.25*st*st)+exp(-a/(len*.4))*.16+exp(-a/30.)*(.25+.55*st2*st);
+ float bd=(exp(-a/(len*.15))*(.05+1.5*st*st)+exp(-a/(len*.36))*.12)*D+exp(-a/16.)*(.2+.7*st2*st);
  float cr=exp(-sq(d/Cw)),ha=exp(-a/9.)*(.6+.7*st2);
  float br=0.;for(int j=0;j<2;j++){float q0=float(j)*3.7;float bw=(fbm(vec2(y*.05+q0,t*1.3+q0))-.47)*52.*U;br+=exp(-sq((d-bw)/1.1))*(.5+.5*ns(vec2(y*.09+q0,t*2.)));}
  float ed=sst(0.,Y,c)*(1.-sst(1.-Y,1.,c))*sst(0.,.08,u)*(1.-sst(.92,1.,u));
@@ -80,9 +81,9 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     const live = {
       gl: true, T: 0, begin(w, h, d){ const x = Math.ceil(w * d), y = Math.ceil(h * d); if (cv.width < x) cv.width = x; if (cv.height < y) cv.height = y; gl.viewport(0, cv.height - y, x, y); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - y, x, y); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); uR = [w, h]; this.px = [x, y]; },
       end(g){ g.globalCompositeOperation = "copy"; g.drawImage(cv, 0, 0, this.px[0], this.px[1], 0, 0, this.px[0], this.px[1]); g.globalCompositeOperation = "source-over"; },
-      ribbon(s, o){ if (s) strip("ribbon", s.buf, { T: this.T, H: s.L + 40, K: -40, W: 30, J: 2, L: s.L, F: 1, N: 6, S0: 0, S1: 0, M: 0, Q: 0, ...o }, gl.TRIANGLE_STRIP, true); },
+      ribbon(s, o){ if (s) strip("ribbon", s.buf, { T: this.T, H: s.L + 40, K: -40, W: 30, J: 2, L: s.L, F: 1, N: 6, S0: 0, S1: 0, M: 0, Q: 0, Z0: 0, Z1: 0, ...o }, gl.TRIANGLE_STRIP, true); },
       burn(x, y, r, o){ const e = r * 3.7; strip("burn", quad(x - e, y - e, e * 2, e * 2), { T: this.T, C: [x, y], Rr: r, U: 0, G: 1, Z: [0, 0], ...o }, gl.TRIANGLE_STRIP, true); },
-      front(x, y, w, h, o){ const E = new Float32Array(8), l = Array.isArray(o.at) ? o.at : [o.at]; for (let i = 0; i < 8; i++) E[i] = l[Math.min(i, l.length - 1)]; strip("front", quad(x, y, w, h), { T: this.T, X: [x, y, w, h], V: o.v ? 1 : 0, E, En: l.length, U: 1, Y: .08, Cw: 1.6, A: TEAL, B: RED, ...o, at: null, v: null }, gl.TRIANGLE_STRIP, true); },
+      front(x, y, w, h, o){ const E = new Float32Array(8), l = Array.isArray(o.at) ? o.at : [o.at]; for (let i = 0; i < 8; i++) E[i] = l[Math.min(i, l.length - 1)]; strip("front", quad(x, y, w, h), { T: this.T, X: [x, y, w, h], V: o.v ? 1 : 0, E, En: l.length, U: 1, Y: .08, Cw: 1.6, D: 1, A: TEAL, B: RED, ...o, at: null, v: null }, gl.TRIANGLE_STRIP, true); },
       sparks(l, col){ if (!l.length) return; const b = new Float32Array(l.length * 36); let i = 0; for (const p of l) { const k = p.l / p.m, sp = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / sp, dy = p.vy / sp, r = p.r * (.5 + .5 * k), len = r + Math.min(16, sp * .028), V = [[-1, -1], [1, -1], [-1, 1], [1, -1], [-1, 1], [1, 1]]; for (const [u, w] of V) { b[i++] = p.x + dx * len * u - dy * r * w; b[i++] = p.y + dy * len * u + dx * r * w; b[i++] = u; b[i++] = w; b[i++] = Math.min(1, k * 1.6); b[i++] = k * k; } } strip("spark", b, { A: col }, gl.TRIANGLES, false); } };
     /* the still painter: the same picture without time, on a plain canvas */
     let g = null; const still = {
@@ -113,6 +114,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     const c = document.createElement("canvas"), g = c.getContext("2d"), pad = o.pad == null ? 40 : o.pad; c.className = "rt-c " + cls; c.setAttribute("aria-hidden", "true"); let host = null, w = 0, h = 0, d = 1, hot = 0, last = 0, T = 0, ro = null;
     const P = { c, get host(){ return host; }, pad, get w(){ return w; }, get h(){ return h; },
       heat(ms){ hot = Math.max(hot, now() + ms); if (!c._flow && host && c.isConnected) FLOW.loop(c, tick, 60); else if (c._flow) c._flow.start(); if (!alive()) P.draw(0, 0); },
+      cool(){ hot = now() + 450; },
       fit(){ if (!host) return false; const x = host.offsetWidth + pad * 2, y = host.offsetHeight + pad * 2; if (x < 2 * pad + 8 || y < 2 * pad + 8) return false; const z = Math.min(window.devicePixelRatio || 1, 2), q = Math.min(z, Math.sqrt((o.max || 11e5) / (x * y))) * (alive() ? scale : 1); if (x !== w || y !== h || Math.abs(q - d) > .01) { w = x; h = y; d = q; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); c.style.cssText = `left:${-pad}px;top:${-pad}px;width:${w}px;height:${h}px`; } return true; },
       draw(t, dt){ if (!P.fit()) return; const L = alive() && KIT.make(), K = L ? KIT.live : KIT.still; K.T = t; K.begin(w, h, d, g); paint(K, t, dt, !!L); if (L) g.setTransform(1, 0, 0, 1, 0, 0); K.end(g); },
       into(b){ host = b; if (c.parentNode !== b) { b.append(c); if (ro) { ro.disconnect(); ro.observe(b); } else if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (!host || !c.isConnected) return; if (o.moved) o.moved(); if (!c._flow || !c._flow.run) P.draw(T, 0); }); ro.observe(b); } } panels.add(P); if (!c._flow) { last = 0; FLOW.loop(c, tick, 60); } return P; },
@@ -254,8 +256,41 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
       K.sparks(sp.l, A); }
     return { sync };
   })();
-/*CLASH*/
-/*TWINE*/
+  /* ================= THE CLASH and THE CORD: two champions and the light between them =================
+     Against each other (Counters): two lights press on a line, and the line stands where the real win rate puts it. 50% is the middle, every point past it moves the line the same distance.
+     Together (Duos): two lights, one in each champion's colour, wound round each other. The higher the pair's win rate, the thicker, tighter and brighter the cord. Under 50% it frays and doesn't meet */
+  const own = id => { const t = typeof CFX !== "undefined" && CFX.THEMES && CFX.THEMES[id]; const c = v => Array.isArray(v) ? v.map(x => x / 255) : colOf(document.body, /^\d/.test(v) && v.includes(",") ? `rgb(${v})` : v); return t ? [c(t.a), c(t.b)] : [TEAL, GOLD]; };
+  /* the two winding lights. k: how strong (0..1), q: how far it has been tied (0..1) */
+  function cord(K, x0, y0, x1, y1, h, k, q, A, B, t, live, big){ const L = Math.hypot(x1 - x0, y1 - y0); if (L < 12) return; const turns = Math.max(.8, L / (big ? 190 : 84) * (.7 + k * .8)), am = h * (big ? .22 : .2) * (1.25 - k * .4), n = Math.ceil(L / 7), gap = k < .02 ? .13 : 0;
+    for (let s = 0; s < 2; s++) { const pts = []; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(Math.PI * clamp(u * 1.02)) ** .55, ph = u * turns * TAU + s * Math.PI - (live ? t * (big ? 1.1 : 1.6) : 0), y = Math.sin(ph) * am * w; pts.push([mix(x0, x1, u), mix(y0, y1, u) + y, "l"]); } const S = strand(pts, "l"); if (!S) continue; const o = { A: s ? B : A, B: s ? B : A, W: big ? 34 : 14, J: (big ? 1.4 : .8) + k * (big ? 2.1 : .9), N: big ? 4.5 : 1.2, F: .7, M: s * 7, I: .5 + k * .6, Z0: turns * TAU / S.L, Z1: s * Math.PI - (live ? t * (big ? 1.1 : 1.6) : 0) };
+      const half = S.L * (.5 - gap) * q; if (q >= 1 && !gap) K.ribbon(S, o); else { K.ribbon(S, { ...o, H: half, Q: 1 }); K.ribbon(S, { ...o, K: S.L - half, H: S.L + 40 }); } } }
+  const pull = wr => clamp((wr - 49.5) / 6), push = wr => clamp(.5 + (wr - 50) * .052, .12, .9);
+
+  /* rows: every list with a win rate bar in it gets one canvas. It moves when the rows arrive and while you point at one, then it holds still */
+  const ROWS = (() => { const lists = new Map();
+    function make(b){ const S = { b, l: [], h: -1, t0: 0 }; S.P = panel("rt-rows", (K, t, dt, live) => { const n = now(); for (const [i, r] of S.l.entries()) { const a = live ? clamp((n - S.t0 - i * 65) / 420) : 1; if (a <= 0) continue; const e = live ? 1 + Math.exp(-6 * a) * Math.cos(a * 9) * -1 * (1 - a) : 1, want = i === S.h ? 1 : 0; r.w = live ? r.w + (want - r.w) * (1 - Math.exp(-dt * 12)) : want;
+        if (r.duo) cord(K, r.x + r.pw * .33, r.y + r.ph / 2, r.x + r.pw * .67, r.y + r.ph / 2, r.ph, pull(r.wr), ease(a), r.A, r.B, t, live); else K.front(r.x, r.y, r.pw, r.ph, { at: mix(.04, push(r.wr) + r.w * .03, e), A: rich(TEAL, 1.2), B: RED, U: live ? .55 + r.w * .5 + (1 - a) * 1.2 : 0, I: (.8 + r.w * .4 + (1 - a) * .8), Y: .03, Cw: 1.1, D: .42 + (1 - a) * .8 }); } }, { pad: 0, rest: 24, sleep: true, moved: () => place(S) }); return S; }
+    const place = S => { for (const r of S.l) { const p = spot(r.z, S.b); if (!p) continue; r.x = p.x - p.w / 2; r.y = p.y - p.h / 2; r.pw = p.w; r.ph = p.h; } };
+    function sync(){ const want = mode === "counter" || mode === "duo" ? $$("#panel :is(.cf-list,.drl,.mul)").filter(b => b.offsetParent && $("[data-wr] .wrb", b)) : []; for (const [b, S] of lists) if (!want.includes(b)) { S.P.out(); lists.delete(b); }
+      for (const b of want) { let S = lists.get(b); const key = $$("[data-wr]", b).map(e => (e.dataset.a || "") + (e.dataset.b || e.dataset.open) + e.dataset.wr).join() + (b.style.cssText || ""); if (S && S.key === key && S.P.c.parentNode === b && S.l[0].z.isConnected) continue; const fresh = !S || S.key !== key; if (!S) lists.set(b, S = make(b)); S.key = key;
+        S.l = $$("[data-wr]", b).map(e => { const z = $(".wrb", e), d = !!e.dataset.b, c = d ? [own(e.dataset.a), own(e.dataset.b)] : 0; return { e, z, wr: +e.dataset.wr, duo: d, A: d && rich(c[0][0], 1.2), B: d && rich(String(c[0][0]) === String(c[1][0]) ? c[1][1] : c[1][0], 1.2), w: 0 }; }).filter(r => r.z && r.z.offsetWidth); b.classList.add("rt-own"); place(S); S.P.into(b);
+        if (fresh) { S.t0 = now() + (mode === "counter" ? 380 : 260); if (full()) S.l.forEach((r, i) => { if (i < 10) run(r.e, [{ transform: r.duo ? "translateY(16px)" : "translateX(-46px)", opacity: 0 }, { transform: r.duo ? "none" : "translateX(5px)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], { duration: 340, delay: S.t0 - now() - 170 + i * 65, easing: "cubic-bezier(.3,.7,.3,1)" }); }); S.P.heat(S.t0 - now() + S.l.length * 65 + 1300); } } }
+    const point = e => { const r = e.target.closest && e.target.closest("[data-wr]"); for (const S of lists.values()) { const i = r ? S.l.findIndex(x => x.e === r) : -1; if (i !== S.h) { S.h = i; S.P.heat(i < 0 ? 500 : 1e6); if (i < 0) S.P.cool(); } } if (r && r.dataset.b) LOOM.pair(r); }; document.addEventListener("pointerover", e => { if (e.pointerType !== "touch") point(e); }); document.addEventListener("focusin", point);
+    return { sync }; })();
+
+  /* the large picture above the list: the enemy leaning over it, or the pair and their cord */
+  const LOOM = (() => { let host = null, S = null; const P = panel("rt-loom", draw, { pad: 0, max: 9e5, moved: () => { if (S) place(S); } });
+    function place(X){ if (!X.pair) return; const n = $(".rt-num b", X.pair), p = n && spot(n, X.b); X.ny = p ? p.y + p.h * .5 + (innerWidth < 900 ? 30 : 40) : X.b.offsetHeight * .5; }
+    function sync(){ const b = mode === "counter" && $("#panel .rt-foe") || mode === "duo" && $("#panel .rt-duo"); if (!b || !b.offsetParent) { if (host) { P.out(); host = S = null; } return; } const foe = b.matches(".rt-foe"), pair = $(".rt-pair", b), key = foe ? "v" + enemy : pair ? "d" + pair.dataset.a + pair.dataset.b : ""; if (!foe && !pair) return; if (host === b && S && S.home === key && P.c.parentNode === b) return;
+      const fresh = !S || S.key !== key; host = b; S = { b, key, home: key, foe, pair, t0: now(), arr: now() + (foe ? 260 : 300) }; if (pair) tie(S, pair.dataset); place(S); P.into(b); if (!fresh) return; P.heat(1500);
+      if (foe && full()) { const im = $("img", b), c = rich(own(enemy)[0], 1.1); S.c = blend(c, RED, .55); run(im, [{ transform: "scale(1.5) translateY(-6%)", filter: "brightness(.15) blur(8px)", opacity: 0 }, { transform: "scale(1.1) translateY(0)", filter: "brightness(1.7) blur(0px)", opacity: 1, offset: .5 }, { transform: "scale(1.04)", filter: "brightness(1.05)" }], { duration: 760, easing: "cubic-bezier(.2,.7,.2,1)" }); cancel.push(after(330, () => { const r = FX.rect(b); if (r && FX.seen(r)) { hit(r.x, r.top + r.height, .9, RED); flash(RED, .5, 500); } })); } else if (foe) S.c = RED; }
+    const cancel = []; const tie = (X, d) => { const a = own(d.a), c = own(d.b); X.A = rich(a[0], 1.25); X.B = rich(String(a[0]) === String(c[0]) ? c[1] : c[0], 1.25); X.wr = +d.wr; X.t0 = now(); };
+    /* pointing at a pair in the list puts it in the picture: the face that changed turns over, the cord is tied again, the number rolls */
+    function pair(r){ const X = S; if (!X || !X.pair || !X.pair.isConnected) return; const d = r.dataset, k = "d" + d.a + d.b; if (X.now === k || !X.now && X.home === k) return; const had = (X.now || X.home), p = X.pair; X.now = k; for (const [q, id, was] of [[".l", d.a, p.dataset.a], [".r", d.b, p.dataset.b]]) { if (id === was) continue; const s = $(q, p), im = new Image(), old = $("img:last-of-type", s); im.alt = ""; im.src = `assets/cine/${encodeURIComponent(id)}.webp`; const put = () => { if (!s.isConnected || p.dataset[q === ".l" ? "a" : "b"] !== id) return; s.append(im); const a = run(im, [{ opacity: 0, transform: `translateX(${q === ".l" ? -26 : 26}px) scale(1.06)`, filter: "brightness(2.2)" }, { opacity: 1, transform: "none", filter: "brightness(1)" }], { duration: full() ? 380 : 100 }); const end = () => { if (old) old.remove(); }; a ? a.finished.catch(() => {}).then(end) : end(); }; p.dataset[q === ".l" ? "a" : "b"] = id; im.decode ? im.decode().then(put, () => {}) : im.onload = put; }
+      p.dataset.wr = d.wr; FLOW.roll($(".rt-num b", p), `${(+d.wr).toFixed(1)}%`); $(".rt-num small", p).textContent = `${byId[d.a].n} + ${byId[d.b].n}`; const g = $(".drt small, .mun small", r), m = g && g.textContent.match(/^[\d.,]+k?/); if (m) $(".rt-num em", p).textContent = `${m[0]} games`; tie(X, d); P.heat(1200); }
+    function draw(K, t, dt, live){ const X = S; if (!X) return; const n = now(), w = P.w, h = P.h; if (X.foe) { const a = live ? clamp((n - X.arr) / 520) : 1; if (a <= 0) return; const e = live ? 1 - Math.exp(-6 * a) * Math.cos(a * 10) : 1; K.front(-20, h - 150, w + 40, 150, { v: 1, at: [.86, .80, .77, .80, .86].map((v, i) => mix(.2, v, e)), A: X.c || RED, B: rich(TEAL, 1.2), U: live ? .8 + (1 - a) * 1.6 : 0, I: .8 + (1 - a) * .9, Y: .02, Cw: 1.4, D: .5 + (1 - a) }); return; }
+      const q = live ? ease((n - X.t0 - 60) / 620) : 1; cord(K, w * .2, X.ny || h * .5, w * .8, X.ny || h * .5, 130, pull(X.wr), q, X.A, X.B, t, live, true); }
+    return { sync, pair }; })();
 /*WAR*/
 /*HALLS*/
 
@@ -264,6 +299,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   parts.push(RUNES.sync);
   parts.push(FORGE.sync);
   parts.push(CLIMB.sync);
+  parts.push(ROWS.sync, LOOM.sync);
   /*PARTS*/
   let busy = false; function sync(){ if (busy) return; busy = true; try { for (const f of parts) f(); } finally { busy = false; seen.takeRecords(); } }
   const seen = new MutationObserver(sync); const main = document.querySelector("main") || document.body; seen.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "hidden", "data-open", "open"] });

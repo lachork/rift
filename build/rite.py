@@ -17,3 +17,16 @@ const swapsHTML = v => ''')
 rep('''.map(([w, n]) => `<div class="swap"><span class="w">If they have ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}</div>`).join("")}</div>` : "";
 const spellsHTML''', '''.map(([w, n]) => { const [k, l] = swapSlot(v, n); return `<div class="swap" data-slot="${k}"><span class="w">If they have ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span><span class="ar" aria-hidden="true">→</span>${itemChip(n)}<span class="rt-pips" title="Takes the place of ${esc(l[k])}">${l.map((_, i) => `<i${i === k ? ' class="on"' : ""}></i>`).join("")}<span class="sr">Takes the place of ${esc(l[k])}</span></span></div>`; }).join("")}</div>` : "";
 const spellsHTML''')
+# counters and duos: two faces and the light between them. --art is a champion's upright picture, with the wide one under it until that has loaded
+rep('function wrBar(wr){', '''const artOf = id => `url(assets/world/card/${encodeURIComponent(id)}.webp),url(assets/cine/${encodeURIComponent(id)}.webp)`, cine = id => A && A.splashSet.has(id) ? `<img src="assets/cine/${encodeURIComponent(id)}.webp" alt="" decoding="async">` : "";
+function wrBar(wr){''')
+rep('<button class="cf-row${wr ? " haswr" : ""}" type="button" data-open="${c.id}"', '<button class="cf-row${wr ? " haswr" : ""}" type="button" data-open="${c.id}"${wr ? ` data-wr="${wr}"` : ""} style="--art:${artOf(c.id)}"')
+rep('<div class="cf-list">${picks.map(row)', '<div class="cf-list" style="--foe-art:${artOf(e.id)}">${picks.map(row)')
+rep('<header class="hero" style="min-height:190px">${splashImg(e.id)}', '<header class="hero rt-foe">${cine(e.id)}')
+rep('<button class="dr" type="button" data-open-duo="${r.x.id}">', '<button class="dr" type="button" data-open-duo="${r.x.id}" data-a="${r.x.id}" data-b="${r.y.id}" data-wr="${r.wr}" style="--art:${artOf(r.x.id)};--foe-art:${artOf(r.y.id)}">')
+rep('<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}"', '<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}" data-a="${c.id}" data-b="${x.c.id}" data-wr="${x.wr}" style="--art:${artOf(c.id)};--foe-art:${artOf(x.c.id)}"')
+rep('''const PARTNER_ORDER = {''', '''/* the picture of a pair: both of them large, their number between them */
+const pairArt = (a, b, wr, g) => `<div class="rt-pair" data-a="${a.id}" data-b="${b.id}" data-wr="${wr}"><span class="l">${cine(a.id)}</span><span class="r">${cine(b.id)}</span><span class="rt-num"><b>${wr.toFixed(1)}%</b><small>${esc(a.n)} + ${esc(b.n)}</small><em>${fmtG(g)} games</em></span></div>`;
+const PARTNER_ORDER = {''')
+rep('''<header class="hero duoh" style="min-height:120px">''', '''<header class="hero duoh rt-duo">${rows[0] ? pairArt((mine[0] || rows[0]).x, (mine[0] || rows[0]).y, (mine[0] || rows[0]).wr, (mine[0] || rows[0]).g) : ""}''')
+rep('''<header class="hero" style="min-height:180px">${splashImg(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for''', '''<header class="hero rt-duo">${main ? pairArt(c, main.rows[0].c, main.rows[0].wr, main.rows[0].g) : cine(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for''')
