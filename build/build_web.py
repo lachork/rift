@@ -53,25 +53,28 @@ open(W + 'assets/hd.json', 'w').write(json.dumps(hd, separators=(',', ':')))
 # the world's paintings (flow-world.js): which exist, so the page never asks for one that doesn't
 wd = W + 'assets/world'; world = sorted(os.path.relpath(os.path.join(d, f), wd).replace(os.sep, '/') for d, _, fs in os.walk(wd) for f in fs if f.endswith('.webp')); os.makedirs(wd, exist_ok=True)
 open(wd + '/files.json', 'w').write(json.dumps(world, separators=(',', ':')))
+# (installed desktop apps refuse a manifest with a folder they don't know, so assets/world/ is never in it: it comes with the app itself)
 # what the desktop app may download later: data and pictures only, each with its fingerprint. Never code.
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
 for d, _, fs in sorted(os.walk(W)):  # sorted, so every machine writes the same manifest
     for f in sorted(fs):
         p = os.path.relpath(os.path.join(d, f), W).replace(os.sep, '/')
-        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/', 'assets/hd/', 'assets/hd.json')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
+        if (p.endswith('.json') or p.endswith('.webp')) and not p.startswith(('tools/', 'icons/', 'assets/hd/', 'assets/hd.json', 'assets/world/')): L[p] = {'sha256': sha(W + p), 'size': os.path.getsize(W + p)}
 M = json.loads(re.search(r'const META = (\{.*?\]\}\})', js, re.S).group(1)); patch, upd = M['patch'], M['updated']
 finger = hashlib.sha256(json.dumps(L, sort_keys=True).encode()).hexdigest()[:12]
 old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/build/last.json') else {}
 n = old.get('n', 0) + (old.get('finger') != finger); json.dump({'n': n, 'finger': finger}, open(ROOT + '/build/last.json', 'w'))
 json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg.get('minApp', cfg['version']), 'files': L}, open(W + 'data-manifest.json', 'w'), separators=(',', ':'))
 # offline copy of everything, renamed whenever anything changes
-LATER = ('assets/splash', 'assets/cine', 'assets/world/p/', 'assets/world/card/')  # big pictures: kept offline in the background, after the app itself
+LATER = ('assets/splash', 'assets/cine')  # big pictures: kept offline in the background, after the app itself
 core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'stage.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith(LATER)) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
 art = sorted(x for x in L if x.startswith(LATER))
 artmap = json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':'))  # each picture with its fingerprint, so a changed picture is fetched again
+# the world's files are neither: each is kept the first time it is used, so the places you've been to work offline
+worldmap = json.dumps({'assets/world/' + f: sha(wd + '/' + f)[:12] for f in world + sorted(f for f in os.listdir(wd) if f.endswith('.json'))}, separators=(',', ':'))
 # the offline box's name covers the main files, the art list and the service worker itself, so any change at all makes a new box
-allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]
-open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', artmap))
+allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + worldmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]
+open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', artmap).replace('__WORLD__', worldmap))
 open(W + '.nojekyll', 'w').close(); open(W + 'version.json', 'w').write(json.dumps({'version': cfg['version'], 'patch': patch}))
 # every script must at least parse: one clashing name in the combined app.js stops the whole page, so the build stops instead
 import shutil
