@@ -29,4 +29,4 @@ def build(k):
 
 def finish(k, P, F, out):
     def ex(k, rgb, P): return motes(k, rgb, 90, (.85, 1., .38), 8, 1.3, (0, .2, 1, .95), 1.5)
-    return std('grove', k, P, F, out, SEAM, (.014, .022, .017), (.120, .150, .080), water=None, calm=(.0, .64, 1., 1.), extra=ex, thin=True, far=1500, mst=dict(tau=1 / 210., top=26, wide=.26, sk=.5, sheets=[(24, 1.6, .4, 9), (48, 3, .6, 18), (85, 5, .7, 34), (140, 9, .75, 60), (210, 15, .7, 90)]), ray=(.75, (.80, 1., .55), 190, .95, 45), gr=dict(exposure=1.45, k_bloom=.05, floor=(.58, 1., .42)))
+    return std('grove', k, P, F, out, SEAM, (.014, .022, .017), (.120, .150, .080), water=None, calm=(.0, .64, 1., 1.), extra=ex, far=1500, mst=dict(tau=1 / 210., top=26, wide=.26, sk=.5, sheets=[(24, 1.6, .4, 9), (48, 3, .6, 18), (85, 5, .7, 34), (140, 9, .75, 60), (210, 15, .7, 90)]), ray=(.75, (.80, 1., .55), 190, .95, 45), gr=dict(exposure=1.45, k_bloom=.05, floor=(.58, 1., .42)))

@@ -278,3 +278,9 @@ def thorn(seed, pts, r, spikes=22):
     g = np.random.default_rng(seed); p = np.asarray(pts, float); u = np.linspace(0, len(p) - 1, 60); C = CubicSpline(np.arange(len(p)), p); c = C(u) + np.stack([np.sin(u * 5 + seed), np.cos(u * 4), np.sin(u * 6)], -1) * r * .5; R = r * (1 - .93 * (u / u[-1]) ** 1.4); L = [(c, R)]; tg = np.gradient(c, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True)
     for i in range(spikes): j = g.integers(3, 54); a = g.normal(size=3); a -= tg[j] * (a @ tg[j]); a /= np.linalg.norm(a); s = np.linspace(0, 1, 7)[:, None]; l = R[j] * g.uniform(2.2, 4.8) + r * .12; L.append((c[j] + a * s * l + tg[j] * s ** 2 * l * .7, R[j] * .55 * (1 - s[:, 0]) ** 1.2 + .004))
     return tubes('thorn', L, 10)
+
+def billow(x, y, l, seed=0, n=5):
+    """The tops of clouds: heaps upon heaps of round heads."""
+    p = np.stack([x / l, y / l, x * 0 + seed], -1).astype(np.float32); p = p + np.stack([fbm(p * .7, 3, seed), fbm(p * .7 + 9, 3, seed + 1), x * 0], -1) * .8; s = 0; a = 1.
+    for i in range(n): d, _ = cells(p, seed + i * 11); s = s + a * np.sqrt(np.clip(1 - (d / .95) ** 2, 0, 1)); a *= .46; p = p * 2.13 + 5.7
+    return s

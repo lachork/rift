@@ -15,18 +15,19 @@ def build(k):
     v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange(n[0] * n[1]).reshape(n); me = S.from_arrays('m', v, np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)); an = np.arctan2(Y - 3000, X - cx)
     S.attr(me, 'glow', smooth(.86, .97, ridged(np.stack([an * 3.2 + fbm(p2(X / 200, Y / 200, 2.), 4, 8) * .8, R / 1500, X * 0], -1), 4, 9, .35)) * np.exp(-np.maximum(R - 120, 0) / 420)); k.put(me, mat=k.stone(tint=(.05, .042, .042), scale=.02, wet=0, cracks=.3, glow=((1., .24, .03), 6., 0)))
     # the crust: dark plates, light in the seams between them, dying out towards you
-    n = (1400, 1400) if k.w > 1900 else (850, 850); X, Y = S.grid((-1, 1), (0, 1), n); Y = 9 + 1700 * Y ** 2.3; X = X * (14 + Y * .95); s_ = 13.; P_ = p2(X / s_, Y / s_, 5.); P_ = P_ + np.stack([fbm(P_ * .9, 4, 2), fbm(P_ * .9 + 7, 4, 3), P_[..., 0] * 0], -1) * .8; a, b = cells(P_, 14); e = b - a
+    n = (2200, 1300) if k.w > 1900 else (1300, 700); X, Y = S.grid((-1, 1), (0, 1), n); Y = 9 + 1700 * Y ** 2.3; X = X * (14 + Y * .95); s_ = 13.; P_ = p2(X / s_, Y / s_, 5.); P_ = P_ + np.stack([fbm(P_ * .9, 4, 2), fbm(P_ * .9 + 7, 4, 3), P_[..., 0] * 0], -1) * .8; a, b = cells(P_, 14); e = b - a
     Z = smooth(0, .16, e) * .8 - .8 + fbm(p2(X / 7, Y / 7, 1.), 5, 4) * .5 + fbm(p2(X / 1.4, Y / 1.4, 1.), 4, 9) * .10; me = S.from_arrays('crust', np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([(j := np.arange(n[0] * n[1]).reshape(n))[:-1, :-1], j[1:, :-1], j[1:, 1:], j[:-1, 1:]], -1).reshape(-1, 4))
     S.attr(me, 'glow', smooth(.085, .0, e) * smooth(-.25, .35, fbm(p2(X / 60, Y / 60, 2.), 4, 6)) * (.25 + .75 * smooth(30, 160, Y))); k.put(me, mat=k.stone(tint=(.030, .027, .028), scale=.5, wet=0, rough=.55, cracks=.4, glow=((1., .22, .03), 5., 0)))
     # organ walls on both sides, with fire running down them
     def L(x, y): return 74 * smooth(-44, -92, x + (y - 60) * -.18) * (1 + .3 * fbm(np.array([x * .04, y * .04, 1.]), 3, 5)) - 2.9 + 10 * smooth(-30, -60, x)
     bm = k.stone(tint=(.040, .037, .040), scale=.7, wet=0, rough=.5, cracks=.6); w = S.basalt('w', (-150, -24), (40, 150), 2.3, L, 4); k.put(w, (-20, 0, 0), mat=bm); k.put(w, (24, 6, 0), (0, 0, 0), (-.94, 1.05, 1.08), bm)
-    fl = k.stone(tint=(.03, .02, .02), wet=0, glow=((1., .22, .03), 7., 0))
+    fl = k.stone(tint=(.03, .02, .02), wet=0, glow=((1., .22, .03), 4.5, 0))
     for sd_, y, h, q in ((-1, 74, 52, 1.0), (-1, 104, 66, 1.6), (1, 98, 64, 1.5), (1, 72, 46, .9)):
         def edge(z): c = np.clip(z / 74, 0, 1); a_ = -44 - 48 * (.5 - np.sin(np.arcsin(1 - 2 * c) / 3)) + (y - 60) * .18; return a_ - 20 + 3.2 if sd_ < 0 else -.94 * a_ + 24 - 3.2
+        def ledge(z): e_ = edge(z) / 3.24; q_ = np.floor(e_); return (q_ + smooth(.72, .98, e_ - q_)) * 3.24  # it drops from ledge to ledge
         x = float(edge(8.))
         for st_ in range(7):  # threads of it, not a sheet
-            z = np.linspace(0, h * r.uniform(.55, 1), 60); x0 = x + r.normal(0, q * 1.1); w_ = q * r.uniform(.10, .42); wob = np.sin(z * .17 + x) * .9 + np.sin(z * .6 + st_) * .22 * q; V = np.concatenate([np.stack([x0 - x + edge(z) + sd * w_ * (1.5 - z / h * .9) + wob * .5, y - 4 * (1 - z / h) ** 2 - 2.5 - st_ * .12 + z * 0, z], -1) for sd in (-1, 1)]); f = np.arange(59); me = S.from_arrays('fall', V, np.stack([f, f + 60, f + 61, f + 1], -1)); g_ = .35 + .65 * smooth(-.4, .4, fbm(np.stack([z * .5, z * 0 + st_, z * 0 + x], -1), 3, 7)); S.attr(me, 'glow', np.concatenate([g_, g_ * .5]) * r.uniform(.4, 1)); k.put(me, mat=fl)
+            z = np.linspace(0, h * r.uniform(.55, 1), 220); x0 = x + r.normal(0, q * 1.1); w_ = q * r.uniform(.10, .42); wob = np.sin(z * .17 + x) * .9 + np.sin(z * .6 + st_) * .22 * q; V = np.concatenate([np.stack([x0 - x + ledge(z) + sd * w_ * (1.5 - z / h * .9) + wob * .3, y - 4 * (1 - z / h) ** 2 - 2.5 - st_ * .12 + z * 0, z], -1) for sd in (-1, 1)]); f = np.arange(219); me = S.from_arrays('fall', V, np.stack([f, f + 220, f + 221, f + 1], -1)); g_ = .10 + .90 * smooth(-.25, .35, fbm(np.stack([z * .45, z * 0 + st_ * 3, z * 0 + x], -1), 4, 7)); S.attr(me, 'glow', np.concatenate([g_, g_ * .5]) * r.uniform(.4, 1)); k.put(me, mat=fl)
         k.point((x * .95, y - 13, 9), 1.8e4, C, 2)
     # horns of old rock, curling in over the lake
     def horn(x, y, z): t = np.clip(z / 128, 0, 1.05); return (np.hypot(x - 46 * t ** 2.1 + 9 * np.sin(t * 5), (y + 6 * np.sin(t * 4)) * .8) - 21 * np.clip(1 - t, 0, 1) ** .62) * .72

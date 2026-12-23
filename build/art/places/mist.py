@@ -25,4 +25,4 @@ def build(k):
 
 def finish(k, P, F, out):
     def ex(k, rgb, P): return motes(k, rgb, 34, (.60, 1., .82), 12, 2.4, (0, .30, 1, .85), .55)
-    return std('mist', k, P, F, out, SEAM, (.020, .029, .027), (.115, .165, .145), light=[.29, .35], water=[.61, 1.], calm=(.0, .66, 1., 1.), extra=ex, thin=True, far=1500, mst=dict(tau=1 / 120., top=30, wide=.30, sk=.55, sheets=[(20, 1.1, .45, 10), (34, 1.8, .7, 16), (56, 3, .8, 28), (90, 5, .85, 45), (140, 9, .85, 70), (210, 15, .8, 110)]), ray=(.30, (.75, 1., .88), 240, .9, 60), gr=dict(exposure=1.75, k_bloom=.05, floor=(.60, 1., .38), sat=.9))
+    return std('mist', k, P, F, out, SEAM, (.020, .029, .027), (.115, .165, .145), light=[.29, .35], water=[.61, 1.], calm=(.0, .66, 1., 1.), extra=ex, far=1500, mst=dict(tau=1 / 120., top=30, wide=.30, sk=.55, sheets=[(20, 1.1, .45, 10), (34, 1.8, .7, 16), (56, 3, .8, 28), (90, 5, .85, 45), (140, 9, .85, 70), (210, 15, .8, 110)]), ray=(.30, (.75, 1., .88), 240, .9, 60), gr=dict(exposure=1.75, k_bloom=.05, floor=(.60, 1., .38), sat=.9))

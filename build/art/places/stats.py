@@ -10,12 +10,12 @@ def build(k):
     k.sky(SEAM, light=IN, seed=52, cover=.10, lit=.9, star=.12, pole=(.5, .16, 1.5), low=(.014, .014, .044), high=(.0025, .0025, .011), nebula=((.022, .012, .055), (.008, .014, .046)))
     k.card(seam(int(k.w * .2), int(k.w * .5625 * .46), 17, k=.045, core=.55, light=(.72, .76, 1.)), .5, .336, 1500, .2)
     W, D, H = 7., 7., 46.; sp = (.10, .96); gp = 1.3; ms = [S.monolith(f'c{j}', 101 + j, W, D, H, k.vox(.18), sp, gp, wear=.8) for j in range(3)]; bl = S.monolith('b', 111, W, D, H, k.vox(.2), sp, gp, broken=.55, part='low'); li = k.emit((.62, .66, 1.), 5.5)
-    N = 27; cy = 235.; Rx, Ry = 150., 165.
+    N = 36; cy = 235.; Rx, Ry = 150., 165.
     for i in range(N):
-        a = 2 * np.pi * (i + .5 + r.normal(0, .20)) / N; o_ = r.choice([1., 1., 1.09, 1.30, .90]); x, y = Rx * o_ * np.cos(a), cy + Ry * o_ * np.sin(a); w_ = r.choice([.7, .9, 1., 1.25])
-        if y < 118 and abs(x) < 70: continue  # the ring stands open towards you
+        a = 2 * np.pi * (i + .5 + r.normal(0, .20)) / N; o_ = r.choice([1., 1., 1., 1.07, 1.28, .93]); x, y = Rx * o_ * np.cos(a), cy + Ry * o_ * np.sin(a); w_ = r.choice([.7, .9, 1., 1.25])
+        if y < 122: continue  # the ring stands open towards you
         h = .62 + .42 * np.sin(a * 2 + .6) * np.sin(a * 3 + 1.) + .30 * (r.random() - .3) + .45 * smooth(cy, cy + Ry, y); rz = (a - np.pi / 2 if a < np.pi * 1.5 else a - 2.5 * np.pi) * .42; b = i in (4, 19, 27)
-        h = h * r.choice([.45, .75, 1., 1.2, 1.55]); sc = (1.6 * w_, 1.5 * w_, 1.25 * max(.30, h) * 1.25); k.put(bl if b else ms[i % 3], (x, y, -.5), (r.normal(0, .015), r.normal(0, .015), rz), sc, k.stone(gold=(W, D, H, sp, gp, 111 if b else 101 + i % 3), wet=3.))
+        h = h * r.choice([.55, .8, 1., 1.2, 1.5]); sc = (1.6 * w_, 1.5 * w_, 1.25 * max(.30, h) * 1.25); k.put(bl if b else ms[i % 3], (x, y, -.5), (r.normal(0, .015), r.normal(0, .015), rz), sc, k.stone(gold=(W, D, H, sp, gp, 111 if b else 101 + i % 3), wet=3.))
         hh = H * sc[2] * (.5 if b else .93); z = np.linspace(H * .14 * sc[2], hh, 22); g_ = gp * .5 * 1.6 * w_ * np.clip((z / sc[2] / H - sp[0]) / (sp[1] - sp[0]), .04, 1) ** .7 * .5; bx = S.bend(z / sc[2], H, W * .1) * 1.6 * w_; c, s = np.cos(rz), np.sin(rz)
         V = np.concatenate([np.stack([(bx + q * g_) * c, (bx + q * g_) * s, z], -1) for q in (-1, 1)]); f = np.arange(21); k.put(S.from_arrays('l', V, np.stack([f, f + 22, f + 23, f + 1], -1)), (x, y, -.5), mat=li)
         k.point((x * .90, cy + (y - cy) * .90, hh * .5), 5.5e3, IN, 1.5)
