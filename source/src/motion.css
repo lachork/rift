@@ -10,4 +10,4 @@
 :is(html[data-fx="1"],html[data-fx="2"]) .plan li.done button.plk svg{animation:tickIn .24s cubic-bezier(.23,1,.32,1)}
 @keyframes tickIn{from{opacity:0;transform:scale(.5)}}
 /* during a match nothing waits for an animation: the Live tab answers at once */
-html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
+html[data-fx] .tgrid{animation:none}

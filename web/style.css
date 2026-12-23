@@ -1661,8 +1661,7 @@ details[open] > *:not(summary){--o:1}
 .kl li{border:0;border-radius:0;background:transparent;padding:6px 0}.kl{gap:6px}
 /* lane and live */
 .lpick{display:flex;gap:10px;margin-bottom:12px}.lpick button{border:0;background:transparent;padding:0;border-radius:11px;opacity:.5}.lpick button .pic{border-radius:10px}.lpick button:hover{opacity:.85}.lpick button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--gold)}
-.sgrid{display:grid;gap:8px}.sgr{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}.sgr .pic{border-radius:9px}
-.sgr .tbtn,.tgrid .tbtn{flex-direction:row;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px}
+.tgrid .tbtn{flex-direction:row;align-items:center;justify-content:space-between;min-height:44px;padding:6px 12px}
 .tgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tgrid .tbtn{flex-wrap:wrap}
 .clock .note{margin:0}
 .log-q{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center}.log-q > span{font-weight:600;margin-right:8px}.log-q > button:first-child{grid-column:span 2}.lg{min-height:44px}
@@ -1708,7 +1707,6 @@ body[data-tab="game"] .bar .roles,body[data-tab="game"]:not([data-q="1"]) :is(#l
   .lineup.six{gap:4px 8px}.lineup.six li:nth-child(4)::before{display:none}
   .btabs.n2 button{flex-direction:row;text-align:left}
   .tgrid.three .tbtn{flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px}
-  .sgr .tbtn{flex-direction:row;padding:6px 10px}
   .game .scan-cta span span{display:none}
   .adv-c{padding-top:14px}
 }
@@ -1935,7 +1933,7 @@ html[data-big]{font-size:112.5%}
 :is(html[data-fx="1"],html[data-fx="2"]) .plan li.done button.plk svg{animation:tickIn .24s cubic-bezier(.23,1,.32,1)}
 @keyframes tickIn{from{opacity:0;transform:scale(.5)}}
 /* during a match nothing waits for an animation: the Live tab answers at once */
-html[data-fx] .sgrid,html[data-fx] .tgrid{animation:none}
+html[data-fx] .tgrid{animation:none}
 /* ===== Small moments (see micro.js) ===== */
 .mc-h{position:relative}
 .mc-f{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:1}
@@ -2738,7 +2736,7 @@ body[data-qx="1"] #grid .none{display:none}body[data-qx="1"] #qmore{margin-top:0
 .sc-top .wt{margin:0 -2px 0 2px}.sc-top .wt + strong{margin-right:auto}
 .wt-art{position:absolute;left:50%;top:50%;margin:-12px 0 0 -12px;opacity:.5}
 .tbtn{position:relative}.tbtn > .wt{margin:0 6px 0 auto}
-@media (max-width:520px){.tgrid.three .tbtn > .wt{position:absolute;right:8px;bottom:8px;margin:0}.sgr .tbtn > .wt{margin:0 -4px 0 -14px}.sgr .tbtn > .wt.ck{display:none}} /* with the game clock on, the time needs that room */
+@media (max-width:520px){.tgrid.three .tbtn > .wt{position:absolute;right:8px;bottom:8px;margin:0}} /* with the game clock on, the time needs that room */
 /* ===== Living line art (flow-lines.js) ===== */
 .ln-vs,.ln-gem,.ln-sky,.ln-tr,.ln-arc,.ln-tw{pointer-events:none}.ln-gem,.ln-sky{will-change:transform}
 /* the crystal round VS. It hangs over the bar, so nothing moves to make room */

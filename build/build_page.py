@@ -339,6 +339,8 @@ rep('let favs = new Set(store.get("rcs.favs", []));','let favs = new Set([].conc
 # ---- win rates name the patch they come from, in the official numbering, instead of saying "this patch"
 rep('patch ${esc(w0[1])} → ${esc(c.wr[5])}, Emerald+','patch ${esc(pfix(w0[1]))} → ${esc(pfix(c.wr[5]))}, Emerald+')
 rep('Win rate this patch: <strong class="${wrCls(c.wr[0])}">','Win rate, patch ${esc(pfix(c.wr[5]))}: <strong class="${wrCls(c.wr[0])}">')
+# ---- the row of enemy spell buttons is gone: nobody has to tap timers in a fight
+i=h.index('function spellRow(c, short){'); j=h.index('\n}\n',i)+3; h=h[:i]+h[j:]
 # ---- timers: a screen reader hears whose spell it is and the time left as it changes (the fixed label hid both)
 rep('''  return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}" aria-label="${esc(label)} timer, ${fmt(secs)}"><span class="tl">${icon}${esc(label)}</span>''','''  const who = (byId[String(key).split(":")[0]] || {}).n; return `<button class="tbtn ${timerState(key)}" type="button" data-timer="${esc(key)}" data-secs="${secs}" data-label="${esc(label)}"><span class="tl">${who ? `<span class="sr">${esc(who)} </span>` : ""}${icon}${esc(label)}<span class="sr"> timer</span></span>''')
 # ---- small things the testers found: Random says when nothing matches and plays the entrance like any pick; a name already in the game isn't silently removed by search
@@ -348,7 +350,8 @@ rep('aria-label="Back to the champion list"','aria-label="Back"')
 # ---- data the testers broke: champion lookups have no built-in object names; damaged timers are dropped; a full device says so once
 rep('byId = Object.fromEntries(CHAMPS.map(c => [c.id, c]))','byId = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.id, c])))')
 rep('byName = Object.fromEntries(CHAMPS.map(c => [c.n, c]))','byName = Object.assign(Object.create(null), Object.fromEntries(CHAMPS.map(c => [c.n, c])))')
-rep('let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};','let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));')
+rep('let timers = store.get("rcs.timers", {}); if (!timers || typeof timers !== "object") timers = {};','let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([k, v]) => k.startsWith("obj:") && v && typeof v === "object" && Number.isFinite(v.end))); /* dragons, Baron and buffs only: a spell timer from an older Rift is dropped */')
+rep("When an enemy uses Flash, tap it: without Flash they can't escape, so it's a great moment to fight them.","When an enemy uses Flash, they can't use it again for about five minutes. Until then it's much harder for them to escape, so it's a great moment to fight.")
 rep('  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }','  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); if (store.hook) store.hook(k); return true; } catch { if (!store.full) { store.full = true; setTimeout(() => { if (typeof toast === "function") toast("This device is out of space, so changes can\\\'t be kept"); if (typeof mode !== "undefined" && mode === "games") renderGames(); }, 0); } return false; } }')
 # ---- recently viewed: a compact row under your mains
 rep('''      <div id="favs"></div>

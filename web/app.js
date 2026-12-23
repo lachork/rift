@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "0fdc2b5f629d") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "fdb9deefe3ed") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -96,7 +96,7 @@ const GLOSS = {
   boots:"Boots give movement speed. Mercury's Treads give Magic Resist and shorten stuns; Plated Steelcaps give Armor and reduce basic-attack damage.",
   full:"Your six item slots for this game: boots, your three core items, then the items picked for this enemy team.",
   clock:"Start this when the in-game timer starts and nudge it to match. Then every timer shows the game time things come back, which you can paste into chat.",
-  spells:"Summoner spells have long cooldowns. When an enemy uses Flash, tap it: without Flash they can't escape, so it's a great moment to fight them.",
+  spells:"Summoner spells have long cooldowns. When an enemy uses Flash, they can't use it again for about five minutes. Until then it's much harder for them to escape, so it's a great moment to fight.",
   objectives:"Dragons, Baron and jungle buffs come back a set time after they die. Tap one when it dies to see when it's back.",
   plan:"What to focus on at each stage of the game. The current stage lights up once the game clock is running.",
   lane:"Pick the enemy you're facing in your lane to see their cooldowns, combo and spells.",
@@ -2038,7 +2038,7 @@ function saveGameBuild(){
 
 /* Game clock and timers. Everything is stored as wall-clock timestamps, so timers keep counting if you close the page. */
 let clock = store.get("rcs.clock", null); if (!clock || typeof clock.start !== "number") clock = null;
-let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([, v]) => v && typeof v === "object" && Number.isFinite(v.end)));
+let timers = store.get("rcs.timers", {}); timers = Object.fromEntries(Object.entries(timers).filter(([k, v]) => k.startsWith("obj:") && v && typeof v === "object" && Number.isFinite(v.end))); /* dragons, Baron and buffs only: a spell timer from an older Rift is dropped */
 let gameTab = store.get("rcs.gtab", "build"); if (!["build","runes","lane","timers"].includes(gameTab)) gameTab = "build";
 const saveTimers = () => store.set("rcs.timers", timers);
 const gameSecs = () => clock ? Math.max(0, Math.floor((Date.now() - clock.start) / 1000)) : null;
@@ -2059,10 +2059,6 @@ function csGoal(me, t){
   if (t == null || me.r === "Support" || me.r === "Jungle") return "";
   if (t < 60) return "CS goal: minions spawn at 0:30 and are in lane about a minute in.";
   return `CS goal right now: about ${Math.round((t - 60) / 60 * 8)} (8 a minute is solid; 70 by 10:00).`;
-}
-function spellRow(c, short){
-  const ss = (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
-  return `<div class="srow">${champPic(c, short ? 36 : 40)}<div><div class="sname">${esc(c.n)}<span class="snote">likely spells</span></div><div class="sbtns">${ss.map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("")}${ss.length ? "" : `<span class="note">Only Smite</span>`}</div></div></div>`;
 }
 const PLAN = {
   Top: [["Farm and trade when their key cooldowns are down.","Keep Teleport for dragon fights or to get straight back to lane.","Ward your river bush by 2:00 so you see their jungler coming (camps spawn at 0:55 now, so ganks come early)."],["Push a side lane when no objective is up.","Teleport into dragon fights and the Rift Herald fight (15:00, one time only).","Don't overextend when their jungler isn't shown on the map."],["Group for Baron, or split-push with Teleport ready.","Hold your defensive item or Flash for their engage.","Don't get caught alone before Baron spawns."]],
@@ -2112,12 +2108,9 @@ function renderTimers(me, foes){
   const clockHTML = clock
     ? `<div class="clock"><span class="ctime" data-clock aria-live="off">${fmt(t)}</span><div class="cbtns"><button class="icon-btn" type="button" data-clk="-60">−1m</button><button class="icon-btn" type="button" data-clk="-10">−10s</button><button class="icon-btn" type="button" data-clk="10">+10s</button><button class="icon-btn" type="button" data-clk="60">+1m</button><button class="icon-btn" type="button" data-clk="stop">Stop</button></div></div><p class="note" data-csgoal>${esc(csGoal(me, t))}</p>`
     : `<div class="clock"><button class="icon-btn start" type="button" data-clk="start">Start clock</button><span class="note">Tap when the game timer hits 0:00.</span></div>`;
-  const ss = c => (c.ss || []).filter(s => s !== "Smite" && sumCd(s));
   const live = foes.length && liveShop(me.id); /* in a match the desktop app is following: what to buy comes first, open */
   return `${live ? fold("t-shoplive", "What to buy now", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes))), true) : ""}<section class="sec">${clockHTML}${live ? "" : backAlertHTML()}</section>
-    <section class="sec" aria-live="off"><h3><span class="h3t">Enemy spells</span>${run ? `<button type="button" class="pinb" data-copytimers>${ICON.copy}Copy for chat</button>` : `<span class="aside">tap when used</span>`}</h3>
-      ${foes.length ? `<div class="sgrid">${foes.map(c => `<div class="sgr">${champPic(c, 38)}${ss(c).map(s => timerBtn(`${c.id}:${s}`, s, sumCd(s), sumIco(s, 20))).join("") || `<span class="note">Only Smite</span>`}</div>`).join("")}</div>` : `<p class="note" style="margin:0">Add the enemy team to track their Flashes.</p>`}</section>
-    <section class="sec" aria-live="off"><h3><span class="h3t">Objectives</span><span class="aside">tap when it dies</span></h3><div class="tgrid three">${OBJECTIVES.slice(0, 3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div></section>
+    <section class="sec" aria-live="off"><h3><span class="h3t">Objectives</span>${run ? `<button type="button" class="pinb" data-copytimers>${ICON.copy}Copy for chat</button>` : `<span class="aside">tap when it dies</span>`}</h3><div class="tgrid three">${OBJECTIVES.slice(0, 3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div></section>
     ${fold("t-drake", "Dragons and Baron", "what each one gives you", `<section class="sec">${DRAKES.html()}</section>`)}
     ${fold("t-buff", "Buffs and spawn times", "", `<section class="sec"><div class="tgrid">${OBJECTIVES.slice(3).map(([k, l, s]) => timerBtn("obj:" + k, l, s)).join("")}</div>${queueSwitch()}<p class="note">${swift() ? "Swiftplay: no Grubs or Rift Herald · at most two dragons, both needed for Dragon Soul · Baron 12:00 · Elder Dragon 15:00, then every 6 minutes · Sudden Death 25:00." : "First spawns this season: buffs 0:55 · Scuttle 2:55 · Dragon 5:00 · Rift Herald 15:00 (once) · Baron 20:00."}</p></section>`)}
     ${foes.length && !live ? fold("t-shop", "What can I buy right now?", "", shopHTML(me, upgradePath(me, foes, analyze(me, foes)))) : ""}
@@ -4472,12 +4465,11 @@ async function saveOffline(){
   renderInfo();
 }
 
-/* ===== Reminders while the game clock runs: the next dragon or Baron, and enemy Flashes coming back ===== */
+/* ===== Reminders while the game clock runs: the next dragon or Baron ===== */
 const reminded = new Set();
 function remind(){
   const x = objSoon(), t = gameSecs();
   if (x && x.s <= 60 && x.s > 5) { const k = x.l + Math.round((Date.now() / 1000 + x.s) / 45); if (!reminded.has(k) && !reminded.has(x.l + (Math.round((Date.now() / 1000 + x.s) / 45) - 1))) { reminded.add(k); toast(`${x.l} in about ${Math.round(x.s / 10) * 10 || 5} seconds. A ward nearby shows who is coming.`, true); buzz(); } }
-  for (const [k, tm] of Object.entries(timers)) { const left = (tm.end - Date.now()) / 1000, id = k + tm.end; if (/:Flash$/.test(k) && left <= 0 && left > -20 && !reminded.has(id)) { reminded.add(id); toast(`${tm.label} is back up`, true); buzz(); } }
 }
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(150); } catch {} };
 /* ===== The look of the combo replay =====
@@ -7593,7 +7585,7 @@ const BAG = (() => {
   /* Who to watch is open: a new purchase drops into that enemy's row */
   function marks(was){ if (!was || lv() < 2) return; for (const e of document.querySelectorAll("#panel .eb")) { const o = was.get(($("[data-open]", e) || { dataset: {} }).dataset.open); if (!o) continue; const L = [...e.querySelectorAll(".ebx > span")], n = minus(L.map(x => x.title), o); for (const x of L) if (n.includes(x.title) && vis(x)) { n.splice(n.indexOf(x.title), 1); const q = FLOW.curve("pop"); run(x, [{ transform: "translateY(-12px) scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q.duration, easing: q.easing }); } } }
 
-  /* ----- timers: a small lantern on a cord (our bell). An enemy spell swings its own picture ----- */
+  /* ----- timers: a small lantern on a cord (our bell) ----- */
   const LAMP = '<span class="bgb" aria-hidden="true"><svg viewBox="0 0 16 22"><path class="c" d="M8 0V4"/><path class="x" d="M8 4 13.200 7v6L8 16 2.800 13V7z"/><path class="d" d="M8 18.200v1.600"/></svg></span>';
   let ends = null, soon; const markOf = b => b && ($(".bgb", b) || $(".tl .ico", b)), btn = k => { const b = [...document.querySelectorAll("#panel [data-timer]")].find(x => x.dataset.timer === k); return b && vis(b) ? b : null; }, live = () => mode === "game" && gameTab === "timers";
   /* a pendulum losing its swing; the drop under the lantern lags behind it */

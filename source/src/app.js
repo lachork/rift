@@ -103,11 +103,10 @@ async function saveOffline(){
   renderInfo();
 }
 
-/* ===== Reminders while the game clock runs: the next dragon or Baron, and enemy Flashes coming back ===== */
+/* ===== Reminders while the game clock runs: the next dragon or Baron ===== */
 const reminded = new Set();
 function remind(){
   const x = objSoon(), t = gameSecs();
   if (x && x.s <= 60 && x.s > 5) { const k = x.l + Math.round((Date.now() / 1000 + x.s) / 45); if (!reminded.has(k) && !reminded.has(x.l + (Math.round((Date.now() / 1000 + x.s) / 45) - 1))) { reminded.add(k); toast(`${x.l} in about ${Math.round(x.s / 10) * 10 || 5} seconds. A ward nearby shows who is coming.`, true); buzz(); } }
-  for (const [k, tm] of Object.entries(timers)) { const left = (tm.end - Date.now()) / 1000, id = k + tm.end; if (/:Flash$/.test(k) && left <= 0 && left > -20 && !reminded.has(id)) { reminded.add(id); toast(`${tm.label} is back up`, true); buzz(); } }
 }
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(150); } catch {} };

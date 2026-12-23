@@ -122,7 +122,7 @@ const BAG = (() => {
   /* Who to watch is open: a new purchase drops into that enemy's row */
   function marks(was){ if (!was || lv() < 2) return; for (const e of document.querySelectorAll("#panel .eb")) { const o = was.get(($("[data-open]", e) || { dataset: {} }).dataset.open); if (!o) continue; const L = [...e.querySelectorAll(".ebx > span")], n = minus(L.map(x => x.title), o); for (const x of L) if (n.includes(x.title) && vis(x)) { n.splice(n.indexOf(x.title), 1); const q = FLOW.curve("pop"); run(x, [{ transform: "translateY(-12px) scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q.duration, easing: q.easing }); } } }
 
-  /* ----- timers: a small lantern on a cord (our bell). An enemy spell swings its own picture ----- */
+  /* ----- timers: a small lantern on a cord (our bell) ----- */
   const LAMP = '<span class="bgb" aria-hidden="true"><svg viewBox="0 0 16 22"><path class="c" d="M8 0V4"/><path class="x" d="M8 4 13.200 7v6L8 16 2.800 13V7z"/><path class="d" d="M8 18.200v1.600"/></svg></span>';
   let ends = null, soon; const markOf = b => b && ($(".bgb", b) || $(".tl .ico", b)), btn = k => { const b = [...document.querySelectorAll("#panel [data-timer]")].find(x => x.dataset.timer === k); return b && vis(b) ? b : null; }, live = () => mode === "game" && gameTab === "timers";
   /* a pendulum losing its swing; the drop under the lantern lags behind it */
