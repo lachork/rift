@@ -8,7 +8,7 @@ SEAM = (.265, .10, .545); C = (1., .76, .44)
 
 def build(k):
     r = k.rng; big = k.w > 1900; k.camera(z=150, lens=26, hor=.60, vp=.5); k.world((.12, .13, .19), .30)
-    k.sky(SEAM, light=C, seed=152, cover=.45, lit=1.9, star=.5, ch=1.6, d=40000, low=(.165, .092, .062), high=(.018, .036, .090), scale=.9)
+    k.sky(SEAM, light=C, seed=152, cover=.45, lit=1.9, star=.5, ch=1.6, d=40000, low=(.165, .092, .062), high=(.034, .070, .175), scale=.9)
     k.card(seam(int(k.w * .2), int(k.w * .5625 * .47), 71, k=.055, core=.95, light=(1., .82, .52), hot=(1., .98, .90)), SEAM[0], .32, 9000, .2)
     n = (1300, 1100); X, Y = S.grid((-1, 1), (0, 1), n); Y = 130 + 14000 * Y ** 2.2; X = X * (190 + Y * .95); Z = (S.billow(X, Y, 620, 5) * 110 + S.billow(X, Y, 210, 9) * 32) * smooth(60, 900, Y) - 130 + fbm(p2(X / 45, Y / 45, 1.), 5, 8) * 7
     k.put(S.from_arrays('cl', np.stack([X, Y, Z], -1).reshape(-1, 3), np.stack([(j := np.arange(n[0] * n[1]).reshape(n))[:-1, :-1], j[1:, :-1], j[1:, 1:], j[:-1, 1:]], -1).reshape(-1, 4)), mat=k.flat((.24, .24, .30), 1.))
@@ -35,4 +35,4 @@ def build(k):
 
 def finish(k, P, F, out):
     def ex(k, rgb, P): return motes(k, rgb, 60, (1., .86, .55), 18, 1.2, (0, .1, 1, .9), .5)
-    return std('dawn', k, P, F, out, SEAM, (.038, .048, .082), (.27, .165, .078), water=None, calm=(.0, .66, 1., 1.), extra=ex, far=20000, mst=dict(tau=1 / 4600., top=220, wide=.34, sk=.35, sheets=[(300, 26, .5, 200), (700, 48, .75, 420), (1500, 80, .8, 800), (3000, 130, .85, 1600), (6000, 210, .85, 3200)]), ray=(.18, (1., .88, .62), 7000), gr=dict(exposure=1.05, sat=1.3, k_bloom=.05, floor=(.56, .95, .24)))
+    return std('dawn', k, P, F, out, SEAM, (.036, .052, .098), (.25, .165, .078), water=None, calm=(.0, .66, 1., 1.), extra=ex, far=20000, mst=dict(tau=1 / 4600., top=220, wide=.34, sk=.35, sheets=[(300, 26, .5, 200), (700, 48, .75, 420), (1500, 80, .8, 800), (3000, 130, .85, 1600), (6000, 210, .85, 3200)]), ray=(.18, (1., .88, .62), 7000), gr=dict(exposure=1.05, sat=1.3, k_bloom=.05, floor=(.56, .95, .24)))
