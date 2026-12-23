@@ -13,12 +13,19 @@ def build(k):
     def cliff(sd):
         def f(x, y, z):
             t = np.clip((z + 6) / 92, 0, 1.2); inner = -74 + 60 * t ** 1.9 - 10 * np.exp(-((y - 205) / 22) ** 2 * 0) - np.abs(y - 205) * .34 + fbm(np.stack([y * .03, z * .03, y * 0 + sd], -1), 3, 4 + sd) * 9
+            bd = z / 6.4 + fbm(np.stack([x * .012, y * .012, z * 0 + sd * 3], -1), 3, 14) * 2.4 + y * .010; bi = np.floor(bd); bf = bd - bi; hs = lambda q: (np.sin(q * 127.1 + sd * 31.7) * 43758.5) % 1  # beds of rock, each standing out or worn back
+            jt = np.floor(y / 11. + hs(bi) * 7 + fbm(np.stack([y * .03, z * .03, x * 0], -1), 2, 6)); inner = inner + (hs(bi) - .45) * 9.5 + (hs(bi * 3.1 + jt * 1.7) - .5) * 5.5 + smooth(.80, .97, bf) * 2.2
             return np.maximum(np.maximum((x - inner) * .72, (z - 80 - 9 * fbm(np.stack([x * .02, y * .02, x * 0], -1), 3, 9 + sd) + (x + 14) * .16) * .8), np.abs(y - 215) - 74)
-        return S.carve(f'c{sd}', (-215, 132, -14), (8, 298, 100), k.vox(.7), f, 24, 40 + sd, .62, z=.6)
+        return S.carve(f'c{sd}', (-215, 132, -14), (8, 298, 100), k.vox(.7), f, 17, 40 + sd, .42, z=.8)
     L, R = cliff(0), cliff(1); v = S.verts(L); q = v * [.055, .055, .035]; from noise import ridged
     S.attr(L, 'glow', np.clip(ridged(q, 4, 77, .45) - .80, 0, 1) * 8 * smooth(62, 4, v[:, 2]) * smooth(-.1, .3, fbm(v * .02, 3, 78)))
-    k.put(L, mat=k.stone(tint=(.058, .046, .044), scale=.34, cracks=.6, bump=.7, wet=4., glow=((1., .22, .035), 9., 0)))
-    k.put(R, (0, 0, 0), (0, 0, 0), (-1, 1, 1), k.stone(tint=(.045, .056, .075), scale=.34, cracks=.6, bump=.7, wet=4., dust=(.13, .17, .22, .6)))
+    for m_ in (L, R):  # belts and one great almond, let into the living rock
+        q = S.verts(m_); w_ = fbm(q * .035, 3, 81); g_ = 0
+        for zc, th in ((20, .85), (23, .45), (52, .85), (55, .45), (57, .3)): g_ = np.maximum(g_, np.exp(-((q[:, 2] - zc - w_ * 1.2) / th) ** 4))
+        for a_, th in ((25, .8), (20.5, .4)): t_ = np.clip((q[:, 2] - 14) / 52, 0, 1); al = a_ * np.sin(np.pi * t_) ** .8; g_ = np.maximum(g_, np.exp(-((np.abs(q[:, 1] - 176 - S.bend(t_ * 60, 60, 5)) - al) / th) ** 4) * (t_ > 0) * (t_ < 1))
+        S.attr(m_, 'gild', g_ * smooth(-.30, -.12, fbm(q * [.05, .05, .08], 4, 83)))
+    k.put(L, mat=k.stone(tint=(.058, .046, .044), scale=.42, cracks=.8, bump=1., wet=4., gild=True, glow=((1., .22, .035), 9., 0)))
+    k.put(R, (0, 0, 0), (0, 0, 0), (-1, 1, 1), k.stone(tint=(.045, .056, .075), scale=.42, cracks=.8, bump=1., wet=4., gild=True, dust=(.13, .17, .22, .6)))
     # one stone, broken between them: each side keeps a half and will not give it back
     W, D, H = 9., 9., 58.; sp = (.12, 1.); gp = 1.6
     for sd in (-1, 1):

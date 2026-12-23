@@ -91,8 +91,8 @@ def trails(x, y, asp, w, seed, pole):
     """Stars left turning about one point all night."""
     g = np.random.default_rng(seed + 8); X, Y = (x - pole[0]) * w, (y - pole[1]) * asp * w; r = np.hypot(X, Y); th = np.arctan2(Y, X); s = 2560. / w * 1.3; out = np.zeros(x.shape + (3,), np.float32)
     for l in range(3):
-        q = r * s / (6. + l * 2.3) + l * .37; i = q.astype(int); f = q - i; n = i.max() + 2; a0 = g.uniform(0, 6.283, n); ln = pole[2] * g.uniform(.5, 1.2, n); b = np.minimum(g.pareto(1.35, n) * .05, 1.6) * (g.random(n) < .75); t = g.random(n)
-        p = (th - a0[i]) % (6.2832 / 3); on = smooth(0, .02, p) * smooth(1, .75, p / ln[i]) * (.35 + .65 * p / ln[i]); prof = np.exp(-((f - .5) / .20) ** 2); v = on * prof * b[i]
+        q = r * s / (5.4 + l * 2.1) + l * .37; i = q.astype(int); f = q - i; n = i.max() + 2; a0 = g.uniform(0, 6.283, n); ln = pole[2] * g.uniform(.5, 1.2, n); b = np.minimum(g.pareto(1.35, n) * .05, 1.6) * (g.random(n) < .75); t = g.random(n)
+        p = (th - a0[i]) % (6.2832 / 3); on = smooth(0, .02, p) * smooth(1, .75, p / ln[i]) * (.35 + .65 * p / ln[i]); prof = np.exp(-((f - .5) / .15) ** 2) * .55; v = on * prof * b[i]
         out += v[..., None] * (np.array([.62, .74, 1.]) * (1 - t[i])[..., None] + np.array([1., .86, .74]) * t[i][..., None])
     return out
 

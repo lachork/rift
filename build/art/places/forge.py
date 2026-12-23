@@ -4,7 +4,7 @@ import stone as S
 from noise import fbm, p2, smooth
 from paint import seam
 from finish import *
-SEAM = (.285, .13, .515); C = (1., .60, .24)
+SEAM = (.415, .13, .515); C = (1., .60, .24)
 
 def build(k):
     r = k.rng; k.camera(z=9, lens=23, hor=.60, vp=.5); k.world((.05, .04, .035), .12)

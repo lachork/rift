@@ -37,4 +37,4 @@ def build(k):
 
 def finish(k, P, F, out):
     def ex(k, rgb, P): return motes(k, rgb, 150, (.55, .95, .95), 10, 1.2, (0, 0, 1, .95), .38)
-    return std('deep', k, P, F, out, SEAM, (.006, .026, .035), (.035, .17, .185), water=None, calm=(.0, .64, 1., 1.), extra=ex, far=1200, mst=dict(tau=1 / 190., top=300, wide=.30, sk=.25, sheets=[(70, 5, .4, 30), (130, 9, .5, 60), (230, 20, .55, 110)]), ray=(.95, (.40, .95, .95), 250, .98, 90), gr=dict(exposure=1.5, k_bloom=.05, floor=(.60, 1., .40)))
+    return std('deep', k, P, F, out, SEAM, (.006, .026, .035), (.035, .17, .185), water=None, calm=(.0, .64, 1., 1.), extra=ex, far=1200, mst=dict(tau=1 / 190., top=300, wide=.30, sk=.25, sheets=[(70, 5, .4, 30), (130, 9, .5, 60), (230, 20, .55, 110)]), ray=(.95, (.40, .95, .95), 250, .98, 90), gr=dict(exposure=1.35, k_bloom=.05, floor=(.60, 1., .40)))

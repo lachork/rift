@@ -8,9 +8,9 @@ SEAM = (.27, .05, .53); C = (.62, .74, 1.)
 
 def build(k):
     r = k.rng; k.camera(z=13, lens=23, hor=.575, vp=.5); k.world((.045, .055, .085), .10)
-    k.sky(SEAM, light=C, seed=83, cover=1.5, lit=3.6, star=.4, ch=2.4, scale=1.1, swirl=.42, low=(.016, .021, .034), high=(.005, .007, .014))
+    k.sky(SEAM, light=C, seed=83, cover=.55, lit=3.4, star=.4, ch=2.4, scale=1.1, swirl=.42, low=(.016, .021, .034), high=(.005, .007, .014))
     k.card(seam(int(k.w * .3), int(k.w * .5625 * .5), 31, k=.13, core=1.05, light=(.66, .78, 1.)), SEAM[0], .29, 1100, .3)
-    for u, v, h, sd, w in ((.925, .20, .36, 41, .3), (.045, .17, .30, 44, .35)): k.card(seam(int(k.w * .24), int(k.w * .5625 * h), sd, k=.30, core=w, light=(.6, .72, 1.)) * .55, u, v, 3000, .24)
+    for u, v, h, sd, w in ((.865, .19, .38, 41, .5), (.115, .20, .30, 44, .5)): k.card(seam(int(k.w * .24), int(k.w * .5625 * h), sd, k=.30, core=w, light=(.6, .72, 1.)) * .8, u, v, 3000, .24)
     # a heavy sea
     n = (1500, 1500) if k.w > 1900 else (950, 950); X, Y = S.grid((-1, 1), (0, 1), n); Y = 8 + 2600 * Y ** 2.5; X = X * (14 + Y * .98); q = fbm(p2(X / 60, Y / 60, 1.), 3, 3) * 5; W_ = 0
     for a, l, h in ((.35, 74, 3.1), (-.25, 43, 1.7), (.9, 25, .85), (-.7, 13, .55), (.2, 7.5, .22)): W_ = W_ + h * (1 - np.abs(np.sin((X * math.sin(a) + Y * math.cos(a)) / l * 3.1416 + q))) ** 1.6

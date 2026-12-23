@@ -38,14 +38,16 @@ def grade(k, rgb, exposure=1., k_bloom=.08, vig=.45, floor=(.55, 1., .35), tint=
     c = srgb(aces(im * (v * f * t)[..., None])); L = lum(c)[..., None]; c = L + (c - L) * sat; c = np.clip(c, 0, 1); c = np.where(c < .35, .35 * (np.clip(c, 0, 1) / .35) ** contrast, c)
     c = c + np.random.default_rng(1).normal(0, grain, c.shape[:2])[..., None]; c = np.maximum(c, np.array([5, 9, 15]) / 255 * .8); return np.clip(c, 0, 1)
 
+def _size(a, h, w): import cv2; return a if a.shape == (h, w) else cv2.resize(a.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA if a.shape[0] > h else cv2.INTER_LINEAR)
+
 def write(k, pid, c, P, light, out, cap=440, d0=60.):
     os.makedirs(f'{out}/p', exist_ok=True); im = Image.fromarray((c * 255 + .5).astype(np.uint8)); f = f'{out}/p/{pid}.webp'
     for q in range(90, 40, -4):
         im.save(f, quality=q, method=6)
         if os.path.getsize(f) < cap * 1024: break
     D = np.minimum(P['z'], 1e6); dep = np.where(P['z'] > 1.5e4, 0, 1 / (1 + (D / d0) ** .85)); lo, hi = np.percentile(dep[dep > 0], [1, 99.5]) if (dep > 0).any() else (0, 1)
-    dep = np.where(dep > 0, .08 + .92 * np.clip((dep - lo) / (hi - lo), 0, 1), 0); m = np.concatenate([shrink(dep, 540, 960), shrink(np.clip(light, 0, 1), 540, 960)], 1)
-    Image.fromarray((np.clip(m, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/p/{pid}-map.webp', quality=88, method=6)
+    dep = np.where(dep > 0, .08 + .92 * np.clip((dep - lo) / (hi - lo), 0, 1), 0); m = np.concatenate([_size(dep, 1080, 1920), _size(np.clip(light, 0, 1), 1080, 1920)], 1)
+    Image.fromarray((np.clip(m, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/p/{pid}-map.webp', lossless=True, quality=90, method=6)
     im.resize((1280, 720), Image.LANCZOS).save(f'{out}/{pid}.jpg', quality=88)
 
 def write_fg(k, pid, F, out, exposure=1., tint=(1, 1, 1)):
@@ -62,6 +64,12 @@ def edges(raw, out, z):
     if len(ys): q[ys, xs] = res
     return q
 
+def twigs(raw, out, z, far):
+    """Twigs thinner than a pixel leave a dark dot with the sky's distance; they take the air of the nearest real branch."""
+    from scipy.ndimage import maximum_filter, distance_transform_edt
+    s = z > far; L = lum(raw); a = np.clip(1 - L / (maximum_filter(np.where(s, L, 0), 7) * .85 + 1e-6), 0, 1); d, (iy, ix) = distance_transform_edt(s, return_indices=True); a = np.where(s & (d < 22), a, 0)[..., None]
+    m = maximum_filter(np.where(s, lum(out), 0), 7)[..., None]; clear = out * m / (lum(out)[..., None] + 1e-6); return np.where(a > .08, clear * (1 - a) + out[iy, ix] * a, out)
+
 def lights(k, P):
     """What shines: the seam, the sky's glow and glints on water at full, gold at a third, stone not at all."""
     e = lum(P['emit']); L = lum(P['rgb']); water = np.abs(P['pos'][..., 2] - k['wz']) < .06; gold = P['gloss'][..., 0] > .35
@@ -76,11 +84,12 @@ def motes(k, rgb, n, color, seed=0, size=1.6, box=(0, 0, 1, 1), bright=1.5, tail
         Y, X = np.mgrid[y0:y1, x0:x1]; a = g.normal(-1.2, .5); u = (X - x) * np.cos(a) + (Y - y) * np.sin(a); v = -(X - x) * np.sin(a) + (Y - y) * np.cos(a); im[y0:y1, x0:x1] += b * np.exp(-(u / (r + tail * s * g.random())) ** 2 - (v / r) ** 2)
     return rgb + im[..., None] * np.array(color, np.float32)
 
-def std(pid, k, P, F, out, seam, near, glow, light=None, water=None, calm=(0, .62, 1, 1), mst={}, ray=None, gr={}, extra=None, far=8000, fgx=.7):
+def std(pid, k, P, F, out, seam, near, glow, light=None, water=None, calm=(0, .62, 1, 1), mst={}, ray=None, gr={}, extra=None, far=8000, fgx=.7, thin=False):
     """The usual finish: air, beams, grade, files."""
     rgb = mist(k, P, near=near, glow=glow, src=seam[0], line=seam[1:], far=far, **mst)
     if ray: rgb = shafts(k, rgb, P, [(seam[0], seam[1] + (seam[2] - seam[1]) * t, 1) for t in (.15, .4, .65, .9)], *ray)
     rgb = edges(np.minimum(P['rgb'], 8), rgb, P['z'])
+    if thin: rgb = twigs(np.minimum(P['rgb'], 8), rgb, P['z'], far)
     if extra: rgb = extra(k, rgb, P)
     write(k, pid, grade(k, rgb, **gr), P, lights(k, P), out)
     if F: write_fg(k, pid, F, out, exposure=fgx)
