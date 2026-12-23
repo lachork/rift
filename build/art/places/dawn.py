@@ -31,4 +31,8 @@ def build(k):
 
 def finish(k, P, F, out):
     def ex(k, rgb, P): return motes(k, rgb, 60, (1., .86, .55), 18, 1.2, (0, .1, 1, .9), .5)
-    return std('dawn', k, P, F, out, SEAM, (.062, .100, .185), (.66, .44, .20), water=None, calm=(.0, .66, 1., 1.), extra=ex, far=20000, mst=dict(tau=1 / 4600., top=220, wide=.26, sk=.25, sheets=[(300, 26, .5, 200), (700, 48, .75, 420), (1500, 80, .8, 800), (3000, 130, .85, 1600), (6000, 210, .85, 3200)]), ray=(.18, (1., .88, .62), 7000), gr=dict(exposure=.88, sat=1.3, k_bloom=.05, floor=(.55, .92, .13), vig=.35))
+    # the sky is coloured here: white-gold round the seam, pale blue away from it; the clouds keep their shapes and lose their brown
+    x, y = frame(k); sk = P['z'] > 20000; L = lum(P['rgb']); sm_ = sk & (lum(P['emit']) > 1.6); r_ = np.hypot(x - SEAM[0], (y - np.clip(y, SEAM[1], SEAM[2])) * .5625); w_ = np.exp(-(r_ / .20) ** 1.25)[..., None]; up = smooth(.62, .0, y)[..., None]
+    tone = np.clip(L / .22, 0, 6) ** .62; blue = np.array([.135, .235, .400]) * (1 - up) + np.array([.050, .115, .270]) * up; gold = np.array([1.05, .80, .47]); pink = np.array([.10, .035, .02]) * np.exp(-((y - .50) / .10) ** 2)[..., None]
+    new = tone[..., None] * (blue + pink) * (1 - w_) + tone[..., None] * gold * .62 * w_; P = {**P, 'rgb': np.where((sk & ~sm_)[..., None], new, P['rgb'])}
+    return std('dawn', k, P, F, out, SEAM, (.075, .125, .215), (.58, .42, .21), water=None, calm=(.0, .66, 1., 1.), extra=ex, far=20000, mst=dict(tau=1 / 4600., top=220, wide=.26, sk=.25, sheets=[(300, 26, .5, 200), (700, 48, .75, 420), (1500, 80, .8, 800), (3000, 130, .85, 1600), (6000, 210, .85, 3200)]), ray=(.18, (1., .88, .62), 7000), gr=dict(exposure=.88, sat=1.3, k_bloom=.05, floor=(.55, .95, .20), vig=.35))
