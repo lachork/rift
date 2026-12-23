@@ -118,11 +118,11 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 /* phones: a champion's page opens on their picture too, a quarter of the screen, and the build still starts above the middle */
 @media (max-width:899.98px){
   .hero.hh:not(.versus){min-height:clamp(212px,29vh,330px)!important;align-items:flex-end;background:none;overflow:visible}.hero.hh .ha{--tx:.69;--ty:.46;bottom:-60px;-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}.hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,185cqh))}
-  .hall-w .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.94) 14%,rgb(5 10 20/.5) 42%,transparent 66%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
+  .hall-w .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
   .hero.hh:not(.versus) .hero-in{padding:0 max(14px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px))!important;gap:18px!important;align-items:flex-end!important}.hero.hh:not(.versus) .hero-in > .pic{width:64px!important;height:64px!important;border-radius:14px!important}.hero.hh .hero-in > .pic::before{inset:-6px;border-radius:19px}.hero.hh .hero-in > .pic::after{border-radius:16px}
   .hero.hh:not(.versus) h2{font-size:min(2.9rem,calc(66vw/(var(--n,6)*.7)))!important;line-height:.95!important;white-space:nowrap}.hero.hh:not(.versus) .title{display:block;font-size:.92rem!important;margin-top:4px;padding:0!important}.hero.hh:not(.versus) .chips{margin-top:8px!important;gap:6px}
   #panel > .stabs{background:none;border-bottom:0;position:sticky;z-index:5}#panel > .stabs.stuck{background:#050A14}#panel > .stabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}#panel > .stabs button{color:#C3CBD6}#panel > .stabs button[aria-pressed="true"]{color:#fff}
-  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
+  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,rgb(6 12 23/.78),rgb(6 12 23/.9))}.hall-w #panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
   .sheet-cols .sec h3{font:700 1.04rem/1.25 var(--f-display);letter-spacing:.02em;color:var(--mt-hi)}.sheet-cols .sg .sec + .sec,.sheet-cols .sg > * + *{border-top:0;background:linear-gradient(90deg,transparent,rgb(201 164 98/.3) 10%,rgb(201 164 98/.3) 90%,transparent) 0 0/100% 1px no-repeat}.skc h3 .order{font-family:var(--f-body)}
   .list-tools{margin-bottom:0}.list-tools .role-btn,.list-tools .ezmode{padding-inline:7px!important}
 }
@@ -150,7 +150,8 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 
 /* the still hall is bright, so the filters and the count lie on a breath of ink. The living world darkens its own picture there instead */
 :root:not(.w-on) .list-tools:not(.pin)::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-10px calc(50% - 50vw/var(--z,1));width:auto;background:linear-gradient(transparent,rgb(5 10 20/.82) 26%,rgb(5 10 20/.82) 74%,transparent)}
-:root:not(.w-on) .recent{isolation:isolate}:root:not(.w-on) .recent::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-10px 30% -10px -32px;background:radial-gradient(70% 60% at 22% 50%,rgb(5 10 20/.86) 55%,transparent)}
+:root:not(.w-on) .recent{isolation:isolate}:root:not(.w-on) .recent::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-10px 0 -10px -32px;background:radial-gradient(70% 60% at 22% 50%,rgb(5 10 20/.86) 55%,transparent)}
+@media (max-width:899.98px){:root:not(.w-on) .recent::after{inset:-8px -16px;background:linear-gradient(transparent,rgb(5 10 20/.86) 22%,rgb(5 10 20/.86) 78%,transparent)}}
 @media (max-width:1199.98px),(pointer:coarse){:root:not(.w-on) .list-top{position:relative;isolation:isolate}:root:not(.w-on) .list-top::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-8px -16px;background:linear-gradient(transparent,rgb(5 10 20/.82) 26%,rgb(5 10 20/.82) 74%,transparent)}}
 
 /* ----- headings, lines, buttons: one set of materials ----- */
@@ -179,15 +180,16 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,35vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
-  body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 200px),transparent);mask:linear-gradient(#000 calc(100% - 200px),transparent);background:radial-gradient(34% 62% at 22% 46%,rgb(5 10 20/.84),rgb(5 10 20/.58) 50%,transparent),linear-gradient(transparent 52%,rgb(5 10 20/.92) 66%,rgb(5 10 20/.92) 76%,transparent 92%)!important}
-  .hall-w body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:.3}
+  body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 200px),transparent);mask:linear-gradient(#000 calc(100% - 200px),transparent);background:radial-gradient(66% 46% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
+  .hall-w body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
   body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1300px;gap:26px;align-items:flex-end;padding:0 20px 20px max(26px,calc(env(safe-area-inset-left,0px) + 140px - max(0px,(100vw/var(--z,1) - 1300px)/2)))!important}
-  body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(40vw/var(--z,1),620px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
+  body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
   .hero.hh .title{margin-top:8px}.hero.hh .chips{margin-top:12px;gap:8px}
   body[data-view="sheet"] .hero.hh .hero-actions{top:calc(var(--bar-h,64px) + 14px)}
   @supports (animation-timeline:scroll()){:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in > .pic{animation-range:40px 190px}:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in .title{animation-range:0 26px}:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in .chips{animation-range:0 70px}}
   /* its tabs: words over the picture, then a slim ink bar with the champion's name once you read on */
-  body[data-view="sheet"] #panel > .stabs{top:var(--bar-h,64px);background:none;border-bottom:0;box-shadow:none;z-index:5;gap:4px}
+  body[data-view="sheet"] #panel > .stabs{top:var(--bar-h,64px);background:none;border-bottom:0;box-shadow:none;z-index:5;gap:4px;justify-content:flex-start;padding-inline:max(0px,calc(50% - 650px)) 0}
+  body[data-view="sheet"] #panel > .stabs > button{transition:transform .34s var(--soft)!important}body[data-view="sheet"] #panel > .stabs.stuck{padding-inline:max(0px,calc(50% - 650px)) 0}body[data-view="sheet"] #panel > .stabs.stuck > button{transform:translateX(var(--st-x,0px))}
   body[data-view="sheet"] #panel > .stabs::after{content:"";position:absolute;left:max(20px,calc(50% - 630px));right:max(20px,calc(50% - 630px));bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}
   #panel > .stabs button{min-height:54px;padding:0 20px;font:700 1.02rem/1 var(--f-display);letter-spacing:.04em;color:#C3CBD6;text-shadow:0 1px 6px #02060E}#panel > .stabs button:hover,#panel > .stabs button[aria-pressed="true"]{color:#fff}.stabs[data-slm]{--slo:#C3CBD6;--shi:#fff}
   body[data-view="sheet"] .sheet-cols .fold > summary > span:first-child{font-weight:700;color:#F2ECDD}.skc h3 .order{font-family:var(--f-body);letter-spacing:0}
@@ -206,7 +208,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .sheet-cols .sec h3{font:700 1.06rem/1.25 var(--f-display);letter-spacing:.025em;color:var(--mt-hi)}
   body[data-view="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3{position:relative;padding-bottom:11px;margin-bottom:14px!important}body[data-view="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule)}
 }
-@media (min-width:1800px){body[data-view="sheet"] .sheet-cols,body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1420px}}
+@media (min-width:1800px){body[data-view="sheet"] .sheet-cols,body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1420px}body[data-view="sheet"] #panel > .stabs,body[data-view="sheet"] #panel > .stabs.stuck{padding-inline-start:max(0px,calc(50% - 710px))}}
 /* the seam marks the open section too, in the champion's own light */
 .stabs>button[aria-pressed="true"]::before{height:11px!important;bottom:-5px;background:radial-gradient(50% 50% at 50% 50%,#fff,color-mix(in srgb,var(--hla,#12DCCB) 40%,#fff) 34%,transparent 100%) 50% 50%/100% 3px no-repeat,radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--hla,#12DCCB) calc(60% + var(--sa,0)*40%),transparent),transparent) 50% 50%/100% 11px no-repeat}
 .stabs>button[data-slg]:not([aria-pressed="true"])::before{bottom:0;height:5px;inset-block-start:auto;background:radial-gradient(50% 50% at 50% 50%,rgb(201 164 98/.95),transparent) 50% 50%/100% 1.5px no-repeat}
@@ -223,7 +225,7 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 .bar{background:none;border-bottom:0;box-shadow:none}
 .bar::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgb(4 9 18/.94),rgb(4 9 18/.7) 56%,transparent)}
 .bar::after{height:1px;bottom:0;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,transparent,rgb(201 164 98/.5) 18%,rgb(201 164 98/.5) 82%,transparent)!important}
-.bar.solid::before{inset:0;background:rgb(5 10 20/.97)}.bar.solid::after{opacity:1}
+.bar.solid::before{inset:0;background:#050A14}.bar.solid::after{opacity:1}
 .brand h1{font-size:1.75rem;letter-spacing:.2em}
 @media (min-width:900px){
   .modes{border:0;background:none;padding:0;gap:6px;position:relative}
