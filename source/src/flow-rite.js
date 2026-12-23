@@ -30,7 +30,7 @@ in vec4 a;in vec2 n;uniform vec2 uR;uniform float W;out vec4 v;out vec2 q,px;
 void main(){vec2 p=a.xy+n*W*a.w;px=p;q=n;v=vec4(a.z,a.w,a.xy);vec2 c=p/uR*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}`;
     const FRAG = {
       /* energy along a path. s: how far along (px), d: how far from its middle (px). H..K is the part that is lit, S0..S1 the part being traced */
-      ribbon: `uniform float H,K,W,J,L,F,N,S0,S1,M,Q,Z0,Z1;
+      ribbon: `uniform float H,K,W,J,L,F,N,S0,S1,M,Q,Z0,Z1,Fd;
 void main(){float s=v.x,d=v.y*W,t=T*F;float on=sst(K-9.,K+9.,s)*(1.-sst(H-5.,H+5.,s)),pin=sst(0.,26.,s)*(1.-sst(L-26.,L,s));
  float w1=(fbm(vec2(s*.011-t*.9,1.7+M))-.47)*2.,w2=(ns(vec2(s*.05-t*2.6,8.3+M))-.5)*2.,y=(w1*.8+w2*.22)*N*pin;
  float c=exp(-sq((d-y)/J)),y2=sin(s*.036-t*3.1+M)*N*.8*pin+w2*N*.35,y3=sin(s*.029+2.1-t*2.4)*N*1.05*pin-w1*N*.3;
@@ -41,7 +41,7 @@ void main(){float s=v.x,d=v.y*W,t=T*F;float on=sst(K-9.,K+9.,s)*(1.-sst(H-5.,H+5
  vec3 col=mix(A,B,clamp(s/L,0.,1.)),x=col*e+HOT*c*c*c*(.34+.8*pk);
  float tr=S1>S0?mix(.34,1.5,sst(S0-14.,S0+14.,s)*(1.-sst(S1-14.,S1+14.,s))):1.;
  float hx=s-H,hd=exp(-sq(hx/(hx<0.?26.:7.)))*exp(-sq(d/5.))*1.5+exp(-sq(hx/(hx<0.?64.:16.)))*exp(-abs(d)/9.)*.7;
- x*=Z0>0.?(.66+.44*cos(s*Z0+Z1))*sst(0.,L*.14,s)*(1.-sst(L*.86,L,s)):1.; /* wound strands: bright in front, dim behind */
+ x*=Z0>0.?(.66+.44*cos(s*Z0+Z1))*sst(0.,L*.14,s)*(1.-sst(L*.86,L,s)):1.;x*=mix(1.,sq(1.-clamp(s/L,0.,1.)),Fd); /* wound strands: bright in front, dim behind */
  put((x*on*tr+mix(col,HOT,.45)*hd*Q)*I*(1.-sst(.72,1.,abs(v.y))));}`,
       /* fire round a stone. The glow itself shimmers with heat; U: how high it burns, G: glow, Z.xy: a shock ring (radius, strength) */
       burn: `uniform vec2 C,Z;uniform float Rr,U,G;
@@ -81,7 +81,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     const live = {
       gl: true, T: 0, begin(w, h, d){ const x = Math.ceil(w * d), y = Math.ceil(h * d); if (cv.width < x) cv.width = x; if (cv.height < y) cv.height = y; gl.viewport(0, cv.height - y, x, y); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - y, x, y); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); uR = [w, h]; this.px = [x, y]; },
       end(g){ g.globalCompositeOperation = "copy"; g.drawImage(cv, 0, 0, this.px[0], this.px[1], 0, 0, this.px[0], this.px[1]); g.globalCompositeOperation = "source-over"; },
-      ribbon(s, o){ if (s) strip("ribbon", s.buf, { T: this.T, H: s.L + 40, K: -40, W: 30, J: 2, L: s.L, F: 1, N: 6, S0: 0, S1: 0, M: 0, Q: 0, Z0: 0, Z1: 0, ...o }, gl.TRIANGLE_STRIP, true); },
+      ribbon(s, o){ if (s) strip("ribbon", s.buf, { T: this.T, H: s.L + 40, K: -40, W: 30, J: 2, L: s.L, F: 1, N: 6, S0: 0, S1: 0, M: 0, Q: 0, Z0: 0, Z1: 0, Fd: 0, ...o }, gl.TRIANGLE_STRIP, true); },
       burn(x, y, r, o){ const e = r * 3.7; strip("burn", quad(x - e, y - e, e * 2, e * 2), { T: this.T, C: [x, y], Rr: r, U: 0, G: 1, Z: [0, 0], ...o }, gl.TRIANGLE_STRIP, true); },
       front(x, y, w, h, o){ const E = new Float32Array(8), l = Array.isArray(o.at) ? o.at : [o.at]; for (let i = 0; i < 8; i++) E[i] = l[Math.min(i, l.length - 1)]; strip("front", quad(x, y, w, h), { T: this.T, X: [x, y, w, h], V: o.v ? 1 : 0, E, En: l.length, U: 1, Y: .08, Cw: 1.6, D: 1, A: TEAL, B: RED, ...o, at: null, v: null }, gl.TRIANGLE_STRIP, true); },
       sparks(l, col){ if (!l.length) return; const b = new Float32Array(l.length * 36); let i = 0; for (const p of l) { const k = p.l / p.m, sp = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / sp, dy = p.vy / sp, r = p.r * (.5 + .5 * k), len = r + Math.min(16, sp * .028), V = [[-1, -1], [1, -1], [-1, 1], [1, -1], [-1, 1], [1, 1]]; for (const [u, w] of V) { b[i++] = p.x + dx * len * u - dy * r * w; b[i++] = p.y + dy * len * u + dx * r * w; b[i++] = u; b[i++] = w; b[i++] = Math.min(1, k * 1.6); b[i++] = k * k; } } strip("spark", b, { A: col }, gl.TRIANGLES, false); } };
@@ -310,7 +310,13 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     function draw(K, t, dt, on){ if (!S) return; const w = P.w, h = P.h, calm = live(); if (on) { sp.step(dt); for (const e of E) { const W0 = TAU / .62; for (let i = 0; i < 4; i++) { const d = dt / 4; e.v += (-W0 * W0 * (e.x - e.to) - 2 * .42 * W0 * e.v) * d; e.x = clamp(e.x + e.v * d, .08, .92); } } glow.x += (glow.to - glow.x) * (1 - Math.exp(-dt * 5)); } else { for (const e of E) e.x = e.to; glow.x = glow.to; }
       K.front(P.pad - 10, 0, w - 2 * P.pad + 20, h, { v: 1, at: E.map(e => e.x), A: S.A, B: S.B, U: on && !calm ? .7 : .25, I: .35 + glow.x * .75, D: .25 + glow.x * .5, Y: .05, Cw: 1.4 }); K.sparks(sp.l, GOLD); }
     return { sync }; })();
-/*HALLS*/
+  /* ================= THE ARCHIVE: records as a hall =================
+     Your signature champion stands full width beside a seam of light in its own two colours. Before the first game a ring of light columns waits on a dark floor, one for each of the twelve records */
+  const HALLS = (() => { let host = null, S = null; const P = panel("rt-hall", draw, { pad: 0, max: 9e5 });
+    function sync(){ const b = $(".rk .rk-hero"); if (!b || !b.offsetParent) { if (host) { P.out(); host = S = null; } return; } const none = b.matches(".none"), im = $("[data-rkart]", b), id = none ? "" : im ? im.dataset.rkart : "?"; if (host === b && S && S.id === id && P.c.parentNode === b) return; const c = id && id !== "?" ? own(id) : [TEAL, GOLD]; host = b; S = { id, none, A: rich(c[0], 1.2), B: rich(c[1], 1.2), t0: now() + 200 }; P.into(b); P.heat(1800); }
+    function draw(K, t, dt, live){ const X = S; if (!X) return; const w = P.w, h = P.h, q = live ? ease((now() - X.t0) / 900) : 1; if (q <= 0) return; if (!X.none) { if (w < 720) { const s = strand([[0, h - 2], [w, h - 2]], "l"); K.ribbon(s, { A: X.A, B: X.B, W: 20, J: 1.2, N: 2, I: .8, H: s.L * q + 40 * (q >= 1), Q: q < 1 ? 1 : 0 }); return; } const x = w * .42, W0 = w * .58, s = strand([[x + W0 * .17 - 2, -6], [x - 2, h + 6]], "l"); K.ribbon(s, { A: X.A, B: X.B, W: 46, J: 2.4, N: 7, F: .7, I: 1, H: s.L * q + (q >= 1 ? 60 : 0), Q: q < 1 ? 1 : 0 }); return; }
+      const wide = w >= 860, cx = wide ? w * .80 : w - 50, cy = wide ? h * .82 : 104, R0 = wide ? Math.min(230, w * .18) : 44; if (!wide) return; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .26 + (live ? t * .035 : 0), z = Math.sin(a), k = .5 + .5 * z, x = cx + Math.cos(a) * R0 * (1 + z * .12), y = cy + z * 46, H = (h * .42 + h * .26 * k) * clamp(q * 1.6 - i * .05); if (H < 12) continue; const A = blend(TEAL, ICE, .45), f = 12 + 22 * k; K.ribbon(strand([[x, y], [x, y - H]], "l"), { A, B: blend(TEAL, GOLD, .3), W: 14 + 22 * k, J: 1 + 2.6 * k, N: 0, F: .35, M: i, I: .3 + .65 * k, Fd: .85 }); K.ribbon(strand([[x - f, y], [x + f, y]], "l"), { A, B: A, W: 9, J: 1 + k, N: 0, F: .2, M: i, I: .3 + .5 * k, Z0: .0001 }); } }
+    return { sync }; })();
 
   /* ================= when ================= */
   const parts = [];
@@ -319,7 +325,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   parts.push(CLIMB.sync);
   parts.push(ROWS.sync, LOOM.sync);
   parts.push(WAR.sync);
-  /*PARTS*/
+  parts.push(HALLS.sync);
   let busy = false; function sync(){ if (busy) return; busy = true; try { for (const f of parts) f(); } finally { busy = false; seen.takeRecords(); } }
   const seen = new MutationObserver(sync); const main = document.querySelector("main") || document.body; seen.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "hidden", "data-open", "open"] });
   addEventListener("load", () => setTimeout(sync, 0)); setTimeout(sync, 0);
