@@ -66,7 +66,7 @@ vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=
  for(int i=0;i<9;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f+CNT,2.)>.5;if(CNT<1.5)fr=true;if(fr!=FRONT)continue;
   float m=f-(CNT-1.)*.5,gp=min(.17,.66/max(CNT,1.)),j=h1(vec2(f,kSeed)),off=m*gp+(j-.5)*gp*.7*(1.-ANG*.6),h=H-floor(f/grp)*mix(.16,.075,RHY)-j*.035;if(h<-.1)continue;
   float an=DIR+m*mix(.10,.0,ANG)+SPN*.05*m;vec2 q=rot(an)*(p-vec2(0.,-.06));float v=q.y-off,u=q.x,hd=-.95+max(h,0.)*sp;
-  float th=mix(.0030,.0100,WGT)*mix(1.,.62,min(1.,CNT/9.))*(.75+.5*j)*(CNT<2.5?1.7:1.),tl=mix(.5,1.15,WGT),b=hd-u,on=sst(-.004,.006,b);
+  float th=mix(.0030,.0100,WGT)*mix(1.,.62,min(1.,CNT/9.))*(.75+.5*j)*(CNT<2.5?1.8:CNT<6.5?1.35:1.),tl=mix(.5,1.15,WGT),b=hd-u,on=sst(-.004,.006,b);
   if(h<0.){c+=kA*exp(-sq(v/.0013))*.20*sst(-.1,0.,h);continue;}
   float t=on*exp(-b/tl*2.2);c+=ln(v,th*(.35+.65*sst(0.,.5,b)*exp(-b*.8)),mix(kA,kB,j*.6))*t*1.5;
   c+=hot(kA,.9)*exp(-sq(length(vec2(b*.32,v))/(th*3.2)))*1.9+kA*exp(-length(vec2(b*.45,v))*mix(34.,17.,WGT))*.75;
