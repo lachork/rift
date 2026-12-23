@@ -32,8 +32,15 @@ function updater({ cfg, webDir, dataDir, fetch, plat = process.platform }) {
   /* the installer you open by hand (Update now), and the package Rift installs by itself */
   const PLAT = plat === "win32" ? /^Rift-\d+\.\d+\.\d+-win\.exe$/ : plat === "darwin" ? /^Rift-\d+\.\d+\.\d+-mac\.dmg$/ : null, AUTO = plat === "win32" ? PLAT : plat === "darwin" ? /^Rift-\d+\.\d+\.\d+-mac\.zip$/ : null; let rel = null;
   const asset = (list, re, v) => { const a = list.find(x => x && re && re.test(String(x.name))); return a && Number.isInteger(a.id) && /^sha256:[0-9a-f]{64}$/.test(a.digest || "") && a.size > 1e6 && a.size < 6e8 ? { v, id: a.id, name: a.name, sha: a.digest.slice(7), size: a.size } : null; };
-  async function app() { const r = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`)); const v = String(r.tag_name || "").replace(/^v/, ""); if (!(/^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version))) { rel = null; return null; }
-    const l = Array.isArray(r.assets) ? r.assets : []; rel = { v, ...(asset(l, PLAT, v) || {}), auto: asset(l, AUTO, v) }; return v; }
+  /* a release can be out before this computer's package is in it (2.2.2 had no Mac app): then the newest one that has it counts, and if there is none
+     Rift waits for it instead of sending anyone to GitHub for a file that isn't there. soon: that newer version */
+  let soon = null; const verOf = r => { const v = String(r && r.tag_name || "").replace(/^v/, ""); return /^\d+\.\d+\.\d+$/.test(v) && newer(v, cfg.version) ? v : null; };
+  const packOf = r => { const v = verOf(r), l = Array.isArray(r && r.assets) ? r.assets : []; return v && { v, ...(asset(l, PLAT, v) || {}), auto: asset(l, AUTO, v) }; };
+  async function app() { rel = soon = null; const p = packOf(JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases/latest`))); if (!p) return null;
+    if (!PLAT || p.id || p.auto) { rel = p; return p.v; }
+    soon = p.v; const all = JSON.parse(await get(`https://api.github.com/repos/${cfg.repo}/releases?per_page=20`));
+    for (const r of Array.isArray(all) ? all : []) { if (!r || r.draft || r.prerelease) continue; const q = packOf(r); if (q && (q.id || q.auto) && (!rel || newer(q.v, rel.v))) rel = q; }
+    return rel && rel.v; }
   const fetchAsset = async (a, dir) => { const b = await get(`https://api.github.com/repos/${cfg.repo}/releases/assets/${a.id}`, 900000, { accept: "application/octet-stream" });
     if (b.length !== a.size || sha(b) !== a.sha) throw new Error("the download doesn't match the release"); await fsp.mkdir(dir, { recursive: true }); const f = path.join(dir, a.name.replace(/[^\w.\-]/g, "")); await fsp.writeFile(f, b); return f; };
   /* Update now: download the installer, check its size and fingerprint, save it to dir. Returns the file */
@@ -50,7 +57,7 @@ function updater({ cfg, webDir, dataDir, fetch, plat = process.platform }) {
   async function run() {
     const out = { ok: false, errors: [] };
     try { const d = await data(); out.ok = true; if (d && d.fresh) out.fresh = d.fresh; if (d && d.needsApp) out.needsApp = d.needsApp; } catch (e) { out.errors.push("data: " + e.message); }
-    try { const v = await app(); out.ok = true; if (v) { out.app = v; out.installable = !!(rel && rel.id); out.auto = !!(rel && rel.auto); } } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
+    try { const v = await app(); out.ok = true; if (v) { out.app = v; out.installable = !!(rel && rel.id); out.auto = !!(rel && rel.auto); } else if (soon) out.soon = soon; } catch (e) { if (e.status === 404) out.errors.push("app: nothing published yet"); else out.errors.push("app: " + e.message); }
     const c = await current(); out.data = c.m && c.m.n; return out;
   }
   return { check, current, install, prepare, pending };
