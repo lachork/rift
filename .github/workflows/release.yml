@@ -115,7 +115,8 @@ jobs:
             dist/mac-screen.png
   draft:
     needs: [web, e2e, build]
-    if: ${{ !cancelled() && needs.web.result == 'success' && needs.e2e.result == 'success' }}
+    # only when both apps were built: a release without the Mac app left every Mac with nothing to update to (2.2.2).
+    # No Mac free on GitHub? Press "Re-run failed jobs" later; the draft is made once both are there.
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
@@ -123,9 +124,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: got, pattern: rift-*, merge-multiple: true }
-      - name: One draft with whatever was built
+      - name: One draft with both apps
         run: |
           V="v$(jq -r .version config.json)"; ls -la got; rm -f got/mac-screen.png
+          for f in "Rift-${V#v}-mac.zip" "Rift-${V#v}-mac.dmg" "Rift-${V#v}-win.exe" "Rift-${V#v}-win.exe.blockmap" latest.yml; do test -s "got/$f" || { echo "::error::$f is missing, so some computers couldn't update. No draft was made."; exit 1; }; done
           if gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.tag_name==\"$V\" and (.draft|not)) | .id" | grep -q .; then echo "::error::$V is already published. Raise the version first."; exit 1; fi
           for id in $(gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.tag_name==\"$V\" and .draft) | .id"); do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create "$V" got/* --draft --target "$GITHUB_SHA" --title "Rift ${V#v}" --notes "Mac: open the .dmg and drag Rift to Applications. Windows: run the Setup file. Neither has a paid signature yet, so your computer will ask you to confirm the first time. On a Mac, if it says Rift can't be opened, go to System Settings > Privacy & Security and click Open Anyway."
