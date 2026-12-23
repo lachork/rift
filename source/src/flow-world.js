@@ -58,7 +58,7 @@ const WORLD = (() => {
   const TABS = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" }, ORDER = ["hall", "counter", "duo", "game", "stats"];
 
   /* ----- what each place is made of besides its painting: fog (colour, how thick), the colour of its light, its weather, and a light touch of grading. Colours are linear light ----- */
-  const K = (fog, d, lc, w, amt, o = {}) => ({ fog, d, lc, w, amt, sat: 1, gain: 1, em: 1.6, ...o });
+  const K = (fog, d, lc, w, amt, o = {}) => ({ fog, d, lc, w, amt, sat: 1, gain: 1, em: 1.2, ...o });
   const PLACES = {
     hall: K([.030, .062, .105], .55, [.45, 1, .95], "motes", .55), counter: K([.050, .040, .070], .75, [1, .45, .22], "sparks", .5), duo: K([.050, .056, .125], .62, [.75, .80, 1], "mist", .6),
     game: K([.030, .055, .080], .5, [.95, .70, .35], "motes", .35), stats: K([.022, .034, .075], .35, [.55, .70, 1], "stars", .6),
@@ -88,6 +88,7 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float ridge(float x,float k){return pow(clamp(1.-abs(2.*x-1.),0.,1.),k);}
 float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/max(dot(d,d),1e-6),0.,1.));}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 sq3(vec3 c){return c*c;}
 `, NZ = `uniform sampler2D uN;
 vec4 nz(vec2 p){vec2 x=p*256.+.5,i=floor(x),f=x-i;f=f*f*(3.-2.*f);return textureLod(uN,(i+f-.5)/256.,0.);}
 `;
@@ -108,18 +109,18 @@ float side(vec2 s){return uMode.x==0.?1.:uMode.x>0.?cover(s):(cover(s)>.996?0.:1
   const F_NOISE = `out vec4 o;
 float hp(vec2 i,float per,float k){i=mod(i,per);return h1(i*1.013+k*7.31+.5);}
 float vn(vec2 p,float per,float k){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hp(i,per,k),hp(i+vec2(1,0),per,k),f.x),mix(hp(i+vec2(0,1),per,k),hp(i+vec2(1,1),per,k),f.x),f.y);}
-float f5(vec2 u,float per,float k){float a=.5,s=0.,w=0.;for(int i=0;i<5;i++){s+=a*vn(u*per,per,k+float(i));w+=a;per*=2.;a*=.52;}return s/w;}
+float f5(vec2 u,float per,float k){float a=.5,s=0.,w=0.;for(int i=0;i<4;i++){s+=a*vn(u*per,per,k+float(i));w+=a;per*=2.;a*=.52;}return s/w;}
 void main(){vec2 u=gl_FragCoord.xy/256.;vec2 w=vec2(f5(u,4.,1.),f5(u,4.,9.));float a=f5(u+w*.18,4.,20.),b=f5(u-w*.10,8.,31.),v=0.,c=9.;v=1.-abs(2.*f5(u+w*.22,5.,44.)-1.);
  vec2 g=u*12.,i=floor(g),f=fract(g);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 d=vec2(x,y),r=vec2(hp(i+d,12.,3.),hp(i+d,12.,5.));c=min(c,length(d+r-f));}
  o=vec4(clamp((a-.5)*1.7+.5,0.,1.),clamp((b-.5)*1.7+.5,0.,1.),clamp(v,0.,1.),clamp(c,0.,1.));}`;
   /* once for every painting: the depth map is small and soft, so it is drawn again sharper, following the edges of the picture; which way each surface faces is worked out from it as well.
      out: r depth, g light, ba the slope */
-  const F_PREP = `uniform sampler2D uPic,uRaw;uniform vec2 uRes,uRt;out vec4 o;
+  const F_PREP = `uniform sampler2D uPic,uRaw;uniform vec2 uRes,uRt,uRg;out vec4 o;
 vec2 rw(vec2 q){q=clamp(q,uRt*.75,1.-uRt*.75);return vec2(q.x*.5,q.y);}
-float dp(vec2 q){return textureLod(uRaw,rw(q),0.).r;}
+float dp(vec2 q){return clamp((textureLod(uRaw,rw(q),0.).r-uRg.x)*uRg.y,0.,1.);}
 void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=textureLod(uPic,q,1.).rgb;float s=0.,w=1e-4;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 t=q+vec2(x,y)*uRt*.9;vec3 d=textureLod(uPic,t,1.5).rgb-c;float k=exp(-dot(d,d)*60.)*exp(-float(x*x+y*y)*.35);s+=k*dp(t);w+=k;}
- float d=s/w;vec2 e=uRt*.55;d=max(d,min(max(max(dp(q+vec2(e.x,0.)),dp(q-vec2(e.x,0.))),max(dp(q+vec2(0.,e.y)),dp(q-vec2(0.,e.y)))),d+.25));
+ float d=s/w;/* the near side owns its edge: the painting's own soft rim and glow belong to the stone, or they'd stay behind in the air when it moves */ vec2 e=uRt*1.15,e2=e*.72;d=max(d,max(max(max(dp(q+vec2(e.x,0.)),dp(q-vec2(e.x,0.))),max(dp(q+vec2(0.,e.y)),dp(q-vec2(0.,e.y)))),max(max(dp(q+e2),dp(q-e2)),max(dp(q+vec2(e2.x,-e2.y)),dp(q+vec2(-e2.x,e2.y))))));
  vec2 g=vec2(0.);for(int i=1;i<=3;i++){vec2 r=uRt*float(i*2);g+=vec2(dp(q+vec2(r.x,0.))-dp(q-vec2(r.x,0.)),dp(q+vec2(0.,r.y))-dp(q-vec2(0.,r.y)))/(2.*r);}g/=3.;
  float l=textureLod(uRaw,rw(q)+vec2(.5,0.),0.).r;o=vec4(d,l,clamp(.5+g*.125,0.,1.));}`;
 
@@ -130,26 +131,27 @@ void main(){vec2 q=gl_FragCoord.xy/uRes;vec3 c=textureLod(uPic,q,1.).rgb;float s
 uniform sampler2D uPic,uMap;uniform vec2 uRes,uF,uL;uniform vec4 uWin,uCam,uWat,uCur,uFogK,uGr,uSwp;uniform vec3 uLc,uFog,uFl,uTint;uniform float uLod,uEm;out vec4 o;
 vec2 lay(vec2 q,float l){return uF+(q-uF)/(1.+uCam.z*(.12+1.5*l*l))-uCam.xy*(l-uCam.w);}
 void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float cv=side(s);if(cv<.004)discard;
- vec2 q0=uWin.xy+(s-.5)*uWin.zw,q=q0,qa=lay(q0,1.);float l=0.,lp=1.,dpv=0.,hit=0.;
+ vec2 q0=uWin.xy+(s-.5)*uWin.zw,q=q0,qa=lay(q0,1.);float l=0.,lp=1.,dpv=0.,hit=0.,ld0=uLod;
  for(int i=0;i<=STEPS;i++){float li=1.-float(i)/float(STEPS);vec2 qi=lay(q0,li);float d=textureLod(uMap,qi,0.).r;
   if(d>=li&&d-li<THICK){float a=max(lp-dpv,0.),b=d-li,t=abs(d-dpv)>THICK*1.6?1.:a/(a+b+1e-4);l=mix(lp,li,t);q=lay(q0,l);hit=1.;break;}
   if(d<li){lp=li;dpv=d;qa=qi;}}
- if(hit<.5){q=qa;l=dpv;}
+ if(hit<.5){l=dpv;vec2 aw=qa-lay(q0,0.);q=qa+aw/(length(aw)+1e-5)*min(length(aw)*2.,.0036);ld0+=2.;} /* behind the edge of something near: the picture has nothing here, so what is beside it is used, a step clear of the edge */
  vec4 m=textureLod(uMap,q,0.);vec2 g=(m.ba-.5)*8.;float has=uFogK.w;
  /* water: only flat ground inside the band moves, the stones that stand in it don't */
  float wk=0.,wy=0.;if(uWat.z>0.){wy=clamp((q.y-uWat.x)/max(uWat.y-uWat.x,.01),0.,1.);wk=sst(uWat.x,uWat.x+.02,q.y)*(1.-sst(uWat.y-.02,uWat.y+.01,q.y))*sst(.10,.45,g.y)*(1.-sst(.8,2.6,abs(g.x)))*has;
-  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.020,.030)*(.22+wy)*wk;}}
+  if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*.55,z*.30);vec4 a=nz(wp*.42+vec2(uT*.010,-uT*.030)),b=nz(wp*1.3+vec2(-uT*.022,-uT*.055));vec2 of=vec2(a.x-.5+(b.y-.5)*.5,(a.y-.5)*.8+(b.x-.5)*.4);q+=of*vec2(.013,.017)*(.18+wy)*wk;}}
  /* far clouds slide a little and come back, two pictures taking turns, so the sky never stops and never runs away */
  float sky=(1.-sst(.02,.10,l))*has;vec3 c;
  if(sky>.02){vec2 f=(vec2(nz(q*.35).x,nz(q*.35+.4).x)-.5)*vec2(.030,.012)+vec2(.011,.0);float p0=fract(uT*.020),p1=fract(p0+.5);vec2 qa2=q+f*(p0-.5)*sky,qb=q+f*(p1-.5)*sky;
-  float da=textureLod(uMap,qa2,1.).r,db=textureLod(uMap,qb,1.).r;qa2=da>.14?q:qa2;qb=db>.14?q:qb;c=mix(textureLod(uPic,qa2,uLod).rgb,textureLod(uPic,qb,uLod).rgb,abs(2.*p0-1.));}
- else c=textureLod(uPic,q,uLod).rgb;
+  float da=textureLod(uMap,qa2,1.).r,db=textureLod(uMap,qb,1.).r;qa2=da>.14?q:qa2;qb=db>.14?q:qb;c=mix(textureLod(uPic,qa2,ld0).rgb,textureLod(uPic,qb,ld0).rgb,abs(2.*p0-1.));}
+ else c=textureLod(uPic,q,ld0).rgb;
  c*=c;
  vec2 ld=(q-uL)*vec2(uWat.w,1.);float far=exp(-dot(ld,ld)*2.6);
  if(has<1.){float up=1.-q.y;vec3 n=vec3(0.);vec4 a=nz(q*vec2(.8,.5)+uT*.002);n=uFog*(.25+.9*up*a.x)+uLc*(.10*far+.30*exp(-abs(ld.x)*60.)*sst(.75,.2,abs(ld.y)))*(.6+.4*a.y);c=mix(n,c,has);}
  float lm=m.g*has,fl=nz(vec2(uT*.045,q.x*.31+q.y*.2)).x*.6+nz(vec2(uT*.16,q.x*.7)).y*.4;
- vec3 alb=c;c*=1.+lm*uEm*(.72+.56*fl);
- if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*1.5,z*2.1);float gl=nz(wp+vec2(uT*.016,-uT*.05)).z*nz(wp*vec2(1.3,1.9)-vec2(uT*.021,uT*.03)).x,path=exp(-sq((q.x-uL.x)*uWat.w*(6.-3.*wy)));gl=pow(clamp(gl*1.12,0.,1.),7.)*6.;c+=uLc*gl*wk*(.012+.75*path)*(.2+.8*max(lm,far))*(1.-.45*wy);}
+ vec3 alb=c;c*=1.+sst(.45,1.,lm)*uEm*(.72+.56*fl);
+ if(sky>.5&&lm<.6){float lo=lum(sq3(textureLod(uPic,q,uLod+4.).rgb)),st=sst(.02,.20,lum(c)-lo)*(1.-sst(.03,.10,lo));c*=mix(1.,.35+1.5*nz(q*6.3+vec2(uT*.031,uT*.017)).y,st*sky);} /* stars: small bright points in the far sky, each at its own pace */
+ if(wk>.01){float z=1./(wy+.10);vec2 wp=vec2((q.x-.5)*z*1.5,z*2.1);float gl=nz(wp+vec2(uT*.016,-uT*.05)).z*nz(wp*vec2(1.3,1.9)-vec2(uT*.021,uT*.03)).x,path=exp(-sq((q.x-uL.x)*uWat.w*(6.-3.*wy)));gl=pow(clamp(gl*1.12,0.,1.),7.)*6.;float ml=max(lm,max(textureLod(uMap,q,3.).g,textureLod(uMap,q,5.).g*.8));c+=uLc*gl*wk*(.05*path+1.1*ml)*(.35+.65*path)*(1.-.5*wy);}
  /* the painting has a shape: a light near it rakes over the edges. gx, gy from the depth map, the grain of the stone from the picture itself */
  vec3 N=normalize(vec3(-g*.55,1.));
  if(uCur.z>.003){vec2 cd=(uCur.xy-s)*vec2(uAsp,1.);float r=dot(cd,cd),f=exp(-r*uCur.w)*uCur.z;if(f>.004){vec2 e=vec2(1.5/uRes.x,1.5/uRes.y)*uWin.zw;float y0=lum(textureLod(uPic,q,uLod).rgb);N=normalize(N+vec3((y0-lum(textureLod(uPic,q+vec2(e.x,0.),uLod).rgb))*5.,(y0-lum(textureLod(uPic,q+vec2(0.,e.y),uLod).rgb))*5.,0.));
@@ -226,13 +228,13 @@ void main(){vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;float d=seamd(s),e=abs(d);if(
 void main(){vec2 u=gl_FragCoord.xy/uRes,s=vec2(u.x,1.-u.y);float cv=side(s);if(cv<.004)discard;vec2 f=vec2(uF.x,1.-uF.y);o=vec4(textureLod(uPic,f+(u-f)/(1.+uZ),0.).rgb,cv);}`;
   /* bloom: the scene made small in steps and laid back over itself; the same small pictures are the blur behind text */
   const F_DOWN = `uniform sampler2D uPic;uniform vec2 uTx;uniform vec2 uRes;uniform float uK;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uPic,u,0.).rgb)*4.;c+=dec(textureLod(uPic,u+uTx*vec2(-1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(-1.,1.),0.).rgb)+dec(textureLod(uPic,u+uTx,0.).rgb);c*=.125;if(uK>0.)c/=1.+max(max(c.r,c.g),c.b)*uK;if(!(c.r+c.g+c.b<1e5))c=vec3(0.);o=vec4(enc(c),1.);}`; /* one broken pixel would grow into a black square otherwise */
+void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uPic,u,0.).rgb)*4.;c+=dec(textureLod(uPic,u+uTx*vec2(-1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(1.,-1.),0.).rgb)+dec(textureLod(uPic,u+uTx*vec2(-1.,1.),0.).rgb)+dec(textureLod(uPic,u+uTx,0.).rgb);c*=.125;if(uK>0.){float m=max(max(c.r,c.g),c.b);c*=(m+.02)/(m+.12)/(1.+m*uK);}if(!(c.r+c.g+c.b<1e5))c=vec3(0.);o=vec4(enc(c),1.);}`; /* one broken pixel would grow into a black square otherwise */
   const F_UP = `uniform sampler2D uPic,uSm;uniform vec2 uTx,uRes;uniform float uK;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=dec(textureLod(uSm,u,0.).rgb)*4.;c+=2.*(dec(textureLod(uSm,u+vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u-vec2(uTx.x,0.),0.).rgb)+dec(textureLod(uSm,u+vec2(0.,uTx.y),0.).rgb)+dec(textureLod(uSm,u-vec2(0.,uTx.y),0.).rgb));c+=dec(textureLod(uSm,u+uTx,0.).rgb)+dec(textureLod(uSm,u-uTx,0.).rgb)+dec(textureLod(uSm,u+vec2(uTx.x,-uTx.y),0.).rgb)+dec(textureLod(uSm,u+vec2(-uTx.x,uTx.y),0.).rgb);
  o=vec4(enc(mix(dec(textureLod(uPic,u,0.).rgb),c/16.,uK)),1.);}`;
   /* god rays: bright parts smeared away from the light. What stands in front of it is dark, so it casts its shadow into the air by itself */
   const F_RAYS = `uniform sampler2D uPic;uniform vec2 uRes,uL;uniform float uT;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes,d=(u-uL)*.92/20.;float j=h1(gl_FragCoord.xy+.5);vec2 q=u-d*j;vec3 c=vec3(0.);float w=1.,t=0.;for(int i=0;i<20;i++){vec3 x=dec(textureLod(uPic,clamp(q,0.,1.),0.).rgb);float l=max(max(x.r,x.g),x.b);c+=x*sst(.22,1.1,l)*w;t+=w;w*=.93;q-=d;}
+void main(){vec2 u=gl_FragCoord.xy/uRes,d=(u-uL)*.92/20.;float j=h1(gl_FragCoord.xy+.5);vec2 q=u-d*j;vec3 c=vec3(0.);float w=1.,t=0.;for(int i=0;i<20;i++){vec3 x=dec(textureLod(uPic,clamp(q,0.,1.),0.).rgb);float l=max(max(x.r,x.g),x.b);c+=x*sst(.6,1.9,l)*w;t+=w;w*=.93;q-=d;}
  o=vec4(enc(min(c/t,vec3(6.))*exp(-length(u-uL)*1.3)),1.);}`;
   /* the last pass: ripples bend it, the lens adds bloom and rays, the camera's speed smears it, then exposure, reading light and a grain too fine to see that keeps dark skies from banding */
   const F_POST = Q => `uniform sampler2D uPic,uBl,uRy;uniform vec2 uRes,uVc;uniform vec4 uK,uFlo,uSid,uW[4],uV,uBx[6],uBs[6];uniform vec3 uWc[4];uniform float uT,uAsp;out vec4 o;
@@ -249,7 +251,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
  float gm=0.;for(int i=0;i<6;i++){vec4 x=uBx[i],z=uBs[i];if(z.x<=0.)continue;float rd=min(x.z,x.w)*.85;vec2 e=abs(p-x.xy)-x.zw+rd*.72;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-rd,t=1.-clamp((d+z.y)/(z.y+z.z),0.,1.);gm=max(gm,min(1.,z.x*2.)*t*t*(3.-2.*t));}
  if(gm>.003){float L=dot(max(c,0.),vec3(.2126,.7152,.0722)),cap=.050,hold=cap/(L+cap)*.86;c*=mix(1.,hold,gm);}
  vec3 ov=max(c-.62,0.);c=min(c,vec3(.62))+.38*ov/(ov+.38);c=sqrt(clamp(c,0.,1.));
- float g1=h1(gl_FragCoord.xy+fract(uT*7.13)*61.),g2=h1(gl_FragCoord.yx+fract(uT*5.71)*43.);c+=(g1+g2-1.)*(1./255.+.006*(1.-c.g));o=vec4(clamp(c,0.,1.),1.);}`;
+ float g1=h1(gl_FragCoord.xy+fract(uT*7.13)*61.),g2=h1(gl_FragCoord.yx+fract(uT*5.71)*43.);c+=(g1+g2-1.)*(1./255.+.0022*(1.-c.g));o=vec4(clamp(c,0.,1.),1.);}`;
 
   /* ================================================================ the machine ================================================================ */
   const TIER = GLX.tier, soft = () => GLX.forced; let gl = null, cv = null, hdr = false, Q = 1, on = false, tried = false, gen = 0, P = null, ready0 = false;
@@ -292,16 +294,18 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
   const tex = new Map(), rooms = new Map(), pend = [], own = new Map(); let hdMap = {}, files = null, WJ = { champs: {}, places: {} }, seq = 0;
   const maxTex = () => [6, 14, 30][Q], maxRooms = () => [3, 6, 9][Q];
   function pic(url, o){ let r = tex.get(url); if (r) { r.used = ++seq; if (r.state !== -1 || performance.now() - r.t < 6e4) return r; } r = { url, state: 1, t: performance.now(), used: ++seq, tex: null, w: 1, h: 1, mip: !!o.mip, wait: [] }; tex.set(url, r); const g = gen, bad = () => { r.state = -1; r.t = performance.now(); call(r); };
-    fetch(url).then(a => a.ok ? a.blob() : Promise.reject(0)).then(b => { const q = { premultiplyAlpha: "none", colorSpaceConversion: "none" }; if (!o.max) return createImageBitmap(b, q); return createImageBitmap(b, { ...q, resizeWidth: o.max, resizeQuality: "high" }).catch(() => createImageBitmap(b, q)); }).then(m => { if (g !== gen || tex.get(url) !== r) { m.close(); return; } r.bmp = m; r.w = m.width; r.h = m.height; r.state = 2; pend.push(r); poke(); }).catch(bad); return r; }
+    fetch(url).then(a => a.ok ? a.blob() : Promise.reject(0)).then(b => { const q = { premultiplyAlpha: "none", colorSpaceConversion: "none" }; if (!o.max) return createImageBitmap(b, q); return createImageBitmap(b, { ...q, resizeWidth: o.max, resizeQuality: "high" }).catch(() => createImageBitmap(b, q)); }).then(m => { if (g !== gen || tex.get(url) !== r) { m.close(); return; } r.bmp = m; if (o.map) r.rg = range(m); r.w = m.width; r.h = m.height; r.state = 2; pend.push(r); poke(); }).catch(bad); return r; }
+  /* the nearest and the farthest a map has, so every painting uses the whole depth however it was made. Read from a tiny copy */
+  function range(m){ try { const c = document.createElement("canvas"), n = 96, h = 54, x = (c.width = n, c.height = h, c.getContext("2d", { willReadFrequently: true })); x.drawImage(m, 0, 0, m.width / 2, m.height, 0, 0, n, h); const d = x.getImageData(0, 0, n, h).data, v = []; for (let i = 0; i < d.length; i += 4) v.push(d[i]); v.sort((a, b) => a - b); return [v[Math.floor(v.length * .02)] / 255, v[Math.floor(v.length * .99)] / 255]; } catch { return null; } }
   const call = r => { const l = r.wait; r.wait = []; for (const f of l) f(r); };
   function upload(){ const r = pend.shift(); if (!r) return false; if (tex.get(r.url) !== r) { r.bmp.close(); return true; } gl.activeTexture(gl.TEXTURE0); r.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, r.tex); let ok = true; try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, r.bmp); } catch { ok = false; } r.bmp.close(); r.bmp = null; if (r.mip && ok) gl.generateMipmap(gl.TEXTURE_2D); wrap(r.mip ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE, r.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); r.state = ok ? 3 : -1; call(r); trim(); return true; }
   const kept = new Set(); /* what is on the screen now or next is never thrown away */
   function trim(){ const l = []; for (const r of tex.values()) if (r.state === 3 && !r.room && !kept.has(r)) l.push(r); if (l.length <= maxTex()) return; l.sort((a, b) => a.used - b.used); for (let i = 0; i < l.length - maxTex(); i++) { gl.deleteTexture(l[i].tex); tex.delete(l[i].url); } }
   const has = f => !files || files.has(f), WP = "assets/world/p/";
   /* a place: its painting, and the depth and light worked out from its map. Missing files leave a place of fog and light instead (F_SCENE draws it from the colours alone) */
-  function room(id){ let r = rooms.get(id); if (r) { r.used = ++seq; if (!r.gone || performance.now() - r.t < 6e4) return r; } r = { id, S: PLACES[id], J: WJ.places[id] || {}, used: ++seq, t: performance.now(), pic: null, raw: null, fg: null, map: null, ok: false, gone: false, inK: 0 }; rooms.set(id, r); if (!has(`p/${id}.webp`)) { r.gone = true; return r; } const mx = [asp < 1 ? 1920 : 1440, 1920, 0][Q]; /* a phone held upright sees a narrow slice, so it needs the finer one */ r.pic = pic(WP + id + ".webp", { mip: true, max: mx }); r.pic.room = r; if (has(`p/${id}-map.webp`)) { r.raw = pic(WP + id + "-map.webp", {}); r.raw.room = r; } if (Q && has(`p/${id}-fg.webp`) && files) { r.fg = pic(WP + id + "-fg.webp", { mip: true, max: 1920 }); r.fg.room = r; } return r; }
+  function room(id){ let r = rooms.get(id); if (r) { r.used = ++seq; if (!r.gone || performance.now() - r.t < 6e4) return r; } r = { id, S: PLACES[id], J: WJ.places[id] || {}, used: ++seq, t: performance.now(), pic: null, raw: null, fg: null, map: null, ok: false, gone: false, inK: 0 }; rooms.set(id, r); if (!has(`p/${id}.webp`)) { r.gone = true; return r; } const mx = [asp < 1 ? 1920 : 1440, 1920, 0][Q]; /* a phone held upright sees a narrow slice, so it needs the finer one */ r.pic = pic(WP + id + ".webp", { mip: true, max: mx }); r.pic.room = r; if (has(`p/${id}-map.webp`)) { r.raw = pic(WP + id + "-map.webp", { map: true }); r.raw.room = r; } if (Q && has(`p/${id}-fg.webp`) && files) { r.fg = pic(WP + id + "-fg.webp", { mip: true, max: 1920 }); r.fg.room = r; } return r; }
   const settled = p => !p || p.state === 3 || p.state === -1;
-  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"); if (t.ok) { into(t); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
+  function prep(r){ if (r.ok || r.gone || !r.pic || !settled(r.pic) || !settled(r.raw)) return false; if (r.pic.state === -1) { r.gone = true; r.t = performance.now(); return false; } if (r.raw && r.raw.state === 3) { const w = [720, 1280, 1920][Q], h = Math.round(w * r.pic.h / r.pic.w), t = target(w, h, "u8"); if (t.ok) { into(t); mode2(""); use(P.prep); bind(0, r.pic.tex, "uPic"); bind(1, r.raw.tex, "uRaw"); u2("uRes", w, h); u2("uRt", 2 / r.raw.w, 1 / r.raw.h); const g = r.raw.rg || [0, 1]; u2("uRg", g[0], 1 / Math.max(.2, g[1] - g[0])); full(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D); wrap(gl.MIRRORED_REPEAT, gl.LINEAR_MIPMAP_LINEAR); r.map = t; } into(null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(r.raw.tex); tex.delete(r.raw.url); r.raw = null; } r.ok = true; if (rooms.size > maxRooms()) { const l = [...rooms.values()].filter(x => x.ok && !live(x)).sort((a, b) => a.used - b.used); for (let i = 0; i < Math.min(l.length, rooms.size - maxRooms()); i++) drop(l[i]); } return true; }
   const live = r => A && A.room === r || B && B.room === r, drop = r => { for (const p of [r.pic, r.raw, r.fg]) if (p) { if (p.tex) gl.deleteTexture(p.tex); tex.delete(p.url); } if (r.map) free(r.map); rooms.delete(r.id); };
   const enter = r => { const u = encodeURIComponent(r); return { c: `assets/cine/${u}.webp`, h: hdMap[r] && typeof HDSET !== "undefined" && HDSET.has(r) && bigScreen() ? `assets/hd/${u}.webp` : null }; };
 
@@ -437,7 +441,7 @@ float dep(vec2 p){return textureLod(uD,uSWin.xy+vec2(p.x/uAsp,-p.y)*uSWin.zw,1.)
     mode2(""); use(P.down); let s = RT.hd; for (let i = 0; i < RT.d.length; i++) { const t = RT.d[i]; into(t); bind(0, s.t, "uPic"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", i ? 0 : .12); full(); s = t; }
     use(P.up); for (let i = RT.u.length - 1; i >= 0; i--) { const t = RT.u[i]; into(t); bind(0, RT.d[i].t, "uPic"); bind(1, s.t, "uSm"); u2("uTx", 1 / s.w, 1 / s.h); u2("uRes", t.w, t.h); u1("uK", .68); full(); s = t; }
     if (RT.ry) { into(RT.ry); use(P.rays); bind(0, RT.d[1].t, "uPic"); u2("uRes", RT.ry.w, RT.ry.h); let lx = .5, ly = .6; if (v.win) { const z = 1 + v.cam[2] * .12; lx = .5 + (v.F[0] + (v.L[0] - v.F[0]) * z - v.win[0]) / v.win[2]; ly = .5 - (v.F[1] + (v.L[1] - v.F[1]) * z - v.win[1]) / v.win[3]; } u2("uL", clamp(lx, -.3, 1.3), clamp(ly, -.3, 1.3)); full(); }
-    into(null); use(P.post); bind(0, RT.hd.t, "uPic"); bind(1, s.t, "uBl"); bind(3, RT.ry ? RT.ry.t : blank, "uRy"); u2("uRes", W, H); u1("uAsp", asp); u1("uT", clock % 97); u4("uK", .075 + .06 * S.lit, RT.ry ? .34 : 0, fr.dim, fr.blur * .85); u4("uFlo", fr.fy, fr.fa * ground, GB.length ? .07 : .20, 0); u4("uSid", fr.dx, fr.da * ground, .26, 0); u4("uV", S.vel, .52, 0, 0); if (T) u2("uVc", T.at[0], 1 - T.at[1]); else u2("uVc", .5, .5); boxes(); gl.uniform4fv(loc("uBx[0]"), bufB); gl.uniform4fv(loc("uBs[0]"), bufS); gl.uniform4fv(loc("uW[0]"), bufW); gl.uniform3fv(loc("uWc[0]"), bufC); full();
+    into(null); use(P.post); bind(0, RT.hd.t, "uPic"); bind(1, s.t, "uBl"); bind(3, RT.ry ? RT.ry.t : blank, "uRy"); u2("uRes", W, H); u1("uAsp", asp); u1("uT", clock % 97); u4("uK", .065 + .06 * S.lit, RT.ry ? .20 : 0, fr.dim, fr.blur * .85); u4("uFlo", fr.fy, fr.fa * ground, GB.length ? .07 : .20, 0); u4("uSid", fr.dx, fr.da * ground, .26, 0); u4("uV", S.vel, .52, 0, 0); if (T) u2("uVc", T.at[0], 1 - T.at[1]); else u2("uVc", .5, .5); boxes(); gl.uniform4fv(loc("uBx[0]"), bufB); gl.uniform4fv(loc("uBs[0]"), bufS); gl.uniform4fv(loc("uW[0]"), bufW); gl.uniform3fv(loc("uWc[0]"), bufC); full();
     for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
   }
 
