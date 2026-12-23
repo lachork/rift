@@ -43,7 +43,7 @@ class Kit:
     def sky(k, seam, d=9000, wide=1.3, tall=1.42, mid=.37, **kw):
         """Hangs a painted sky whose clouds are lit by the seam where it really stands. seam=(u, top, foot)."""
         from paint import sky; w = int(k.w * wide); h = int(w * tall / wide * .5625); v = lambda y: (y - mid) / tall + .5
-        return k.card(sky(w, h, ((seam[0] - .5) / wide + .5, v(seam[1]), v(seam[2])), v(k.hor), **{**kw, 'moons': [((a - .5) / wide + .5, v(b), r_ / wide, *x) for a, b, r_, *x in kw.get('moons', ())], 'pole': ((kw['pole'][0] - .5) / wide + .5, v(kw['pole'][1]), kw['pole'][2]) if kw.get('pole') else None}), .5, mid, d, wide, add=False)
+        return k.card(sky(w, h, ((seam[0] - .5) / wide + .5, v(seam[1]), v(seam[2])), v(k.hor), **{**kw, 'moons': [((a - .5) / wide + .5, v(b), r_ / wide, *x) for a, b, r_, *x in kw.get('moons', ())], 'pole': ((kw['pole'][0] - .5) / wide + .5, v(kw['pole'][1]), kw['pole'][2]) if kw.get('pole') else None, 'galaxy': ((kw['galaxy'][0] - .5) / wide + .5, v(kw['galaxy'][1]), kw['galaxy'][2] / wide, *kw['galaxy'][3:]) if kw.get('galaxy') else None, 'aurora': [(a, b, v(c), d_) for a, b, c, d_ in kw['aurora']] if kw.get('aurora') else None}), .5, mid, d, wide, add=False)
 
     def world(k, c, s):
         W = k.sc.world; W.use_nodes = True; t = W.node_tree; b = t.nodes.get('Background') or t.nodes.new('ShaderNodeBackground')
@@ -60,9 +60,9 @@ class Kit:
         return o
 
     # ---- materials ----
-    def stone(k, tint=(.050, .060, .078), rough=.62, scale=1., gold=None, wet=2.2, moss=None, dust=None, sheen=.0, bump=1., glow=None, contour=None, gild=False):
+    def stone(k, tint=(.050, .060, .078), rough=.62, scale=1., gold=None, wet=2.2, moss=None, dust=None, sheen=.0, bump=1., glow=None, contour=None, gild=False, cracks=1.):
         """The one stone of this world: near-black, cracked, streaked by rain, wet at the foot. gold=(W,D,H,split,gap,seed) lets the inlay in."""
-        key = (tint, rough, scale, gold, wet, moss, dust, bump, glow, contour, gild)
+        key = (tint, rough, scale, gold, wet, moss, dust, bump, glow, contour, gild, cracks)
         if key in k.mats: return k.mats[key]
         m = bpy.data.materials.new('stone'); t = Nodes(m); tc = t.n('ShaderNodeTexCoord').outputs['Object']; geo = t.n('ShaderNodeNewGeometry')
         P = t.v('SCALE', tc, scale=scale)
@@ -70,13 +70,13 @@ class Kit:
         streak = t.noise(t.v('MULTIPLY', P, (1.6, 1.6, .09)), 1., 6, .6)
         cr = t.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', Vector=t.v('ADD', t.v('MULTIPLY', P, (1, 1, .55)), t.v('SCALE', t.n('ShaderNodeTexNoise', Vector=P, Scale=.9, Detail=4).outputs[1], scale=1.6)), Scale=.33).outputs[0]
         crack = t.ramp(cr, 0, .035)
-        val = t.m('MULTIPLY', t.m('ADD', t.mr(n1, .3, .72, .45, 1.35), t.mr(n3, .3, .7, -.2, .2)), t.mr(streak, .32, .68, .55, 1.25)); val = t.m('MULTIPLY', val, t.mr(crack, 0, 1, .4, 1))
+        val = t.m('MULTIPLY', t.m('ADD', t.mr(n1, .3, .72, .45, 1.35), t.mr(n3, .3, .7, -.2, .2)), t.mr(streak, .32, .68, .55, 1.25)); val = t.m('MULTIPLY', val, t.mr(crack, 0, 1, 1 - .6 * cracks, 1))
         col = t.v('SCALE', tint, scale=val); ro = t.m('ADD', t.mr(n2, .3, .7, rough - .14, rough + .14), 0.)
         nz = t.sep(geo.outputs['Normal'])[2]; z = t.sep(geo.outputs['Position'])[2]
         if moss: up = t.m('MULTIPLY', t.mr(nz, .1, .75, 0, 1), t.mr(n2, .42, .56, 0, 1)); col = t.mix(up, col, moss); ro = t.m('ADD', ro, t.m('MULTIPLY', up, .25))
         if dust: up = t.m('MULTIPLY', t.mr(nz, .25, .8, 0, 1), t.mr(n2, .3, .5, .2, 1)); col = t.mix(up, col, dust[:3]); ro = t.mixf(up, ro, dust[3])
-        w = t.mr(t.m('ADD', z, t.m('MULTIPLY', n2, 1.5)), .4, wet, 1, 0); col = t.v('SCALE', col, scale=t.mr(w, 0, 1, 1, .45)); ro = t.mixf(w, ro, .13)
-        ht = t.m('ADD', t.m('ADD', t.m('MULTIPLY', n2, .30), t.m('MULTIPLY', n3, .055)), t.m('MULTIPLY', crack, .10))
+        w = t.mr(t.m('ADD', z, t.m('MULTIPLY', n2, 1.5)), .4, max(wet, .41), 1 if wet > .4 else 0, 0); col = t.v('SCALE', col, scale=t.mr(w, 0, 1, 1, .45)); ro = t.mixf(w, ro, .13)
+        ht = t.m('ADD', t.m('ADD', t.m('MULTIPLY', n2, .30), t.m('MULTIPLY', n3, .055)), t.m('MULTIPLY', crack, .10 * cracks))
         metal = None
         if gold:
             W, D, H, sp, gap, sd = gold; o = t.sep(tc); px = 512 if k.w > 1300 else 256
@@ -87,7 +87,7 @@ class Kit:
             metal = t.m('ADD', t.m('MULTIPLY', face(o[0], W, False), t.mr(ny, .75, .9, 0, 1)), t.m('MULTIPLY', face(o[1], D, True), t.mr(nx, .75, .9, 0, 1)))
             worn = t.n('ShaderNodeAttribute', attribute_name='worn').outputs['Fac']; metal = t.m('MULTIPLY', t.m('MINIMUM', metal, 1), t.mr(worn, .40, .75, 1, 0))
             ht = t.m('SUBTRACT', ht, t.m('MULTIPLY', metal, .10))
-        if contour: h_, a_, b_ = contour; fr = t.m('FRACT', t.m('DIVIDE', z, h_)); metal = t.m('MULTIPLY', t.m('MULTIPLY', t.ramp(fr, a_, a_ + .03), t.m('SUBTRACT', 1., t.ramp(fr, b_, b_ + .03))), t.mr(n1, .40, .52, 0, 1))
+        if contour: h_, a_, b_ = contour; fr = t.m('FRACT', t.m('DIVIDE', z, h_)); metal = t.m('MULTIPLY', t.m('MULTIPLY', t.ramp(fr, a_, a_ + .03), t.m('SUBTRACT', 1., t.ramp(fr, b_, b_ + .03))), t.m('MULTIPLY', t.mr(n1, .40, .52, 0, 1), t.mr(nz, .93, .80, 0, 1)))
         if gild: g_ = t.n('ShaderNodeAttribute', attribute_name='gild').outputs['Fac']; metal = t.ramp(g_, .4, .6)
         b = t.n('ShaderNodeBump', Strength=.85 * bump, Distance=1. / scale, Height=ht).outputs[0]
         base = t.n('ShaderNodeBsdfPrincipled', **{'Base Color': col, 'Roughness': ro, 'Normal': b, 'Specular IOR Level': .5}).outputs[0]
@@ -106,6 +106,10 @@ class Kit:
     def ice(k, tint=(.20, .42, .55), rough=.12, trans=.55, bump=.5, glow=0.):
         m = bpy.data.materials.new('ice'); t = Nodes(m); P = t.n('ShaderNodeTexCoord').outputs['Object']; n = t.noise(P, .35, 8, .62); f = t.noise(t.v('MULTIPLY', P, (1.8, 1.8, .25)), 1., 6, .6); h = t.m('ADD', t.m('MULTIPLY', n, .5), t.m('MULTIPLY', f, .2))
         col = t.v('SCALE', tint, scale=t.mr(n, .3, .7, .45, 1.3)); t.l(t.n('ShaderNodeBsdfPrincipled', **{'Base Color': col, 'Roughness': t.mr(f, .3, .7, rough, rough + .3), 'Transmission Weight': trans, 'IOR': 1.31, 'Emission Color': (*tint, 1), 'Emission Strength': glow, 'Normal': t.n('ShaderNodeBump', Strength=bump, Distance=.6, Height=h).outputs[0]}).outputs[0], t.out.inputs[0]); return m
+    def metal(k, c=(.30, .19, .10), rough=.42, scale=1.):
+        """Old bronze: dark, pitted, bright only where it has been rubbed."""
+        m = bpy.data.materials.new('metal'); t = Nodes(m); P = t.v('SCALE', t.n('ShaderNodeTexCoord').outputs['Object'], scale=scale); n = t.noise(P, .9, 9, .65); f = t.noise(P, 9., 5, .6); col = t.v('SCALE', c, scale=t.mr(n, .3, .7, .35, 1.4)); h = t.m('ADD', t.m('MULTIPLY', n, .25), t.m('MULTIPLY', f, .05))
+        t.l(t.n('ShaderNodeBsdfPrincipled', **{'Base Color': col, 'Metallic': .85, 'Roughness': t.mr(n, .35, .65, rough + .22, rough - .08), 'Normal': t.n('ShaderNodeBump', Strength=.5, Distance=.3 / scale, Height=h).outputs[0]}).outputs[0], t.out.inputs[0]); return m
     def leaf(k, c, thru=.5):
         m = bpy.data.materials.new('leaf'); t = Nodes(m); r = t.mr(t.noise(t.n('ShaderNodeTexCoord').outputs['Object'], .4, 4, .6), .3, .7, .5, 1.5); col = t.v('SCALE', c, scale=r)
         t.l(t.n('ShaderNodeMixShader', _0=thru, _1=t.n('ShaderNodeBsdfDiffuse', Color=col).outputs[0], _2=t.n('ShaderNodeBsdfTranslucent', Color=col).outputs[0]).outputs[0], t.out.inputs[0]); return m

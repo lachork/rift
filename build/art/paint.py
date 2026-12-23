@@ -43,11 +43,13 @@ def stars(shape, seed, n=5200, band=None):
         gy = gy[:, :]; g = np.exp(-((gx - X) ** 2 + (gy - Y) ** 2) / (2 * sg * sg)); im[a, c][:g.shape[0], :g.shape[1]] += g[..., None] * min(b[i], 2.5) * (np.array([.75, .88, 1.]) * (1 - t[i]) + np.array([1., .86, .7]) * t[i])
     return im
 
-def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.0022, .0045, .012), lit=1., star=1., scale=1., band=(.3, .25, .09), ch=1., light2=None, moons=(), pole=None, nebula=None):
+def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.0022, .0045, .012), lit=1., star=1., scale=1., band=(.3, .25, .09), ch=1., light2=None, moons=(), pole=None, nebula=None, swirl=0., aurora=None, galaxy=None):
     """Night sky: clouds in perspective, lit from the seam at S (0..1, y down). hor = the horizon's height (0..1)."""
     asp = h / w; y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x + .5) / w; y = (y + .5) / h
     up = np.clip(hor - y, -.02, 1) * asp; k = 1 / (up + .13)
     q = np.stack([(x - S[0]) * k * 1.25 * scale, k * 1.05 * scale, np.full_like(x, seed * 3.7)], -1)
+    if swirl:  # the whole sky turns about the seam's head
+        X_, Y_ = (x - S[0]) * 1.0, (y - S[1]) * asp * 2.1; R_ = np.hypot(X_, Y_) + .03; T_ = np.arctan2(Y_, X_) + swirl / (R_ + .10); q = np.stack([np.cos(T_) * R_ * 3.4 * scale, np.sin(T_) * R_ * 3.4 * scale, np.full_like(x, seed * 3.7)], -1)
     wq = fbm(q * .8, 4, seed + 9)[..., None] * np.array([.75, .55, .2], np.float32); f = fbm(q + wq, 8, seed, .54)
     d = smooth(-.02 - cover * .28, .42 - cover * .18, f) ** 1.15
     dx, dy = x - S[0], (y - np.clip(y, S[1], S[2])) * asp; r = np.hypot(dx, dy)
@@ -66,6 +68,11 @@ def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.00
     if pole: out = out + trails(x, y, asp, w, seed, pole) * (np.clip(1 - d * 1.3, 0, 1) * smooth(0, .10, up) * smooth(.01, .12, r))[..., None]
     if nebula is not None:  # coloured dust far behind the clouds
         q2 = np.stack([x * 3.2, y * asp * 3.2, np.full_like(x, seed * 1.9)], -1); q2 = q2 + fbm(q2 * 1.2, 4, seed + 61)[..., None] * .8; n1 = ridged(q2, 6, seed + 62, .55); n2 = smooth(-.3, .5, fbm(q2 * .7 + 4, 5, seed + 63)); out = out + (np.array(nebula[0]) * (n1 ** 2 * n2)[..., None] + np.array(nebula[1]) * (n1 ** 1.5 * (1 - n2))[..., None]) * (1 - .8 * d[..., None])
+    if aurora is not None:  # curtains: a folded line, bright at its hem and fading upward
+        for j, (c0, c1, v0, am) in enumerate(aurora):
+            g_ = fbm(p2(x * 2.6, x * 0 + j * 3, seed), 4, seed + 70 + j) * .16 + fbm(p2(x * 9, x * 0 + j, seed), 3, seed + 80 + j) * .025; h_ = (v0 + g_ - y); ray_ = .35 + .9 * ridged(p2(x * 34 + g_ * 40, y * .8, seed + j), 4, seed + 90 + j); b_ = smooth(-.004, .012, h_) * np.exp(-np.maximum(h_, 0) / (.10 + .10 * ray_)) * ray_ * am * smooth(-.5, .2, fbm(p2(x * 1.7, x * 0, seed + j * 5), 3, seed + 95)); m_ = smooth(0, .22, h_)[..., None]; out = out + b_[..., None] * (np.array(c0) * (1 - m_) + np.array(c1) * m_)
+    if galaxy is not None:  # a wheel of far suns, seen aslant
+        gu, gv, gr, gt, c0, c1 = galaxy; X_, Y_ = x - gu, (y - gv) * asp; A_, B_ = X_ * np.cos(gt) + Y_ * np.sin(gt), (-X_ * np.sin(gt) + Y_ * np.cos(gt)) * 2.6; R_ = np.hypot(A_, B_) / gr; T_ = np.arctan2(B_, A_); arm = .5 + .5 * np.cos(2 * T_ + np.log(R_ + .04) * 5.2); n_ = fbm(np.stack([A_ / gr * 5, B_ / gr * 5, x * 0 + seed], -1), 6, seed + 33); v_ = np.exp(-R_ * 2.1) * (.18 + arm ** 1.6 * smooth(-.35, .4, n_) * 1.5) * smooth(1.7, .8, R_); core_ = np.exp(-(R_ * 7) ** 1.2) * 2.2; gst = stars((h, w), seed + 44, n=9000) * smooth(.02, .3, v_)[..., None]; out = out + v_[..., None] * (np.array(c0) * (1 - np.exp(-R_ * 3))[..., None] + np.array(c1) * np.exp(-R_ * 3)[..., None]) + core_[..., None] * np.array(c1) + gst * 1.6
     for mu, mv, mr_, mc, ms, mp in moons: m_, a_ = moon((x - mu) / mr_, (y - mv) * asp / mr_, mc, ms, mp); a_ = a_[..., None]; hz = np.exp(-np.maximum(np.hypot((x - mu), (y - mv) * asp) - mr_, 0) / (mr_ * .6))[..., None]; out = out * (1 - a_ * .97) + m_ * a_ * (1 - .75 * d[..., None]) + np.array(mc) * hz * (.02 + .10 * d[..., None])
     glow = np.exp(-r * 9)[..., None] * c * .10 + np.exp(-r * 3.0)[..., None] * deep * .035
     warm = np.clip(T * L, 0, 1.5)[..., None]
@@ -84,8 +91,8 @@ def trails(x, y, asp, w, seed, pole):
     """Stars left turning about one point all night."""
     g = np.random.default_rng(seed + 8); X, Y = (x - pole[0]) * w, (y - pole[1]) * asp * w; r = np.hypot(X, Y); th = np.arctan2(Y, X); s = 2560. / w * 1.3; out = np.zeros(x.shape + (3,), np.float32)
     for l in range(3):
-        q = r * s / (2.1 + l * .7) + l * .37; i = q.astype(int); f = q - i; n = i.max() + 2; a0 = g.uniform(0, 6.283, n); ln = pole[2] * g.uniform(.5, 1.2, n); b = np.minimum(g.pareto(1.35, n) * .05, 1.6) * (g.random(n) < .75); t = g.random(n)
-        p = (th - a0[i]) % (6.2832 / 3); on = smooth(0, .02, p) * smooth(1, .75, p / ln[i]) * (.35 + .65 * p / ln[i]); prof = np.exp(-((f - .5) / .26) ** 2); v = on * prof * b[i]
+        q = r * s / (6. + l * 2.3) + l * .37; i = q.astype(int); f = q - i; n = i.max() + 2; a0 = g.uniform(0, 6.283, n); ln = pole[2] * g.uniform(.5, 1.2, n); b = np.minimum(g.pareto(1.35, n) * .05, 1.6) * (g.random(n) < .75); t = g.random(n)
+        p = (th - a0[i]) % (6.2832 / 3); on = smooth(0, .02, p) * smooth(1, .75, p / ln[i]) * (.35 + .65 * p / ln[i]); prof = np.exp(-((f - .5) / .20) ** 2); v = on * prof * b[i]
         out += v[..., None] * (np.array([.62, .74, 1.]) * (1 - t[i])[..., None] + np.array([1., .86, .74]) * t[i][..., None])
     return out
 

@@ -240,3 +240,41 @@ def path_dist(X, Y, pts):
     d = np.full(X.shape, 1e9, np.float32); p = np.asarray(pts, float)
     for a, b in zip(p[:-1], p[1:]): v = b - a; t = np.clip(((X - a[0]) * v[0] + (Y - a[1]) * v[1]) / (v @ v), 0, 1); d = np.minimum(d, np.hypot(X - a[0] - t * v[0], Y - a[1] - t * v[1]))
     return d
+
+def basalt(name, x, y, r, top, seed=0, foot=-3.):
+    """A wall of six-sided columns, as cooled lava makes; top(X, Y) says how high each stands."""
+    g = np.random.default_rng(seed); dx, dy = r * 1.5, r * 1.732; V, Fc, o = [], [], 0; a = np.arange(6) / 6 * 6.2832
+    for i in range(int((x[1] - x[0]) / dx)):
+        for j in range(int((y[1] - y[0]) / dy)):
+            cx, cy = x[0] + i * dx + g.normal(0, r * .05), y[0] + (j + (i % 2) * .5) * dy; h = top(cx, cy)
+            if h <= foot + .5: continue
+            h += g.normal(0, r * .55); rr = r * .985 * g.uniform(.93, 1.); tilt = g.normal(0, r * .12, 2); c, s = np.cos(a) * rr, np.sin(a) * rr; zs = [foot, h - r * .16, h]; ins = [1, 1, .84]
+            for z, q in zip(zs, ins): V.append(np.stack([cx + c * q, cy + s * q, z + (c * tilt[0] + s * tilt[1]) / rr * (z > foot)], -1))
+            V.append([[cx, cy, h]])
+            for l in range(2):
+                for k in range(6): m = (k + 1) % 6; p, q_ = o + l * 6, o + l * 6 + 6; Fc += [[p + k, p + m, q_ + m], [p + k, q_ + m, q_ + k]]
+            for k in range(6): Fc.append([o + 12 + k, o + 12 + (k + 1) % 6, o + 18])
+            o += 19
+    me = from_arrays(name, np.concatenate(V), np.array(Fc)); me.polygons.foreach_set('use_smooth', np.zeros(len(Fc), bool)); return me
+
+def gear(name, R, w, teeth=24, seed=0, vox=.2, spokes=6):
+    """A great cog lying in the x-z plane."""
+    F = Field((-R * 1.12, -w, -R * 1.12), (R * 1.12, w, R * 1.12), vox); x, y, z = F.P[..., 0], F.P[..., 1], F.P[..., 2]; r = np.hypot(x, z); a = np.arctan2(z, x); t = np.cos(a * teeth); rim = R * (1 + .035 * np.clip(t * 3.2, -1, 1))
+    d = np.maximum(r - rim, R * .80 - r); hub = np.maximum(r - R * .24, R * .10 - r); an = (a * spokes / 6.2832 + .5) % 1 - .5; sp = np.maximum(np.abs(an) * 6.2832 / spokes * r - R * .045 * (1.5 - r / R * .7), r - R * .85); d = np.minimum(d, np.minimum(hub, np.maximum(sp, R * .12 - r)))
+    d = np.maximum(d, np.abs(y) - w * .5 * np.where((r > R * .84) & (r < R * .93), .72, np.where(r < R * .8, .6, 1.))); F.d = d.astype(np.float32); F.keep(); g = np.random.default_rng(seed)
+    for i in range(40): q = g.uniform(0, 6.283); s = g.lognormal(-.7, .5) * R * .02; F.chip(np.array([np.cos(q) * R * 1.03, g.choice([-1, 1]) * w * .5, np.sin(q) * R * 1.03]), np.array([s, s, s * 1.5]), rot(g, .5))
+    F.shift(lambda p: fbm(p * (6 / R), 4, seed) * R * .005, R * .01); return F.mesh(name)
+
+def chain(name, n, L=1.6, r=.16, sag=0.):
+    """n links hanging one from the next."""
+    V = []; t = np.linspace(0, 6.2832, 21)
+    for i in range(n):
+        z = -i * (L - 2.2 * r); u, v = np.cos(t) * L * .30, np.sin(t) * L * .5; V.append((np.stack([u, u * 0, v + z], -1) if i % 2 else np.stack([u * 0, u, v + z], -1), np.full(21, r)))
+    return tubes(name, V, 8)
+
+def thorn(seed, pts, r, spikes=22):
+    """A long black bramble following pts, set with hooks."""
+    from scipy.interpolate import CubicSpline
+    g = np.random.default_rng(seed); p = np.asarray(pts, float); u = np.linspace(0, len(p) - 1, 60); C = CubicSpline(np.arange(len(p)), p); c = C(u) + np.stack([np.sin(u * 5 + seed), np.cos(u * 4), np.sin(u * 6)], -1) * r * .5; R = r * (1 - .93 * (u / u[-1]) ** 1.4); L = [(c, R)]; tg = np.gradient(c, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True)
+    for i in range(spikes): j = g.integers(3, 54); a = g.normal(size=3); a -= tg[j] * (a @ tg[j]); a /= np.linalg.norm(a); s = np.linspace(0, 1, 7)[:, None]; l = R[j] * g.uniform(2.2, 4.8) + r * .12; L.append((c[j] + a * s * l + tg[j] * s ** 2 * l * .7, R[j] * .55 * (1 - s[:, 0]) ** 1.2 + .004))
+    return tubes('thorn', L, 10)
