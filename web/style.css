@@ -1614,7 +1614,7 @@ details[open] > *:not(summary){--o:1}
 @media (max-width:899.98px){.sheet-cols,#panel > .sec,#panel > .tip{touch-action:pan-y}.sheet-cols :is(.lvl,.btabs),#panel :is(.lvl,.btabs){touch-action:auto}}
 /* ===== Calm: one thing at a time =====
    Fewer boxes and labels, one column of attention, everything secondary folded behind a plain row. */
-.gq{border-color:transparent;background:transparent;color:var(--muted);opacity:.65}
+.gq{border-color:transparent;background:transparent;color:var(--muted);opacity:.88}
 .gq:hover,.gq:focus-visible{opacity:1;border-color:transparent}
 .sec h3{font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--gold-hi);margin-bottom:10px}
 .sec h3 .aside{font:500 .84rem var(--f-body);color:var(--muted)}
@@ -3097,6 +3097,71 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 /* the opening: the sigil stays lit until the screen parts, then flies into the logo's place */
 #intro.pg .in-c{animation:none}#intro.pg .in-word{animation:in-out .26s ease-in 2.02s forwards}#intro.pg .in-tag{animation:in-show .4s ease 1.58s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg .in-line{animation:in-grow .5s ease-out 1.42s forwards,in-fade .26s ease-in 2.02s forwards}#intro.pg.skip :is(.in-word,.in-line,.in-tag){animation:in-fade .15s ease-in forwards}
 #intro .pg-sig{position:fixed;z-index:4;margin:0;transform:none;opacity:1;animation:none}#intro .pg-sig *{opacity:1;animation:none}
+/* ===== The Aether (flow-aether.js): the living world behind the glass. Without it (:root.ae missing) the painted light of base.html is what you see ===== */
+#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;animation:ae-in 1.4s ease-out}
+@keyframes ae-in{from{opacity:0}}
+:root.ae body::after{display:none} /* its own lattice takes over from the drawn one */
+/* the filter row floats free until cards slide under it */
+:root.ae .list-tools{transition:background-color .25s;background:rgb(5 13 26/.95);-webkit-backdrop-filter:none;backdrop-filter:none}:root.ae .list-tools:not(.over){background:rgb(5 13 26/0)}
+:root.ae-up .back{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(8 16 30/.84)!important} /* a blur over a moving picture would be worked out again for every frame */
+/* under an open champion page: the page's dark sheet fades away and the banner melts into the world */
+@property --ae-s{syntax:"<number>";inherits:false;initial-value:1}
+@media screen{
+  :root.ae-up #aether{z-index:39;animation:none}
+  :root.ae-up #panelWrap,:root.ae-up #panel{--ae-s:0;transition:--ae-s .7s ease-out!important}
+  :root.ae body[data-view="sheet"] #panelWrap,:root.ae body.sheet-open #panelWrap{background:rgb(8 18 34/var(--ae-s))}
+  :root.ae body[data-view="sheet"] #panel,:root.ae body.sheet-open #panel{background:linear-gradient(rgb(11 23 42/calc(var(--ae-s)*.86 + .14)),rgb(7 16 29/calc(var(--ae-s)*.72 + .28)));border-color:transparent;box-shadow:none}
+  :root.ae-up .hero{background:none}
+  :root.ae-up .hero:not(.versus) > img{-webkit-mask-image:linear-gradient(180deg,#000 38%,transparent 96%);mask-image:linear-gradient(180deg,#000 38%,transparent 96%)}
+  :root.ae-up body .hero:not(.versus)::after{background:linear-gradient(90deg,rgb(6 14 28/.88),rgb(6 14 28/.45) 40%,transparent 72%)!important;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+  :root.ae-up .stabs:not(.stuck){background:none;border-bottom-color:transparent;box-shadow:inset 0 -1px rgb(127 160 210/.12)}
+  /* a side panel (Counters, Duos) is glass over the same world */
+  :root.ae body[data-view="split"] #panel{background:linear-gradient(180deg,rgb(11 23 42/.74),rgb(7 16 29/.88))}
+}
+/* on a computer the art runs on behind the tabs and dissolves into the world, instead of ending in a strip */
+@media screen and (min-width:900px){
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus){overflow:visible}
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{height:calc(100% + 130px)!important;object-position:50% 18%;filter:brightness(.82);-webkit-mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent);mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent)}
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{inset:0 0 -130px!important}
+  :root.ae-up body[data-view="sheet"] #panel :is(.stabs,.sheet-cols){z-index:1}:root.ae-up body[data-view="sheet"] #panel .stabs{z-index:5}:root.ae-up body[data-view="sheet"] #panel .sheet-cols{position:relative}
+}
+@media (forced-colors:active){#aether{display:none}:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
+/* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
+#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
+#intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}
+/* a word explained: dark glass with a gold edge, like everything else, growing out of the word (the cream card was the one bright thing on the screen) */
+.gpop{background:rgb(9 20 38/.97);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 14px 40px rgb(0 0 0/.6),0 0 0 4px rgb(3 10 26/.35),inset 0 1px rgb(255 246 220/.10)}.gpop :is(b,strong){color:var(--gold-hi)}
+@media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}
+/* ===== Portals (flow-portal.js): the sheet of light a page or a tab opens through ===== */
+.pt-tab{position:absolute;inset:0;pointer-events:none}.pt-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.cx.pt .rz-rays{display:none}.cx-mx.war .cx-h{background:none!important;box-shadow:none!important}.cx-mx.war .cx-h::after,.cx-mx.war .cx-h::before,.cx-mx.war .cx-cut{display:none}
+.cx.pt{background:none}.cx.pt .cx-cam{visibility:hidden}.cx.pt > .cx-t,.cx.pt > .cx-bar,.cx.pt > .pg-up{z-index:3}
+/* ===== Veins (flow-veins.js): light that travels through what you chose ===== */
+#veins{position:fixed;inset:0;z-index:149;pointer-events:none;overflow:hidden;contain:strict}#veins:empty{display:none}@media (min-width:2300px){#veins{zoom:.8}}
+.vn{position:absolute;pointer-events:none;contain:layout style}
+.vn-ring{overflow:hidden;padding:2.5px;box-sizing:border-box;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);will-change:opacity}
+.vn-ring b{position:absolute;left:50%;top:50%;background:conic-gradient(transparent 0 40%,color-mix(in srgb,var(--c) 50%,transparent) 62%,var(--c) 80%,#fff 92% 97%,transparent 99.5%);will-change:transform}
+.vn-lit{border-radius:12px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 70%,#fff),0 0 20px 2px color-mix(in srgb,var(--c) 60%,transparent);opacity:0}
+.vn-spark{height:3px;border-radius:3px;transform-origin:100% 50%;opacity:0;background:linear-gradient(90deg,transparent,var(--c) 60%,#fff);box-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent)}
+.vn-scan{overflow:hidden}.vn-scan b{position:absolute;top:-4%;bottom:-4%;left:0;width:240px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 9%,transparent) 45%,color-mix(in srgb,var(--c) 20%,transparent) 50%,color-mix(in srgb,var(--c) 7%,transparent) 55%,transparent);will-change:transform}
+/* a champion's name catching the light */
+.hero h2.vn-name{background:linear-gradient(105deg,transparent 41%,var(--ae-b,#7C5CFF) 45%,var(--ae-a,#12DCCB) 48%,#fff 50.5%,var(--ae-a,#12DCCB) 53%,transparent 58%) 135% 0/300% 100% no-repeat,linear-gradient(180deg,#FFFFFF 15%,#F3E3BC 60%,#D9B972);-webkit-background-clip:text;background-clip:text}
+/* its portrait keeps a little of its champion's own light */
+:root.ae-up .hero:not(.versus) .hero-in > .pic{box-shadow:0 0 0 2px #E9D29B,0 0 36px -2px color-mix(in srgb,var(--ae-a) 62%,transparent)}
+/* the main rune tree: a sigil in the tree's colour, turning once in a minute and a half, and a keystone that breathes */
+.rp-t:has(.ks){position:relative;isolation:isolate;overflow:hidden}
+.rp-t:has(.ks)::before{content:"";position:absolute;z-index:-1;right:-66px;bottom:-66px;width:212px;height:212px;background:var(--tc);-webkit-mask:var(--sigil) center/contain no-repeat;mask:var(--sigil) center/contain no-repeat;opacity:.17;pointer-events:none}
+.ks .rp-i.on{position:relative}.ks .rp-i.on::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tc) 60%,transparent) 40%,transparent);opacity:.32;z-index:-1;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-fx="2"] .rp-t:has(.ks)::before{animation:vn-turn 90s linear infinite,vn-wake .9s ease-out}
+  :root[data-fx="2"] .ks .rp-i.on::after{animation:vn-breathe 5s ease-in-out infinite}
+  :root[data-fx="2"] .lineup.up:not(.fin) li + li::before{animation:vn-next 7s ease-in-out calc(1s + var(--vi,0)*.16s) infinite}
+}
+.lineup li:nth-child(3){--vi:1}.lineup li:nth-child(4){--vi:2}.lineup li:nth-child(5){--vi:3}.lineup li:nth-child(6){--vi:4}
+@keyframes vn-turn{to{transform:rotate(1turn)}}@keyframes vn-wake{from{opacity:0}}@keyframes vn-breathe{0%,100%{opacity:.22}50%{opacity:.62}}
+@keyframes vn-next{0%,84%,100%{opacity:.6;transform:none}91%{opacity:1;transform:translateX(4px)}}
+:is(:root.idle,:root.asleep) .rp-t::before,:is(:root.idle,:root.asleep) .ks .rp-i.on::after,:is(:root.idle,:root.asleep) .lineup.up li::before{animation-play-state:paused!important}
+@media (forced-colors:active){.rp-t::before,.ks .rp-i.on::after{display:none}}
 
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .live-cta{margin-bottom:10px;position:relative}

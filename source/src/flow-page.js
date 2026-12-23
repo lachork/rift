@@ -7,7 +7,7 @@ const PAGEFLOW = (() => {
   const cardOf = id => { const l = $$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`); return l.find(e => { const r = rect(e); return r && seen(r) && r.top > (wide() ? 40 : -10); }) || null; };
 
   /* ----- 1. the lamp. A card and its direct neighbours get a thin rim each, drawn in a layer of their own; only the light inside the rims moves (one transform each), so nothing on the page is painted again ----- */
-  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear", NEAR = 170;
+  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear,.mainschip,button.sum,button.mi,button.item,button.foe,.scan-cta,.gacts button,.sct", NEAR = 170;
   const lamp = document.createElement("div"); lamp.className = "pg-lamp"; lamp.setAttribute("aria-hidden", "true"); document.body.append(lamp);
   let lead = null, rims = new Map(), sleepT = 0, pressed = false;
   const face = e => e.matches(".card-btn") ? (e.closest(".fav") ? e : e.querySelector(".pic") || e) : e.matches(".lineup li") ? e.querySelector(".ico") || e : e;

@@ -38,7 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - { name: animations, suites: "fx" }
+          - { name: animations, suites: "fx flow-aether" }
           - { name: layout and saved data, suites: "ui round2" }
           - { name: small moments and champion tabs, suites: "micro records skills" }
           - { name: flowing controls, suites: "flow-act flow-find flow-isle flow-keep" }

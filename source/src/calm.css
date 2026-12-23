@@ -1,6 +1,6 @@
 /* ===== Calm: one thing at a time =====
    Fewer boxes and labels, one column of attention, everything secondary folded behind a plain row. */
-.gq{border-color:transparent;background:transparent;color:var(--muted);opacity:.65}
+.gq{border-color:transparent;background:transparent;color:var(--muted);opacity:.88}
 .gq:hover,.gq:focus-visible{opacity:1;border-color:transparent}
 .sec h3{font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--gold-hi);margin-bottom:10px}
 .sec h3 .aside{font:500 .84rem var(--f-body);color:var(--muted)}

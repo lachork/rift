@@ -59,3 +59,12 @@ The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.j
 - Nothing else. Camera, microphone and location requests are refused, and the page can't reach your files.
 
 Never put a Riot key in this repo. It's public.
+
+## The living picture (2.3.0)
+Three layers of light, each in its own file in `source/src`, all optional: without a graphics chip, in high-contrast mode, or with motion on Light or Off, Rift looks and works as it did before them.
+- `flow-aether.js`: the world behind the app (WebGL), its colours for each place and champion, and `GLX`, the small shader kit. `AETHER.wave(x, y, power, colour)` sends a ripple.
+- `flow-portal.js`: the gates that champions, the main tabs, Victory, Defeat and the versus screen open through. A new kind of gate is one more number in `front()`.
+- `flow-veins.js`: light that runs round a choice, through a build and across a name.
+- `source/stage.js`: the opening, drawn by a worker so loading can't make it stutter.
+
+Test machines have no graphics chip. `localStorage["rift.gl"] = "1"` turns the shaders on in software (slow), `"0"` turns them off anywhere. `FLOW.hold()` and `FLOW.step(ms)` freeze and step the clock for film strips.

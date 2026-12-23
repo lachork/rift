@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "fdb9deefe3ed") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "eba4f3713bcd") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -1145,7 +1145,7 @@ function renderPanel(){
   if (document.body.dataset.view !== v) { document.body.dataset.view = v; if (v === "sheet") wrap.scrollTop = 0; }
   if (mode === "champ" && byId[current]) { wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current); }
   else if (mode === "counter" && byId[enemy]) { wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy); }
-  else if (mode === "game") { wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab); }
+  else if (mode === "game") { wrap.dataset.open = String(open); FX.paint(p, renderGame(), "g:" + game.me, gameTab); }
   else if (mode === "duo") { wrap.dataset.open = String(duoSheet); FX.paint(p, renderDuo(), "d:" + duoId); }
   else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">${mode === "counter" ? "Pick the enemy champion to see who beats them." : "Pick a champion to see their combo, build and runes."}</div>`; }
   tlNowUpdate();
@@ -5200,7 +5200,7 @@ const FX = (() => {
   const pick = () => !Element.prototype.animate || pref === "off" ? 0 : pref === "full" ? 2 : pref === "lite" ? 1 : RM.matches ? 0 : slow || weak ? 1 : 2;
   const lv = () => document.hidden ? 0 : pick();
   const mark = () => { R.dataset.fx = pick(); }; mark(); try { RM.addEventListener("change", mark); } catch {}
-  let left = -1; const idle = () => { left = performance.now(); R.classList.toggle("idle", document.hidden || !document.hasFocus()); }; addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true);
+  let left = -1; const idle = () => { left = performance.now(); R.classList.toggle("idle", document.hidden || !document.hasFocus()); }; addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true); idle(); left = -1; /* opened behind a game: at rest from the start */
 
   /* ----- small tools ----- */
   const live = new Set(), layer = () => document.getElementById("fx");
@@ -5215,13 +5215,13 @@ const FX = (() => {
   /* watch the frame rate while something plays; three poor runs in a row and Rift switches itself to light. One run at a time (several things starting together
      used to count one hiccup three times), and a run where you left the window doesn't count: your game had the graphics card, or nothing was drawn at all */
   let watching = false;
-  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2 || watching || !document.hasFocus()) return; watching = true; const from = performance.now(); let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) { requestAnimationFrame(f); return; } watching = false; if (document.hidden || left > from || n < 8) return; if (bad / n > .3 || worst > 420) { if (++strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
+  function watch(ms = 600){ if (pref !== "auto" || pick() !== 2 || watching || !document.hasFocus()) return; watching = true; const from = performance.now(); let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) { requestAnimationFrame(f); return; } watching = false; if (document.hidden || left > from || n < 8) return; if (bad / n > .3 || worst > 420) { if (++strikes >= 3 && typeof PORTAL !== "undefined" && PORTAL.tire()) strikes = 0; /* the gates go first; the rest of the motion only if that wasn't enough */ else if (strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
   const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
 
   /* ----- a hit: hexagon shockwave and a few sparks ----- */
   function burst(x, y, size, col = TEAL, power = 1){
-    const L = lv(); if (!L) return; const s = size * 1.25, pos = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;color:${col}`;
+    const L = lv(); if (!L) return; if (power >= .2 && typeof AETHER !== "undefined") AETHER.wave(x, y, .35 + power * .75, col); const s = size * 1.25, pos = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;color:${col}`;
     spawn("fx-hex", pos, [{ transform: "scale(.55) rotate(-12deg)", opacity: 1 }, { transform: `scale(${1.55 + .5 * power}) rotate(8deg)`, opacity: 0 }], { duration: 480 + 120 * power }, HEX);
     if (L < 2) return;
     spawn("fx-hex", pos, [{ transform: "scale(.4)", opacity: .8 }, { transform: `scale(${2.3 + .8 * power})`, opacity: 0 }], { duration: 700, delay: 70 }, HEX);
@@ -5298,7 +5298,7 @@ const FX = (() => {
      a double-click (or Enter held down), which lands on the scene its first half started and used to end it before the champion was ever seen. Escape always skips ----- */
   const GRACE = 500; let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) art.delete(art.keys().next().value); } return m; }
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
   const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
@@ -5321,9 +5321,10 @@ const FX = (() => {
   function slabIn(s, ms = 300){ const x = innerWidth + slabW(); return run(s.$(".cx-cam"), [{ transform: `translateX(${x}px)` }, { transform: "none" }], { duration: ms, easing: "cubic-bezier(.3,.7,.2,1)", fill: "both" }); }
   function tear(s, ms = 380){
     s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
-    s.show(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
+    s.show(); if (typeof AETHER !== "undefined") AETHER.rise(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
     requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; s.$$(s.flat ? ".cx-h" : ".cx-cam").forEach(e => { e.style.pointerEvents = "auto"; }); /* taps go to the page as soon as the picture is off it, never to a button still hidden under it */ const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
-      if (s.flat) { const bg = s.$(".cx-bg"); if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
+      if (s.pt && s.pt.alive) { /* it burns away from the portrait outwards; presses go through once the middle of the page is clear */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
+      if (s.flat) { const bg = s.$(".cx-bg"); if (bg && s.war) s.war.out(ms + 160); else if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
       else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
       a.finished.catch(() => {}).then(() => s.end()); }));
   }
@@ -5361,16 +5362,18 @@ const FX = (() => {
     /* the picture is still on its way: the portrait you tapped is locked on to, so the tap is seen to have worked */
     let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
     const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
-    hold.forEach(a => a.cancel()); letterbox(s); slabIn(s); if (up) up.go(box);
+    hold.forEach(a => a.cancel()); letterbox(s); if (up) up.go(box);
+    /* with a graphics chip the picture comes through the lattice from where you pressed (flow-portal.js), otherwise it slides in */
+    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.bmp || m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); run(PORTAL.canvas, [{ transform: "scale(1.07)" }, { transform: "none" }], { duration: 1050, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); } else slabIn(s);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
-    s.at(330, () => { if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); if (up) up.melt(); }); s.at(1000, () => tear(s));
+    const full = () => { if (cur !== s || s.full) return; s.full = true; if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); if (up) up.melt(); }; if (pt) pt.in(440).then(full); s.at(pt ? 700 : 330, full); s.at(pt ? 1060 : 1000, () => tear(s));
   }
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
   function leave(done){
-    const L = lv(), c = byId[current]; if (!L || !c || leaving) { if (!leaving) done(); return; } if (cur) { cur.dropped = true; cur.end(); } leaving = true;
+    const L = lv(), c = byId[current]; if (!L || !c || leaving) { if (!leaving) done(); return; } if (typeof AETHER !== "undefined") AETHER.lower(); if (cur) { cur.dropped = true; cur.end(); } leaving = true;
     const hp = rect(heroPic()), w = $("#panelWrap"), t0 = performance.now(), el = cardPic(c.id), r = rect(el); let d = 0;
     if (seen(r) && hp && seen(hp)) { d = fly(c, hp, r, { land: () => burst(r.x, r.y, r.width, roleCol(c), .4) }); hide(el, d); hide(heroPic(), d); }
     run(w, wide() ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.985)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4%)" }], { duration: 150, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { leaving = false; done(); for (const a of w.getAnimations()) a.cancel(); const n = cardPic(c.id); if (d && n !== el) hide(n, Math.max(0, d - (performance.now() - t0))); });
@@ -5378,7 +5381,7 @@ const FX = (() => {
   function home(c, hp){ const el = cardPic(c.id), r = rect(el); if (seen(r) && hp && seen(hp)) { const d = fly(c, hp, r, { land: () => burst(r.x, r.y, r.width, roleCol(c), .4) }); hide(el, d); } }
   const cardPic = id => { const c = [...document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)]; return c.find(e => seen(rect(e))) || c[0]; };
   /* phones: the game and duo panels slide away */
-  function away(done){ if (!lv() || wide()) { done(); return; } const w = $("#panelWrap"); run(w, [{ transform: "none", opacity: 1 }, { transform: "translateX(9%)", opacity: 0 }], { duration: 160, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { done(); for (const a of w.getAnimations()) a.cancel(); }); }
+  function away(done){ if (!lv() || wide()) { done(); return; } if (typeof AETHER !== "undefined") AETHER.lower(); const w = $("#panelWrap"); run(w, [{ transform: "none", opacity: 1 }, { transform: "translateX(9%)", opacity: 0 }], { duration: 160, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { done(); for (const a of w.getAnimations()) a.cancel(); }); }
   function sheetIn(){ if (!lv()) return; const w = $("#panelWrap"); if (!wide()) run(w, [{ transform: "translateX(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320 }); else run(w, [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380 }); plan(60); }
   function plan(d = 0){ deal(panelBits(), { delay: d, step: 36, y: 18, ms: 360, max: 7 }); bars($("#panel")); const p = $("#panel"); setTimeout(() => { let k = 0; p.querySelectorAll(".lineup li").forEach(li => { const r = rect(li); if (seen(r) && k < 12) strike(li, k++, r); }); ignite(p, null, 120); }, d + 60); count($("#panel .vs-wr")); watch(); }
 
@@ -5397,7 +5400,7 @@ const FX = (() => {
     if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
     /* the enemy or partner that is already up, picked again: a double-click leaves the first entrance alone, a later click plays it again */
     const id = mode === "counter" ? enemy : mode === "duo" ? duoId : null, again = id && was.mode === mode && id === (mode === "counter" ? was.enemy : was.duoId) && src && src.id === id && src.el.dataset.pick && performance.now() - src.t < 300; if (again && performance.now() - last < GRACE) return;
-    const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") return; kill();
+    const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") return; if (!(wiping && tab(was) !== tab({ mode, view }))) kill(); /* the change happens under a gate that is still open: it finishes by itself */
     /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
     if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
@@ -5425,10 +5428,10 @@ const FX = (() => {
     if (wiping && lv() === 2) { nextWipe = fn; return; }
     const a = ORDER.indexOf(tab({ mode, view })), b = ORDER.indexOf(want === "duo-home" ? "duo" : want), dir = Math.sign(b - a), now = performance.now();
     if (lv() < 2 || !dir || wiping || now - last < 320 || cur) { fn(); return; }
-    kill(); wiping = 1; last = now; const X = innerWidth + slabW(), e = spawn("fx-slab", `--sw:${slabW()}px`, null, null, `<i class="cx-w a"></i><b>${HEX}</b><i class="cx-w b"></i>`); e.style.pointerEvents = "auto"; nextWipe = null; e.addEventListener("pointerdown", x => { const b = document.elementsFromPoint(x.clientX, x.clientY).map(n => n.closest("[data-mode]")).find(Boolean); if (b) b.click(); }); watch(900);
-    const go = run(e, [{ transform: `translateX(${dir * X}px)` }, { transform: "none" }], { duration: 190, easing: "cubic-bezier(.4,.2,.3,1)", fill: "both" }); let did = false;
-    const swapNow = () => { if (did) return; did = true; pre = null; (nextWipe || fn)(); nextWipe = null; if (location.hash && mode === "game") gameIn(); else if (mode === "champ" && view === "mains") roster(90);
-      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.pointerEvents = "none"; wiping = 0; if (nextWipe) { const f = nextWipe; nextWipe = null; f(); } const o = run(e, [{ transform: "none" }, { transform: `translateX(${-dir * X}px)` }], { duration: 300, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" }); o.finished.catch(() => {}).then(() => e.remove()); })); };
+    kill(); wiping = 1; last = now; const X = innerWidth + slabW(), P = typeof PORTAL !== "undefined" && PORTAL.tab(ORDER[b], dir, src && now - src.t < 500 ? { x: src.x, y: src.y } : null), e = P ? P.el : spawn("fx-slab", `--sw:${slabW()}px`, null, null, `<i class="cx-w a"></i><b>${HEX}</b><i class="cx-w b"></i>`); e.style.pointerEvents = "auto"; nextWipe = null; e.addEventListener("pointerdown", x => { const b = document.elementsFromPoint(x.clientX, x.clientY).map(n => n.closest("[data-mode]")).find(Boolean); if (b) b.click(); }); watch(900);
+    const go = P ? { finished: P.in(230) } : run(e, [{ transform: `translateX(${dir * X}px)` }, { transform: "none" }], { duration: 190, easing: "cubic-bezier(.4,.2,.3,1)", fill: "both" }); let did = false;
+    const swapNow = () => { if (did) return; did = true; if (P) P.full(); /* closed, however slow this computer is */ pre = null; (nextWipe || fn)(); nextWipe = null; if (location.hash && mode === "game") gameIn(); else if (mode === "champ" && view === "mains") roster(90);
+      requestAnimationFrame(() => requestAnimationFrame(() => { e.style.pointerEvents = "none"; wiping = 0; if (nextWipe) { const f = nextWipe; nextWipe = null; f(); } const o = P ? { finished: P.out(420) } : run(e, [{ transform: "none" }, { transform: `translateX(${-dir * X}px)` }], { duration: 300, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" }); o.finished.catch(() => {}).then(() => e.remove()); })); };
     go.finished.catch(() => {}).then(swapNow); setTimeout(swapNow, 420);
   }
   const gameIn = () => draft(60);
@@ -5490,11 +5493,11 @@ const FX = (() => {
     const al = teamOf(me), ally = SLOTS.map(r => r === myPos(me) ? me : al.find(c => game.apos[c.id] === r)).filter(Boolean); if (!ally.includes(me)) ally.unshift(me);
     const cardH = (c, s) => `<div class="mx-c${c === me ? " you" : ""}" style="--rc:${roleCol({ r: s === "f" ? game.pos[c.id] : c === me ? myPos(me) : game.apos[c.id] })}">${A.splashSet.has(c.id) && !OFF ? `<img src="assets/splash/${encodeURIComponent(c.id)}.webp" alt="">` : fillPic(c)}<span>${c === me ? "<b>You</b>" : ""}${esc(c.n)}</span></div>`;
     const s = scene("cx-mx", `<i class="cx-bg"></i><div class="cx-cam"><div class="cx-h a"><div class="mx-r f">${foes.map(c => cardH(c, "f")).join("")}</div></div><div class="cx-h b"><div class="mx-r y">${ally.map(c => cardH(c, "a")).join("")}</div></div></div><i class="cx-cut"></i>${LB}<div class="cx-vs"><strong>VS</strong></div><span class="mx-s">Tap to skip</span>`, () => { reveal(); sheetIn(); });
-    run(s.$(".cx-bg"), [{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: "both" }); letterbox(s); watch(1800); const F = s.$$(".mx-r.f .mx-c"), Y = s.$$(".mx-r.y .mx-c"), vs = s.$(".cx-vs"), hold = [...F, ...Y, vs].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 5000 }));
+    const vsBg = s.$(".cx-bg"); run(vsBg, [{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: "both" }); const war = L === 2 && typeof PORTAL !== "undefined" && PORTAL.clash(vsBg, "#2BE3D2", "#FF4D6A"); if (war) { s.war = war; s.el.classList.add("war"); } letterbox(s); watch(1800); const F = s.$$(".mx-r.f .mx-c"), Y = s.$$(".mx-r.y .mx-c"), vs = s.$(".cx-vs"), hold = [...F, ...Y, vs].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 5000 }));
     await within(Promise.all(s.$$("img").map(i => i.decode().catch(() => {}))), 500); if (cur !== s) return; s.up(); hold.forEach(a => a.cancel());
     const h = innerHeight * .62; if (L === 2) { F.forEach((e, i) => run(e, [{ transform: `translateY(${-h}px) rotate(${(i - 2) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 60 + Math.abs(i - 2) * 70 })); Y.forEach((e, i) => run(e, [{ transform: `translateY(${h}px) rotate(${(2 - i) * 5}deg)` }, { transform: "none" }], { duration: 620, delay: 170 + Math.abs(i - 2) * 70 })); } else { run(s.$(".mx-r.f"), [{ transform: `translateY(${-h}px)` }, { transform: "none" }], { duration: 460 }); run(s.$(".mx-r.y"), [{ transform: `translateY(${h}px)` }, { transform: "none" }], { duration: 460, delay: 80 }); }
     const hit = L === 2 ? 760 : 420; run(vs, [{ transform: "scale(5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, delay: hit - 200, easing: IN });
-    s.at(hit + 70, () => { tap([18, 30, 40]); burst(innerWidth / 2, innerHeight / 2, 130, TEAL, 2); spawn("fx-flash", "", [{ opacity: .6 }, { opacity: 0 }], { duration: 240 }); shake(s.$(".cx-cam"), 10); const p = L === 2 ? 14 : 6, k = { duration: 420, easing: OUT }; run(s.$(".mx-r.f"), [{ transform: `translateY(${-p}px)` }, { transform: "none" }], k); run(s.$(".mx-r.y"), [{ transform: `translateY(${p}px)` }, { transform: "none" }], k); const y = s.$(".mx-c.you"); if (y && L === 2) setTimeout(() => { if (y.isConnected) lock(rect(y), GOLD, 700); }, 180); });
+    s.at(hit + 70, () => { if (war) war.in(260); tap([18, 30, 40]); burst(innerWidth / 2, innerHeight / 2, 130, TEAL, 2); spawn("fx-flash", "", [{ opacity: .6 }, { opacity: 0 }], { duration: 240 }); shake(s.$(".cx-cam"), 10); const p = L === 2 ? 14 : 6, k = { duration: 420, easing: OUT }; run(s.$(".mx-r.f"), [{ transform: `translateY(${-p}px)` }, { transform: "none" }], k); run(s.$(".mx-r.y"), [{ transform: `translateY(${p}px)` }, { transform: "none" }], k); const y = s.$(".mx-c.you"); if (y && L === 2) setTimeout(() => { if (y.isConnected) lock(rect(y), GOLD, 700); }, 180); });
     s.at(hit + (L === 2 ? 1000 : 560), () => tear(s, 420));
   }
 
@@ -5510,12 +5513,12 @@ const FX = (() => {
     if (!lv() || !c) return; const L = lv(), col = win ? GOLD : "#FF5A6E", hasArt = !OFF && A && A.splashSet.has(c.id); if (hasArt) load(c.id);
     const pic = hasArt ? `<img src="${artURL(c.id)}" alt="">` : "";
     const s = scene("cx-rz " + (win ? "win" : "loss"), slab(pic) + (win ? `<svg class="rz-rays" viewBox="-100 -100 200 200">${Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-7 -100L7 -100Z" transform="rotate(${i * 30})"/>`).join("")}</svg>` : `<svg class="rz-crk" viewBox="0 0 100 100" preserveAspectRatio="none">${["M50 46 38 30 41 18 28 0", "M50 46 64 34 70 20 88 8", "M50 46 34 52 22 48 0 60", "M50 46 62 60 60 76 74 100", "M50 46 72 50 84 44 100 52", "M50 46 44 66 30 80 26 100"].map(d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>`) + (L === 2 ? embers(win ? 10 : 5, col) : "") + LB + `<div class="cx-t"><div class="rz-c">${win ? `<svg viewBox="-150 -60 300 130"><g class="wl" transform="translate(-16 0)"><g>${WING}</g></g><g class="wr" transform="translate(16 0) scale(-1 1)"><g>${WING}</g></g><polygon class="rz-g" points="0,-52 28,-18 18,40 0,62 -18,40 -28,-18"/><polygon class="rz-i" points="0,-34 15,-13 10,26 0,40 -10,26 -15,-13"/></svg>` : ""}</div><strong>${win ? "Victory" : "Defeat"}</strong><small>${win ? `${esc(c.n)}, ${esc(label)}` : "Shake it off. The next one is yours."}</small></div>`);
-    s.el.style.setProperty("--rc", col); slabIn(s, 260); letterbox(s); drift(s); watch(1500);
+    s.el.style.setProperty("--rc", col); const im = art.get(c.id), pt = hasArt && im && im.ok && typeof PORTAL !== "undefined" && PORTAL.scene(s.el, im.bmp || im.i, c.id, null, win ? [[.96, .78, .42], [.28, .86, .80]] : [[1, .24, .36], [.42, .20, .62]], win ? 1 : -1); if (pt) { s.pt = pt; s.el.classList.add("pt"); s.el.prepend(PORTAL.canvas); pt.in(330); run(PORTAL.canvas, [{ transform: win ? "scale(1.14)" : "scale(1.02)" }, { transform: win ? "scale(1.02)" : "scale(1.08)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }); } else slabIn(s, 260); letterbox(s); drift(s); watch(1500);
     s.$$(".cx-h img").forEach(i => run(i, [{ transform: win ? "scale(1.22)" : "scale(1.02)" }, { transform: win ? "scale(1.04)" : "scale(1.1)" }], { duration: 2600, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }));
     if (win) { run(s.$(".rz-rays"), [{ transform: "translate(-50%,-50%) rotate(-24deg) scale(1.4)", opacity: 0 }, { transform: "translate(-50%,-50%) rotate(0deg) scale(3)", opacity: .9, offset: .35 }, { transform: "translate(-50%,-50%) rotate(26deg) scale(3.2)", opacity: .7 }], { duration: 2400, easing: "linear", fill: "both" }); s.$$(".wl > g,.wr > g").forEach(g => run(g, [{ transform: "rotate(-58deg) scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 200, easing: HIT, fill: "both" })); run(s.$(".rz-c"), [{ transform: "translateY(40px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay: 120 }); }
     else s.$$(".rz-crk path").forEach((p, i) => run(p, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 330 + i * 26, fill: "both" }));
     run(s.$(".cx-t strong"), win ? [{ transform: "scale(2.1)", opacity: 0 }, { transform: "none", opacity: 1 }] : [{ transform: "translateY(-46vh)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 330, easing: IN, fill: "both" }); run(s.$(".cx-t small"), [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 520, fill: "both" });
-    s.at(330, () => { tap(win ? [20, 40, 20, 40, 60] : 70); burst(innerWidth / 2, innerHeight / 2, 190, col, 2); spawn("fx-flash" + (win ? "" : " red"), "", [{ opacity: win ? .7 : .35 }, { opacity: 0 }], { duration: 300 }); shake(s.$(".cx-cam"), win ? 9 : 14); }); s.at(win ? 1950 : 1500, () => tear(s, 420));
+    s.at(330, () => { tap(win ? [20, 40, 20, 40, 60] : 70); burst(innerWidth / 2, innerHeight / 2, 190, col, 2); spawn("fx-flash" + (win ? "" : " red"), "", [{ opacity: win ? .7 : .35 }, { opacity: 0 }], { duration: 300 }); shake(s.pt ? s.$(".cx-t") : s.$(".cx-cam"), win ? 9 : 14); }); s.at(win ? 1950 : 1500, () => tear(s, 420));
   }
 
   /* ----- smaller beats ----- */
@@ -5580,7 +5583,7 @@ const FLOW = (() => {
   const inView = "IntersectionObserver" in window ? new IntersectionObserver(l => { for (const e of l) if (e.target._flow) { e.target._flow.seen = e.isIntersecting; wakeAll(); } }) : null, loops = new Set();
   const may = () => held != null || lv() === 2 && !R.classList.contains("idle") && !document.hidden, wakeAll = () => { for (const l of loops) l.start(); };
   function loop(el, draw, fps = 60){ const S = { seen: !inView, run: null, t0: 0, last: 0 }; el._flow = S; if (inView) inView.observe(el);
-    const f = t => { if (!el.isConnected) { stop(); return false; } if (!may() || !S.seen) { S.run = null; return false; } const d = t - S.last; if (d < 1000 / fps - 4 && S.last) return; S.last = t; S.t0 += Math.min(64, S.fresh ? 16 : d); S.fresh = false; draw(S.t0 / 1000, Math.min(64, d) / 1000); };
+    const f = t => { if (!el.isConnected) { stop(); return false; } if (!may() || !S.seen) { S.run = null; return false; } const d = t - S.last; if (d < 1000 / fps - 4 && S.last) return; S.last = t; S.t0 += Math.min(64, S.fresh ? 16 : d); S.fresh = false; if (draw(S.t0 / 1000, Math.min(64, d) / 1000) === false) { S.run = null; return false; } /* it has gone to sleep; wakeAll starts it again */ };
     S.start = () => { if (!S.run && may() && S.seen && el.isConnected) { S.fresh = true; S.run = job(f); } }; const stop = () => { if (S.run) S.run(); S.run = null; loops.delete(S); if (inView) inView.unobserve(el); if (el._flow === S) el._flow = null; }; loops.add(S); draw(0, 0); S.start(); return stop; }
   addEventListener("focus", () => setTimeout(wakeAll)); document.addEventListener("visibilitychange", () => setTimeout(wakeAll)); addEventListener("pointerdown", () => setTimeout(wakeAll), true); new MutationObserver(wakeAll).observe(R, { attributes: true, attributeFilter: ["data-fx", "class"] });
 
@@ -7912,7 +7915,7 @@ const PAGEFLOW = (() => {
   const cardOf = id => { const l = $$(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`); return l.find(e => { const r = rect(e); return r && seen(r) && r.top > (wide() ? 40 : -10); }) || null; };
 
   /* ----- 1. the lamp. A card and its direct neighbours get a thin rim each, drawn in a layer of their own; only the light inside the rims moves (one transform each), so nothing on the page is painted again ----- */
-  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear", NEAR = 170;
+  const LIT = ".card-btn,.lineup li,.role-btn,.ezmode,.sortbtn,.icon-btn,.round,.btabs button,.vd-alt button,.mur,.cf-row,.rv-row button,.copyrow button,.back,.bar .patch,.bar .gear,.mainschip,button.sum,button.mi,button.item,button.foe,.scan-cta,.gacts button,.sct", NEAR = 170;
   const lamp = document.createElement("div"); lamp.className = "pg-lamp"; lamp.setAttribute("aria-hidden", "true"); document.body.append(lamp);
   let lead = null, rims = new Map(), sleepT = 0, pressed = false;
   const face = e => e.matches(".card-btn") ? (e.closest(".fav") ? e : e.querySelector(".pic") || e) : e.matches(".lineup li") ? e.querySelector(".ico") || e : e;
@@ -8031,6 +8034,285 @@ const PAGEFLOW = (() => {
       if (mode === "champ" && !current) { let n = 0; for (const p of $$("#favs .card .pic,#grid .card .pic")) { const r = rect(p); if (!r || !seen(r)) continue; if (n++ > 90) break; glint(p, 160 + Math.abs(r.x / innerWidth + r.y / innerHeight - 1) * 620, 620); } } }); }
 
   return { lift, gone: () => performance.now() - went < 900, get going(){ return !!going; }, dark, glint };
+})();
+/* ===== The Aether: the world behind the glass =====
+   One small WebGL picture behind the whole app: slow rivers of energy, a hextech lattice, drifting motes. It isn't wallpaper, it is a place, and it answers what you do:
+   every hit in Rift (FX.burst) sends a wave through the lattice, the cells near your cursor wake up, and it takes the colours of where you are (a champion's own, red for Counters, gold in game).
+   What it costs: up to the screen's own pixels at 60 frames a second on a graphics card, about a million at 30 on a chip built into the processor, a quarter of that on a phone; only at full motion, only with Rift in front, and it falls asleep when nobody touches anything. On a computer without a
+   graphics chip, or one that can't keep up, it isn't there at all and the painted light in base.html stays, so nothing may ever depend on it.
+   GLX is the shared kit (also used by flow-portal.js): GLX.make(canvas, fragment, {alpha}) returns { gl, set(name, ...values), draw() } or null. */
+const GLX = (() => {
+  const force = (() => { try { return localStorage.getItem("rift.gl"); } catch { return null; } })(); /* "1" even in software (tests, film strips), "0" never */
+  let ok = null, soft = false, chip = "";
+  /* a real graphics chip (and no high-contrast colours)? Browsers without one draw WebGL on the processor, and that belongs to the game */
+  function able(){ if (ok != null) return ok; if (force === "0" || matchMedia("(forced-colors:active)").matches || document.documentElement.hasAttribute("data-mini")) return ok = false; try { const g = document.createElement("canvas").getContext("webgl", { failIfMajorPerformanceCaveat: force !== "1" }); if (!g) return ok = false;
+    const d = g.getExtension("WEBGL_debug_renderer_info"), p = g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT); chip = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ""; soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip); ok = (force === "1" || !soft) && !!p && p.precision > 0; const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); } catch { ok = false; } return ok; }
+  const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  function make(canvas, frag, { alpha = false } = {}){
+    if (!able()) return null; let gl; try { gl = canvas.getContext("webgl", { alpha, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }); } catch {} if (!gl) return null;
+    let prog = null, at = {}, dead = false, checked = false; const K = { gl, get dead(){ return dead || !up(); }, onback: null };
+    /* the two halves are compiled side by side by the driver; asking whether they worked waits for them, so that only happens at the first picture (or when ready() says it's free) */
+    function build(){ const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }; prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, frag)); gl.bindAttribLocation(prog, 0, "a"); gl.linkProgram(prog); at = {}; checked = false; dead = false;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
+    const par = gl.getExtension("KHR_parallel_shader_compile"); K.ready = () => checked || !par || gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR);
+    function up(){ if (checked) return !dead; checked = true; if (gl.isContextLost() || !gl.getProgramParameter(prog, gl.LINK_STATUS)) { dead = true; if (force === "1") console.warn("GLX", gl.getProgramInfoLog(prog), gl.getAttachedShaders(prog).map(s => gl.getShaderInfoLog(s)).join("\n")); return false; } gl.useProgram(prog); return true; }
+    K.set = (n, ...v) => { if (!up()) return; const l = n in at ? at[n] : at[n] = gl.getUniformLocation(prog, n); if (!l) return; if (v[0] instanceof Float32Array) gl[`uniform${v[1]}fv`](l, v[0]); else gl[`uniform${v.length}f`](l, ...v); };
+    K.size = (w, h) => { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); };
+    K.draw = () => { if (up()) gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); dead = checked = true; if (K.onlost) K.onlost(); }); canvas.addEventListener("webglcontextrestored", () => { build(); if (K.onback) K.onback(); });
+    build(); return K;
+  }
+  /* pieces of shader both pictures share: noise, slow smoke, and the hexagons of the lattice (hexa gives: xy the place inside the cell, zw which cell). sq and sst stand in for pow(x,2.) and smoothstep, which graphics chips may
+     answer with nonsense for a negative x or for edges given from high to low */
+  const LIB = `precision highp float;
+float sq(float x){return x*x;}
+float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.8660254,.5)),p.y);}
+vec4 hexa(vec2 p){const vec2 s=vec2(1.7320508,1.);vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;return vec4(g,floor((p-g)/s*2.+.5));} /* the cell as two whole numbers; its middle is hexc(cell) */
+vec2 hexc(vec2 k){return k*vec2(.8660254,.5);}
+`;
+  /* how much this machine can take, going by its graphics chip's name: 2 a card of its own (or an Apple M chip), 1 one built into the processor, 0 a phone, or software in the tests. Everything drawn starts at
+     the sharpest its tier allows, up to the screen's own pixels, and steps down by itself if frames come late (keep() below) */
+  const tier = () => { if (!able() || force === "1" && soft) return 0; if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || innerWidth < 700) return 0; return /nvidia|geforce|rtx|gtx|quadro|radeon (rx|pro|vii)|\brx \d|arc\(tm\) [ab]\d|apple m\d/i.test(chip) ? 2 : 1; };
+  const rgb = c => Array.isArray(c) ? c.map(v => v / 255) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  return { able, make, LIB, rgb, tier, get chip(){ return chip; }, get forced(){ return force === "1"; } };
+})();
+
+const AETHER = (() => {
+  const R = document.documentElement, W = 4, MOODS = { /* where you are: river, second river, how strong */
+    champ: ["#12DCCB", "#7C5CFF", 1], counter: ["#FF4D6A", "#7C3BD8", .95], duo: ["#12DCCB", "#FF7FB0", .9], game: ["#F0A03A", "#12A8DC", .9], games: ["#4C8DFF", "#9C7BFF", 1] };
+  const FRAG = GLX.LIB + `uniform vec2 uR,uP;uniform vec3 uA,uB;uniform float uT,uS,uL,uE,uC,uN;uniform vec4 uW[${W}];uniform vec3 uK[${W}];
+float motes(vec2 p,float n,float sp,float r){p*=n;p.y-=uT*sp;p.x+=sin(uT*.13+floor(p.y)*2.4)*.35;vec2 c=floor(p),f=fract(p)-.5;float k=h1(c+n);if(k<.6)return 0.;vec2 o=vec2(h1(c+7.1),h1(c+3.7))-.5;o=o*.6+.12*vec2(sin(uT*.5+k*40.),cos(uT*.42+k*31.));float d=length(f-o);return sst(r,0.,d)*(.35+.65*pow(.5+.5*sin(uT*(.5+k)+k*50.),2.));}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.);vec2 m=(uP-.5)*vec2(asp,1.);vec2 par=m*.06;
+ float lit=0.;vec3 wc=vec3(0.);vec2 push=vec2(0.);
+ for(int i=0;i<${W};i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 d=p-(w.xy-.5)*vec2(asp,1.);float l=length(d),r=w.z*(1.15-w.z*.16),b=exp(-sq((l-r)*(9.-2.*min(w.z,2.))))*w.w*exp(-w.z*1.7);lit+=b;wc+=uK[i]*b;push-=d/(l+.02)*b*.05;}
+ vec2 q=p+push;
+ float edge=sst(.12,1.05,length((p-vec2(0.,-.06))*vec2(1.25/max(asp,.8),1.35)));
+ float top=sst(.0,1.,uv.y);
+ vec3 col=mix(vec3(.010,.032,.078),vec3(.022,.058,.120),top);
+ float t=uT*.03;vec2 f=q*1.15+par*.7+vec2(0.,uS*.10);
+ float n1=fbm(f+vec2(t,-t*.7)),n2=fbm(f*1.55+n1*1.9+vec2(-t*1.1,t*.8)),n3=fbm(f*.8-n1*1.2+vec2(t*.5,4.+t));
+ float body=sst(.34,.86,n2),bod2=sst(.40,.86,n3);
+ float right=sst(-.35,.75,q.x/asp*1.6+q.y*.9),left=sst(-.35,.8,-q.x/asp*1.6+q.y*.55);
+ col+=uE*edge*(uA*body*(.05+.40*right)+uB*bod2*(.05+.36*left));
+ float v1=pow(1.-abs(2.*n2-1.),16.),v2=pow(1.-abs(2.*n3-1.),20.);
+ col+=uE*edge*(uA*v1*(.10+.40*right)*(.5+n1)+uB*v2*(.08+.30*left));
+ col+=uC*vec3(.85,.72,.45)*.10*sst(.75,0.,length((p-vec2(0.,-.62))*vec2(.8,1.6)));
+ float cw=uR.y/uL;vec4 h=hexa((p+par*.45+push*1.3)*cw+vec2(0.,uS*cw*.12));float e=hexd(h.xy),lw=max(.022,1.5/uL),line=sst(.5-lw,.5,e)*.9*sqrt(.026/max(lw,.026))+sst(.40,.5,e)*.16;
+ float id=h1(h.zw*.37+.5),tw=pow(max(0.,sin(uT*(.16+id*.24)+id*40.)),24.);
+ float near=exp(-dot(p-m,p-m)*26.)*step(0.,uP.x);
+ float mask=.20+.80*edge;
+ col+=line*(mix(uB,uA,top)*.085*mask+uA*tw*.38*mask+uA*near*uN+wc*1.5*(uN<.3?.42:.7));
+ col+=(1.-sst(.0,.5,e))*(uA*tw*.05*mask+wc*.16+uA*near*.035);
+ vec2 mp=q+par;float d1=motes(mp+par*1.2+vec2(0.,uS*.22),7.,.10,.062),d2=motes(mp*1.03+par*2.6+vec2(3.3,uS*.38),4.2,.085,.042);
+ col+=mask*(uA*(d1*.5+d1*d1*.7)+mix(uA,uB,.4)*(d2*.6+d2*d2*.9))*(.5+.5*uE);
+ col*=1.-.30*sst(.55,1.25,length(p*vec2(.9/max(asp,.8),1.)));
+ col+=(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)/200.;
+ gl_FragColor=vec4(max(col,0.),1.);
+}`;
+  /* pixels and frames a second, best first */
+  const STEPS = [[5.2e6, 60], [2.2e6, 60], [1.1e6, 30], [6e5, 30], [2.8e5, 30]]; let step = 4, tired = 0, cv = null, K = null, on = false;
+  const cur = { a: GLX.rgb(MOODS.champ[0]), b: GLX.rgb(MOODS.champ[1]), e: 1, c: 1, p: [-1, .5], s: 0, up: 0 }, want = { a: [...cur.a], b: [...cur.b], e: 1, c: 1 }, waves = Array.from({ length: W }, () => ({ x: 0, y: 0, t: 0, p: 0, c: [0, 1, 1] })); let nw = 0;
+  const wrap = document.getElementById("panelWrap"), bufW = new Float32Array(W * 4), bufK = new Float32Array(W * 3);
+  /* a champion's own two colours (the ones its combo replay uses), kept rich enough to glow and dark enough to read over */
+  const theme = id => { const T = typeof CFX !== "undefined" && CFX.THEMES[id]; if (!T) return null; const sat = v => (Math.max(...v) - Math.min(...v)) / Math.max(.01, ...v), P = [T.a, T.b].map(c => { const v = c.map(x => x / 255), hi = Math.max(...v), lo = Math.min(...v), g = (hi + lo) / 2; return v.map(x => Math.max(0, Math.min(1, (g + (x - g) * 1.35) / Math.max(.72, hi) * .86))); });
+    /* a nearly white or grey colour makes smoke, not light: it borrows from its partner */ return P.map((v, i) => { const o = P[1 - i]; return sat(v) < .3 && sat(o) > sat(v) ? v.map((x, k) => x * .35 + o[k] * .55) : v; }); };
+  let was = "";
+  function mood(){ const id = mode === "champ" ? current : mode === "counter" ? enemy : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = MOODS[mode] || MOODS.champ, T = id && mode !== "counter" && theme(id); want.a = T ? T[0] : GLX.rgb(M[0]); want.b = T ? T[1] : GLX.rgb(M[1]); want.e = T ? 1.1 : M[2]; want.c = T ? .35 : 1;
+    const css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; R.style.setProperty("--ae-a", css(want.a)); R.style.setProperty("--ae-b", css(want.b)); }
+
+  /* ----- asleep and awake: 40 seconds after you last touched anything (15 on a phone) the world slows to a stop, and one movement wakes it ----- */
+  let touched = performance.now(), pace = 1; let asleep = false; const wake = () => { touched = performance.now(); if (asleep) { asleep = false; R.classList.remove("asleep"); } }; /* taking the class off starts the loops again (flow.js watches it) */ for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchmove"]) addEventListener(e, wake, { passive: true, capture: true });
+  /* ----- keeping up: if frames come late while it runs, it draws fewer pixels, then goes away until Rift is opened again ----- */
+  const fit = { n: 0, late: 0, last: 0 }; function keep(){ if (GLX.forced) return; const t = performance.now(), d = t - fit.last; fit.last = t; if (d > 400) return; fit.n++; if (d > (STEPS[step][1] === 60 ? 26 : 46)) fit.late++; if (fit.n < 90) return; const bad = fit.late / fit.n; fit.n = fit.late = 0; if (bad < .4) return; if (step < STEPS.length - 1) { step++; fresh(); restart(); } else if (++tired > 1) off(); else { off(); setTimeout(() => { if (FX.level === 2) resume(); }, 6e5); } } /* one busy spell (a game loading) only puts it away for ten minutes */
+
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function size(){ const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), k = Math.min(dpr, Math.sqrt(STEPS[step][0] / (w * h))); K.size(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); }
+  function draw(t, dt){
+    if (!on || K.dead) return; const now = performance.now(), sleepy = now - touched > (innerWidth < 900 ? 15e3 : 40e3) && FLOW.held === false; pace = lerp(pace, sleepy ? 0 : 1, 1 - Math.exp(-dt * (sleepy ? .9 : 6))); if (sleepy && pace < .012) { fit.last = 0; asleep = true; R.classList.add("asleep"); return false; } if (GLX.tier() < 2 && document.querySelector("#fx .pt-cv")) { fit.last = 0; return; } keep(); /* a small chip draws one picture at a time */
+    mood(); const k = 1 - Math.exp(-dt * 2.6), kp = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) { cur.a[i] = lerp(cur.a[i], want.a[i], k); cur.b[i] = lerp(cur.b[i], want.b[i], k); } cur.e = lerp(cur.e, want.e, k); cur.c = lerp(cur.c, want.c, k);
+    const P = FLOW.ptr, px = P.in ? P.x / innerWidth : -1, py = P.in ? 1 - P.y / innerHeight : .5; if (px < 0) { cur.p[0] = -1; } else if (cur.p[0] < 0) cur.p = [px, py]; else { cur.p[0] = lerp(cur.p[0], px, kp); cur.p[1] = lerp(cur.p[1], py, kp); }
+    const sy = (cur.up ? wrap.scrollTop : scrollY) / innerHeight; cur.s = Math.abs(cur.s - sy) > 3 ? sy : lerp(cur.s, sy, kp); clock += dt * pace;
+    waves.forEach((w, i) => { if (w.p) { w.t += dt; if (w.t > 3) w.p = 0; } bufW.set([w.x, w.y, w.t, w.p], i * 4); bufK.set(w.c, i * 3); });
+    K.set("uR", cv.width, cv.height); K.set("uT", clock); K.set("uP", cur.p[0], cur.p[1]); K.set("uA", ...cur.a); K.set("uB", ...cur.b); K.set("uE", cur.e); K.set("uC", cur.c); K.set("uN", cur.up ? .17 : .36); K.set("uS", cur.s); K.set("uL", cv.height * 58 / innerHeight); K.set("uW[0]", bufW, 4); K.set("uK[0]", bufK, 3); K.draw();
+  }
+  let clock = 20 + Math.random() * 60;
+  /* a wave through the lattice from a place on the screen */
+  function wave(x, y, power = 1, col){ if (!on || FLOW.lv() !== 2) return; const w = waves[nw = (nw + 1) % W]; w.x = x / innerWidth; w.y = 1 - y / innerHeight; w.t = 0; w.p = Math.min(1.5, power) * (cur.up ? .7 : 1); w.c = cur.up ? cur.a.map(v => v * .8 + .1) : GLX.rgb(/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA"); wake(); }
+
+  /* ----- a champion's page lies over the list. Once it has arrived, the world comes forward to just under it and its own dark sheet fades out; the moment it starts to leave, the sheet is back.
+     flow-aether.css does the looks from :root.ae (alive) and :root.ae-up (under the open page) ----- */
+  let riseT = 0; const open = () => on && FLOW.lv() === 2 && wrap.dataset.open === "true" && (s => s.position === "fixed" && s.display !== "none")(getComputedStyle(wrap)) && !wrap.classList.contains("pg-go") && !wrap.classList.contains("pg-hold"), busy = () => document.querySelector("#fx .cx,#fx .pt-tab") || wrap.getAnimations().some(a => a.playState === "running" && a.timeline === document.timeline), again = ms => { clearTimeout(riseT); riseT = setTimeout(() => { riseT = 0; look(); }, ms); };
+  function lower(){ clearTimeout(riseT); riseT = 0; if (cur.up) { cur.up = 0; R.classList.remove("ae-up"); } }
+  function look(){ if (!open()) { lower(); return; } if (cur.up) return; if (busy()) { again(120); return; } rise(); }
+  /* at once: an entrance that covers the screen calls this just before it lets go, so the page it uncovers already lies over its own world */
+  function rise(){ if (!open() || cur.up) return; clearTimeout(riseT); riseT = 0; cur.up = 1; R.classList.add("ae-up"); }
+
+  function off(){ if (!on) return; lower(); on = false; R.classList.remove("ae"); if (cv) cv.remove(); if (stop) stop(); stop = null; }
+  let stop = null, tried = false; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][1]); };
+  function start(){ if (on || tried || FLOW.lv() !== 2 || !GLX.able()) return; tried = true; cv = document.createElement("canvas"); cv.id = "aether"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG); if (!K) return; K.onlost = off; K.onback = () => { if (FX.level === 2) resume(); }; let n = 0;
+    const go = () => { if (!K.ready() && n++ < 100) { setTimeout(go, 60); return; } if (K.dead) return; on = true; step = [GLX.forced && innerWidth >= 900 ? 3 : 4, /uhd|hd graphics/i.test(GLX.chip) ? 3 : 2, /apple/i.test(GLX.chip) ? 1 : 0][GLX.tier()]; /* a MacBook runs on its battery */ size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); }; go(); }
+  const resume = () => { if (on || !cv || !K || K.dead) return; on = true; size(); document.body.prepend(cv); restart(); R.classList.add("ae"); look(); see(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!tried) setTimeout(start, 300); /* opened in a hidden tab */ else if (on) setTimeout(look, 50); });
+  /* a new size wipes the picture, so it is drawn again at once, also while the loop rests */
+  const fresh = () => { size(); if (FLOW.lv() !== 2) return; wake(); pace = 1; draw(0, 0); };
+  addEventListener("resize", () => { if (on) { fresh(); look(); see(); } });
+  /* the filter row only needs its dark band while cards slide under it (flow-aether.css) */
+  const T = document.getElementById("tools"), bar = document.querySelector(".bar"); let q = 0, had = false; function see(){ q = 0; if (!on || !T) return; const a = FX.rect(T), b = FX.rect(bar), s = !!(a && b && scrollY > 4 && a.top <= b.top + b.height + 1); if (s !== had) T.classList.toggle("over", had = s); } if (T) addEventListener("scroll", () => { if (on && !q) q = requestAnimationFrame(see); }, { passive: true });
+  new MutationObserver(look).observe(wrap, { attributes: true, attributeFilter: ["class", "data-open"] }); new MutationObserver(look).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-tab"] });
+  /* motion turned down in Settings: the painted light comes back; turned up again: so does the world */
+  new MutationObserver(() => { if (FX.level === 2) { if (cv && K) resume(); else start(); } else off(); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
+  /* after the first screen is up, so it never slows the opening */
+  const soon = () => ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(start, { timeout: 1200 }); if (document.getElementById("intro")) addEventListener("rift:open", () => setTimeout(soon, 60), { once: true }); else setTimeout(soon, 120); setTimeout(soon, 6000);
+  return { wave, lower, rise, look, theme, mood, wake, get on(){ return on; }, get up(){ return !!cur.up; }, get canvas(){ return cv; }, get step(){ return step; } };
+})();
+/* ===== Portals: how one place becomes another =====
+   A champion's page and the five main tabs open through one shader, flow-portal's gate. The gate is a sheet of light that covers the screen, lets the page change behind it and burns away. What
+   makes each one itself is only the shape of its front (a number, uM): 0 a champion: the hexagons round your press light one after another and each turns into a piece of the picture, which later burns away
+   from the portrait outwards; 1 Champions: the logo's cut, tiled; 2 Counters: shards; 3 Duos: two lights that meet; 4 In game: an iris; 5 Stats: rising banners.
+   fx.js asks for one (PORTAL.scene, PORTAL.tab) where it used to slide a panel across. Without a graphics chip both return null and the panel slides as before, so nothing depends on this.
+   A front is drawn from the page's own clock, so the page is only rebuilt while the gate covers everything and stands still. */
+const PORTAL = (() => {
+  const FRAG = GLX.LIB + `uniform sampler2D uTex;uniform vec2 uR,uO,uX,uTS;uniform float uM,uIn,uOut,uT,uL,uD,uG;uniform vec3 uA,uB;
+vec3 pic(vec2 uv){float a=uR.x/uR.y,b=uTS.x/uTS.y;vec2 s=a>b?vec2(1.,b/a):vec2(a/b,1.);vec2 o=(1.-s)*vec2(.5,.25);vec2 t=vec2(uv.x,1.-uv.y)*s+o;return texture2D(uTex,clamp(t,.001,.999)).rgb;}
+float front(vec2 uv,vec2 p,vec2 o,float dir,float leave){
+ float n=fbm(p*3.2+uT*.25);
+ if(uM<.5)return length(p-o)*.62+(n-.5)*.42;
+ if(uM<1.5){vec4 h=hexa(p*9.);vec2 c=hexc(h.zw)/9.;float x=(c.x/(uR.x/uR.y)*dir+.5);return (x+c.y*.32*dir)*.72+.12+h1(h.zw)*.13+hexd(h.xy)*.10;}
+ if(uM<2.5){float x=uv.x*dir+(dir<0.?1.:0.);float y6=(uv.y+uv.x*.35)*6.,k=floor(y6),g6=fract(y6)-.5,s=abs(g6);return x*.62+mix(h1(vec2(k,3.)),h1(vec2(k+sign(g6),3.)),.5*sst(.3,.5,s))*.26+s*.30+(n-.5)*.05;}
+ if(uM<3.5){float x=leave>.5?abs(uv.x-.5)*2.:1.-abs(uv.x-.5)*2.;return x*.80+(n-.5)*.34+.10*sin(uv.y*9.+uT*3.)*.5+.05;}
+ if(uM<4.5){vec2 q=p-o*(1.-leave);float d=hexd(q);return (leave>.5?d*.95:max(0.,.98-d*.95))+(n-.5)*.025;}
+ float c=floor(uv.x*(uR.x>uR.y?12.:6.)),y=leave>.5?uv.y:uv.y;return y*.66+h1(vec2(c,1.))*.24+abs(fract(uv.x*(uR.x>uR.y?12.:6.))-.5)*.07;}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=(uv-.5)*vec2(asp,1.),o=(uO-.5)*vec2(asp,1.),x=(uX-.5)*vec2(asp,1.);
+ if(uM>5.5&&uM<6.5){ /* the versus screen: two currents, yours from below and theirs from above, grinding against each other along one line of lightning. uIn is how hard they meet */
+  float n1=fbm(p*vec2(1.8,2.6)+vec2(uT*.5,uT*.22)),n9=fbm(p*vec2(5.,3.)+vec2(-uT*1.1,uT*.4)),j=(n1-.5)*.20+(n9-.5)*.07,s=p.y+j*(.35+.65*uIn),b=step(s,0.);float m=fbm(p*2.2+n1*2.+vec2(uT*.3,b>0.?-uT*.5:uT*.5));vec3 side=mix(uB,uA,b),c=mix(vec3(.020,.010,.028),vec3(.006,.026,.050),b);
+  c+=side*sst(.34,.9,m)*.30+side*pow(1.-abs(2.*m-1.),16.)*.42;vec4 h=hexa(p*8.);c+=side*sst(.465,.5,hexd(h.xy))*.12;float l=abs(s),pw=.35+.65*uIn;c+=side*exp(-l*9.)*.55*pw+mix(side,vec3(1.),.8)*exp(-l*(110.-50.*uIn))*1.3*pw;
+  float arc=pow(1.-abs(2.*fbm(vec2(p.x*4.+uT*2.,p.y*7.-uT*1.7))-1.),26.)*exp(-l*7.);c+=mix(side,vec3(1.),.6)*arc*1.1*uIn;c*=1.-.45*sst(.5,1.2,length(p*vec2(1./asp*1.5,1.)));
+  float k=1.;if(uOut>0.){k=sst(uOut*.9-.02,uOut*.9+.02,l);c+=side*exp(-max(l-uOut*.9,0.)*20.);k*=1.-sst(.9,1.,uOut);}k*=sst(0.,.12,uIn+.12);c=min(c,vec3(1.));gl_FragColor=vec4(c*k,k);return;}
+ if(uOut>0.){float d0=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,uD,1.);if(d0-(uOut*(uM<.5?1.62:1.30)-.10)<-.25){gl_FragColor=vec4(0.);return;}} /* nothing of it left here: the cheapest pixel is the one not worked out */
+ else if(uM>.5){if(uIn*1.26-front(uv,p,o,uD,0.)<-.25){gl_FragColor=vec4(0.);return;}}
+ else{vec4 h0=hexa(p*uL);if(length(hexc(h0.zw)/uL-o)/length(vec2(asp*.5+abs(o.x),.5+abs(o.y)))*.74+h1(h0.zw*.71)*.10-uIn>.2){gl_FragColor=vec4(0.);return;}}
+ vec3 col;float a=1.;float n2=fbm(p*2.+vec2(uT*.2,-uT*.16)+fbm(p*1.4-uT*.1)*1.5);vec3 A=uM>2.5&&uM<3.5?mix(uA,uB,sst(.44,.56,uv.x)):uA,hot=mix(A,vec3(1.),.72); /* Duos: each light has its own colour */
+ if(uM<.5){
+  float sc=uL;vec4 h=hexa(p*sc);vec2 c=hexc(h.zw)/sc;float far=length(vec2(asp*.5+abs(o.x),.5+abs(o.y)));float at=length(c-o)/far*.74+h1(h.zw*.71)*.10;
+  float k=clamp((uIn-at)/.16,0.,1.);k=k*k*(3.-2.*k);float e=hexd(h.xy)*2.;
+  vec2 lens=h.xy/sc*(1.-k)*.55;float seen=sst(e-.05,e+.05,k*1.12);
+  float sp=.0035*(1.-k)+.0008;vec2 zu=uv-lens*vec2(1./asp,1.);
+  vec3 mid=pic(zu),im=vec3(pic(zu+vec2(sp,0.)).r,mid.g,pic(zu-vec2(sp,0.)).b);vec2 px=1.1/uTS;vec3 soft=(pic(zu+px)+pic(zu-px)+pic(zu+vec2(px.x,-px.y))+pic(zu-vec2(px.x,-px.y)))*.25;im=max(im+(mid-soft)*.85,0.); /* the art is 1280 wide at most: its edges are drawn crisper on bigger screens */
+  if(uG!=0.){float an=atan(p.y,p.x),l=length(p);vec2 dn=p/(l+1e-3);float ray=pow(.5+.5*sin(an*(uG>0.?11.:5.)+uT*.35+fbm(dn*1.7+uT*.12)*6.),3.);
+   if(uG>0.){im=im*.80+uA*ray*exp(-l*1.5)*.62*uIn*sst(.03,.24,l)+uA*exp(-l*4.5)*.38;vec2 gm=p*13.;gm.y-=uT*1.1;gm.x+=sin(uT*.8+floor(gm.y)*2.)*.35;vec2 gc=floor(gm),gf=fract(gm)-.5;float gk=h1(gc+2.);im+=step(.66,gk)*mix(uA,vec3(1.),.45)*sst(.055+.05*gk,0.,length(gf-(vec2(h1(gc+3.),h1(gc+5.))-.5)*.6))*(.5+.5*sin(uT*3.+gk*40.));}
+   else{float g=dot(im,vec3(.3,.55,.15));im=mix(vec3(g),im,.32)*vec3(.82,.70,.76);im+=uA*pow(1.-abs(2.*fbm(p*3.1+fbm(p*2.-uT*.08))-1.),22.)*.75*sst(.12,.7,l);im*=1.-.35*sst(.3,1.,l);}}
+  im*=1.-.42*sst(.5,1.,dot(im,vec3(.2126,.7152,.0722))); /* white art would hit like a flash in a dark app */
+  float vg=sst(.45,1.15,length((uv-vec2(.5,.62))*vec2(1.15,1.35)))*.72;im=mix(im,vec3(.008,.027,.063),vg);im=mix(im,vec3(.008,.027,.063),sst(.5,.03,uv.y)*.86);
+  float vein=pow(1.-abs(2.*n2-1.),14.);im+=(uA*vein*.40+uB*pow(1.-abs(2.*fbm(p*2.6-uT*.18)-1.),18.)*.30)*sst(.30,.95,length(p*vec2(1./asp*1.6,1.5)));
+  float rim=sst(.10,0.,abs(e-k*1.12))*(1.-k)*step(.001,k);float edge=sst(.90,1.,e)*(1.-sst(.75,1.,uIn-at*.2))*step(.001,k);
+  float flash=(1.-k)*sst(0.,.25,k);
+  col=mix(vec3(.006,.022,.055),im,seen);col+=uA*flash*.75*seen+hot*rim*1.15+uA*edge*.8*(1.-k*.8);
+  float ahead=sst(.20,0.,at-uIn)*step(uIn,at);
+  a=max(k>0.?max(seen,.90*k):0.,ahead*.5);if(k<=0.)col=uA*sst(.86,1.,e)*ahead*.9+vec3(.004,.016,.04)*ahead;a=mix(a,1.,sst(.97,1.,uIn));if(uIn>=.999)col=im;
+ }else{
+  float d=front(uv,p,o,uD,0.);float w=uIn*1.26-d;a=sst(0.,.012,w);
+  vec4 h=hexa(p*7.+vec2(uT*.15,0.));float e=hexd(h.xy),ln=sst(.465,.5,e);
+  vec3 base=mix(vec3(.018,.050,.115),vec3(.010,.028,.070),uv.y);float r1=sst(.35,.8,n2);
+  col=base+A*r1*.13+uB*(1.-r1)*.06+A*pow(1.-abs(2.*n2-1.),16.)*.34+mix(uB,A,uv.x)*ln*.13;
+  float g=exp(-max(w,0.)*17.),core=exp(-max(w,0.)*90.);col+=A*g*.62+hot*core*1.05;
+  float halo=exp(-max(-w,0.)*26.)*(1.-a);col=mix(col,A,1.-a);a=max(a,halo*.55*step(.001,uIn));if(uIn>=.999)a=1.;
+ }
+ if(uOut>0.){
+  float d=uM<.5?front(uv,p,x,1.,1.):front(uv,p,x,-uD>0.?1.:-1.,1.);if(uM>.5&&uM<2.5)d=front(uv,p,x,uD,1.);
+  float w=d-(uOut*(uM<.5?1.62:1.30)-.10);float live=sst(0.,.010,w);
+  float g=exp(-max(w,0.)*(uM<.5?20.:15.)),core=exp(-max(w,0.)*85.);
+  if(uM<.5){col=mix(col,col*vec3(.25,.22,.3),g*.7);}
+  col+=A*g*.95+hot*core*1.25;
+  vec2 ap=p*46.+vec2(uOut*3.,-uOut*9.)+(n2-.5)*5.,ac=floor(ap),af=fract(ap)-.5;float cell=h1(ac+2.3);float ash=step(.80,cell)*sst(.10+.16*(cell-.8)*5.,0.,length(af-(vec2(h1(ac+5.),h1(ac+9.))-.5)*.5))*sst(-.15,-.005,w)*(1.-live);
+  float halo=exp(-max(-w,0.)*24.)*.45;float al=max(live,max(halo,ash*.9));col=mix(mix(A,hot,min(1.,ash*1.6)),col,live);a*=al;a*=1.-sst(.93,1.,uOut);
+ }
+ col=min(col,vec3(1.));gl_FragColor=vec4(col*a,a);
+}`;
+  let fin = null, cv = null, K = null, failed = false, job = null, owner = 0, clock = 0; const st = { in: 0, out: 0 };
+  function kit(){ if (failed) return null; if (K) return K; /* asking K.dead here would wait for the shader */ cv = document.createElement("canvas"); cv.className = "pt-cv"; cv.setAttribute("aria-hidden", "true"); K = GLX.make(cv, FRAG, { alpha: true }); if (!K) failed = true; else { K.onback = () => { tex = null; }; } return K; }
+  let tex = null, blank = null;
+  const cap = () => Math.min(dpr(), Math.sqrt([6e5, 11e5, 84e5][GLX.tier()] / (innerWidth * innerHeight))), dpr = () => Math.min(2, devicePixelRatio || 1);
+  function fit(k = 1){ const s = cap() * k; K.size(Math.max(2, Math.round(innerWidth * s)), Math.max(2, Math.round(innerHeight * s))); }
+  function load(img, id){ const gl = K.gl; if (tex && tex.id === id) { gl.bindTexture(gl.TEXTURE_2D, tex.t); return true; } let t = null; try { if (tex) gl.deleteTexture(tex.t); tex = null; t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); tex = { id, t }; return true; } catch { if (t) gl.deleteTexture(t); tex = null; return false; } }
+  const ez = { out: k => 1 - (1 - k) ** 1.6, io: k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, lin: k => k };
+  /* one gate at a time: whoever opened the last one owns the canvas, and an older one that is still running lets go */
+  function gate(host, m, from, a, b, dir, glory = 0){
+    const me = ++owner, u = r => r ? [r.x / innerWidth, 1 - r.y / innerHeight] : [.5, .5], mine = () => me === owner && cv.isConnected && !K.dead; st.in = st.out = 0; if (job) job(); if (fin) fin(); let to = from, run = null, last = FLOW.now(), was = last; host.append(cv); cv.style.pointerEvents = "none";
+    K.set("uR", cv.width, cv.height); K.set("uM", m); K.set("uD", dir || 1); K.set("uG", glory); K.set("uA", ...a); K.set("uB", ...b); K.set("uTS", tex ? tex.w || 16 : 16, tex ? tex.h || 9 : 9); K.set("uL", innerWidth < 900 ? 9 : 7.5);
+    const paint = () => { K.set("uO", ...u(from)); K.set("uX", ...u(to)); K.set("uIn", st.in); K.set("uOut", st.out); K.set("uT", clock % 600); K.draw(); };
+    job = FLOW.job(t => { if (!mine()) { if (run) { const f = run.done; run = null; f(); } return false; } clock += Math.min(50, t - last) / 1000; last = t; const d = t - was; was = t; if (run) { run.at += run.t0 ? Math.min(d, 40) : 0; if (!run.t0) run.t0 = t; const k = t - run.t0 > run.ms * 2.2 ? 1 : Math.min(1, run.at / run.ms); st[run.k] = run.e(k); if (k >= 1) { const f = run.done; run = null; paint(); f(); return; } } paint(); });
+    fin = () => { if (run) { const f = run.done; run = null; f(); } }; /* a gate that is replaced still reports that it is over, so whoever waits for it can clean up */
+    /* the first frame after a long pause (the page being built) must not swallow the start of a movement, so each starts from its own first frame, and one late frame counts as a short one (never more than about twice the time in all) */
+    const go = (k, ms, e) => new Promise(done => { if (!mine()) { done(); return; } if (run) run.done(); run = { k, ms, e, t0: 0, at: 0, done }; }); paint();
+    return { in: ms => go("in", ms, ez.out), out: (ms, at) => { if (at) to = at; return go("out", ms, ez.io); }, full(){ if (!mine()) return; if (run && run.k === "in") { const f = run.done; run = null; f(); } st.in = 1; paint(); }, get alive(){ return mine(); }, drop(){ if (me === owner) { owner++; if (cv.isConnected && cv.parentNode === host) cv.remove(); } } };
+  }
+  /* may the gate open now? Only at full motion, on a graphics chip, and once its shader is ready (it is compiled while Rift is idle, never at the press) */
+  let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5; const can = () => !gone && FLOW.lv() === 2 && GLX.able() && kit() && K.ready() && !K.dead;
+  /* a champion: the picture comes through the lattice from where you pressed */
+  function scene(host, img, id, from, cols, glory){ const iw = img && (img.naturalWidth || img.width), ih = img && (img.naturalHeight || img.height); if (!can() || !iw) return null; fit(); if (!load(img, id)) return null; tex.w = iw; tex.h = ih; return gate(host, 0, from || { x: innerWidth / 2, y: innerHeight / 2 }, ...cols, 1, glory); }
+  /* the versus screen's backdrop. in() is the clash itself */
+  function clash(host, a, b){ if (!can()) return null; fit(.8); return gate(host, 6, null, GLX.rgb(a), GLX.rgb(b), 1); }
+  const FACE = { champ: [1, "#12DCCB", "#D9B972"], counter: [2, "#FF5C78", "#7C3BD8"], duo: [3, "#2BE3D2", "#FF7FB0"], game: [4, "#E3BE72", "#12A8DC"], games: [5, "#5B93FF", "#9C7BFF"] };
+  /* a main tab: its own front, its own two colours */
+  function tab(want, dir, from){ if (!can()) return null; const F = FACE[want]; if (!F) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); fit(GLX.tier() === 2 ? 1 : .7); const g = gate(e, F[0], from || { x: innerWidth / 2, y: innerHeight / 2 }, GLX.rgb(F[1]), GLX.rgb(F[2]), dir); g.el = e; return g; }
+  /* a computer that couldn't keep up with them gets the sliding panels for a week. False if they weren't in use */
+  function tire(){ if (gone || !K) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
+  /* the picture, unpacked away from the page's own work, so handing it to the graphics chip takes no time when the gate opens */
+  function ready(m){ if (m.bmp || !window.createImageBitmap || FLOW.lv() !== 2 || !GLX.able()) return; fetch(m.i.src).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then(b => { m.bmp = b; }, () => {}); }
+  /* made ready while nothing is happening, after the world itself */
+  const warm = () => { if (FLOW.lv() === 2 && GLX.able()) ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(() => { if (!kit()) return; let n = 0; const go = () => { if (K.ready()) { if (!K.dead && !cv.isConnected) { K.size(2, 2); K.draw(); } } else if (n++ < 80) setTimeout(go, 80); }; go(); }, { timeout: 3000 }); }; setTimeout(warm, 2600);
+  return { scene, tab, tire, ready, clash, can, get canvas(){ return cv; } };
+})();
+/* ===== Veins: light that travels through what you chose =====
+   The Aether is the world and the portals are its doors; this is the current that runs through the page itself, and only through what matters right now. Four pieces, all short, all drawn in a
+   layer of their own (#veins, just under the motion layer) or on compositor-only CSS, so nothing on the page is laid out again:
+   ring(rect)    light runs once round the edge of the choice you just made, in its own colour
+   conduit(list) a build powers up: a spark leaves the first item and lights each one on its way to the last
+   shine(el)     a champion's name catches the light once, when its page opens
+   scan(dir)     a soft beam crosses the page when you move between its tabs, the way you moved
+   The turning sigil behind the main rune tree is CSS (flow-veins.css); its drawing is made here once. */
+const VEIN = (() => {
+  const run = FX.run, rect = FX.rect, seen = FX.seen, full = () => FLOW.lv() === 2, GOLD = "#E9D29B", TEAL = "#7FF5EA", $ = q => document.querySelector(q), glass = document.createElement("div"), layer = () => glass; glass.id = "veins"; glass.setAttribute("aria-hidden", "true"); document.getElementById("fx").before(glass);
+
+  /* ----- the sigil: Rift's own mark, rings, a hexagon and twelve small signs made from three strokes each ----- */
+  { const P = (r, a) => [100 + r * Math.cos(a), 100 + r * Math.sin(a)].map(v => v.toFixed(1)).join(" "), T = Math.PI / 6, hex = (r, o = 0) => "M" + [0, 1, 2, 3, 4, 5].map(i => P(r, (i * 2 + o) * T)).join("L") + "Z", ring = r => `<circle cx="100" cy="100" r="${r}"/>`;
+    const SIGN = ["M-4 6V-6L4 0M4-6V6", "M-5-5 5 5M-5 5 0 0V-7", "M0-7V7M-5-2 0-7 5-2", "M-5 6 0-6 5 6M-3 1H3", "M-5-6H5L-5 6H5", "M0-7 5 0 0 7-5 0Z"], signs = Array.from({ length: 12 }, (_, i) => `<path transform="translate(${P(80, i * T + T / 2)}) rotate(${i * 30 + 105})" d="${SIGN[i % 6]}"/>`).join(""), ticks = Array.from({ length: 48 }, (_, i) => `M${P(i % 4 ? 93 : 90, i * T / 4)}L${P(96, i * T / 4)}`).join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="1.3">${ring(97)}${ring(88)}${ring(71)}<path d="${ticks}"/>${signs}<path d="${hex(70)}"/><path d="${hex(70, 1)}" opacity=".55"/><path d="${hex(44)}M${[0, 1, 2, 3, 4, 5].map(i => P(44, i * 2 * T) + "L" + P(70, i * 2 * T)).join("M")}"/>${ring(26)}<path d="M112 79 88 121M100 74 122.5 87V113L100 126 77.5 113V87Z"/></svg>`; document.documentElement.style.setProperty("--sigil", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`); }
+
+  const add = (cls, css) => { const e = document.createElement("i"); e.className = "vn " + cls; e.style.cssText = css; layer().append(e); return e; }, box = (r, g = 0) => `left:${r.left - g}px;top:${r.top - g}px;width:${r.width + 2 * g}px;height:${r.height + 2 * g}px;`, over = (e, a) => { a ? a.finished.catch(() => {}).then(() => e.remove()) : e.remove(); };
+  /* the page moved under it: what was drawn for the old place goes at once */
+  addEventListener("scroll", () => { if (glass.firstChild) glass.textContent = ""; }, { passive: true, capture: true });
+
+  function ring(r, o = {}){ if (!full() || !r || !seen(r)) return; const col = o.col || GOLD, e = add("vn-ring", box(r, 1) + `--c:${col};border-radius:${o.round || "10px"}`), n = document.createElement("b"), d = Math.hypot(r.width, r.height) + 8; n.style.cssText = `width:${d}px;height:${d}px;margin:${-d / 2}px`; e.append(n); const ms = o.ms || 760, a0 = o.from == null ? -90 : o.from;
+    run(n, [{ transform: `rotate(${a0}deg)` }, { transform: `rotate(${a0 + 400}deg)` }], { duration: ms, easing: "cubic-bezier(.35,.1,.3,1)", fill: "both" }); over(e, run(e, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: ms, easing: "linear", fill: "both" })); }
+  const flash = (r, col, at = 0) => { const e = add("vn-lit", box(r, 2) + `--c:${col}`); over(e, run(e, [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 460, delay: at, easing: "ease-out", fill: "both" })); };
+  const spark = (x0, x1, y, col, at, ms) => { const w = Math.min(54, Math.abs(x1 - x0) * .8), e = add("vn-spark", `left:${x0}px;top:${y - 1.5}px;width:${w}px;--c:${col}`); over(e, run(e, [{ transform: `translateX(${-w * .6}px) scaleX(.3)`, opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .8 }, { transform: `translateX(${x1 - x0 - w * .7}px) scaleX(1)`, opacity: 0 }], { duration: ms, delay: at, easing: "cubic-bezier(.4,.1,.5,1)", fill: "both" })); };
+
+  function conduit(l){ if (!full()) return; const R = [...l.querySelectorAll("li .ico")].map(rect); let at = 0; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[i + 1]; if (!a || !seen(a)) continue; flash(a, i === R.length - 1 ? "#FFF1CC" : GOLD, at); if (b && Math.abs(a.y - b.y) < 6) { spark(a.left + a.width + 3, b.left - 3, a.y, GOLD, at + 60, 190); at += 175; } else at += 90; }
+    const z = R[R.length - 1]; if (z && seen(z) && typeof AETHER !== "undefined") setTimeout(() => { if (l.isConnected && !document.hidden) AETHER.wave(z.x, z.y, .55, GOLD); }, at); }
+  function shine(el){ if (!full() || !el || !seen(rect(el))) return; el.classList.add("vn-name"); const a = run(el, [{ backgroundPosition: "90% 0,0 0" }, { backgroundPosition: "14% 0,0 0" }], { duration: 1100, easing: "cubic-bezier(.35,.1,.45,1)", fill: "both" }), end = () => el.classList.remove("vn-name"); a ? a.finished.catch(() => {}).then(end) : end(); }
+  function scan(dir, col){ if (!full()) return; const c = $("#panel .sheet-cols") || $("#panel"), r = rect(c); if (!r) return; const top = Math.max(0, r.top), h = innerHeight - top; if (h < 80) return; const e = add("vn-scan", `left:${r.left}px;top:${top}px;width:${r.width}px;height:${h}px;--c:${col || TEAL}`), b = document.createElement("b"); e.append(b); const x = r.width + 260; over(e, run(b, [{ transform: `translateX(${dir > 0 ? x : -260}px) skewX(-24deg)` }, { transform: `translateX(${dir > 0 ? -260 : x}px) skewX(-24deg)` }], { duration: 520, easing: "cubic-bezier(.4,.1,.3,1)", fill: "both" })); }
+
+  /* ----- when they run. A page of a champion, or another build on it, has just been drawn ----- */
+  let last = "", who = "", t = 0;
+  function look(){ t = 0; if (!full()) return; if (document.querySelector("#fx .cx,#fx .pt-tab")) { t = setTimeout(look, 90); return; } const id = mode === "champ" ? current : null;
+    if (id !== who) { who = id; glass.textContent = ""; if (id) { const h = $("#panel .hero:not(.versus) h2"), p = $("#panel .hero-in > .pic"); shine(h); if (p && seen(rect(p))) ring(rect(p), { round: getComputedStyle(p.querySelector(".pic") || p).borderRadius, col: getComputedStyle(document.documentElement).getPropertyValue("--ae-a").trim() || TEAL, ms: 980 }); } }
+    const l = [...document.querySelectorAll("#panel .lineup.up:not(.fin)")].find(e => seen(rect(e))), k = l ? (id || mode) + [...l.querySelectorAll(".lnm")].map(e => e.textContent).join() : ""; if (k && k !== last) setTimeout(() => { if (l.isConnected && seen(rect(l))) conduit(l); }, 240); last = k || (id ? last : ""); }
+  const soon = () => { if (!t) t = setTimeout(look, 60); }; new MutationObserver(soon).observe(document.getElementById("panel"), { childList: true, subtree: true }); new MutationObserver(soon).observe(document.getElementById("panelWrap"), { attributes: true, attributeFilter: ["data-open"] });
+
+  /* one of a few: whatever has just become the chosen one gets its light. The main tabs have their portals and the page tabs their beam */
+  const PICK = ".btabs button,#roles button,.mainschip,.ezmode,.seg button,.vd-alt button,.sum,.lvl button,[data-duotab],[data-look]", colour = b => b.matches("#roles button") && getComputedStyle(b).getPropertyValue("--rc").trim() || (b.matches(".ezmode,[data-look]") ? TEAL : GOLD);
+  addEventListener("click", e => { if (!full()) return; const b = e.target.closest && e.target.closest("button"); if (b && b.matches(PICK) && b.getAttribute("aria-pressed") !== "true") { const k = MICRO.keyOf(b); requestAnimationFrame(() => requestAnimationFrame(() => { const n = MICRO.find(k); if (n && n.getAttribute("aria-pressed") === "true") ring(rect(n), { col: colour(n), round: getComputedStyle(n).borderRadius }); })); return; }
+    const s = e.target.closest && e.target.closest("summary"); if (s && !s.parentElement.open) { const r = rect(s); if (r && seen(r)) spark(r.left, r.left + r.width, r.top + r.height, TEAL, 0, 420); } }, true);
+  { const f = FX.tabIn; FX.tabIn = function (dir){ const r = f.apply(this, arguments); scan(Math.sign(dir) || 1); return r; }; }
+
+  return { ring, conduit, shine, scan };
 })();
 /* Hash routes: #Ahri opens a champion, #vs-Ahri opens the counter finder for Ahri, #counter opens the empty finder */
 function go(hash){ if (location.hash.slice(1) !== hash) location.hash = hash; else { FIND.clear(); route(); } }

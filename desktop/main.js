@@ -7,7 +7,7 @@ for (const s of ["disable-component-update", "disable-background-networking", "d
 if (process.platform === "win32") app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 app.setName(cfg.name); const T = k => app.isPackaged ? "" : process.env[k] || ""; /* test switches work only in a development copy, never in a released app */ if (T("RIFT_DATA")) app.setPath("userData", T("RIFT_DATA")); /* otherwise the system's own folder for whoever is signed in */
 const DATA = () => path.join(app.getPath("userData"), "patch-data"), PEND = () => path.join(app.getPath("userData"), "next-version"), TRIES = () => path.join(app.getPath("userData"), "update-attempts.json"), prefsFile = () => path.join(app.getPath("userData"), "window.json");
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
 const LOCK = app.requestSingleInstanceLock(); if (!LOCK) app.quit(); /* a second copy only hands over to the first one: it never installs, checks or opens anything */
 let win = null, up = null, live = null, client = null, lastErr = "";

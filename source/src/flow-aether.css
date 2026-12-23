@@ -1,0 +1,35 @@
+/* ===== The Aether (flow-aether.js): the living world behind the glass. Without it (:root.ae missing) the painted light of base.html is what you see ===== */
+#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;animation:ae-in 1.4s ease-out}
+@keyframes ae-in{from{opacity:0}}
+:root.ae body::after{display:none} /* its own lattice takes over from the drawn one */
+/* the filter row floats free until cards slide under it */
+:root.ae .list-tools{transition:background-color .25s;background:rgb(5 13 26/.95);-webkit-backdrop-filter:none;backdrop-filter:none}:root.ae .list-tools:not(.over){background:rgb(5 13 26/0)}
+:root.ae-up .back{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(8 16 30/.84)!important} /* a blur over a moving picture would be worked out again for every frame */
+/* under an open champion page: the page's dark sheet fades away and the banner melts into the world */
+@property --ae-s{syntax:"<number>";inherits:false;initial-value:1}
+@media screen{
+  :root.ae-up #aether{z-index:39;animation:none}
+  :root.ae-up #panelWrap,:root.ae-up #panel{--ae-s:0;transition:--ae-s .7s ease-out!important}
+  :root.ae body[data-view="sheet"] #panelWrap,:root.ae body.sheet-open #panelWrap{background:rgb(8 18 34/var(--ae-s))}
+  :root.ae body[data-view="sheet"] #panel,:root.ae body.sheet-open #panel{background:linear-gradient(rgb(11 23 42/calc(var(--ae-s)*.86 + .14)),rgb(7 16 29/calc(var(--ae-s)*.72 + .28)));border-color:transparent;box-shadow:none}
+  :root.ae-up .hero{background:none}
+  :root.ae-up .hero:not(.versus) > img{-webkit-mask-image:linear-gradient(180deg,#000 38%,transparent 96%);mask-image:linear-gradient(180deg,#000 38%,transparent 96%)}
+  :root.ae-up body .hero:not(.versus)::after{background:linear-gradient(90deg,rgb(6 14 28/.88),rgb(6 14 28/.45) 40%,transparent 72%)!important;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+  :root.ae-up .stabs:not(.stuck){background:none;border-bottom-color:transparent;box-shadow:inset 0 -1px rgb(127 160 210/.12)}
+  /* a side panel (Counters, Duos) is glass over the same world */
+  :root.ae body[data-view="split"] #panel{background:linear-gradient(180deg,rgb(11 23 42/.74),rgb(7 16 29/.88))}
+}
+/* on a computer the art runs on behind the tabs and dissolves into the world, instead of ending in a strip */
+@media screen and (min-width:900px){
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus){overflow:visible}
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{height:calc(100% + 130px)!important;object-position:50% 18%;filter:brightness(.82);-webkit-mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent);mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent)}
+  :root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{inset:0 0 -130px!important}
+  :root.ae-up body[data-view="sheet"] #panel :is(.stabs,.sheet-cols){z-index:1}:root.ae-up body[data-view="sheet"] #panel .stabs{z-index:5}:root.ae-up body[data-view="sheet"] #panel .sheet-cols{position:relative}
+}
+@media (forced-colors:active){#aether{display:none}:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
+/* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
+#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
+#intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}
+/* a word explained: dark glass with a gold edge, like everything else, growing out of the word (the cream card was the one bright thing on the screen) */
+.gpop{background:rgb(9 20 38/.97);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 14px 40px rgb(0 0 0/.6),0 0 0 4px rgb(3 10 26/.35),inset 0 1px rgb(255 246 220/.10)}.gpop :is(b,strong){color:var(--gold-hi)}
+@media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}

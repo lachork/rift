@@ -2322,7 +2322,7 @@ function renderPanel(){
   if (document.body.dataset.view !== v) { document.body.dataset.view = v; if (v === "sheet") wrap.scrollTop = 0; }
   if (mode === "champ" && byId[current]) { wrap.dataset.open = "true"; p.innerHTML = renderChampion(byId[current]); }
   else if (mode === "counter" && byId[enemy]) { wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]); }
-  else if (mode === "game") { wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame(); }
+  else if (mode === "game") { wrap.dataset.open = String(open); p.innerHTML = renderGame(); }
   else if (mode === "duo") { wrap.dataset.open = String(duoSheet); p.innerHTML = renderDuo(); }
   else { wrap.dataset.open = "false"; p.innerHTML = `<div class="empty-panel">${mode === "counter" ? "Pick the enemy champion to see who beats them." : "Pick a champion to see their combo, build and runes."}</div>`; }
   tlNowUpdate();

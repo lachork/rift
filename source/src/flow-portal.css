@@ -1,0 +1,4 @@
+/* ===== Portals (flow-portal.js): the sheet of light a page or a tab opens through ===== */
+.pt-tab{position:absolute;inset:0;pointer-events:none}.pt-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.cx.pt .rz-rays{display:none}.cx-mx.war .cx-h{background:none!important;box-shadow:none!important}.cx-mx.war .cx-h::after,.cx-mx.war .cx-h::before,.cx-mx.war .cx-cut{display:none}
+.cx.pt{background:none}.cx.pt .cx-cam{visibility:hidden}.cx.pt > .cx-t,.cx.pt > .cx-bar,.cx.pt > .pg-up{z-index:3}

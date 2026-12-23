@@ -267,7 +267,7 @@ rep('if (mode === "duo") { if (duoId) go("duo"); else','if (mode === "duo") { if
 rep('if (mode === "counter") { enemy = null; go("counter"); }','if (mode === "counter") { if (cameIn()) history.back(); else { history.replaceState(history.state, "", "#counter"); route(); } }')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderChampion(byId[current]);','wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current);')
 rep('wrap.dataset.open = "true"; p.innerHTML = renderCounter(byId[enemy]);','wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy);')
-rep('wrap.dataset.open = String(gameSheet); p.innerHTML = renderGame();','wrap.dataset.open = String(gameSheet); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
+rep('wrap.dataset.open = String(open); p.innerHTML = renderGame();','wrap.dataset.open = String(open); FX.paint(p, renderGame(), "g:" + game.me, gameTab);')
 rep('wrap.dataset.open = String(duoSheet); p.innerHTML = renderDuo();','wrap.dataset.open = String(duoSheet); FX.paint(p, renderDuo(), "d:" + duoId);')
 rep('else { wrap.dataset.open = "false"; p.innerHTML = `<div class="empty-panel">','else { wrap.dataset.open = "false"; p.dataset.k = ""; p.innerHTML = `<div class="empty-panel">')
 rep('gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); renderPanel(); return; }','const GT = ["build", "runes", "lane", "timers"], d = Math.sign(GT.indexOf(gt.dataset.gtab) - GT.indexOf(gameTab)); if (!d) return; gameTab = gt.dataset.gtab; store.set("rcs.gtab", gameTab); FX.gl(renderPanel); tabStart(".gtabs"); FX.tabIn(d); return; }')
