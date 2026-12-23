@@ -49,6 +49,9 @@ json.dump({'id': './', 'name': 'Rift', 'short_name': 'Rift', 'description': 'An 
 # HD art (big screens only, fetched when shown, never stored for offline): the list of champions that have it
 hd = sorted(f[:-5] for f in os.listdir(W + 'assets/hd')) if os.path.isdir(W + 'assets/hd') else []
 open(W + 'assets/hd.json', 'w').write(json.dumps(hd, separators=(',', ':')))
+# the world's paintings (flow-world.js): which exist, so the page never asks for one that doesn't
+wd = W + 'assets/world'; world = sorted(os.path.relpath(os.path.join(d, f), wd).replace(os.sep, '/') for d, _, fs in os.walk(wd) for f in fs if f.endswith('.webp')); os.makedirs(wd, exist_ok=True)
+open(wd + '/files.json', 'w').write(json.dumps(world, separators=(',', ':')))
 # what the desktop app may download later: data and pictures only, each with its fingerprint. Never code.
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); L = {}
 for d, _, fs in sorted(os.walk(W)):  # sorted, so every machine writes the same manifest
@@ -61,8 +64,9 @@ old = json.load(open(ROOT + '/build/last.json')) if os.path.exists(ROOT + '/buil
 n = old.get('n', 0) + (old.get('finger') != finger); json.dump({'n': n, 'finger': finger}, open(ROOT + '/build/last.json', 'w'))
 json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg.get('minApp', cfg['version']), 'files': L}, open(W + 'data-manifest.json', 'w'), separators=(',', ':'))
 # offline copy of everything, renamed whenever anything changes
-core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'stage.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith('assets/splash') and not x.startswith('assets/cine')) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
-art = sorted(x for x in L if x.startswith('assets/splash') or x.startswith('assets/cine'))
+LATER = ('assets/splash', 'assets/cine', 'assets/world/p/', 'assets/world/card/')  # big pictures: kept offline in the background, after the app itself
+core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'stage.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith(LATER)) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
+art = sorted(x for x in L if x.startswith(LATER))
 artmap = json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':'))  # each picture with its fingerprint, so a changed picture is fetched again
 # the offline box's name covers the main files, the art list and the service worker itself, so any change at all makes a new box
 allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]

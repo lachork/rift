@@ -1,0 +1,22 @@
+/* ===== The Fracture (flow-world.js). This file is what everybody gets: the same places as still paintings, dark enough to read over. Where the living world runs it lies on top of them ===== */
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,none) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
+:root[data-place="hall"]{--w-1:#0F2F44;--w-2:#050B16}:root[data-place="counter"]{--w-1:#2B1A24;--w-2:#070912}:root[data-place="duo"]{--w-1:#232B4A;--w-2:#070A16}:root[data-place="game"]{--w-1:#15283A;--w-2:#060B14}:root[data-place="stats"]{--w-1:#121A3C;--w-2:#05070F}:root[data-place="ember"]{--w-1:#3A150C;--w-2:#0B0708}:root[data-place="frost"]{--w-1:#1D3A52;--w-2:#070E18}:root[data-place="storm"]{--w-1:#14233F;--w-2:#060A13}:root[data-place="grove"]{--w-1:#12301F;--w-2:#060D0C}:root[data-place="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}:root[data-place="deep"]{--w-1:#07303C;--w-2:#040B12}:root[data-place="mist"]{--w-1:#173431;--w-2:#070D10}:root[data-place="astral"]{--w-1:#231648;--w-2:#07060F}:root[data-place="shade"]{--w-1:#1D1230;--w-2:#07060D}:root[data-place="forge"]{--w-1:#30200F;--w-2:#0A090B}:root[data-place="bloom"]{--w-1:#33183A;--w-2:#0A0712}:root[data-place="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
+/* a champion's page lies over the list, so it carries its realm itself */
+@media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,none) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
+:root.w-on body::after{display:none}
+/* the living one. Behind the list; under an open champion page once that page has arrived (flow-aether.js: .ae-up) */
+#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;background:#050A14}
+:root.w-on #aether{animation:w-in-cv .9s ease-out}@keyframes w-in-cv{from{opacity:0}}
+:root:not(.w-on) #aether{opacity:0}
+@media screen{:root.ae-up #aether{z-index:39;animation:none}}
+:root.ae-now #panelWrap,:root.ae-now #panel{transition:none!important}
+/* on the way (flow-portal.js): the page goes quickly, and the next one rises out of the mist. While a page lies over the world only the page fades, or its layer would drop under the picture */
+:root.w-go .wrap{opacity:0;transition:opacity .15s ease-in}:root.w-go.ae-up .wrap{opacity:1;transition:none}:root.w-go.ae-up #panelWrap{opacity:0;transition:opacity .15s ease-in}
+:root.w-in .wrap{animation:w-come .40s cubic-bezier(.16,1,.3,1)}@keyframes w-come{from{opacity:0;transform:translateX(calc(var(--w-d,0)*34px)) scale(.992)}}
+:root.w-scene :is(.bar,.nav){opacity:0;transition:opacity .18s}
+/* the versus screen: your side and theirs are light in the world, not coloured boxes */
+.pt-war{display:none}.cx-mx.war .cx-bg{background:rgb(2 7 16/.10)}
+/* the picture in the page's own banner is the one standing in the world now */
+@media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
+@media (forced-colors:active){body::after,#aether{display:none}:root:not(.ae) body[data-view="sheet"] #panelWrap{background:Canvas}}
+@media print{body::after,#aether{display:none}}
