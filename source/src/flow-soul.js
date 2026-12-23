@@ -37,8 +37,8 @@ vec3 vor(vec2 p,out vec2 id){vec2 n=floor(p),f=fract(p),mr=vec2(0.),mg=vec2(0.);
   /* the family's two halves, one over the other: what passes in front of them, and what plays at their back. The world counts in light (a colour times itself), so it is handed over that way, with the
      hottest parts above white: those bloom by themselves */
   const MAIN = `
-vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=body(p);vec4 f=vec4(0.);if(kFr>.5){kLay=1.;f=sig(p,uv);f.rgb*=1.-.55*(1.-m);}
- if(m>.003){kLay=0.;vec4 b=sig(p,uv);b.a=max(b.a,.50*sst(0.,kS*.8,T)*(1.-sst(kS+.05,kS+.55,T)));b*=m;f=vec4(f.rgb+b.rgb*(1.-clamp(f.a,0.,1.)),1.-(1.-clamp(f.a,0.,1.))*(1.-clamp(b.a,0.,1.)));}
+vec4 fx(vec2 p0,vec2 uv){float k=clamp(uAsp,.62,1.);vec2 p=(p0-uFace)/k;float m=body(p);vec4 f=vec4(0.);if(kFr>.0){kLay=1.;f=sig(p,uv)*kFr;f.rgb*=1.-.55*(1.-m);}
+ if(m>.003){kLay=0.;vec4 b=sig(p,uv);b*=mix(1.,sst(.86,.56,abs(p.x))*sst(-.62,-.38,p.y),sst(kE,kE+.9,T));b.a=max(b.a,.50*sst(0.,kS*.8,T)*(1.-sst(kS+.05,kS+.55,T)));b*=m;f=vec4(f.rgb+b.rgb*(1.-clamp(f.a,0.,1.)),1.-(1.-clamp(f.a,0.,1.))*(1.-clamp(b.a,0.,1.)));}
  f.rgb=max(f.rgb,0.);float x=max(f.r,max(f.g,f.b)),l=1.-exp(-x*1.45);vec3 c=mix(f.rgb/max(x,1e-4),vec3(1.),.55*sst(1.1,3.2,x))*l;return vec4(c*c*(mix(1.7,1.2,f.a)+2.8*l*l*l*l*(1.-.8*f.a)),clamp(f.a,0.,.96));}`;
 
   /* ----- the eighteen families. Each returns light in rgb and, in a, how much of what lies behind it hides (matter, smoke, the dark inside a cut) ----- */
@@ -242,7 +242,7 @@ vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.4,E+.5,T);if(FRONT)
   float al=in_*(1.-sst(.6,1.,dn));c=mix(c,rock,al);a=max(a,al*.985);c+=kA*exp(-max(-ed,0.)*60.)*(1.-in_)*.10*hh;}
  if(H>0.){float ly=p.y-(FRONT?bot:gy),ds=fbm(vec2(p.x*3.2-sign(p.x)*H*.9,ly*3.8-H*.75)+kSeed),k=sst(.38,.80,ds+.18*exp(-hl*3.))*exp(-max(ly,0.)*mix(7.,3.6,DEN))*sst(-.12,.02,ly+.06)*sst(.0,.12,H)*(1.-sst(E*.5,E,T));k*=FRONT?.75:1.;c=mix(c,c*.45+mix(vec3(.10,.11,.13),kB,.30)*(.25+.5*ds),k*.62);a=max(a,k*.52);}
  if(!FRONT&&sh>.01)c+=kA*exp(-sq((p.y-gy)*3.6))*exp(-p.x*p.x*1.4)*min(sh,1.3)*.55;if(H<0.&&!FRONT)c+=kA*exp(-sq((p.y-gy+.04)*24.))*exp(-p.x*p.x*9.)*sst(0.,kS,T)*.55;
- return vec4(c,a);}`,
+ float lo=sst(bot-.20,bot+.03,p.y);return vec4(c*lo,a*lo);}`,
     /* things that grow: stems curl in from the edges and put out leaves or thorns as they pass */
     roots: `vec4 sig(vec2 p,vec2 uv){vec3 c=vec3(0.);float a=0.,q=sst(E-.35,E+.6,T);p-=vec2(0.,-.05);float r=length(p*vec2(.82,1.)),an=atan(p.y,p.x*.82);
  for(int i=0;i<9;i++){float f=float(i);if(f>=CNT)break;bool fr=mod(f,3.)>1.5;if(fr!=FRONT)continue;float j=h1(vec2(f,kSeed)),sg=(SPN>.35?1.:SPN<-.35?-1.:mod(f,2.)<.5?1.:-1.),a0=DIR+3.14159+(f-(CNT-1.)*.5)*min(TAU/CNT,.95)+(j-.5)*.4,h=H-f*.028+kS*.7;if(h<0.)continue;
@@ -355,11 +355,10 @@ vec4 dot4(vec2 q,vec4 col){vec2 p=q;float back=step(9.9,col.g),g=col.g-back*10.,
   /* seconds. The heavier they are, the longer it gathers and the longer it takes */
   const timing = w => ({ strike: .13 + .17 * w, end: 1.1 + .3 * w });
   let film = null; /* film strips hold the clock at one moment */
-  const STAYS = new Set(["orbit", "gale", "blaze", "tide"]); /* the front half of these goes on afterwards, very low; the others leave the front to a few drifting points */
   const uni = (s, id, o, T, tm) => { const [dir, n, spd, ang, den, wt, spin, rhy] = s.p, asp = o.kit.asp; return { kO: [o.face[0] / asp + .5, o.face[1] + .5], kT: T, kS: tm.strike, kE: tm.end, kSeed: seedOf(id), kP: [dir * TAU / 360, n, spd, ang], kQ: [den, wt, spin, rhy], kA: rgb(s.a), kB: rgb(s.b) }; };
-  function draw(o, sig){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const den = s.p[4], tm = timing(s.weight), T = film != null ? film : o.sec, idle = T > tm.end + .9, few = o.kit.tier < 1 ? 1.6 : 1, U = uni(s, o.id, o, T, tm), c = PTS[sig], q = c.burst, i = c.idle;
+  function draw(o, sig){ if (o.layer !== "front") return; const s = of(o.id); if (!s) return; const den = s.p[4], tm = timing(s.weight), T = film != null ? film : o.sec, calm = Math.max(0, Math.min(1, (T - tm.end) / .9)), [fx0, fy0] = o.face, k0 = Math.max(.62, Math.min(1, o.kit.asp)), few = o.kit.tier < 1 ? 1.6 : 1, U = uni(s, o.id, o, T, tm), c = PTS[sig], q = c.burst, i = c.idle;
     /* the kit is asked for both kinds of points even when only one shows, so the programs are there before the first press; a kind that isn't due draws a single point nobody sees */
-    o.kit.pass("soul-" + sig, LIB + SIG[sig] + MAIN, { ...U, kPx: 1 / Math.max(320, o.gl.drawingBufferHeight), kFr: idle && !STAYS.has(sig) ? 0 : 1 }, { blend: "over" });
+    o.kit.pass("soul-" + sig, LIB + SIG[sig] + MAIN, { ...U, kPx: 1 / Math.max(320, o.gl.drawingBufferHeight), kFr: 1 - calm }, { blend: "over", box: calm < 1 ? null : [fx0 - .86 * k0, fy0 - .62 * k0, fx0 + .86 * k0, .5] }); /* the trace: only what plays behind them, and only round them */
     const w = DRIFT[s.air], k = w == null || sig === "swarm" ? i[0] : w, fall = /snow|petals|leaves|feathers|ash/.test(s.air), P = { ...U, kU: q.slice(0, 4), kV: q.slice(4, 8), kW: [k, k !== i[0] && fall ? -.045 : i[1], i[2], i[3]], kX: [i[4] * (k === SH.leaf || k === SH.petal ? 1.15 : 1), 0] };
     if (T < tm.end + .5) o.kit.points("soul-bits", { n: Math.round(q[8] * (.55 + .75 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 0 }, { blend: "over" });
     if (T > tm.end - .5) o.kit.points("soul-bits", { n: Math.round(i[5] * (.7 + .6 * den) * few), vert: PV, frag: PF }, { ...P, kMode: 1 }, { blend: "over" }); }
