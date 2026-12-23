@@ -30,7 +30,7 @@
 "Draven":{"realm":"dawn","weather":["glints",0.4],"sig":"orbit","p":[10,2,0.9,0.9,0.4,0.4,0.9,0.8],"a":"#FD4537","b":"#F4C35A","mood":["showy","sharp"]},
 "Ekko":{"realm":"forge","weather":["sparks",0.4],"sig":"clock","p":[30,6,0.9,0.4,0.5,0.25,-0.9,0.9],"a":"#25EBD9","b":"#F1F17B","mood":["rewound","neon"]},
 "Elise":{"realm":"shade","weather":["motes",0.3],"sig":"roots","p":[270,7,0.8,1,0.5,0.3,0.3,0.6],"a":"#F64778","b":"#95E244","mood":["weaving","cruel"]},
-"Evelynn":{"realm":"shade","weather":["petals",0.35],"sig":"veil","p":[200,4,0.7,0.4,0.5,0.2,-0.7,0.5],"a":"#E751C5","b":"#9F6CFE","mood":["velvet","deadly"]},
+"Evelynn":{"realm":"shade","weather":["petals",0.35],"sig":"veil","p":[235,4,0.7,0.4,0.5,0.2,-0.7,0.5],"a":"#E751C5","b":"#9F6CFE","mood":["velvet","deadly"]},
 "Ezreal":{"realm":"dawn","weather":["motes",0.5],"sig":"volley","p":[18,3,1,0.2,0.4,0.15,0.5,0.5],"a":"#61E3FE","b":"#FEE06E","mood":["bright","bold"]},
 "Fiddlesticks":{"realm":"mist","weather":["feathers",0.5],"sig":"swarm","p":[200,6,0.9,0.9,1,0.5,-0.7,0.7],"a":"#B9E525","b":"#EF8C38","mood":["dread","harvest"]},
 "Fiora":{"realm":"dawn","weather":["petals",0.4],"sig":"cuts","p":[8,4,1,1,0.3,0.15,0,0.6],"a":"#7FD8FF","b":"#FDA4C4","mood":["elegant","exact"]},
