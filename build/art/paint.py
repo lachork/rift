@@ -83,7 +83,7 @@ def seam(w, h, seed=0, k=.09, core=1.4, light=(.55, .95, 1.), hot=(1., .97, .9))
     halo = np.exp(-d / (.006 + wd)) * .55 + np.exp(-d / .035) * .13 + np.exp(-d / .12) * .030
     f = a ** .8; edge = smooth(0, .16, .5 * w / h - np.abs(X)) * smooth(0, .03, t) * smooth(1, .96, t)
     L, Hh = np.array(light, np.float32), np.array(hot, np.float32)
-    return ((c * 9)[..., None] * Hh + ((th * 1.9 + halo * .8) * f)[..., None] * L) * edge[..., None]
+    return ((c * 9)[..., None] * Hh + ((th * 1.7 + halo * .42) * f)[..., None] * L) * edge[..., None]
 
 # ---------- finishing ----------
 def aces(x):

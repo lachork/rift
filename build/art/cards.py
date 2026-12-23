@@ -3,7 +3,7 @@ The faces are found by looking for the round icon inside the bigger picture; the
 import cv2, json, os, sys, numpy as np
 from PIL import Image
 A = 'source/data/assets/'; OUT = A + 'world/'
-MAN = {"AurelionSol":[.585,.44,.22],"Camille":[.555,.33,.15],"Cassiopeia":[.50,.28,.14],"Darius":[.555,.28,.16],"Fiora":[.54,.24,.15],"Gragas":[.505,.28,.17],"Jhin":[.5,.27,.14],"Kennen":[.47,.31,.18],"Khazix":[.515,.31,.16],"Kindred":[.525,.31,.15],"Malphite":[.495,.36,.22],"Renekton":[.49,.27,.2],"Orianna":[.48,.29,.13],"Ryze":[.628,.33,.13],"Shaco":[.525,.29,.16],"Sona":[.53,.29,.14],"Taric":[.575,.27,.13],"Trundle":[.46,.25,.15],"Viktor":[.5,.27,.15],"Xerath":[.48,.32,.18],"Yasuo":[.495,.27,.14],"Warwick":[.49,.38,.18],"Riven":[.515,.34,.13],"Lux":[.53,.33,.13],"Udyr":[.54,.32,.15]}
+MAN = {"Braum":[.495,.25,.16],"Ivern":[.5,.31,.22],"AurelionSol":[.585,.44,.22],"Camille":[.555,.33,.15],"Cassiopeia":[.50,.28,.14],"Darius":[.555,.28,.16],"Fiora":[.54,.24,.15],"Gragas":[.505,.28,.17],"Jhin":[.5,.27,.14],"Kennen":[.47,.31,.18],"Khazix":[.515,.31,.16],"Kindred":[.525,.31,.15],"Malphite":[.495,.36,.22],"Renekton":[.49,.27,.2],"Orianna":[.48,.29,.13],"Ryze":[.628,.33,.13],"Shaco":[.525,.29,.16],"Sona":[.53,.29,.14],"Taric":[.575,.27,.13],"Trundle":[.46,.25,.15],"Viktor":[.5,.27,.15],"Xerath":[.48,.32,.18],"Yasuo":[.495,.27,.14],"Warwick":[.49,.38,.18],"Riven":[.515,.34,.13],"Lux":[.53,.33,.13],"Udyr":[.54,.32,.15]}
 
 def find(art, tpl, lo, hi, n=40):
     """Best place and width (as shares of art's width) of tpl inside art."""
@@ -16,8 +16,9 @@ def find(art, tpl, lo, hi, n=40):
     return best
 
 if __name__ == '__main__':
-    m = json.load(open(A + 'meta.json')); sp = m['sprites']['champ']; sh = np.asarray(Image.open(A + 'champs.webp').convert('RGB')); C = sh.shape[1] // sp['cols']; os.makedirs(OUT + 'card', exist_ok=True); champs = {}
+    m = json.load(open(A + 'meta.json')); sp = m['sprites']['champ']; sh = np.asarray(Image.open(A + 'champs.webp').convert('RGB')); C = sh.shape[1] // sp['cols']; os.makedirs(OUT + 'card', exist_ok=True); champs = json.load(open(OUT + 'world.json')).get('champs', {}) if len(sys.argv) > 1 else {}
     for i, id in enumerate(m['ids']):
+        if len(sys.argv) > 1 and id not in sys.argv[1:]: continue  # name a few to redo only those
         cine, hd = [np.asarray(Image.open(f'{A}{d}/{id}.webp').convert('RGB')) for d in ('cine', 'hd')]
         b = int(C * .08); y, x = i // sp['cols'] * C, i % sp['cols'] * C; ic = sh[y + b:y + C - b, x + b:x + C - b]
         if id in MAN: fx, fy, s = MAN[id]; v = 1

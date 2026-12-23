@@ -9,7 +9,7 @@ def frame(k):
 def mist(k, P, tau=1 / 900., top=40., near=(.006, .013, .022), glow=(.10, .26, .30), wide=.20, line=(.1, .5), src=None, sheets=(), far=2e4, sk=.35, seed=3):
     """Air. It thickens with distance and near the water, and it is lit by whatever burns behind it (src = that light, u). sheets: (distance, height, amount, size)."""
     x, y = frame(k); rgb = P['rgb'].copy(); D = P['z'].copy(); asp = k['h'] / k['w']; f = 36 / k['lens']; sky_ = D > far; D = np.minimum(D, far)
-    dx = x - src; dy = (y - np.clip(y, *line)) * asp; r = np.hypot(dx, dy); ph = (np.exp(-r / (wide * .28)) * 1.3 + np.exp(-r / wide)) [..., None]; col = np.array(near) + np.array(glow) * ph
+    dx = x - src; dy = (y - np.clip(y, *line)) * asp; r = np.hypot(dx, dy); ph = (np.exp(-r / (wide * .28)) * .55 + np.exp(-r / wide)) [..., None]; col = np.array(near) + np.array(glow) * ph
     hz = np.where(sky_, 0, P['pos'][..., 2]); z0 = k['cz']; a = 1 / top; dz = np.where(np.abs(hz - z0) < .01, .01, hz - z0)
     dens = np.exp(-a * z0) * (1 - np.exp(-np.clip(a * dz, -4, 60))) / (a * dz); t = np.exp(-D * tau * (.25 + dens)); t = np.where(sky_, 1 - sk * np.exp(-np.maximum(0, k['hor'] - y) * 14), t)[..., None]
     rgb = rgb * t + col * (1 - t)

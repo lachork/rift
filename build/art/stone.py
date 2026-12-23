@@ -132,11 +132,15 @@ def island(name, seed=0, R=40., up=8., down=55., vox=1.1):
     ang = np.stack([x, y, z * 0], -1); rad = np.hypot(x, y)
     edge = R * (1 + .28 * fbm(ang * (2.2 / R), 4, seed)); h = np.clip(-z / down, 0, 1)
     prof = edge * (1 - h) ** .62 * (1 - .15 * np.sin(h * 14 + rad * .08))
-    top = up * (.25 + 1.6 * ridged(ang * (1.7 / R) + 3, 5, seed + 4)) * np.clip(1.25 - rad / edge, 0, 1)
+    top = up * (.25 + 1.6 * ridged(ang * (1.7 / R) + 3, 4, seed + 4, .4)) * np.clip(1.25 - rad / edge, 0, 1)
     d = np.maximum((rad - prof) * .6, (z - top) * .7)
     F.d = d.astype(np.float32); F.keep(); q = np.array([1, 1, .33], np.float32)
-    F.shift(lambda p: (.38 - ridged(p * q * (3.4 / R), 6, seed + 11, .58)) * R * .42 + fbm(p * (9 / R), 4, seed + 12) * R * .05, R * .25)
+    F.shift(lambda p: (.38 - ridged(p * q * (2.6 / R), 6, seed + 11, .45)) * R * .34 + fbm(p * (9 / R), 4, seed + 12) * R * .05, R * .25)
     F.shift(lambda p: np.sin(p[:, 2] * (55 / down) + fbm(p * (3 / R), 3, seed + 2) * 4) * R * .016 + (.4 - ridged(p * q * (12 / R), 4, seed + 15)) * R * .06, R * .07)
+    def crag(p): a, b = cells(p * np.array([1, 1, .45], np.float32) * (7 / R) + fbm(p * (6 / R), 3, seed + 21)[..., None] * .5, seed + 22); return (.42 - (b - a)) * R * .07
+    F.shift(crag, R * .06); F.shift(lambda p: fbm(p * (26 / R), 4, seed + 23) * R * .022, R * .03)
+    from scipy.ndimage import label  # crumbs that came loose are dropped
+    L, n = label(F.d < 0); F.d[(L != np.bincount(L[L > 0]).argmax()) & (F.d < 0)] = F.vox if n else 0
     return F.mesh(name)
 
 def land(name, fn, x, y, n):

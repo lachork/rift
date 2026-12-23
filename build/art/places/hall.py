@@ -9,7 +9,7 @@ def build(k):
     r = k.rng; k.camera(z=5.5, lens=21, hor=.535, vp=.58); q = max(1, int(2560 / k.w * .7))
     k.world((.03, .05, .09), .10)
     # sky and seam
-    k.sky(SEAM, light=(.42, .92, 1.), seed=3, cover=.75, lit=2.0, star=1.2, ch=1.4)
+    k.sky(SEAM, light=(.42, .92, 1.), seed=3, cover=.75, lit=1.6, star=1.2, ch=2.2)
     sm = seam(int(k.w * .42), int(k.w * .5625 * .49), 3, k=.10, core=1.7); D = 620.
     k.card(sm, SEAM[0], .268, D, .42)
     # the stones
@@ -32,7 +32,7 @@ def build(k):
     far = []
     for i in range(130):  # and what drifts around the seam
         a = r.normal(0, 1); h = r.uniform(0, 1); p = k.at(SEAM[0] + a * .05 + np.sign(a) * .012, SEAM[2] - h * .46, D * r.uniform(.8, .97)); far.append(k.put(rocks[i % 6], p, r.uniform(0, 6, 3), r.lognormal(.5, .8), st))
-    isl = [S.island(f'i{i}', 70 + i, 40, 7, 60, 1.1 if k.w > 1900 else 1.8) for i in range(3)]; im = k.stone(tint=(.05, .06, .075), rough=.8, scale=.06, wet=.6)
+    isl = [S.island(f'i{i}', 70 + i, 40, 7, 60, .55 if k.w > 1900 else .9) for i in range(3)]; im = k.stone(tint=(.028, .034, .045), rough=.85, scale=.16, wet=.6)
     for n, (u, v, d, s) in enumerate([(.075, .20, 900, 3.1), (.375, .215, 1000, 1.9), (.86, .235, 1200, 2.6), (.70, .11, 1500, 1.7), (.475, .33, 1900, 2.0), (.665, .345, 1500, 1.2), (.27, .37, 2100, 2.6), (.955, .40, 2000, 2.4)]):
         far.append(k.put(isl[n % 3], k.at(u, v, d), (0, 0, n * 1.3), (s, s, s * .9), im))
         for j in range(3): me, H, mt = ms[(n + j) % 4]; x, y_, z = k.at(u, v, d); far.append(k.put(me, (x + r.normal(0, 13) * s, y_ + r.normal(0, 13) * s - 10, z - 3), (r.normal(0, .07), r.normal(0, .07), r.uniform(0, 3)), s * r.uniform(.25, .5), mt))
@@ -48,7 +48,7 @@ def build(k):
         y += r.uniform(3.0, 3.5); n += 1
     k.water(calm=.8)
     # light
-    c = (.50, .90, 1.); k.area(k.at(SEAM[0], .27, D - 60), (0, 0, 40), (14, 300), 1.6e7, c, glossy=False); c2 = (.66, .93, 1.); k.area((0, 262, 75), (0, 0, 20), (5, 90), 2.6e5, c2); k.area((1, 118, 60), (0, 0, 15), (3, 70), 1.2e4, c2)
+    c = (.50, .90, 1.); k.area(k.at(SEAM[0], .27, D - 60), (0, 0, 40), (14, 300), 1.6e7, c, glossy=False); c2 = (.66, .93, 1.); k.area((0, 262, 75), (0, 0, 20), (5, 90), 2.6e5, c2); k.area((1, 118, 60), (0, 0, 15), (3, 70), 9e3, c2)
     k.sun((.35, .9, -.55), .5, (.40, .60, 1.), .6)
     # what you stand among
     fr = [S.rock(f'f{i}', 120 + i, (3.4, 2.6, 2.4), k.vox(.05), cuts=20) for i in range(3)]; fs = k.stone(tint=(.03, .036, .048), scale=1.6, wet=.7)
@@ -56,8 +56,8 @@ def build(k):
 
 def finish(k, P, F, out):
     x, y = frame(k); raw = P['rgb']
-    rgb = mist(k, P, tau=1 / 700., top=95, src=SEAM[0], line=SEAM[1:], near=(.007, .016, .027), glow=(.05, .15, .18), wide=.19, sk=.15, sheets=[(58, 3.5, .7, 30), (95, 6, .8, 44), (150, 9, .8, 60), (240, 15, .8, 90), (380, 24, .8, 130), (640, 45, .8, 240), (1500, 110, .6, 600)], far=8000)
-    rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .34, (.45, .9, 1.), far=560)
+    rgb = mist(k, P, tau=1 / 700., top=95, src=SEAM[0], line=SEAM[1:], near=(.007, .016, .027), glow=(.045, .13, .155), wide=.20, sk=.15, sheets=[(58, 3.5, .7, 30), (95, 6, .8, 44), (150, 9, .8, 60), (240, 15, .8, 90), (380, 24, .8, 130), (640, 45, .8, 240), (1500, 110, .6, 600)], far=8000)
+    rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .22, (.45, .9, 1.), far=560)
     c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.52, .84, .16))
     m = np.clip(lum(raw) * 1.1, 0, 1) * np.where(P['z'] > 560, 1, smooth(.10, .6, lum(raw))); write(k, 'hall', c, P, m, out)
     if F: write_fg(k, 'hall', F, out)
