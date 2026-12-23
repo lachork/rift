@@ -1,14 +1,10 @@
-/* ===== The Aether (flow-aether.js): the living world behind the glass. Without it (:root.ae missing) the painted light of base.html is what you see ===== */
-#aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;animation:ae-in 1.4s ease-out}
-@keyframes ae-in{from{opacity:0}}
-:root.ae body::after{display:none} /* its own lattice takes over from the drawn one */
+/* ===== What the page wears while the living world (flow-world.js) is behind it: :root.ae alive, :root.ae-up under an open champion page ===== */
 /* the filter row floats free until cards slide under it */
 :root.ae .list-tools{transition:background-color .25s;background:rgb(5 13 26/.95);-webkit-backdrop-filter:none;backdrop-filter:none}:root.ae .list-tools:not(.over){background:rgb(5 13 26/0)}
 :root.ae-up .back{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgb(8 16 30/.84)!important} /* a blur over a moving picture would be worked out again for every frame */
 /* under an open champion page: the page's dark sheet fades away and the banner melts into the world */
 @property --ae-s{syntax:"<number>";inherits:false;initial-value:1}
 @media screen{
-  :root.ae-up #aether{z-index:39;animation:none}
   :root.ae-up #panelWrap,:root.ae-up #panel{--ae-s:0;transition:--ae-s .7s ease-out!important}
   :root.ae body[data-view="sheet"] #panelWrap,:root.ae body.sheet-open #panelWrap{background:rgb(8 18 34/var(--ae-s))}
   :root.ae body[data-view="sheet"] #panel,:root.ae body.sheet-open #panel{background:linear-gradient(rgb(11 23 42/calc(var(--ae-s)*.86 + .14)),rgb(7 16 29/calc(var(--ae-s)*.72 + .28)));border-color:transparent;box-shadow:none}
@@ -26,7 +22,7 @@
   :root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{inset:0 0 -130px!important}
   :root.ae-up body[data-view="sheet"] #panel :is(.stabs,.sheet-cols){z-index:1}:root.ae-up body[data-view="sheet"] #panel .stabs{z-index:5}:root.ae-up body[data-view="sheet"] #panel .sheet-cols{position:relative}
 }
-@media (forced-colors:active){#aether{display:none}:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
+@media (forced-colors:active){:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
 /* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
 #intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
 #intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}

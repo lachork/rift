@@ -60,11 +60,11 @@ The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.j
 
 Never put a Riot key in this repo. It's public.
 
-## The living picture (2.4.0)
-Three layers of light, each in its own file in `source/src`, all optional: without a graphics chip, in high-contrast mode, or with motion on Light or Off, Rift looks and works as it did before them.
-- `flow-aether.js`: the world behind the app (WebGL), its colours for each place and champion, and `GLX`, the small shader kit. `AETHER.wave(x, y, power, colour)` sends a ripple.
-- `flow-portal.js`: the gates that champions, the main tabs, Victory, Defeat and the versus screen open through. A new kind of gate is one more number in `front()`.
-- `flow-veins.js`: light that runs round a choice, through a build and across a name.
+## The living picture: the Fracture
+Behind the app is a place, and changing tabs or opening a champion travels through it. All of it is optional: without a graphics chip, in high-contrast mode, or with motion on Light or Off, `flow-world.css` shows the same paintings still, and everything works.
+- `flow-world.js` (`WORLD`): one WebGL2 canvas. It takes a painting with its depth and light (`assets/world/p/<place>.webp` and `<place>-map.webp`: left half depth, right half light) and moves a camera through it, with water, fog, rays, weather, the champion's own picture, bloom, and the seam that opens between places. The comment at its top is the manual: what other files may call, and the kit for champions' signatures.
+- `flow-aether.js`: joins the page to the world (what lies over what) and keeps the older calls (`AETHER.wave`, `rise`, `lower`). `flow-portal.js`: what the page does while the world travels, Victory, Defeat and versus. `flow-veins.js`: light that runs round a choice.
 - `source/stage.js`: the opening, drawn by a worker so loading can't make it stutter.
+- Missing files are fine: the build lists what exists in `assets/world/files.json`, and a place without a painting is drawn from its colours.
 
-Test machines have no graphics chip. `localStorage["rift.gl"] = "1"` turns the shaders on in software (slow), `"0"` turns them off anywhere. `FLOW.hold()` and `FLOW.step(ms)` freeze and step the clock for film strips.
+On this computer: `localStorage["rift.gl"] = "1"` draws it in software (slow; test machines need it), `"0"` turns it off. `rift.q` = `low`, `mid` or `high` picks the quality instead of the graphics chip's name, `rift.hdr` = `"0"` pretends the chip has no half floats. `WORLD.info` says what it is doing. `FLOW.hold()` and `FLOW.step(ms)` freeze and step the clock. `node test/sig.js Annie fire` makes a film strip of one signature, `python3 test/standin.py web/assets/world` draws stand-in paintings, `python3 source/tools/hd_map.py` finds faces in the large pictures again after new art.
