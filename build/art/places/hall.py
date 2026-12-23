@@ -58,7 +58,7 @@ def finish(k, P, F, out):
     x, y = frame(k); raw = P['rgb']
     rgb = mist(k, P, tau=1 / 700., top=95, src=SEAM[0], line=SEAM[1:], near=(.007, .016, .027), glow=(.045, .13, .155), wide=.20, sk=.15, sheets=[(58, 3.5, .7, 30), (95, 6, .8, 44), (150, 9, .8, 60), (240, 15, .8, 90), (380, 24, .8, 130), (640, 45, .8, 240), (1500, 110, .6, 600)], far=8000)
     rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .22, (.45, .9, 1.), far=560)
-    c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.55, .95, .34))
+    rgb = edges(np.minimum(raw, 8), rgb, P['z']); c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.55, .95, .34))
     write(k, 'hall', c, P, lights(k, P), out)
     if F: write_fg(k, 'hall', F, out, exposure=.6)
     return dict(light=[SEAM[0], .28], water=[.55, 1.], calm=[.0, .62, 1., 1.])

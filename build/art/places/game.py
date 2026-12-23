@@ -13,7 +13,9 @@ def net():
         P = [np.array(p, float)]; da = 0
         for i in range(n): da = da * .72 + g.normal(0, .30); a += da * .55 - (a - home) * .16; P.append(P[-1] + np.array([math.cos(a), math.sin(a)]) * st)
         P = np.array(P); u = np.linspace(0, len(P) - 1, len(P) * 4); from scipy.interpolate import CubicSpline; R.append((CubicSpline(np.arange(len(P)), P)(u), w)); return P
-    M = go((-330, 9500), -1.5, 40, 230, 1., -1.52); go(M[12], -.5, 20, 220, .6, -.75); go(M[17], -2.4, 22, 200, .55, -2.35); go(M[25], -.6, 14, 190, .5, -.9); go(M[8], -2.6, 18, 230, .5, -2.7); return R
+    def run(P, w): P = np.array(P, float); u = np.linspace(0, len(P) - 1, len(P) * 14); from scipy.interpolate import CubicSpline; c = CubicSpline(np.arange(len(P)), P)(u); c[:, 0] += np.sin(u * 5.1) * 45 + np.sin(u * 11.7 + 1) * 18; R.append((c, w))
+    run([(-500, 10500), (-250, 9000), (-620, 7600), (-60, 6400), (-420, 5200), (260, 4250), (-280, 3400), (60, 2700), (640, 2150), (420, 1600), (760, 1200), (700, 850)], 1.)  # the long one, from the seam to your feet
+    run([(3900, 6900), (3000, 6300), (2500, 5400), (1500, 5000), (900, 4500), (260, 4250)], .62); run([(-3600, 5400), (-2700, 5100), (-2100, 4300), (-1300, 4000), (-900, 3500), (-280, 3400)], .62); run([(2300, 2900), (1800, 2700), (1450, 2250), (1000, 2350), (640, 2150)], .5); run([(-2300, 8300), (-1600, 7500), (-1100, 7700), (-620, 7600)], .5); return R
 
 def build(k):
     r = k.rng; k.camera(z=1050, lens=26, hor=.125, vp=.5); k.world((.03, .055, .05), .14)
@@ -25,7 +27,7 @@ def build(k):
     base = 620 * smooth(30, 1500, dr) * (.35 + 1.1 * ridged(p2(X / 1700, Y / 1700, 1.), 5, 8, .42)) + 60 * fbm(p2(X / 500, Y / 500, 4.), 4, 9) * smooth(20, 260, dr)
     rim = smooth(1500, 4200, np.abs(X - 100) - Y * .06) + smooth(7200, 11000, Y); base = base + rim * 1500 * ridged(p2(X / 2600, Y / 2600, 6.), 7, 19); base = np.maximum(base, 2)
     f = base / STEP; i_ = np.floor(f); t = f - i_; Z = STEP * (i_ + smooth(.42, .98, t)); fade = smooth(900, 1500, base); Z = Z * (1 - fade) + base * fade; Z = Z + fbm(p2(X / 60, Y / 60, 2.), 5, 23) * 5
-    road = np.zeros(X.shape, np.float32); hubs = [(-900, 2500), (260, 3050), (1350, 2450), (-1650, 4200), (650, 4900), (-520, 5600), (2100, 4300), (-150, 1750), (1000, 6700)]
+    road = np.zeros(X.shape, np.float32); hubs = [(-900, 2500), (430, 3150), (1300, 3000), (-1650, 4650), (900, 5300), (-1100, 5900), (2300, 4300), (-200, 1750), (700, 7000)]
     for a, b in ((0, 1), (1, 2), (0, 3), (1, 4), (3, 5), (4, 5), (4, 6), (2, 6), (0, 7), (7, 2), (4, 8), (5, 8)):
         A, B = np.array(hubs[a], float), np.array(hubs[b], float); u = np.linspace(0, 1, 24)[:, None]; m = np.array([-(B - A)[1], (B - A)[0]]) * .13 * r.normal(0, 1); P = A + (B - A) * u + np.sin(u * 3.1416) * m + np.stack([np.sin(u[:, 0] * 17), np.cos(u[:, 0] * 13)], -1) * 26
         d = S.path_dist(X, Y, P); road = np.maximum(road, np.exp(-(d / (5 + Y * .0016)) ** 4) * (np.sin(np.hypot(X, Y) * .045) > -.35))

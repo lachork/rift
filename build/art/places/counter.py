@@ -17,8 +17,8 @@ def build(k):
         return S.carve(f'c{sd}', (-215, 132, -14), (8, 298, 100), k.vox(.7), f, 24, 40 + sd, .62, z=.6)
     L, R = cliff(0), cliff(1); v = S.verts(L); q = v * [.055, .055, .035]; from noise import ridged
     S.attr(L, 'glow', np.clip(ridged(q, 4, 77, .45) - .80, 0, 1) * 8 * smooth(62, 4, v[:, 2]) * smooth(-.1, .3, fbm(v * .02, 3, 78)))
-    k.put(L, mat=k.stone(tint=(.058, .046, .044), scale=.34, cracks=.35, wet=4., glow=((1., .22, .035), 9., 0)))
-    k.put(R, (0, 0, 0), (0, 0, 0), (-1, 1, 1), k.stone(tint=(.045, .056, .075), scale=.34, cracks=.35, wet=4., dust=(.13, .17, .22, .6)))
+    k.put(L, mat=k.stone(tint=(.058, .046, .044), scale=.34, cracks=.6, bump=.7, wet=4., glow=((1., .22, .035), 9., 0)))
+    k.put(R, (0, 0, 0), (0, 0, 0), (-1, 1, 1), k.stone(tint=(.045, .056, .075), scale=.34, cracks=.6, bump=.7, wet=4., dust=(.13, .17, .22, .6)))
     # one stone, broken between them: each side keeps a half and will not give it back
     W, D, H = 9., 9., 58.; sp = (.12, 1.); gp = 1.6
     for sd in (-1, 1):

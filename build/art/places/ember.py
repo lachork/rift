@@ -4,12 +4,12 @@ import stone as S
 from noise import fbm, ridged, cells, p2, smooth
 from paint import seam
 from finish import *
-SEAM = (.255, .10, .43); C = (1., .40, .11)
+SEAM = (.30, .08, .42); C = (1., .40, .11)
 
 def build(k):
     r = k.rng; k.camera(z=9, lens=24, hor=.565, vp=.5); k.world((.06, .035, .03), .10)
     k.sky(SEAM, light=C, seed=63, cover=1.2, lit=2.4, star=.25, ch=1.7, scale=1.25, low=(.030, .014, .012), high=(.007, .004, .006))
-    k.card(seam(int(k.w * .24), int(k.w * .5625 * .36), 5, k=.09, core=1.15, light=(1., .45, .14), hot=(1., .90, .70)), SEAM[0], .265, 2600, .24)
+    k.card(seam(int(k.w * .24), int(k.w * .5625 * .36), 5, k=.09, core=1.15, light=(1., .45, .14), hot=(1., .90, .70)), SEAM[0], .25, 2600, .24)
     n = (900, 500); X, Y = S.grid((-3600, 3600), (1500, 5200), n); cx = k.at(SEAM[0], 0, 2750)[0]; R = np.hypot(X - cx, (Y - 3000) * 1.1); Z = 780 * np.exp(-np.maximum(R - 170, 0) / 560) * (1 - .42 * np.exp(-(R / 190) ** 4)) - 260 * np.exp(-((X - cx) / 70) ** 2) * (Y < 3100)
     Z = Z * (1 + .35 * (ridged(p2(X / 420, Y / 420, 1.), 6, 3) - .4)) + 330 * ridged(p2(X / 900, Y / 900, 3.), 7, 5) * smooth(600, 2300, R) + 30 * fbm(p2(X / 90, Y / 90, 0.), 5, 6) - 30
     v = np.stack([X, Y, Z], -1).reshape(-1, 3); i = np.arange(n[0] * n[1]).reshape(n); me = S.from_arrays('m', v, np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)); an = np.arctan2(Y - 3000, X - cx)
@@ -20,10 +20,12 @@ def build(k):
     S.attr(me, 'glow', smooth(.085, .0, e) * smooth(-.25, .35, fbm(p2(X / 60, Y / 60, 2.), 4, 6)) * (.25 + .75 * smooth(30, 160, Y))); k.put(me, mat=k.stone(tint=(.030, .027, .028), scale=.5, wet=0, rough=.55, cracks=.4, glow=((1., .22, .03), 5., 0)))
     # organ walls on both sides, with fire running down them
     def L(x, y): return 74 * smooth(-44, -92, x + (y - 60) * -.18) * (1 + .3 * fbm(np.array([x * .04, y * .04, 1.]), 3, 5)) - 2.9 + 10 * smooth(-30, -60, x)
-    bm = k.stone(tint=(.040, .037, .040), scale=.7, wet=0, rough=.5, cracks=.6); w = S.basalt('w', (-150, -24), (40, 190), 2.3, L, 4); k.put(w, mat=bm); k.put(w, (6, 6, 0), (0, 0, 0), (-.94, 1.05, 1.08), bm)
-    fl = k.emit((1., .30, .05), 7.)
-    for x, y, h, q in ((-55, 92, 46, 1.5), (-61, 120, 60, 2.2), (63, 112, 62, 2.), (52, 78, 38, 1.1)):
-        z = np.linspace(0, h, 40); V = np.concatenate([np.stack([x + sd * q * (1 + .4 * np.sin(z * .4 + sd)) * (1.5 - z / h * .8) + np.sin(z * .17) * 1.2, y - 5 * (1 - z / h) ** 2 - 1.5 + z * 0, z], -1) for sd in (-1, 1)]); f = np.arange(39); k.put(S.from_arrays('fall', V, np.stack([f, f + 40, f + 41, f + 1], -1)), mat=fl); k.point((x * .93, y - 11, 9), 2.6e4, C, 2)
+    bm = k.stone(tint=(.040, .037, .040), scale=.7, wet=0, rough=.5, cracks=.6); w = S.basalt('w', (-150, -24), (40, 150), 2.3, L, 4); k.put(w, (-20, 0, 0), mat=bm); k.put(w, (24, 6, 0), (0, 0, 0), (-.94, 1.05, 1.08), bm)
+    fl = k.stone(tint=(.03, .02, .02), wet=0, glow=((1., .22, .03), 7., 0))
+    for x, y, h, q in ((-70, 90, 40, 1.0), (-79, 118, 58, 1.5), (80, 112, 60, 1.4), (68, 78, 36, .8)):
+        for st_ in range(7):  # threads of it, not a sheet
+            z = np.linspace(0, h * r.uniform(.55, 1), 60); x0 = x + r.normal(0, q * 1.1); w_ = q * r.uniform(.10, .42); wob = np.sin(z * .17 + x) * .9 + np.sin(z * .6 + st_) * .22 * q; V = np.concatenate([np.stack([x0 + sd * w_ * (1.5 - z / h * .9) + wob, y - 7 * (1 - z / h) ** 2 - 2.5 - st_ * .12 + z * 0, z], -1) for sd in (-1, 1)]); f = np.arange(59); me = S.from_arrays('fall', V, np.stack([f, f + 60, f + 61, f + 1], -1)); g_ = .35 + .65 * smooth(-.4, .4, fbm(np.stack([z * .5, z * 0 + st_, z * 0 + x], -1), 3, 7)); S.attr(me, 'glow', np.concatenate([g_, g_ * .5]) * r.uniform(.4, 1)); k.put(me, mat=fl)
+        k.point((x * .95, y - 13, 9), 1.8e4, C, 2)
     W, D, H = 9., 9., 58.; mo = S.monolith('m', 131, W, D, H, k.vox(.25), (.35, 1.), 1.5, wear=1.4)
     for x, y, s, l in ((-33, 210, 1., .12), (30, 330, 1.1, -.1), (-96, 420, 1.5, -.05), (120, 520, 1.6, .06)): k.put(mo, (x, y, -4), (.05, l, r.uniform(-.4, .4)), s, k.stone(gold=(W, D, H, (.35, 1.), 1.5, 131), wet=0))
     k.area(k.at(SEAM[0], .25, 1500), (0, 100, 20), (60, 500), 3.2e7, (1., .55, .25), glossy=False); k.area((-60, 230, 70), (0, 90, 10), (60, 60), 9e4, C, glossy=False); k.sun((.4, .8, -.5), .18, (.8, .6, .7), .6)

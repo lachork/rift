@@ -51,6 +51,17 @@ def write(k, pid, c, P, light, out, cap=440, d0=60.):
 def write_fg(k, pid, F, out, exposure=1., tint=(1, 1, 1)):
     a = F['a'][..., None]; c = srgb(aces(F['rgb'] / np.maximum(a, 1e-3) * exposure * np.array(tint))); q = np.concatenate([c, a], -1); Image.fromarray((np.clip(q, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(f'{out}/p/{pid}-fg.webp', quality=80, method=6)
 
+def edges(raw, out, z):
+    """Along an outline a pixel holds a little of what is near and a little of what is far, but only one distance; give it the right share of each one's air."""
+    from scipy.ndimage import minimum_filter, maximum_filter
+    z = np.minimum(z, 1e5); hot = maximum_filter(z, 3) > minimum_filter(z, 3) * 1.12; ys, xs = np.nonzero(hot); h, w = z.shape; o = np.array([(a, b) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)])
+    for s in range(0, len(ys), 400000):
+        y, x = ys[s:s + 400000], xs[s:s + 400000]; Y, X = np.clip(y[:, None] + o[:, 0], 0, h - 1), np.clip(x[:, None] + o[:, 1], 0, w - 1); Z = z[Y, X]; i = np.arange(len(y)); n, f = Z.argmin(1), Z.argmax(1); ny, nx, fy, fx = Y[i, n], X[i, n], Y[i, f], X[i, f]
+        N, Fr = raw[ny, nx], raw[fy, fx]; d = N - Fr; a = np.clip(((raw[y, x] - Fr) * d).sum(1) / ((d * d).sum(1) + 1e-7), 0, 1)[:, None]; bad = (d * d).sum(1)[:, None] < 1e-6; a = np.where(bad, .5, a); yield_ = a * out[ny, nx] + (1 - a) * out[fy, fx]; res = yield_ if s == 0 else np.concatenate([res, yield_])
+    q = out.copy()
+    if len(ys): q[ys, xs] = res
+    return q
+
 def lights(k, P):
     """What shines: the seam, the sky's glow and glints on water at full, gold at a third, stone not at all."""
     e = lum(P['emit']); L = lum(P['rgb']); water = np.abs(P['pos'][..., 2] - k['wz']) < .06; gold = P['gloss'][..., 0] > .35
@@ -69,6 +80,7 @@ def std(pid, k, P, F, out, seam, near, glow, light=None, water=None, calm=(0, .6
     """The usual finish: air, beams, grade, files."""
     rgb = mist(k, P, near=near, glow=glow, src=seam[0], line=seam[1:], far=far, **mst)
     if ray: rgb = shafts(k, rgb, P, [(seam[0], seam[1] + (seam[2] - seam[1]) * t, 1) for t in (.15, .4, .65, .9)], *ray)
+    rgb = edges(np.minimum(P['rgb'], 8), rgb, P['z'])
     if extra: rgb = extra(k, rgb, P)
     write(k, pid, grade(k, rgb, **gr), P, lights(k, P), out)
     if F: write_fg(k, pid, F, out, exposure=fgx)
