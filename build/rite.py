@@ -30,3 +30,5 @@ const pairArt = (a, b, wr, g) => `<div class="rt-pair" data-a="${a.id}" data-b="
 const PARTNER_ORDER = {''')
 rep('''<header class="hero duoh" style="min-height:120px">''', '''<header class="hero duoh rt-duo">${rows[0] ? pairArt((mine[0] || rows[0]).x, (mine[0] || rows[0]).y, (mine[0] || rows[0]).wr, (mine[0] || rows[0]).g) : ""}''')
 rep('''<header class="hero" style="min-height:180px">${splashImg(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for''', '''<header class="hero rt-duo">${main ? pairArt(c, main.rows[0].c, main.rows[0].wr, main.rows[0].g) : cine(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for''')
+# in game: a seat holds the champion's upright picture
+rep('${fillPic(c)}<span class="fbadge"', '${fillPic(c)}<i class="rt-art" aria-hidden="true" style="background-image:${artOf(c.id)}"></i><span class="fbadge"')
