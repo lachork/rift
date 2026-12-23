@@ -123,8 +123,8 @@ def slab(name, seed=0, size=(3, 2, .6), vox=.08, chips=40):
     """A laid stone: flat, square once, chipped since."""
     r = np.random.default_rng(seed); h = np.array(size) / 2; F = Field(-h - .4, h + .4, vox); F.d = box(F.P, (0, 0, 0), h).astype(np.float32); F.keep()
     for i in range(chips):
-        c = h * r.choice([-1, 1], 3); k = r.integers(0, 2); c[k] = r.uniform(-h[k], h[k]); c[2] = h[2]; s = r.lognormal(-1.7, .6) * size[0] / 2; F.chip(c, np.array([s, s * r.uniform(.6, 1.6), s * r.uniform(.4, 1)]), rot(r, .3))
-    F.shift(lambda p: fbm(p * 1.1, 4, seed) * .10 + fbm(p * 4, 3, seed + 3) * .03, .16); return F.mesh(name)
+        c = h * r.choice([-1, 1], 3); k = r.integers(0, 2); c[k] = r.uniform(-h[k], h[k]); c[2] = h[2]; s = r.lognormal(-2.3, .5) * size[0] / 2; F.chip(c, np.array([s, s * r.uniform(.6, 1.6), s * r.uniform(.4, 1)]), rot(r, .3))
+    F.shift(lambda p: fbm(p * .7, 4, seed) * .07 + fbm(p * 4, 3, seed + 3) * .025, .12); return F.mesh(name)
 
 def island(name, seed=0, R=40., up=8., down=55., vox=1.1):
     """A piece of broken land: ragged on top, a hanging root of rock underneath."""

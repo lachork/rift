@@ -18,7 +18,7 @@ def mist(k, P, tau=1 / 900., top=40., near=(.006, .013, .022), glow=(.10, .26, .
         X = (x - k['vp']) * f * d; Z = z0 + (k['hor'] - y) * asp * f * d
         q = np.stack([X / size, Z / size * 2.6, np.full_like(X, seed * 7 + i * 3.3)], -1); n = fbm(q + fbm(q * .7 + 9, 3, seed + i)[..., None] * .9, 6, seed + 40 + i, .55)
         al = am * smooth(-.25, .55, n) * np.exp(-np.maximum(Z, 0) / h) * smooth(-h * .10, h * .12, Z) * smooth(d * .92, d * 1.25, D)
-        rgb = rgb * (1 - al[..., None]) + (np.array(near) * 1.1 + np.array(glow) * ph2 * 1.2) * al[..., None]
+        rgb = rgb * (1 - al[..., None]) + (np.array(near) * 2.6 + np.array(glow) * ph2 * 1.2) * al[..., None]
     return rgb
 
 def shafts(k, rgb, P, pts, amount=.5, color=(.5, .95, 1.), far=600., reach=.85, dist=160.):

@@ -50,7 +50,7 @@ def sky(w, h, S, hor, light, seed=1, cover=.5, low=(.010, .026, .044), high=(.00
     q = np.stack([(x - S[0]) * k * 1.25 * scale, k * 1.05 * scale, np.full_like(x, seed * 3.7)], -1)
     wq = fbm(q * .8, 4, seed + 9)[..., None] * np.array([.75, .55, .2], np.float32); f = fbm(q + wq, 8, seed, .54)
     d = smooth(-.02 - cover * .28, .42 - cover * .18, f) ** 1.15
-    dx, dy = x - S[0], (y - np.clip(y, S[1] - .1, S[2])) * asp; r = np.hypot(dx, dy)
+    dx, dy = x - S[0], (y - np.clip(y, S[1], S[2])) * asp; r = np.hypot(dx, dy)
     # how much cloud lies between here and the light
     sy = np.clip(y, S[1], S[2]); tau = np.zeros_like(x)
     for i in range(1, 11):
@@ -73,8 +73,8 @@ def seam(w, h, seed=0, k=.09, core=1.4, light=(.55, .95, 1.), hot=(1., .97, .9))
     a = np.clip(np.sin(np.pi * np.clip(t, 0, 1)), 0, 1); wd = .017 * core * a ** 1.35 * (1 + .35 * fbm(p2(t * 6, t * 0 + 9, seed), 3, seed + 2)) * (1.25 - .5 * t)
     d = np.abs(X - b); s = np.sign(X - b)
     e = d / (wd + 1e-5); rag = 1 + .22 * fbm(p2(t * 26, s * 3, seed), 4, seed + 5); e = e * rag; on = smooth(0, .06, a)
-    inside = smooth(1.05, .9, e); ins = .8 + .9 * np.clip(ridged(np.stack([(X - b) * 60, t * 2.2, np.full_like(X, seed)], -1), 4, seed + 7), 0, 1) + .8 * np.clip(1 - e, 0, 1)
-    c = (inside * (ins * .5 + smooth(.45, 1., e) ** 2 * .9 + .25)) * on
+    inside = smooth(1.06, .92, e); ins = .55 + 1.1 * np.clip(ridged(np.stack([(X - b) * 55, t * 2.0, np.full_like(X, seed)], -1), 4, seed + 7), 0, 1)
+    c = (inside * (ins * .16 + smooth(.40, 1., e) ** 2.2 * .62) + .10 * np.exp(-((e - 1) / .5) ** 2)) * on
     # threads that peel away from the edge and climb
     th = np.zeros_like(X)
     for i, (sp, fr, am) in enumerate([(.030, 5, 1.), (.07, 3.4, .55), (.15, 2.2, .26)]):
@@ -83,7 +83,7 @@ def seam(w, h, seed=0, k=.09, core=1.4, light=(.55, .95, 1.), hot=(1., .97, .9))
     halo = np.exp(-d / (.006 + wd)) * .55 + np.exp(-d / .035) * .13 + np.exp(-d / .12) * .030
     f = a ** .8; edge = smooth(0, .16, .5 * w / h - np.abs(X)) * smooth(0, .03, t) * smooth(1, .96, t)
     L, Hh = np.array(light, np.float32), np.array(hot, np.float32)
-    return ((c * 9)[..., None] * Hh + ((th * 1.5 + halo) * f)[..., None] * L) * edge[..., None]
+    return ((c * 9)[..., None] * Hh + ((th * 1.9 + halo * .8) * f)[..., None] * L) * edge[..., None]
 
 # ---------- finishing ----------
 def aces(x):

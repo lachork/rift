@@ -40,6 +40,11 @@ class Kit:
         t.l(sh, t.out.inputs[0]); m.cycles.emission_sampling = 'NONE' if hasattr(m.cycles, 'emission_sampling') else m.cycles.emission_sampling
         o = k.put(me, c, (0, tilt, 0), mat=m, fg=fg, name='card'); o.visible_diffuse = o.visible_shadow = o.visible_volume_scatter = False; return o
 
+    def sky(k, seam, d=9000, wide=1.3, tall=1.42, mid=.37, **kw):
+        """Hangs a painted sky whose clouds are lit by the seam where it really stands. seam=(u, top, foot)."""
+        from paint import sky; w = int(k.w * wide); h = int(w * tall / wide * .5625); v = lambda y: (y - mid) / tall + .5
+        return k.card(sky(w, h, ((seam[0] - .5) / wide + .5, v(seam[1]), v(seam[2])), v(k.hor), **kw), .5, mid, d, wide, add=False)
+
     def world(k, c, s):
         W = k.sc.world; W.use_nodes = True; t = W.node_tree; b = t.nodes.get('Background') or t.nodes.new('ShaderNodeBackground')
         o = t.nodes.get('World Output') or t.nodes.new('ShaderNodeOutputWorld'); t.links.new(b.outputs[0], o.inputs[0]); b.inputs[0].default_value = (*c, 1); b.inputs[1].default_value = s
