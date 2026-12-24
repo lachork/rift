@@ -17,7 +17,9 @@ const HALL = (() => {
   const at = id => { const [x, y, w] = faceOf(id), t = tint(id); return `--fx:${((x + w / 2) / 1280).toFixed(4)};--fy:${((y + w / 2) / 720).toFixed(4)};--k:${clamp(Math.sqrt(.165 * 1280 / w), .74, 1.22).toFixed(3)};--ha:${t[0]};--hb:${t[1]}`; };
   const art = (id, seat = "") => has(id) ? `<div class="ha" aria-hidden="true"><img src="${cine(id)}" alt="" decoding="async">${seat}</div>` : "";
   /* the portrait itself, cut from the same painting, so it is the same face at every size and stays sharp when it grows */
-  const face = (c, d) => { if (!has(c.id)) return champPic(c, d); const [x, y, w] = faceOf(c.id); return `<span class="pic" style="width:${d}px;height:${d}px;border-radius:${Math.round(d * .18)}px;background:#0A1322 url('${cine(c.id)}') ${pc(x / (1280 - w))} ${pc(y / (720 - w))}/${pc(1280 / w)} auto no-repeat" aria-hidden="true"></span>`; };
+  const face = (c, d) => { if (!has(c.id)) return champPic(c, d); const [x, y, w] = faceOf(c.id); return `<span class="pic" style="width:${d}px;height:${d}px;border-radius:${Math.round(d * .18)}px;background-color:#0A1322;${under(c, d, `url('${cine(c.id)}')`, `${pc(1280 / w)} auto`, `${pc(x / (1280 - w))} ${pc(y / (720 - w))}`)}" aria-hidden="true"></span>`; };
+  /* Riot's small portrait lies under the cut from the painting, so there is a face while the painting loads, and when it never comes */
+  const under = (c, d, img, size, pos) => { const st = spriteStyle("champ", A ? A.idx[c.id] : null, d), v = k => (st.match(new RegExp(`background-${k}:([^;]+)`)) || [])[1]; return st ? `background-image:${img},${v("image")};background-size:${size},${v("size")};background-position:${pos},${v("position")};background-repeat:no-repeat` : `background-image:${img};background-size:${size};background-position:${pos};background-repeat:no-repeat`; };
 
   /* ----- a card: a painting in a frame. The portrait (.pic) is an empty square lying exactly over the painted face: it's what the flight measures ----- */
   function plate(c){
@@ -27,7 +29,7 @@ const HALL = (() => {
   const card0 = card; card = (c, fav) => { const s = card0(c, fav); if (mode === "game") return s; const a = s.indexOf(">", s.indexOf("aria-current=")) + 1, b = s.indexOf('<span class="nm">'), z = s.indexOf("</button>"), badge = (s.slice(a, b).match(/<span class="pbadge[^>]*>[^<]*<\/span>/) || [""])[0];
     return s.slice(0, a).replace('class="card', 'class="card hc') + `<span class="hc-in">${plate(c)}<span class="hc-t">${s.slice(b, z)}</span>${badge}</span>` + s.slice(z); };
   /* a card's own cut isn't there (an older copy, or offline before it was saved): the same cut out of the big painting */
-  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc || t.classList.contains("cut")) return; e.stopImmediatePropagation(); t.classList.add("cut"); t.style.visibility = ""; const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
+  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc) return; e.stopImmediatePropagation(); if (t.classList.contains("cut")) { const m = t.parentElement, c = byId[t.dataset.hc]; if (m && c) { m.classList.add("bare"); m.innerHTML = champPic(c, 72); } return; } /* the big painting is missing too: the small portrait */ t.classList.add("cut"); t.style.visibility = ""; const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
 
   /* ----- who is on the stage ----- */
   const hall = document.getElementById("hall"), hs = document.getElementById("hs"); let cur = null, why = "", shown = false, near = true, from = null, hold = 0;
@@ -55,7 +57,13 @@ const HALL = (() => {
     if (y0 && change) { const d = y0 - hall.offsetHeight; if (d > 0) scrollTo(0, Math.max(0, scrollY - d)); }
     if (open && (!cur || !byId[cur])) { const f = first(); why = f[1]; feature(f[0], "auto"); } else if (open) feature(cur, "words"); if (change) world("fade");
   }
-  const grid0 = renderGrid; renderGrid = () => { sync(); grid0(); }; const favs0 = renderFavs; renderFavs = () => { favs0(); if (shown && cur) words(byId[cur]); };
+  const grid0 = renderGrid; renderGrid = () => { sync(); grid0(); }; const favs0 = renderFavs; renderFavs = () => { favs0(); if (shown && cur) words(byId[cur]); more(); };
+  /* more mains than the stage has room for: two arrows beside their title, there only when there is somewhere to go */
+  const favsec = document.getElementById("favsec"), mv = document.createElement("span"); mv.className = "fv-mv"; mv.hidden = true; mv.innerHTML = ["Earlier mains", "More mains"].map((n, i) => `<button type="button" aria-label="${n}" title="${n}" data-fvmv="${i ? 1 : -1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" aria-hidden="true"><path d="${i ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`).join(""); favsec.append(mv);
+  const favRow = () => favsec.querySelector(".fav-row"); let moreT = 0;
+  function more(){ if (moreT) return; moreT = requestAnimationFrame(() => { moreT = 0; const e = favRow(), over = !!e && shown && wide() && mode === "champ" && e.scrollWidth - e.clientWidth > 4; mv.hidden = !over; favsec.classList.toggle("over", over); if (!over) return; const [a, b] = mv.children, l = e.scrollLeft < 3, r = e.scrollLeft > e.scrollWidth - e.clientWidth - 3; a.setAttribute("aria-disabled", l); b.setAttribute("aria-disabled", r); }); }
+  mv.addEventListener("click", ev => { const b = ev.target.closest("[data-fvmv]"), e = favRow(), c = e && e.querySelector(".card"); if (!b || !c) return; const w = c.offsetWidth + 10; e.scrollBy({ left: +b.dataset.fvmv * Math.max(1, Math.floor((e.clientWidth - 28) / w)) * w, behavior: full() ? "smooth" : "auto" }); });
+  favsec.addEventListener("scroll", more, { passive: true, capture: true }); addEventListener("resize", more);
   /* the champion you have open is the one waiting on the stage when you come back */
   let stageT = 0, last1 = null; const panel0 = renderPanel; renderPanel = () => { panel0(); if (mode === "champ" && current) { why = ""; if (favs.has(current)) store.set("rcs.hall", current); page(); clearTimeout(stageT); stageT = setTimeout(() => { if (current && current !== cur && A) feature(current, "cut"); }, 700); /* once the page stands: it lies over the stage anyway */ } else if (paged) { clearTimeout(stageT); if (last1 && last1 !== cur && A && mode === "champ") feature(last1, "cut"); unpage(); } if (current) last1 = current; };
 
