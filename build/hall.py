@@ -37,3 +37,17 @@ rep('if (n) e.setAttribute("aria-label", n); }', 'const m = n || (e.dataset.gx |
 rep('.map(([e, q]) => ({ e, dx: q.x - r.x, dy: q.y - r.y }))', '.filter(([, q]) => Math.abs(q.x - r.x) > q.width / 2 || Math.abs(q.y - r.y) > q.height / 2).map(([e, q]) => ({ e, dx: q.x - r.x, dy: q.y - r.y }))')
 # the first champion you opened and closed was still written down as the step before the next one, so the second never flew home: closing it turns that step into the list
 rep('const was = current; current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }, hand)', 'const was = current; current = null; steps[histAt] = ""; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }, hand)')
+
+# ----- reads before writes, so a press never works the page out twice -----
+# the world: where the page stands is read before the new place is written on the root (ENGINE may do this in its own file, then there is nothing to change)
+h = h.replace('mark(); base(); weatherOf();', 'base(); mark(); weatherOf();')
+# the champion's name, measured in one go
+rep('fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style; s.setProperty("--nm-x", px(x - 134)); s.setProperty("--nm-y", px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2)); s.setProperty("--nm-s", (fs / 21).toFixed(3)); s.setProperty("--nm-h", px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0)));', 'fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style, V = { "--nm-x": px(x - 134), "--nm-y": px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2), "--nm-s": (fs / 21).toFixed(3), "--nm-h": px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0)) }; for (const k in V) if (s.getPropertyValue(k) !== V[k]) s.setProperty(k, V[k]);')
+# opening a page puts it at its top before the page is told it is a page; route() does it for a new champion anyway
+rep('{ document.body.dataset.view = v; if (v === "sheet") wrap.scrollTop = 0; }', '{ document.body.dataset.view = v; }')
+# the root's colours, realm picture and place come from three systems within one press. Every write there makes the browser work the whole page out again, so they are written together, once, in the next frame
+rep('const norm = t => String(t).toLowerCase()', """const ROOTS = (() => { let q = null, t = 0; const go = () => { if (!q) return; clearTimeout(t); const l = q; q = null; const R = document.documentElement; for (const [k, v] of l) { if (k === "place") { if (R.dataset.place !== v) R.dataset.place = v; } else if (v == null) R.style.removeProperty(k); else if (R.style.getPropertyValue(k) !== v) R.style.setProperty(k, v); } }, put = (k, v) => { if (!q) { q = new Map(); requestAnimationFrame(go); t = setTimeout(go, 150); } q.set(k, v); }; return { setProperty: (k, v) => put(k, String(v)), removeProperty: k => put(k, null), place: p => put("place", p) }; })();
+const norm = t => String(t).toLowerCase()""")
+for a, b in [('R.style.setProperty("--ae-', 'ROOTS.setProperty("--ae-'), ('worn = s ? id : null; const S = R.style;', 'worn = s ? id : null; const S = ROOTS;'), ('R.dataset.place = p; if (files', 'ROOTS.place(p); if (files'), ('R.style.setProperty("--wp"', 'ROOTS.setProperty("--wp"'), ('R.style.removeProperty("--wp")', 'ROOTS.removeProperty("--wp")')]:
+    if a not in h: print('hall.py: not found, left as it is:', a)
+    h = h.replace(a, b)
