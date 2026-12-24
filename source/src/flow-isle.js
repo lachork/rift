@@ -32,7 +32,7 @@ const ISLE = (() => {
     const C = { el, g, view, V, top: false, get in(){ return view.querySelector(".is-in:not(.is-old)"); },
       draw(){ const w = Math.max(16, V.w.x), sq = lv() === 2 ? cl(Math.abs(V.w.v) / 9000, 0, .1) : 0, h = Math.max(12, V.h.x * (1 - sq)); el.style.width = w.toFixed(1) + "px"; el.style.height = h.toFixed(1) + "px"; el.style.transform = `translate3d(${(V.r.x - w).toFixed(2)}px,${(V.y.x + (V.h.x - h) / 2).toFixed(2)}px,0)`; paintGlass(g, w, h, C.top); },
       set(b){ for (const k in b) if (V[k]) { V[k].x = V[k].to = b[k]; V[k].v = 0; } C.draw(); },
-      to(b, s, f){ S = s; done = f || null; for (const k in b) V[k].to = b[k]; if (lv() < 2) { C.set(b); const d = done; done = null; if (d) d(); return; } if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
+      to(b, s, f){ S = s; done = f || null; for (const k in b) if (V[k]) V[k].to = b[k]; /* home() also says "gone", which is no spring */ if (lv() < 2) { C.set(b); const d = done; done = null; if (d) d(); return; } if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
       /* the light leaves the pill's side and runs both ways round, meeting at the far end */
       ignite(){ C.still(); if (lv() < 2) { light(g, 1); return; } ign = FLOW.now(); light(g, 0, 0); if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
       still(keep){ if (stopDrain) stopDrain(); stopDrain = null; g.classList.remove("run"); if (!keep) { ign = -1; g.classList.remove("spark"); } },

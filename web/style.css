@@ -3129,9 +3129,11 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 @media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}
 /* The small pictures (assets/world/s, about 20 KB each) are what is shown first and what stays without a graphics chip; the full paintings are only ever read by the living world. The hall's is named here so the
    very first picture on a slow line doesn't wait for a script. */
+/* the still painting and its two colours belong to the two things that show them and are not handed down: on the root, every change of place restyled the whole page in the middle of a press */
+@property --wp{syntax:"*";inherits:false}@property --w-1{syntax:"*";inherits:false}@property --w-2{syntax:"*";inherits:false}
 /* ===== The Fracture (flow-world.js). This file is what everybody gets: the same places as still paintings, dark enough to read over. Where the living world runs it lies on top of them ===== */
-body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,url(assets/world/s/hall.webp)) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
-:root[data-place="hall"]{--w-1:#0F2F44;--w-2:#050B16}:root[data-place="counter"]{--w-1:#2B1A24;--w-2:#070912}:root[data-place="duo"]{--w-1:#232B4A;--w-2:#070A16}:root[data-place="game"]{--w-1:#15283A;--w-2:#060B14}:root[data-place="stats"]{--w-1:#121A3C;--w-2:#05070F}:root[data-place="ember"]{--w-1:#3A150C;--w-2:#0B0708}:root[data-place="frost"]{--w-1:#1D3A52;--w-2:#070E18}:root[data-place="storm"]{--w-1:#14233F;--w-2:#060A13}:root[data-place="grove"]{--w-1:#12301F;--w-2:#060D0C}:root[data-place="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}:root[data-place="deep"]{--w-1:#07303C;--w-2:#040B12}:root[data-place="mist"]{--w-1:#173431;--w-2:#070D10}:root[data-place="astral"]{--w-1:#231648;--w-2:#07060F}:root[data-place="shade"]{--w-1:#1D1230;--w-2:#07060D}:root[data-place="forge"]{--w-1:#30200F;--w-2:#0A090B}:root[data-place="bloom"]{--w-1:#33183A;--w-2:#0A0712}:root[data-place="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
+body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,url(assets/world/s/hall.webp)) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
+[data-wp="hall"]{--w-1:#0F2F44;--w-2:#050B16}[data-wp="counter"]{--w-1:#2B1A24;--w-2:#070912}[data-wp="duo"]{--w-1:#232B4A;--w-2:#070A16}[data-wp="game"]{--w-1:#15283A;--w-2:#060B14}[data-wp="stats"]{--w-1:#121A3C;--w-2:#05070F}[data-wp="ember"]{--w-1:#3A150C;--w-2:#0B0708}[data-wp="frost"]{--w-1:#1D3A52;--w-2:#070E18}[data-wp="storm"]{--w-1:#14233F;--w-2:#060A13}[data-wp="grove"]{--w-1:#12301F;--w-2:#060D0C}[data-wp="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}[data-wp="deep"]{--w-1:#07303C;--w-2:#040B12}[data-wp="mist"]{--w-1:#173431;--w-2:#070D10}[data-wp="astral"]{--w-1:#231648;--w-2:#07060F}[data-wp="shade"]{--w-1:#1D1230;--w-2:#07060D}[data-wp="forge"]{--w-1:#30200F;--w-2:#0A090B}[data-wp="bloom"]{--w-1:#33183A;--w-2:#0A0712}[data-wp="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
 /* a champion's page lies over the list, so it carries its realm itself */
 @media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,url(assets/world/s/hall.webp)) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
 :root.w-on body::after{display:none}
@@ -3149,8 +3151,20 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 .pt-war{display:none}.cx-mx.war .cx-bg{background:rgb(2 7 16/.10)}
 /* the picture in the page's own banner is the one standing in the world now */
 @media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
-@media (forced-colors:active){body::after,#aether{display:none}:root:not(.ae) body[data-view="sheet"] #panelWrap{background:Canvas}}
+@media (forced-colors:active){body::after,#aether{display:none}:root body[data-view] #panelWrap,:root body[data-view] #panel{background:Canvas!important}}
+:root:not(.w-on) :is(.hs,.hero.hh) .ha > img,:root:not(.w-on) :is(.hs,.hero.hh) .ha::before{visibility:visible!important} /* nobody paints them behind the page, so the page does, whatever else is said */
 @media print{body::after,#aether{display:none}}
+/* the opening where nothing can be drawn live: the same hall, still, and the seam that runs down it and parts it (the live one is source/stage.js) */
+#intro .in-hex,#intro .in-beam,#intro .in-ring.r2,#intro .in-ring.r3{display:none}
+#intro .in-p{background:radial-gradient(70vmax 60vmax at 50% 44%,rgb(4 12 24/.30),rgb(3 8 18/.86) 78%),url(assets/world/s/hall.webp) 50% 36%/cover no-repeat,#050B16}
+#intro .in-a{clip-path:polygon(0 0,50.8% 0,49.6% 17%,50.9% 34%,49.3% 52%,50.6% 70%,49.5% 86%,50.2% 100%,0 100%);animation-name:w-part-a}#intro .in-b{clip-path:polygon(100% 0,50.8% 0,49.6% 17%,50.9% 34%,49.3% 52%,50.6% 70%,49.5% 86%,50.2% 100%,100% 100%);animation-name:w-part-b}
+#intro.skip .in-a{animation-name:w-part-a}#intro.skip .in-b{animation-name:w-part-b}
+@keyframes w-part-a{to{transform:translateX(-54%)}}@keyframes w-part-b{to{transform:translateX(54%)}}
+#intro .in-crack{transform:scaleY(0);transform-origin:50% 0}.in-crack path{stroke:#DFFFFB;stroke-width:3}
+#intro .in-crack{animation:w-seam .26s ease-in 1.98s forwards,in-fade .28s ease 2.42s forwards}@keyframes w-seam{to{transform:none}}
+/* the bar is never quite solid: Chrome leaves out the part of the canvas an opaque bar hides, and then draws the rest of it that much too high, which left a black strip along the bottom */
+:root .bar.solid::before{background:rgb(5 10 20/.985)}:root .stabs.stuck{background-color:rgb(5 10 20/.985)}:root.ae .nav{background-image:linear-gradient(rgb(14 29 56/.985),rgb(6 17 31/.985))}.cx-bar{background:rgb(0 0 0/.985)}
+#aether{will-change:transform}
 /* Soul: a champion's own colours, used sparingly. The variables --soul-a, --soul-b and --soul-ink (readable as text on dark) are set on :root while a champion is open (flow-soul.js) */
 .card-btn{position:relative;isolation:isolate}
 .soul-halo{position:absolute;inset:-22% -20%;z-index:-1;border-radius:26px;pointer-events:none;opacity:0;transform:scale(.86);transition:opacity .22s,transform .42s cubic-bezier(.2,.8,.2,1)}
@@ -3359,8 +3373,8 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hero .ha > img,.ha > img{--w:calc(var(--k,1)*max(100cqw,190cqh));position:absolute;inset:auto;width:var(--w);height:auto;max-width:none;object-fit:fill;left:calc(var(--tx)*100cqw - var(--w)*var(--fx,.5));top:calc(var(--ty)*100cqh - var(--w)*.5625*var(--fy,.3));transform-origin:calc(var(--fx,.5)*100%) calc(var(--fy,.3)*100%);
   -webkit-mask:linear-gradient(90deg,transparent 0,rgb(0 0 0/.5) 12%,#000 26%,#000 84%,transparent),linear-gradient(180deg,transparent 0,#000 7%,#000 66%,transparent 98%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent 0,rgb(0 0 0/.5) 12%,#000 26%,#000 84%,transparent),linear-gradient(180deg,transparent 0,#000 7%,#000 66%,transparent 98%);mask-composite:intersect}
 .hs-seat{--w:calc(var(--k,1)*max(100cqw,190cqh));position:absolute;background:none!important;width:calc(var(--w)*var(--fw));aspect-ratio:1;left:calc(var(--tx)*100cqw);top:calc(var(--ty)*100cqh);translate:-50% -50%;border-radius:18px}
-.hall-w .hs::before{opacity:.35}
-.hall-w .hs .ha > img,.hall-w .hs .ha::before,.hall-w .hero.hh .ha > img,.hall-w .hero.hh .ha::before{visibility:hidden} /* the world paints it instead */
+.hall-w.w-on .hs::before{opacity:.35}
+.hall-w.w-on .hs .ha > img,.hall-w.w-on .hs .ha::before,.hall-w.w-on .hero.hh .ha > img,.hall-w.w-on .hero.hh .ha::before{visibility:hidden} /* the world paints it instead */
 
 /* the hall itself, where the living world isn't on: brighter than the other places, because here the picture is what you came for */
 :root[data-place="hall"] body[data-tab="champ"]::after{background:linear-gradient(180deg,rgb(3 8 18/.1),rgb(3 8 18/.2) 50%,rgb(3 8 18/.5)),var(--wp,none) 50% 0/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
@@ -3461,11 +3475,11 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 /* phones: a champion's page opens on their picture too, a quarter of the screen, and the build still starts above the middle */
 @media (max-width:899.98px){
   .hero.hh:not(.versus){min-height:clamp(236px,37vh,372px)!important;align-items:flex-end;background:none;overflow:visible}.hero.hh .ha{--tx:.62;--ty:.33;bottom:-60px;-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}.hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,122cqh))}
-  .hall-w .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
+  .hall-w.w-on .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
   .hero.hh:not(.versus) .hero-in{padding:0 max(14px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px))!important;gap:18px!important;align-items:flex-end!important}.hero.hh:not(.versus) .hero-in > .pic{width:64px!important;height:64px!important;border-radius:14px!important}.hero.hh .hero-in > .pic::before{inset:-6px;border-radius:19px}.hero.hh .hero-in > .pic::after{border-radius:16px}
   .hero.hh:not(.versus) h2{font-size:min(2.9rem,calc(66vw/(var(--n,6)*.7)))!important;line-height:.95!important;white-space:nowrap}.hero.hh:not(.versus) .title{display:block;font-size:.92rem!important;margin-top:4px;padding:0!important}.hero.hh:not(.versus) .chips{margin-top:8px!important;gap:6px}
   #panel > .stabs{background:none;border-bottom:0;position:sticky;z-index:5}#panel > .stabs.stuck{background:#050A14}#panel > .stabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}#panel > .stabs button{color:#C3CBD6}#panel > .stabs button[aria-pressed="true"]{color:#fff}
-  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,rgb(6 12 23/.78),rgb(6 12 23/.9))}.hall-w #panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
+  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,rgb(6 12 23/.78),rgb(6 12 23/.9))}.hall-w.w-on #panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
   .sheet-cols .sec h3{font:700 1.04rem/1.25 var(--f-display);letter-spacing:.02em;color:var(--mt-hi)}.sheet-cols .sg .sec + .sec,.sheet-cols .sg > * + *{border-top:0;background:linear-gradient(90deg,transparent,rgb(201 164 98/.3) 10%,rgb(201 164 98/.3) 90%,transparent) 0 0/100% 1px no-repeat}.skc h3 .order{font-family:var(--f-body)}
   .list-tools{margin-bottom:0}.list-tools .role-btn,.list-tools .ezmode{padding-inline:7px!important}
 }
@@ -3524,7 +3538,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
   body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 110px),transparent);mask:linear-gradient(#000 calc(100% - 110px),transparent);background:radial-gradient(66% 58% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
-  .hall-w body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
+  .hall-w.w-on body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
   body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1300px;gap:26px;align-items:flex-end;padding:0 20px 20px max(26px,calc(env(safe-area-inset-left,0px) + 140px - max(0px,(100vw/var(--z,1) - 1300px)/2)))!important}
   body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
   .hero.hh .title{margin-top:8px}.hero.hh .chips{margin-top:12px;gap:8px}
@@ -3562,7 +3576,7 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 
 /* the page dissolving round its portrait (HALL.melt) */
 #panelWrap.bare,#panelWrap.bare #panel{background:none!important;box-shadow:none!important;border-color:transparent!important;transition:none!important}#panelWrap.bare{overflow:visible!important}#panelWrap.bare .hero{background:none!important;overflow:visible!important}#panelWrap.bare .hero::after{opacity:0!important}
-.hall-w #panelWrap.bare .hero.hh .ha > img{visibility:visible}
+.hall-w.w-on #panelWrap.bare .hero.hh .ha > img{visibility:visible}
 
 /* ----- the top bar: ink over the picture, clear until something slides under it ----- */
 .bar{background:none;border-bottom:0;box-shadow:none}
@@ -3610,6 +3624,17 @@ button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 
 .melt :is(#panel > *:not(.hero),.hero > *:not(.hero-in,.ha),.hero-in > *:not(.pic),.hero:not(.hh) .hero-in){animation:hl-melt calc(var(--melt)*.42) ease-out both!important}.melt .hero .ha{animation:hl-melt calc(var(--melt)*.2) linear both!important}
 .melt .hero.hh .hero-in > .pic{box-shadow:0 0 0 rgb(0 0 0/0)!important;transition:box-shadow calc(var(--melt)*.96)}.melt .hero.hh .hero-in > .pic::before,.melt .hero.hh .hero-in > .pic::after{animation:hl-frame calc(var(--melt)*.96) linear both!important}
 @keyframes hl-melt{to{opacity:0}}@keyframes hl-frame{55%{opacity:1}to{opacity:0}}
+/* beside an open side panel the ink behind the filters ends with the list: it never lies over the panel */
+@media (min-width:900px){body[data-view="split"] .list-tools.pin::before,:root:not(.w-on) body[data-view="split"] .list-tools:not(.pin)::after{left:-100vw;right:-12px;width:auto}}
+/* the arrows for more mains */
+.fv-mv{display:none}
+@media (min-width:900px){
+  body[data-hall="open"][data-tab="champ"] .fv-mv:not([hidden]){display:flex;gap:6px;position:absolute;right:0;top:-9px}body[data-hall="open"][data-tab="champ"] #favsec.over > .label{justify-content:flex-start}
+  .fv-mv button{display:grid;place-items:center;width:36px;height:32px;padding:0;border:1px solid rgb(201 164 98/.5);border-radius:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);background:rgb(6 12 23/.94);color:#F1DDB0;cursor:pointer}.fv-mv svg{width:18px;height:18px}
+  .fv-mv button:hover{background:#17243B;color:#fff}.fv-mv button[aria-disabled="true"]{color:#66738A;border-color:rgb(201 164 98/.22);cursor:default}.fv-mv button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+  body[data-hall="open"][data-tab="champ"] #favsec.over .label{padding-right:92px}
+}
+@media (min-width:900px) and (pointer:coarse){.fv-mv button{width:46px;height:44px}body[data-hall="open"][data-tab="champ"] .fv-mv:not([hidden]){top:-22px}}
 
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .live-cta{margin-bottom:10px;position:relative}

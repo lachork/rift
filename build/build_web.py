@@ -68,10 +68,12 @@ json.dump({'n': n, 'patch': patch, 'updated': upd, 'minApp': cfg.get('minApp', c
 # offline copy of everything, renamed whenever anything changes
 LATER = ('assets/splash', 'assets/cine')  # big pictures: kept offline in the background, after the app itself
 core = [p for p in ['./', 'style.css', 'boot.js', 'intro.js', 'stage.js', 'app.js', 'shell.js', 'manifest.webmanifest', 'data-manifest.json'] + sorted(x for x in L if not x.startswith(LATER)) + ['fonts/' + f for f in sorted(os.listdir(W + 'fonts')) if f.endswith('woff2')]]
+# the lists the world starts from and the small painting of every place, so the first evening without a connection still has somewhere to be
+early = ['assets/world/' + f for f in ('files.json', 'hd.json', 'world.json') if os.path.exists(wd + '/' + f)] + ['assets/world/' + f for f in world if f.startswith('s/')]; core += early
 art = sorted(x for x in L if x.startswith(LATER))
 artmap = json.dumps({x: L[x]['sha256'][:12] for x in art}, separators=(',', ':'))  # each picture with its fingerprint, so a changed picture is fetched again
 # the world's files are neither: each is kept the first time it is used, so the places you've been to work offline
-worldmap = json.dumps({'assets/world/' + f: sha(wd + '/' + f)[:12] for f in world + sorted(f for f in os.listdir(wd) if f.endswith('.json'))}, separators=(',', ':'))
+worldmap = json.dumps({'assets/world/' + f: sha(wd + '/' + f)[:12] for f in world + sorted(f for f in os.listdir(wd) if f.endswith('.json')) if 'assets/world/' + f not in early}, separators=(',', ':'))
 # the offline box's name covers the main files, the art list and the service worker itself, so any change at all makes a new box
 allh = hashlib.sha256((''.join(sha(W + (p if p != './' else 'index.html')) for p in core) + artmap + worldmap + rd(S + 'sw.js')).encode()).hexdigest()[:12]
 open(W + 'sw.js', 'w').write(rd(S + 'sw.js').replace('__V__', allh).replace('__CORE__', json.dumps(core)).replace('__ART__', artmap).replace('__WORLD__', worldmap))
