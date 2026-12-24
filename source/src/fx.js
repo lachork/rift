@@ -29,12 +29,13 @@ const FX = (() => {
   let watching = false;
   function watch(ms = 600){ if (pref !== "auto" || pick() !== 2 || watching || !document.hasFocus()) return; watching = true; const from = performance.now(); let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) { requestAnimationFrame(f); return; } watching = false; if (document.hidden || left > from || n < 8) return; if (bad / n > .3 || worst > 420) { if (++strikes >= 3 && typeof PORTAL !== "undefined" && PORTAL.tire()) strikes = 0; /* the gates go first; the rest of the motion only if that wasn't enough */ else if (strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
-  const HEX = '<svg viewBox="0 0 100 100"><path d="M52 2C58 26 45 45 49 62 52 76 46 88 50 98 40 84 47 72 43 60 38 42 50 24 52 2Z" fill="currentColor"/></svg>'; /* the seam, small: a short upright tear. It opens where something lands and draws shut */
+  const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
+  const RENT = '<svg viewBox="0 0 100 100"><path d="M52 2C58 26 45 45 49 62 52 76 46 88 50 98 40 84 47 72 43 60 38 42 50 24 52 2Z" fill="currentColor"/></svg>'; /* the seam, small: a short upright tear. It opens where something lands and draws shut */
 
   /* ----- a hit: a short tear opens and heals, and a few sparks ----- */
   function burst(x, y, size, col = TEAL, power = 1){
     const L = lv(); if (!L) return; if (power >= .2 && typeof AETHER !== "undefined") AETHER.wave(x, y, .35 + power * .75, col); const s = size * 1.25, pos = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;color:${col}`;
-    spawn("fx-hex", pos, [{ transform: "scale(.5,.35)", opacity: 1 }, { transform: `scale(${1.1 + .5 * power},${1.5 + .4 * power})`, opacity: 1, offset: .3 }, { transform: `scale(.12,${1.7 + .4 * power})`, opacity: 0 }], { duration: 420 + 100 * power }, HEX);
+    spawn("fx-hex", pos, [{ transform: "scale(.5,.35)", opacity: 1 }, { transform: `scale(${1.1 + .5 * power},${1.5 + .4 * power})`, opacity: 1, offset: .3 }, { transform: `scale(.12,${1.7 + .4 * power})`, opacity: 0 }], { duration: 420 + 100 * power }, RENT);
     if (L < 2) return;
     for (let i = 0, n = Math.round(7 + 5 * power); i < n; i++) { const a = i / n * 6.283 + Math.random() * .5, d = size * (.75 + Math.random() * .75 * power), l = 8 + Math.random() * 14;
       spawn("fx-sp", `left:${x}px;top:${y}px;width:${l}px;background:${i % 3 ? col : "#FFF6DC"}`, [{ transform: `rotate(${a}rad) translateX(${size * .35}px) scaleX(.4)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d}px) scaleX(1)`, opacity: 0 }], { duration: 380 + Math.random() * 260 }); }
@@ -59,11 +60,11 @@ const FX = (() => {
     return d;
   }
   const hide = (el, ms) => run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: ms });
-  /* everything on screen in a list arrives one after another */
+  /* everything on screen in a list arrives one after another. solid: it moves into place but can be read from the first picture on */
   function deal(els, o = {}){
     const L = lv(); if (!L) return; let n = 0; const max = L === 2 ? o.max || 28 : Math.min(8, o.max || 8), rs = [...els].map(e => [e, rect(e)]);
-    for (const [e, r] of rs) { if (!seen(r) || e.querySelector(".rt-forge,.rp-w,.btabs")) continue; /* the build and the runes are what somebody came for: they never wait */ if (n >= max) break; const dl = o.from ? Math.min(220, Math.hypot(r.x - o.from.x, r.y - o.from.y) * .2) : n * (o.step || 34);
-      run(e, [{ transform: `translate(${o.x || 0}px,${o.y == null ? 18 : o.y}px) scale(${o.s || 1})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: o.ms || 420, delay: (o.delay || 0) + (L === 2 ? dl : dl * .4) }); n++; }
+    for (const [e, r] of rs) { if (!seen(r) || e.querySelector(".rt-forge,.rp-w,.btabs")) continue; /* the build and the runes are what somebody came for: they never wait */ if (n >= max) break; const dl = o.solid ? 0 : o.from ? Math.min(220, Math.hypot(r.x - o.from.x, r.y - o.from.y) * .2) : n * (o.step || 34);
+      run(e, [{ transform: `translate(${o.x || 0}px,${o.y == null ? 18 : o.y}px) scale(${o.s || 1})`, opacity: o.solid ? 1 : 0 }, { transform: "none", opacity: 1 }], { duration: o.ms || 420, delay: (o.delay || 0) + (L === 2 ? dl : dl * .4) }); n++; }
   }
   /* numbers that arrive and bars that grow: flow-nums.js */
   const count = el => NUMS.arrive([el], { delay: 200 }), bars = root => NUMS.bars(root);
@@ -150,8 +151,8 @@ const FX = (() => {
     const to = rect(heroPic()), wrap = $("#panelWrap"), hero = $("#panel .hero"), b = hero && hero.querySelector(".hero-in > div:not(.vs-side)");
     if (from && seen(to)) { const d = fly(c, from, to, { land: () => { burst(to.x, to.y, to.width, col, .7); } }); hide(heroPic(), d); }
     const img = hero && hero.querySelector("img"); if (img) run(img, [{ transform: "scale(1.08)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q ? 220 : 480, delay });
-    if (b) [...b.children].forEach((e, i) => run(e, [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q ? 130 : 440, delay: delay + (q ? i * 18 : 120 + i * 60) }));
-    deal(panelBits(), q ? { delay: delay + 10, step: 9, y: 12, ms: 130, max: 7 } : { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
+    if (b) [...b.children].forEach((e, i) => run(e, q ? [{ transform: "translateX(14px)" }, { transform: "none" }] : [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q ? 170 : 440, delay: delay + (q ? 0 : 120 + i * 60) }));
+    deal(panelBits(), q ? { delay, step: 0, y: 12, ms: 170, max: 7, solid: true } : { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
   }
   const panelBits = () => [...document.querySelectorAll("#panel > .stabs,#panel > .gtabs,#panel > .sec,#panel > .tip,#panel > .pbox")].concat([...document.querySelectorAll("#panel .sheet-cols .sg > *")]);
   /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once. Picking the champion whose page is already open plays it
@@ -169,8 +170,8 @@ const FX = (() => {
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
     const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight * .42 - box / 2, x: innerWidth / 2, y: innerHeight * .42 }, ab = abilities(c);
-    const long = firstTime(c.id), AT = long ? { build: 200, show: 440, out: 560, rate: 1.2 } : { build: 60, show: 170, out: 210, rate: 2.1 }; /* ms after the press: the page is built (unseen), then shown */
-    const list = mode === "champ" && !current; let veil = null, here = false, seenPage = false, spots = []; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
+    const long = firstTime(c.id), AT = long ? { build: 160, show: 400, out: 560, rate: 1.2 } : { build: 20, show: 150, out: 210, rate: 2.1 }; /* ms after the press: the page is built (unseen), then shown */
+    const list = mode === "champ" && !current; let veil = null, here = false, seenPage = false; const spots = src && performance.now() - src.t < 900 ? stood : []; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
     const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + (long ? LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>` : ""), fast => { seenPage = true; if (!fast && !s.dropped) entered = performance.now(); /* not after a skip: a second Escape then means close */ if (!here) { here = true; if (!s.dropped) later(); } if (hush) { hush.cancel(); hush = null; } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else if (!s.dropped) settle(c, null, col, 0, true); });
     s.quick = !long; s.out = AT.out; s.want = c.id;
     /* another champion tapped before the page is in view, even if it is built already: the last pick wins, and the first one's page stays unseen */
@@ -185,7 +186,7 @@ const FX = (() => {
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
     if (long) { run(s.$(".cx-t strong"), [{ transform: "scale(1.35)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 190, delay: 50 }); run(s.$(".cx-t small"), [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 190, delay: 90 }); }
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
-    const full = () => { if (cur !== s || s.full) return; s.full = true; if (!here) { if (list) spots = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].map(n => [n.dataset.pick, rect(n)]).filter(([, q]) => seen(q)); /* where the cards stood, for a tap that comes just after they are gone */ here = true; cover(); later(); } if (long) burst(mid.x, mid.y, box, col, .6); if (up) up.melt(!long); }; const since = performance.now() - t0; if (pt) pt.in(AT.build); s.at(Math.max(0, AT.build - since), full); s.at(Math.max(40, AT.show - since), () => { full(); tear(s, long ? 260 : 150); });
+    const full = () => { if (cur !== s || s.full) return; s.full = true; if (!here) { here = true; cover(); later(); } if (long) burst(mid.x, mid.y, box, col, .6); if (up) up.melt(!long); }; const since = performance.now() - t0; if (pt) pt.in(AT.build); s.at(Math.max(0, AT.build - since), full); s.at(Math.max(40, AT.show - since), () => { full(); tear(s, long ? 260 : 150); });
   }
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
@@ -203,12 +204,14 @@ const FX = (() => {
   function plan(d = 0){ deal(panelBits(), { delay: d, step: 36, y: 18, ms: 360, max: 7 }); bars($("#panel")); const p = $("#panel"); setTimeout(() => { let k = 0; p.querySelectorAll(".lineup li").forEach(li => { const r = rect(li); if (seen(r) && k < 12) strike(li, k++, r); }); ignite(p, null, 120); }, d + 60);  watch(); }
 
   /* ----- moving between screens ----- */
-  let src = null, pre = null, booted = false;
+  /* the cards in view round the pressed one. A card out of sight is asleep, and measuring it wakes it, so this stops at the first one it meets on either side */
+  const near = b => { const all = [...b.closest("#grid,#favs").querySelectorAll("[data-pick]")], i = all.indexOf(b), out = []; for (const d of [-1, 1]) for (let k = d < 0 ? i : i + 1; all[k]; k += d) { const q = rect(all[k]); if (!seen(q)) break; out.push([all[k].dataset.pick, q]); } return out; };
+  let src = null, pre = null, booted = false, stood = []; /* stood: where the cards were at the press, for a tap that comes just after they are gone. Read then, because once the page is being built it costs a whole new layout */
   const snap = () => ({ mode, view, current, enemy, duoId, hero: current && rect(heroPic()) });
   /* the second half of a double-click never presses something that has only just appeared under the pointer. After Back, that something is the logo, which starts Rift again */
   let hit = null; const tagOf = b => b ? b.id + JSON.stringify(b.dataset) : "";
   addEventListener("click", e => { if (!e.detail) return; const b = e.target.closest && e.target.closest("button"), now = performance.now(), h = hit; if (h && now - h.t < GRACE && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 8 && tagOf(b) !== h.k) { e.preventDefault(); e.stopImmediatePropagation(); return; } hit = b && { t: now, x: e.clientX, y: e.clientY, k: tagOf(b) }; }, true);
-  addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); pre = { t: performance.now(), s: snap() }; if (!b) { src = null; return; } const p = b.querySelector(".pic,.fpic"), d = b.dataset; src = { t: performance.now(), el: b, x: e.clientX || (rect(b) || {}).x || innerWidth / 2, y: e.clientY || (rect(b) || {}).y || innerHeight / 2, pic: rect(p), id: d.pick || d.open || d.adv || d.gme || d.openDuo || d.scme || d.play || d.scset || null };
+  addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); pre = { t: performance.now(), s: snap() }; if (!b) { src = null; return; } const p = b.querySelector(".pic,.fpic"), d = b.dataset; src = { t: performance.now(), el: b, x: e.clientX || (rect(b) || {}).x || innerWidth / 2, y: e.clientY || (rect(b) || {}).y || innerHeight / 2, pic: rect(p), id: d.pick || d.open || d.adv || d.gme || d.openDuo || d.scme || d.play || d.scset || null }; stood = d.pick && mode === "champ" && !current && b.closest("#grid,#favs") ? near(b) : [];
     if (lv() === 2 && b.matches(".gold,.scan-cta:not(.live-cta),.ng,.gs-show")) { spawn("fx-hex", `left:${src.x - 40}px;top:${src.y - 40}px;width:80px;height:80px;color:${GOLD}`, [{ transform: "scale(.3)", opacity: .9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420 }, HEX); } }, true);
   addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-pick],[data-open],[data-gmgame],[data-gmchamp],[data-planopen],[data-oddopen]"), d = b && b.dataset; if (b && (mode !== "game" || d.open) && lv() === 2) load(d.pick || d.open || d.gmgame || d.gmchamp || d.planopen || d.oddopen); }, true);
   const srcFor = id => src && performance.now() - src.t < 900 && src.pic && seen(src.pic) && (src.id === id || !src.id) ? src.pic : (r => seen(r) ? r : null)(rect(cardPic(id)));
