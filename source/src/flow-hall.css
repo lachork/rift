@@ -117,7 +117,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 }
 /* phones: a champion's page opens on their picture too, a quarter of the screen, and the build still starts above the middle */
 @media (max-width:899.98px){
-  .hero.hh:not(.versus){min-height:clamp(212px,31vh,350px)!important;align-items:flex-end;background:none;overflow:visible}.hero.hh .ha{--tx:.66;--ty:.31;bottom:-60px;-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}.hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
+  .hero.hh:not(.versus){min-height:clamp(236px,37vh,372px)!important;align-items:flex-end;background:none;overflow:visible}.hero.hh .ha{--tx:.62;--ty:.33;bottom:-60px;-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}.hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,122cqh))}
   .hall-w .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
   .hero.hh:not(.versus) .hero-in{padding:0 max(14px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px))!important;gap:18px!important;align-items:flex-end!important}.hero.hh:not(.versus) .hero-in > .pic{width:64px!important;height:64px!important;border-radius:14px!important}.hero.hh .hero-in > .pic::before{inset:-6px;border-radius:19px}.hero.hh .hero-in > .pic::after{border-radius:16px}
   .hero.hh:not(.versus) h2{font-size:min(2.9rem,calc(66vw/(var(--n,6)*.7)))!important;line-height:.95!important;white-space:nowrap}.hero.hh:not(.versus) .title{display:block;font-size:.92rem!important;margin-top:4px;padding:0!important}.hero.hh:not(.versus) .chips{margin-top:8px!important;gap:6px}
@@ -129,7 +129,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 @media (max-width:899.98px) and (max-height:480px){.hero.hh:not(.versus){min-height:132px!important}.hero.hh:not(.versus) h2{font-size:min(2.2rem,calc(40vw/(var(--n,6)*.7)))!important}.hero.hh:not(.versus) .title{display:none}}
 /* a phone on its side: a low banner with the mains standing in it */
 @media (max-width:899.98px) and (max-height:480px) and (orientation:landscape){
-  .hs{height:calc(var(--bar-h,56px) + 27vh);min-height:0;margin-top:calc(-8px - var(--bar-h,56px))}.hs .ha{--tx:.58}.hs-n{font-size:min(2.9rem,calc(38vw/(var(--n,6)*.7)))}.hs-tt,.hs-tg{display:none}.hs-go{margin-top:8px}
+  body[data-wall] #grid#grid#grid#grid{grid-template-columns:repeat(9,minmax(0,1fr))!important}.hs{height:calc(var(--bar-h,56px) + 24vh);min-height:0;margin-top:calc(-8px - var(--bar-h,56px))}.hs .ha{--tx:.58}.hs-n{font-size:min(2.9rem,calc(38vw/(var(--n,6)*.7)))}.hs-tt,.hs-tg{display:none}.hs-go{margin-top:8px}
   body[data-hall="open"][data-tab="champ"] #favsec{float:none!important;position:absolute;right:0;bottom:2px;max-width:44%}body[data-hall="open"][data-tab="champ"] #favs .hc.card{flex:0 0 66px!important}
 }
 /* the last champions you opened: one quiet line */
@@ -243,5 +243,27 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 10 20/.6)}
 
 @media (forced-colors:active){.hc-f,.hc-l,.hc-e,.ha,.bar::before{display:none}.hc-a{inset:0}.modes>button[aria-pressed="true"]{outline:2px solid Highlight}.hs-n{color:CanvasText;background:none}}
-/* a phone has less dark round the title: its letters are a shade lighter there */
-@media (max-width:899.98px){.hero.hh .title{color:color-mix(in srgb,var(--tl) 84%,#fff)}}
+
+/* ----- one set of shapes: every row of tabs is words on a thread of metal, the open one lit from below; buttons and boxes have square corners and one cut ----- */
+:is(.gtabs,.seg){background:none!important;border:0!important;border-radius:0!important;padding:0!important;gap:2px;box-shadow:inset 0 -1px rgb(201 164 98/.34)!important}
+:is(.gtabs,.seg) button{border-radius:0!important;font:700 .98rem/1.1 var(--f-display)!important;letter-spacing:.035em;color:#C3CBD6}:is(.gtabs,.seg) button[aria-pressed="true"]{color:#fff!important}:is(.gtabs,.seg)[data-slm]{--slo:#C3CBD6;--shi:#fff}
+:is(.gtabs,.seg)>button[aria-pressed="true"]::before{border-radius:0!important;box-shadow:none!important;background:linear-gradient(180deg,transparent,rgb(233 255 252/var(--sa)) 40% 60%,transparent) var(--st) 100%/34px 3px no-repeat,linear-gradient(90deg,var(--gold),var(--blue)) 0 100%/100% 3px no-repeat,radial-gradient(60% 72% at 50% 100%,rgb(217 185 114/.2),transparent)!important}
+:is(.gtabs,.seg)>button[data-slg]:not([aria-pressed="true"])::before{border-radius:0!important;background:linear-gradient(0deg,rgb(217 185 114/.14),transparent)!important;box-shadow:none!important}
+:is(.gtabs,.seg) button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.icon-btn,.linkbtn,.linkish.box,.btabs button,.pk-x,.adv-x,.patch,.search input,.threat,.src,.chip,.pbadge,.mu button,.copyrow button{border-radius:3px!important}
+.modal .sc-box{border-radius:3px}#info .sc-x,.modal [data-infoclose],.modal [data-scclose]{border-radius:3px!important}
+/* a switch is a slot with a cut corner and a tile in it */
+.hsw::before{clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}.hsw u{clip-path:polygon(0 0,100% 0,100% calc(100% - 6.400px),calc(100% - 6.400px) 100%,0 100%)}
+.hsw::after{clip-path:polygon(var(--a) var(--t),var(--b) var(--t),var(--b) calc(100% - var(--t) - var(--c)),calc(var(--b) - var(--c)) calc(100% - var(--t)),var(--a) calc(100% - var(--t)))}
+/* words at the foot of a short list stand on their own ink, whatever light is behind them */
+.foot,.grid-div{position:relative;isolation:isolate}.foot::before,.grid-div::before{content:"";position:absolute;z-index:-1;inset:-10px -14px;pointer-events:none;background:linear-gradient(90deg,transparent,rgb(5 10 20/.86) 14px calc(100% - 14px),transparent);-webkit-mask:linear-gradient(transparent,#000 10px calc(100% - 10px),transparent);mask:linear-gradient(transparent,#000 10px calc(100% - 10px),transparent)}
+.foot{color:#A9B6C8;text-shadow:0 1px 3px #02060E}
+/* an item, explained */
+#gpop .ip-h{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid rgb(201 164 98/.3)}#gpop .ip-h strong{font:700 1.02rem/1.15 var(--f-display);letter-spacing:.02em}#gpop .ip-h > b{color:#F1DDB0;font-variant-numeric:tabular-nums}#gpop .ip-h img{border-radius:3px}
+#gpop .ip-s{display:grid;gap:3px;margin-top:8px}#gpop .ip-s span{color:#C9D1DC}#gpop .ip-s b{display:inline-block;min-width:3.2em;color:#fff;font-variant-numeric:tabular-nums}#gpop .ip-w{display:block;margin-top:8px;color:#DCE3EC;text-wrap:pretty}#gpop .ip-w em{display:block;font:700 .8rem/1.3 var(--f-body);color:var(--gold-hi)}
+@media (min-width:1200px){.stabs[data-nm]::before{transform:translateX(var(--nm-x,0px))}}
+@media (max-width:899.98px){.hero.hh:not(.versus) .chips{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}}
+/* the page dissolves while its portrait flies home (melt in flow-hall.js): the words first, the metal round the portrait last */
+.melt :is(#panel > *:not(.hero),.hero > *:not(.hero-in,.ha),.hero-in > *:not(.pic),.hero:not(.hh) .hero-in){animation:hl-melt calc(var(--melt)*.42) ease-out both!important}.melt .hero .ha{animation:hl-melt calc(var(--melt)*.2) linear both!important}
+.melt .hero.hh .hero-in > .pic{box-shadow:0 0 0 rgb(0 0 0/0)!important;transition:box-shadow calc(var(--melt)*.96)}.melt .hero.hh .hero-in > .pic::before,.melt .hero.hh .hero-in > .pic::after{animation:hl-frame calc(var(--melt)*.96) linear both!important}
+@keyframes hl-melt{to{opacity:0}}@keyframes hl-frame{55%{opacity:1}to{opacity:0}}

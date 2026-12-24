@@ -38,6 +38,34 @@ rep('''<header class="hero" style="min-height:180px">${splashImg(c.id)}<div clas
 # in game: a seat holds the champion's upright picture
 rep('${fillPic(c)}<span class="fbadge"', '${fillPic(c)}<i class="rt-art" aria-hidden="true" style="background-image:${artOf(c.id)}"></i><span class="fbadge"')
 # a champion's own matchups speak the same way as Counters
-rep('<button type="button" class="mur" data-open="${o.id}" title="${esc(c.n)} wins', '<button type="button" class="mur" data-open="${o.id}" data-wr="${wr}" style="--art:${artOf(c.id)};--foe-art:${artOf(o.id)}" title="${esc(c.n)} wins')
+rep('<button type="button" class="mur" data-open="${o.id}" title="${esc(c.n)} wins', '<button type="button" class="mur" data-open="${o.id}" data-wr="${wr}" style="--art:${artOf(o.id)}" title="${esc(c.n)} wins')
 # a keystone's name stays on one line, however long it is
 rep('<span class="rp-n">${esc(on || "")}</span>', '<span class="rp-n"${kind === "ks" ? ` style="--n:${(on || "").length}"` : ""}>${esc(on || "")}</span>')
+
+# Swiftplay unless you chose otherwise
+rep('store.get("rcs.queue", "ranked") === "swift" ? "swift" : "ranked"', 'store.get("rcs.queue", "swift") === "ranked" ? "ranked" : "swift"')
+# why the first one isn't the one with the highest number. Both sides of every comparison are real: games played, and how often a path or a page is taken
+rep('const pairKey = (a, b)', '''const moreGames = (l, i, wr, g) => l.slice(i + 1).some(x => wr(x) > wr(l[i]) && g(l[i]) > g(x)) ? `<span class="rt-why">More games</span>` : "";
+const pairKey = (a, b)''')
+rep('<small>${fmtG(r.g)} games${favs.has(r.x.id) || favs.has(r.y.id) ? " · your main" : ""}</small>', '<small>${fmtG(r.g)} games${moreGames(l, i, x => x.wr, x => x.g)}${favs.has(r.x.id) || favs.has(r.y.id) ? " · your main" : ""}</small>')
+rep('const row = (r, i) => `<button class="dr"', 'const row = (r, i, l) => `<button class="dr"')
+rep('<small>${fmtG(x.g)} games</small></span>${wrBar(x.wr)}', '<small>${fmtG(x.g)} games${l ? moreGames(l, i, x => x.wr, x => x.g) : ""}</small></span>${wrBar(x.wr)}')
+rep('const prow = (x, big) =>', 'const prow = (x, big, i, l) =>')
+rep('main.rows.slice(0, 6).map(x => prow(x, true))', 'main.rows.slice(0, 6).map((x, i, l) => prow(x, true, i, l))')
+rep('x.rows.slice(0, 4).map(r => prow(r, false))', 'x.rows.slice(0, 4).map((r, i, l) => prow(r, false, i, l))')
+rep('picks = [...mine, ...top].map(p => ({ c: p.c, why: `${fmtG(p.x.g)} games`, wr: p.x.wr }));', 'picks = [...mine, ...top].map((p, i, l) => ({ c: p.c, why: `${fmtG(p.x.g)} games`, more: favs.has(p.c.id) ? "" : moreGames(l, i, x => x.x.wr, x => x.x.g), wr: p.x.wr }));')
+rep('const row = ({ c, why, wr }) =>', 'const row = ({ c, why, wr, more }) =>')
+rep('<span class="why">${esc(why)}</span></span>${favs.has(c.id)', '<span class="why">${esc(why)}${more || ""}</span></span>${favs.has(c.id)')
+# plain words
+rep('b.pure ? "Damage only" : b.own ? (b.off ? "Experimental" : "Rift\'s own")', 'b.pure ? "All damage" : b.own ? (b.off ? "Experimental" : "Made by Rift")')
+rep('<span class="est">Damage only</span>', '<span class="est">All damage</span>')
+rep('"Experimental" : "Rift\'s own path"', '"Experimental" : "Made by Rift"')
+rep('const swapsOf = v =>', '''const WHEN = { "tanks": "If they have tanks", "tanky team": "If most of them are tanks", "tanky front line": "If they have tanks in front", "armor stackers": "If they build a lot of armor", "stacking armor": "If they build a lot of armor", "magic resist": "If they build magic resist", "lots of healing": "If they heal a lot", "heavy ap": "If most of their damage is magic", "heavy magic damage": "If most of their damage is magic", "heavy physical damage": "If most of their damage is physical", "burst damage": "If they can kill you in a second", "heavy burst": "If they can kill you in a second", "assassins on you": "If an assassin goes for you", "fed assassin": "If their assassin is ahead", "fed carry": "If their strongest damage dealer is ahead", "divers": "If they jump on you", "dashers": "If they dash a lot", "crit carries": "If they rely on critical hits", "auto-attackers": "If they rely on basic attacks", "hard cc on carry": "If they stun your main damage dealer", "lots of crowd control": "If they stun and slow a lot", "pick comps": "If they catch people alone", "long fights": "If fights last long", "kiting": "If they keep backing away from you", "kiting ranged": "If ranged champions keep backing away from you", "control wards on you": "If they keep finding you with Control Wards", "grievous wounds on you": "If they cut your healing" };
+const whenSay = w => WHEN[w.toLowerCase()] || `If they have ${w.charAt(0).toLowerCase() + w.slice(1)}`;
+const swapsOf = v =>''')
+rep('<span class="w">If they have ${esc(w.charAt(0).toLowerCase() + w.slice(1))}</span>', '<span class="w">${esc(whenSay(w))}</span>')
+rep('<span class="keycap" title="Basic attack">AA</span>', '<span class="keycap hit" title="Basic attack">Hit</span>')
+rep('"Best for this game", best ? `For ', '"Best for this game", best ? `<span class="rt-fit">Fits their team</span><span class="sr">For ')
+rep('`these ${foes.length} enemies`}` : foes.length && bestHold', '`these ${foes.length} enemies`}</span>` : foes.length && bestHold')
+rep('<p class="note">${kr ? `${esc(v.k)} with', '<p class="note">${kr ? `${(st.keys || []).every(k => k[2] <= kr[2]) ? `<b>Most used.</b> ` : ""}${esc(v.k)} with')
+rep('[pinned[c.id] === x.id ? "Your build" : bStat(x), ""]', '[pinned[c.id] === x.id ? "Your build" : bStat(x) + (x === l[0] && x.n && l.some(y => y.n && y.n[0] > x.n[0]) ? l.every(y => !y.n || (y.n[2] || 0) <= (x.n[2] || 0)) ? " · most used" : l.every(y => !y.n || y.n[1] <= x.n[1]) ? " · more games" : "" : ""), ""]')
