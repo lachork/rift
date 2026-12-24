@@ -57,7 +57,7 @@ def build(k):
 def finish(k, P, F, out):
     x, y = frame(k); raw = P['rgb']
     # the stone nearest you on the left gets a little light on its face, so it reads as stone
-    p = P['pos']; near = (p[..., 0] > -36) & (p[..., 0] < -17) & (p[..., 1] > 25) & (p[..., 1] < 58) & (p[..., 2] > .3); g = 1 + 9 * smooth(.035, .004, lum(raw)) * near * np.where(P['gloss'][..., 0] > .35, .12, 1); raw = raw * g[..., None]; P = {**P, 'rgb': raw}
+    p = P['pos']; near = (p[..., 0] > -36) & (p[..., 0] < -17) & (p[..., 1] > 25) & (p[..., 1] < 58) & (p[..., 2] > .3); lift = 1.9 * smooth(.035, .004, lum(raw)) * near * smooth(0., 7., p[..., 2]) * np.where(P['gloss'][..., 0] > .35, .10, 1); raw = raw + (lift * lum(raw))[..., None] * np.array([.95, 1.15, 1.35]); P = {**P, 'rgb': raw}
     rgb = mist(k, P, tau=1 / 700., top=95, src=SEAM[0], line=SEAM[1:], near=(.007, .016, .027), glow=(.045, .13, .155), wide=.20, sk=.15, sheets=[(58, 3.5, .7, 30), (95, 6, .8, 44), (150, 9, .8, 60), (240, 15, .8, 90), (380, 24, .8, 130), (640, 45, .8, 240), (1500, 110, .6, 600)], far=8000)
     rgb = shafts(k, rgb, P, [(SEAM[0], v, 1) for v in (.12, .22, .32, .42)], .22, (.45, .9, 1.), far=560)
     rgb = edges(np.minimum(raw, 8), rgb, P['z']); c = grade(k, rgb, exposure=1.3, k_bloom=.05, floor=(.55, .95, .34))
