@@ -140,7 +140,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
 .nav,.stabs{display:none}
 @media (min-width:900px){
   .sg{display:contents}
-  body[data-view="sheet"] .sg > *{break-inside:avoid}
+  .sg > *{break-inside:avoid}
   body[data-view="sheet"] .sg > .rsec{break-inside:auto}.rp-t{break-inside:avoid}
   body[data-view="sheet"] .sheet-cols .rp,body[data-view="sheet"] .rp{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
   .only-phone{display:none!important}

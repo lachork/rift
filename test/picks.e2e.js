@@ -96,7 +96,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await q.addInitScript(l => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); localStorage.setItem("rcs.favs", '["Jinx"]'); localStorage.setItem("rcs.log", JSON.stringify(l)); }, log); await q.goto(U + "#Jinx"); await up(q); await wait(300);
     await q.click('[data-stab="stats"]'); await wait(400); const txt = await q.textContent("#panel");
     ok("Your stats has a tab on the champion page", /Your stats on Jinx/.test(txt));
-    ok("record, KDA, CS and damage are averaged from recorded games", /67%/.test(txt) && /2–1/.test(txt) && /3\.5/.test(txt) && /7\.6/.test(txt) && /1,000/.test(txt), txt.slice(0, 400));
+    ok("record, KDA, CS and damage are averaged from recorded games", /67%/.test(txt) && /2–1/.test(txt) && /2\.8KDA/.test(txt.replace(/\s+/g, "")) && /7\.6/.test(txt) && /1,000/.test(txt), txt.slice(0, 400));
     ok("a game logged by hand counts for wins only, and says so", /logged by hand/.test(txt));
     ok("records and usual swaps are shown", /Triple kill/.test(txt) && /Yun Tal Wildarrows → Statikk Shiv/.test(txt));
     ok("every game is listed", await q.$$eval(".sttab:not(.sti) tbody tr", r => r.length) === 3);

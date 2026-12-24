@@ -69,3 +69,19 @@ rep('"Best for this game", best ? `For ', '"Best for this game", best ? `<span c
 rep('`these ${foes.length} enemies`}` : foes.length && bestHold', '`these ${foes.length} enemies`}</span>` : foes.length && bestHold')
 rep('<p class="note">${kr ? `${esc(v.k)} with', '<p class="note">${kr ? `${(st.keys || []).every(k => k[2] <= kr[2]) ? `<b>Most used.</b> ` : ""}${esc(v.k)} with')
 rep('[pinned[c.id] === x.id ? "Your build" : bStat(x), ""]', '[pinned[c.id] === x.id ? "Your build" : bStat(x) + (x === l[0] && x.n && l.some(y => y.n && y.n[0] > x.n[0]) ? l.every(y => !y.n || (y.n[2] || 0) <= (x.n[2] || 0)) ? " · most used" : l.every(y => !y.n || y.n[1] <= x.n[1]) ? " · more games" : "" : ""), ""]')
+
+# the lists that get light in their rows say so themselves, so nothing has to be marked (and laid out again) afterwards
+rep('<div class="cf-list" style', '<div class="cf-list rt-own" style')
+rep('<div class="drl">', '<div class="drl rt-own">', 2)
+rep('return `<div class="mul">${rows.map(([n, wr, g])', 'return `<div class="mul rt-own">${rows.map(([n, wr, g])')
+rep('<div class="mul">${main.rows', '<div class="mul rt-own">${main.rows', 2)
+rep('<div class="mul">${x.rows', '<div class="mul rt-own">${x.rows')
+
+# a champion's page builds only the tab you look at. The other five are made when you go there, so opening a page never waits for them
+_s = h.index('<div class="sg" data-g="build">'); _e = h.index('    </div>`;\n}', _s); _t = h[_s:_e]
+for _k, _n in (('build', 'runes'), ('runes', 'play'), ('play', 'lane'), ('lane', 'stats'), ('learn', None)):
+    _o = '<div class="sg" data-g="%s">' % _k; _i = _t.index(_o) + len(_o); _j = _t.rindex('</div>', 0, _t.index('<div class="sg" data-g="%s">' % _n) if _n else len(_t)); _t = _t[:_i] + '${sheetTab === "%s" ? `' % _k + _t[_i:_j] + '` : ""}' + _t[_j:]
+h = h[:_s] + _t + h[_e:]
+
+# Guardian's items have no picture in Riot's data. Where the picture stands alone they get their name on a small plate, where the name stands beside it nothing, and never an empty square
+rep('const itemIco = (n, d = 32) => ico("item", "itemMeta", n, d);', 'const itemIco = (n, d = 32) => A && !A.itemMeta[n] ? d < 34 ? `<span class="ico ico-0" aria-hidden="true"></span>` : `<span class="ico ico-t" style="min-width:${d}px;height:${d}px" aria-hidden="true">${esc(String(n).split(" ").pop())}</span>` : ico("item", "itemMeta", n, d);')

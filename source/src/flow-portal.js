@@ -9,7 +9,7 @@ const PORTAL = (() => {
   const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
   /* what is on the screen goes (:root.w-go) and comes back (w-in). Whoever asked last owns it, and it always comes back, also when a scene is thrown away half way */
   function go(host){ const me = ++owner; R.classList.remove("w-in"); R.classList.add("w-go"); if (host.closest(".cx")) bars(host); const eye = () => { if (me !== owner) return; if (!host.isConnected) { back(me); return; } setTimeout(eye, 60); }; setTimeout(eye, 60); return me; }
-  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; R.style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
+  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; document.querySelector(".wrap").style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
   const PLACE = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" };
   /* a main tab. in(): the page goes and the camera dives; it is resolved once nothing of the old page is left. out(): the new page rises out of the mist while the world is still arriving */
   function tab(want, dir, from){ if (!can() || !PLACE[want]) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); const me = go(e); WORLD.place(PLACE[want], { kind: "travel", dir, from });

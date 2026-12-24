@@ -45,10 +45,10 @@ h = h.replace('mark(); base(); weatherOf();', 'base(); mark(); weatherOf();')
 rep('fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style; s.setProperty("--nm-x", px(x - 134)); s.setProperty("--nm-y", px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2)); s.setProperty("--nm-s", (fs / 21).toFixed(3)); s.setProperty("--nm-h", px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0)));', 'fs = parseFloat(getComputedStyle(h).fontSize), s = wrap.style, V = { "--nm-x": px(x - 134), "--nm-y": px(y + h.offsetHeight / 2 - H.offsetHeight - t.offsetHeight / 2), "--nm-s": (fs / 21).toFixed(3), "--nm-h": px(H.offsetHeight - (parseFloat(getComputedStyle(t).top) || 0)) }; for (const k in V) if (s.getPropertyValue(k) !== V[k]) s.setProperty(k, V[k]);')
 # opening a page puts it at its top before the page is told it is a page; route() does it for a new champion anyway
 rep('{ document.body.dataset.view = v; if (v === "sheet") wrap.scrollTop = 0; }', '{ document.body.dataset.view = v; }')
-# the root's colours, realm picture and place come from three systems within one press. Every write there makes the browser work the whole page out again, so they are written together, once, in the next frame
-rep('const norm = t => String(t).toLowerCase()', """const ROOTS = (() => { let q = null, t = 0; const go = () => { if (!q) return; clearTimeout(t); const l = q; q = null; const R = document.documentElement; for (const [k, v] of l) { if (k === "place") { if (R.dataset.place !== v) R.dataset.place = v; } else if (v == null) R.style.removeProperty(k); else if (R.style.getPropertyValue(k) !== v) R.style.setProperty(k, v); } }, put = (k, v) => { if (!q) { q = new Map(); requestAnimationFrame(go); t = setTimeout(go, 150); } q.set(k, v); }; return { setProperty: (k, v) => put(k, String(v)), removeProperty: k => put(k, null), place: p => put("place", p) }; })();
+# the root's colours, realm picture and place come from three systems within one press. Every write there makes the browser work the whole page out again, so they are written together, once, as soon as the press has run: in the same picture as the page itself, not in the one after it
+rep('const norm = t => String(t).toLowerCase()', """const ROOTS = (() => { let q = null; const go = () => { const l = q; q = null; const R = document.documentElement; for (const [k, v] of l) { if (k === "place") { if (R.dataset.place !== v) R.dataset.place = v; } else if (v == null) R.style.removeProperty(k); else if (R.style.getPropertyValue(k) !== v) R.style.setProperty(k, v); } }, put = (k, v) => { if (!q) { q = new Map(); queueMicrotask(go); } q.set(k, v); }; return { setProperty: (k, v) => put(k, String(v)), removeProperty: k => put(k, null), place: p => put("place", p) }; })();
 const norm = t => String(t).toLowerCase()""")
-for a, b in [('R.style.setProperty("--ae-', 'ROOTS.setProperty("--ae-'), ('worn = s ? id : null; const S = R.style;', 'worn = s ? id : null; const S = ROOTS;'), ('R.dataset.place = p; if (files', 'ROOTS.place(p); if (files'), ('R.style.setProperty("--wp"', 'ROOTS.setProperty("--wp"'), ('R.style.removeProperty("--wp")', 'ROOTS.removeProperty("--wp")')]:
+for a, b in [('worn = s ? id : null; const S = R.style;', 'worn = s ? id : null; const S = ROOTS;'), ('R.dataset.place = p; if (!files)', 'ROOTS.place(p); if (!files)')]:
     if a not in h: print('hall.py: not found, left as it is:', a)
     h = h.replace(a, b)
 
@@ -84,5 +84,20 @@ rep('to{transform:none}}@keyframes pgon', 'to{transform:translateX(var(--nm-x,0p
 
 # the patch button and the messages that grow out of it: the same plate with one cut corner, not a stretched hexagon
 rep('const A = top ? [[(x0 + x1) / 2, y0], [x1 - cx, y0], [x1, y0 + ch], [x1, y1 - ch], [x1 - cx, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y0 + ch], [x1 - cx, y0], [x0 + cx, y0], [x0, y0 + ch], [x0, m]];\n    const B = top ? A.map(([x, y]) => [x0 + x1 - x, y]) : A.map(([x, y]) => [x, y0 + y1 - y]), g = l => l.map(p => p.map(f)); const a = half(g(A), 5), b = half(g(B), 5); ', 'const c = Math.min(9, (y1 - y0) / 3), A = top ? [[(x0 + x1) / 2, y0], [x1, y0], [x1, y1 - c], [x1 - c, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y0], [x0, y0], [x0, m]], B = top ? [[(x0 + x1) / 2, y0], [x0, y0], [x0, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y1 - c], [x1 - c, y1], [x0, y1], [x0, m]], g = l => l.map(p => p.map(f)); const a = half(g(A), 3), b = half(g(B), 3); ')
-# RITE's rows: a list measured while hidden has no rows yet, and the next look at it read the first one (RITE may guard this in its own file, then there is nothing to change)
-h = h.replace('S.P.c.parentNode === b && S.l[0].z.isConnected', 'S.P.c.parentNode === b && S.l[0] && S.l[0].z.isConnected')
+
+# ----- a rule that starts at the body and ends at a bare tag ("body[data-view] .hero img") makes the browser work out every img, span, svg and button on the page again whenever the body's mark changes, so at every press.
+# The same marks also stand on the panel and on the team section, and those rules start there: the same weight, only their own elements -----
+rep('document.body.dataset.tab = mode; document.body.dataset.q =', 'document.body.dataset.tab = mode; for (const e of [document.getElementById("panelWrap"), document.getElementById("gamesec")]) if (e && e.dataset.pt !== mode) e.dataset.pt = mode; document.body.dataset.q =')
+rep('if (document.body.dataset.view !== v) { document.body.dataset.view = v; }', 'for (const e of [document.getElementById("panelWrap"), document.getElementById("gamesec")]) if (e && e.dataset.pv !== v) e.dataset.pv = v; if (document.body.dataset.view !== v) { document.body.dataset.view = v; }')
+_near = 0
+def _scope(m):
+    global _near
+    s = m.group(0); sel = s[:-1]; tail = _re.sub(r':(?:not|has)\((?:[^()]|\([^()]*\))*\)', '', sel).rstrip()
+    if not _re.search(r'(?:^|[\s>+~(,])(?:img|h2|h3|svg|span|button)(?:::?[\w-]+(?:\([^()]*\))?|\)|,[\w ]+)*$', tail): return s
+    n = _re.sub(r'body\[data-view="(sheet|split)"\](?= (?:#panel|\.hero|\.sheet-cols|\.panel)\b)', r'div[data-pv="\1"]', sel)
+    n = _re.sub(r'body\[data-tab="game"\](?= #panel\b)', 'div[data-pt="game"]', n)
+    n = n.replace('body[data-tab="game"][data-view="list"] #gamesec', 'section#gamesec[data-pt="game"][data-pv="list"]')
+    _near += n != sel; return n + s[-1]
+_a, _b = h.index('<style'), h.rindex('</style>')
+h = h[:_a] + _re.sub(r'(?:[^{},()]|\((?:[^(){}]|\((?:[^(){}]|\([^(){}]*\))*\))*\))*body\[data-(?:view|tab)(?:[^{},()]|\((?:[^(){}]|\((?:[^(){}]|\([^(){}]*\))*\))*\))*[{,]', _scope, h[_a:_b]) + h[_b:]
+if _near < 14: sys.exit('EDIT FAILED: rules moved from the body to the panel: %d' % _near)

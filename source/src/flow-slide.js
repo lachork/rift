@@ -42,7 +42,7 @@ const SLIDE = (() => {
       if (a && box.id === "roles") { s.from = getComputedStyle(a.el).getPropertyValue("--rc").trim() || "#C8AA6E"; } s.far = Math.max(1, Math.abs((s.e.l.x + s.e.r.x - s.home.l - s.home.r) / 2)); send(s); if (s.run) paint(s); }
     for (const [k, s] of S) if (!here.has(k)) { if (s.run) s.run(); S.delete(k); } }
   const boxy = m => m.type === "attributes" ? m.target.parentElement && m.target.parentElement.matches(BOX) : m.target.nodeType === 1 && [...m.addedNodes, ...m.removedNodes].some(n => n.nodeType === 1) && !m.target.closest("#fx,button");
-  new MutationObserver(l => { if (l.some(boxy)) look(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  /* just before the next picture, once the whole press has been written: measuring in the middle of it laid the page out twice */ let lq = 0; const lookSoon = () => { if (!lq) lq = requestAnimationFrame(() => { lq = 0; look(); }); }; new MutationObserver(l => { if (l.some(boxy)) lookSoon(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
   const stateOf = box => { for (const s of S.values()) if (s.box === box) return s; look(); for (const s of S.values()) if (s.box === box) return s; return null; };
   /* ready to be pushed from where it rests */
   const wake = s => { if (s.run) return !!s.home; measure(s); if (!s.home) return false; for (const q of ED) if (!s.held || !s.e[q]) s.e[q] = { x: s.home[q], v: 0 }; s.held = true; return true; };

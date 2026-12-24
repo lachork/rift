@@ -126,7 +126,7 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 .list-tools .mainschip + .roles{padding-left:8px!important;margin-left:2px!important;border-left:1px solid var(--line)!important}
 @media (pointer:coarse){.list-tools .mainschip{min-height:44px}}
 /* Games: its own page, nothing else from the list */
-body[data-tab="games"] .col > :not(#gamessec){display:none!important}
+/* named one by one: "everything but" on the body made the browser work out every element of the page again at each change of tab */ body[data-tab="games"] .col > :is(#gamesec,#hall,#welcome,.pchg-slot,#recentsec,#bansec,#list-h,#hint,.duobest,#tools,.list-top,#easybar,#grid,#qmore,#profsec,.pc-row,#back,#panel){display:none!important}
 body[data-tab="games"] .panel-wrap{display:none!important}
 body[data-tab="games"] .wrap{grid-template-columns:minmax(0,1fr)!important}
 .games{max-width:1200px;margin:0 auto;padding:8px 0 24px;width:100%}
