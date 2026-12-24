@@ -116,15 +116,17 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   /* ----- a panel: a canvas in a box. paint(K, t, dt, live) draws it with either painter ----- */
   const panels = new Set(); let scale = 1, slow = 0;
   function panel(cls, paint, o = {}){
-    const c = document.createElement("canvas"), g = c.getContext("2d"), pad = o.pad == null ? 40 : o.pad; c.className = "rt-c " + cls; c.setAttribute("aria-hidden", "true"); let host = null, w = 0, h = 0, d = 1, hot = 0, last = 0, T = 0, ro = null, bw = 0, bh = 0, stale = true, due = 0;
+    const c = document.createElement("canvas"), g = c.getContext("2d"), pad = o.pad == null ? 40 : o.pad; c.className = "rt-c " + cls; c.setAttribute("aria-hidden", "true"); let host = null, w = 0, h = 0, d = 1, hot = 0, last = 0, T = 0, ro = null, bw = 0, bh = 0, stale = true, due = 0, end = 0, st = 0;
+    /* at rest a panel shows its last settled picture. That picture is made here, once, a moment after the last thing happened: whatever order the page was redrawn in and whichever steps of a sequence were dropped on the way, the canvas is put back in its box, measured again and drawn as it stands */
+    const settle = () => { st = 0; if (!host || !host.isConnected) return; if (c._flow && c._flow.run) { arm(); return; } if (c.parentNode !== host) host.append(c); stale = true; P.draw(T, 0); }, arm = () => { clearTimeout(st); st = setTimeout(settle, Math.max(0, (c._flow && c._flow.run ? Math.max(end, hot) : end) - now()) + 120); };
     const P = { c, get host(){ return host; }, pad, get w(){ return w; }, get h(){ return h; },
-      heat(ms){ hot = Math.max(hot, now() + ms); if (!c._flow && host && c.isConnected) FLOW.loop(c, tick, 60); else if (c._flow) c._flow.start(); if (!alive() && !due) due = requestAnimationFrame(() => { due = 0; P.draw(0, 0); }); },
+      heat(ms){ hot = Math.max(hot, now() + ms); end = Math.max(end, now() + ms); arm(); if (!c._flow && host && c.isConnected) FLOW.loop(c, tick, 60); else if (c._flow) c._flow.start(); if (!alive() && !due) due = requestAnimationFrame(() => { due = 0; P.draw(0, 0); }); },
       still(){ hot = 0; },
       fit(){ if (!host) return false; /* the size is read when the box is new or the browser says it changed, not at every picture: a read in the middle of a frame works the page out twice */ if (stale || !ro) { bw = host.offsetWidth; bh = host.offsetHeight; stale = false; } const x = bw + pad * 2, y = bh + pad * 2; if (x < 2 * pad + 8 || y < 2 * pad + 8) return false; const z = Math.min(window.devicePixelRatio || 1, 2), q = Math.min(z, Math.sqrt((o.max || 11e5) / (x * y))) * (alive() ? scale : 1); if (x !== w || y !== h || Math.abs(q - d) > .01) { w = x; h = y; d = q; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); c.style.cssText = `left:${-pad}px;top:${-pad}px;width:${w}px;height:${h}px`; } return true; },
       draw(t, dt){ if (!P.fit()) return; const L = alive() && KIT.make(), K = L ? KIT.live : KIT.still; K.T = t; K.begin(w, h, d, g); paint(K, t, dt, !!L); if (L) g.setTransform(1, 0, 0, 1, 0, 0); K.end(g); },
       back(){ if (!host || !host.isConnected) return; if (c.parentNode !== host) host.append(c); if (P.art && P.art.parentNode !== host) host.append(P.art); },
-      into(b){ if (host !== b) { stale = true; hot = Math.max(hot, now() + 2600); } host = b; if (c.parentNode !== b) { b.append(c); if (ro) { ro.disconnect(); ro.observe(b); } else if (window.ResizeObserver) { ro = new ResizeObserver(() => { stale = true; if (!host || !c.isConnected) return; if (o.moved) o.moved(); if (!c._flow || !c._flow.run) P.draw(T, 0); }); ro.observe(b); } } panels.add(P); if (!c._flow) { last = 0; FLOW.loop(c, tick, 60); } return P; },
-      out(){ host = null; c.remove(); panels.delete(P); if (ro) ro.disconnect(), ro = null; } };
+      into(b){ if (host !== b) { stale = true; hot = Math.max(hot, now() + 2600); } host = b; if (c.parentNode !== b) { b.append(c); if (ro) { ro.disconnect(); ro.observe(b); } else if (window.ResizeObserver) { ro = new ResizeObserver(() => { stale = true; if (!host || !c.isConnected) return; if (o.moved) o.moved(); if (!c._flow || !c._flow.run) P.draw(T, 0); }); ro.observe(b); } } panels.add(P); if (!c._flow) { last = 0; FLOW.loop(c, tick, 60); } P.heat(0); /* whoever takes a box gets one picture of it, also when nothing in it moves */ return P; },
+      out(){ clearTimeout(st); st = 0; host = null; c.remove(); panels.delete(P); if (ro) ro.disconnect(), ro = null; } };
     /* it draws only while something happens (heat). Then it keeps its last picture and stops until the next event: nothing is drawn, and nothing copied, for a page that stands still. Late pictures make it coarser, for good */
     function tick(t, dt){ T = t; if (!alive()) { P.draw(0, 0); return false; } const n = now(), busy = n < hot; const gap = last ? n - last : 16; last = n; if (busy && gap > 42 && gap < 400) { if (++slow > 14 && scale > .5) { scale *= .75; slow = 0; } } else if (slow) slow -= .2; P.draw(t, Math.min(.05, gap / 1000)); if (!busy) return false; }
     return P; }
@@ -349,8 +351,11 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   parts.push(HALLS.sync);
   let busy = false; function sync(){ if (busy) return; busy = true; try { for (const f of parts) f(); } finally { busy = false; seen.takeRecords(); } }
   /* the page has changed. Before the next picture every canvas a redraw took out goes back where it was (writes only); what is new is measured right after that picture, when the page has been laid out and asking costs nothing */
-  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; for (const p of panels) p.back(); setTimeout(sync, 0); }); };
+  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; for (const p of panels) p.back(); setTimeout(() => { sync(); later(); }, 0); }); };
+  /* a page can be redrawn, hidden for a moment and shown again in ways nobody announces (a class on the page, a style). So after the page has changed it is looked at twice more, half a second and two seconds later, and then left alone */
+  let l1 = 0, l2 = 0; const later = () => { clearTimeout(l1); clearTimeout(l2); l1 = setTimeout(sync, 500); l2 = setTimeout(sync, 2000); };
   const seen = new MutationObserver(soon); const main = document.querySelector("main") || document.body; seen.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "hidden", "data-open", "open"] });
+  for (const e of [document.getElementById("panelWrap"), document.body]) if (e) new MutationObserver(soon).observe(e, { attributes: true, attributeFilter: ["class", "data-view", "data-open", "data-tab"] });
   addEventListener("load", () => setTimeout(sync, 0)); setTimeout(sync, 0);
   return { sync, KIT, strand, panel, sparks, spot, css, has: li => !!(li.closest && li.closest(".rt-own,.rt-forge")) };
 })();
