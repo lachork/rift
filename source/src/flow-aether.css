@@ -24,8 +24,7 @@
 }
 @media (forced-colors:active){:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
 /* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
-#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
-#intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}
+#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){visibility:hidden}#intro.gl .in-p{visibility:hidden;transition:visibility 1ms .22s} /* hidden, not gone: they keep their time, so if the live picture has to give up they carry on from where they would be */
 /* a word explained: dark glass with a gold edge, like everything else, growing out of the word (the cream card was the one bright thing on the screen) */
 .gpop{background:rgb(9 20 38/.97);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 14px 40px rgb(0 0 0/.6),0 0 0 4px rgb(3 10 26/.35),inset 0 1px rgb(255 246 220/.10)}.gpop :is(b,strong){color:var(--gold-hi)}
 @media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}
