@@ -3,7 +3,7 @@
    that has to do with the page: it lets what is on the screen go quickly, holds still while the page is rebuilt, and brings the new page in over a world that has already changed.
    fx.js asks for one (PORTAL.scene, PORTAL.tab, PORTAL.clash) where it would otherwise slide a panel across. Without a graphics chip all of them return null and the panel slides, so nothing depends on this. */
 const PORTAL = (() => {
-  const R = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), wrap = document.querySelector(".wrap"); let gone = Date.now() - store.get("rcs.nogate", 0) < 7 * 864e5, owner = 0;
+  const R = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), wrap = document.querySelector(".wrap"); let gone = Date.now() - store.get("rcs.nogate3", 0) < 7 * 864e5, owner = 0;
   /* a scene is a film: the bar at the top goes too, and is back as soon as the page is */
   let film = null; const bars = host => { film = host; R.classList.add("w-scene"); const eye = () => { if (film !== host) return; if (host.isConnected) setTimeout(eye, 60); else unbar(); }; eye(); }, unbar = () => { film = null; R.classList.remove("w-scene"); };
   const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
@@ -36,7 +36,7 @@ const PORTAL = (() => {
  vec3 o=c*pow(f,13.)*.75*exp(-l*2.6)+c*exp(-l*9.)*.55*w+mix(c,vec3(1.),.8)*exp(-l*(170.-80.*uHit))*5.*w;float arc=pow(nz(vec2(p.x*.9+uT*.45,p.y*1.5-uT*.35)).z,22.)*exp(-l*6.);o+=mix(c,vec3(1.),.6)*arc*3.*uHit;return vec4(o*uG,0.);}`, { uHit: q.k, uG: q.g }); });
 
   /* a computer that couldn't keep up with them gets the sliding panels for a week. False if they weren't in use */
-  function tire(){ if (gone || !WORLD.on) return false; gone = true; store.set("rcs.nogate", Date.now()); return true; }
+  function tire(){ if (gone || !WORLD.on) return false; gone = true; store.set("rcs.nogate3", Date.now()); return true; }
   /* the picture and its realm, on the graphics chip before the press is over */
   const ready = (m, id) => { if (id) WORLD.preload(id); };
   return { scene, tab, tire, ready, clash, can };

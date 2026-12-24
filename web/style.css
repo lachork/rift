@@ -3123,16 +3123,17 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 }
 @media (forced-colors:active){:root.ae-up #panelWrap,:root.ae-up #panel{background:Canvas!important}}
 /* the opening (stage.js): the live picture takes the place of the drawn panels, beams and rings; the words and the sigil stay */
-#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){display:none}#intro.gl .in-p{animation:none;opacity:0;transition:opacity 1ms .22s}
-#intro.gl .in-word span{filter:drop-shadow(0 6px 22px rgb(0 0 0/.55))}
+#intro .in-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .2s}#intro.gl .in-gl{opacity:1}#intro.gl :is(.in-hex,.in-beam,.in-ring,.in-em,.in-crack){visibility:hidden}#intro.gl .in-p{visibility:hidden;transition:visibility 1ms .22s} /* hidden, not gone: they keep their time, so if the live picture has to give up they carry on from where they would be */
 /* a word explained: dark glass with a gold edge, like everything else, growing out of the word (the cream card was the one bright thing on the screen) */
 .gpop{background:rgb(9 20 38/.97);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 14px 40px rgb(0 0 0/.6),0 0 0 4px rgb(3 10 26/.35),inset 0 1px rgb(255 246 220/.10)}.gpop :is(b,strong){color:var(--gold-hi)}
 @media (min-width:900px){:root.ae-up .stabs:not(.stuck) button{text-shadow:0 1px 3px rgb(3 10 26/.9),0 0 12px rgb(3 10 26/.8)}}
+/* The small pictures (assets/world/s, about 20 KB each) are what is shown first and what stays without a graphics chip; the full paintings are only ever read by the living world. The hall's is named here so the
+   very first picture on a slow line doesn't wait for a script. */
 /* ===== The Fracture (flow-world.js). This file is what everybody gets: the same places as still paintings, dark enough to read over. Where the living world runs it lies on top of them ===== */
-body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,none) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,url(assets/world/s/hall.webp)) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
 :root[data-place="hall"]{--w-1:#0F2F44;--w-2:#050B16}:root[data-place="counter"]{--w-1:#2B1A24;--w-2:#070912}:root[data-place="duo"]{--w-1:#232B4A;--w-2:#070A16}:root[data-place="game"]{--w-1:#15283A;--w-2:#060B14}:root[data-place="stats"]{--w-1:#121A3C;--w-2:#05070F}:root[data-place="ember"]{--w-1:#3A150C;--w-2:#0B0708}:root[data-place="frost"]{--w-1:#1D3A52;--w-2:#070E18}:root[data-place="storm"]{--w-1:#14233F;--w-2:#060A13}:root[data-place="grove"]{--w-1:#12301F;--w-2:#060D0C}:root[data-place="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}:root[data-place="deep"]{--w-1:#07303C;--w-2:#040B12}:root[data-place="mist"]{--w-1:#173431;--w-2:#070D10}:root[data-place="astral"]{--w-1:#231648;--w-2:#07060F}:root[data-place="shade"]{--w-1:#1D1230;--w-2:#07060D}:root[data-place="forge"]{--w-1:#30200F;--w-2:#0A090B}:root[data-place="bloom"]{--w-1:#33183A;--w-2:#0A0712}:root[data-place="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
 /* a champion's page lies over the list, so it carries its realm itself */
-@media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,none) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
+@media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,url(assets/world/s/hall.webp)) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
 :root.w-on body::after{display:none}
 /* the living one. Behind the list; under an open champion page once that page has arrived (flow-aether.js: .ae-up) */
 #aether{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;background:#050A14}
@@ -3566,6 +3567,8 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 10 20/.6)}
 
 @media (forced-colors:active){.hc-f,.hc-l,.hc-e,.ha,.bar::before{display:none}.hc-a{inset:0}.modes>button[aria-pressed="true"]{outline:2px solid Highlight}.hs-n{color:CanvasText;background:none}}
+/* a phone has less dark round the title: its letters are a shade lighter there */
+@media (max-width:899.98px){.hero.hh .title{color:color-mix(in srgb,var(--tl) 84%,#fff)}}
 
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .live-cta{margin-bottom:10px;position:relative}
