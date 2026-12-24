@@ -6,6 +6,7 @@ on:
     paths: ['build/art/**', '.github/workflows/art3d.yml']
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: art3d-${{ github.sha }}
 jobs:
@@ -30,6 +31,9 @@ jobs:
       W: ${{ fromJSON(needs.plan.outputs.job).w }}
       SPP: ${{ fromJSON(needs.plan.outputs.job).spp }}
       PLACE: ${{ matrix.place }}
+      SS: ${{ fromJSON(needs.plan.outputs.job).ss || 1 }}
+      FROM: ${{ fromJSON(needs.plan.outputs.job).from || '' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,7 +42,12 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 libgomp1
           pip install -q --only-binary=:all: bpy==5.3.1 --extra-index-url https://download.blender.org/pypi/ numpy scipy pillow scikit-image opencv-python-headless OpenEXR
-      - run: python3 build/art/run.py "$PLACE" --w "$W" --spp "$SPP" --fg --out art-out
+      # with "from": a run number, the pictures of that run are finished again without rendering
+      - run: |
+          if [ -n "$FROM" ]; then
+            gh run download "$FROM" -n "raw-$PLACE" -D art-out; git fetch -q --depth 1 origin one/art-out; git show "FETCH_HEAD:w$W/$PLACE.json" > "art-out/$PLACE.json"
+            python3 build/art/run.py "$PLACE" --w "$W" --grade --out art-out
+          else python3 build/art/run.py "$PLACE" --w "$W" --spp "$SPP" --ss "$SS" --fg --out art-out; fi
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.place }}
