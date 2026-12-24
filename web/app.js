@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "8ed916adc13e") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "a70d44035650") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -7763,7 +7763,7 @@ const ISLE = (() => {
     const C = { el, g, view, V, top: false, get in(){ return view.querySelector(".is-in:not(.is-old)"); },
       draw(){ const w = Math.max(16, V.w.x), sq = lv() === 2 ? cl(Math.abs(V.w.v) / 9000, 0, .1) : 0, h = Math.max(12, V.h.x * (1 - sq)); el.style.width = w.toFixed(1) + "px"; el.style.height = h.toFixed(1) + "px"; el.style.transform = `translate3d(${(V.r.x - w).toFixed(2)}px,${(V.y.x + (V.h.x - h) / 2).toFixed(2)}px,0)`; paintGlass(g, w, h, C.top); },
       set(b){ for (const k in b) if (V[k]) { V[k].x = V[k].to = b[k]; V[k].v = 0; } C.draw(); },
-      to(b, s, f){ S = s; done = f || null; for (const k in b) V[k].to = b[k]; if (lv() < 2) { C.set(b); const d = done; done = null; if (d) d(); return; } if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
+      to(b, s, f){ S = s; done = f || null; for (const k in b) if (V[k]) V[k].to = b[k]; /* home() also says "gone", which is no spring */ if (lv() < 2) { C.set(b); const d = done; done = null; if (d) d(); return; } if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
       /* the light leaves the pill's side and runs both ways round, meeting at the far end */
       ignite(){ C.still(); if (lv() < 2) { light(g, 1); return; } ign = FLOW.now(); light(g, 0, 0); if (!run) { last = FLOW.now(); run = FLOW.job(tick); } },
       still(keep){ if (stopDrain) stopDrain(); stopDrain = null; g.classList.remove("run"); if (!keep) { ign = -1; g.classList.remove("spark"); } },
@@ -9539,7 +9539,9 @@ const HALL = (() => {
   const at = id => { const [x, y, w] = faceOf(id), t = tint(id); return `--fx:${((x + w / 2) / 1280).toFixed(4)};--fy:${((y + w / 2) / 720).toFixed(4)};--k:${clamp(Math.sqrt(.165 * 1280 / w), .74, 1.22).toFixed(3)};--ha:${t[0]};--hb:${t[1]}`; };
   const art = (id, seat = "") => has(id) ? `<div class="ha" aria-hidden="true"><img src="${cine(id)}" alt="" decoding="async">${seat}</div>` : "";
   /* the portrait itself, cut from the same painting, so it is the same face at every size and stays sharp when it grows */
-  const face = (c, d) => { if (!has(c.id)) return champPic(c, d); const [x, y, w] = faceOf(c.id); return `<span class="pic" style="width:${d}px;height:${d}px;border-radius:${Math.round(d * .18)}px;background:#0A1322 url('${cine(c.id)}') ${pc(x / (1280 - w))} ${pc(y / (720 - w))}/${pc(1280 / w)} auto no-repeat" aria-hidden="true"></span>`; };
+  const face = (c, d) => { if (!has(c.id)) return champPic(c, d); const [x, y, w] = faceOf(c.id); return `<span class="pic" style="width:${d}px;height:${d}px;border-radius:${Math.round(d * .18)}px;background-color:#0A1322;${under(c, d, `url('${cine(c.id)}')`, `${pc(1280 / w)} auto`, `${pc(x / (1280 - w))} ${pc(y / (720 - w))}`)}" aria-hidden="true"></span>`; };
+  /* Riot's small portrait lies under the cut from the painting, so there is a face while the painting loads, and when it never comes */
+  const under = (c, d, img, size, pos) => { const st = spriteStyle("champ", A ? A.idx[c.id] : null, d), v = k => (st.match(new RegExp(`background-${k}:([^;]+)`)) || [])[1]; return st ? `background-image:${img},${v("image")};background-size:${size},${v("size")};background-position:${pos},${v("position")};background-repeat:no-repeat` : `background-image:${img};background-size:${size};background-position:${pos};background-repeat:no-repeat`; };
 
   /* ----- a card: a painting in a frame. The portrait (.pic) is an empty square lying exactly over the painted face: it's what the flight measures ----- */
   function plate(c){
@@ -9549,7 +9551,7 @@ const HALL = (() => {
   const card0 = card; card = (c, fav) => { const s = card0(c, fav); if (mode === "game") return s; const a = s.indexOf(">", s.indexOf("aria-current=")) + 1, b = s.indexOf('<span class="nm">'), z = s.indexOf("</button>"), badge = (s.slice(a, b).match(/<span class="pbadge[^>]*>[^<]*<\/span>/) || [""])[0];
     return s.slice(0, a).replace('class="card', 'class="card hc') + `<span class="hc-in">${plate(c)}<span class="hc-t">${s.slice(b, z)}</span>${badge}</span>` + s.slice(z); };
   /* a card's own cut isn't there (an older copy, or offline before it was saved): the same cut out of the big painting */
-  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc || t.classList.contains("cut")) return; e.stopImmediatePropagation(); t.classList.add("cut"); t.style.visibility = ""; const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
+  addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "IMG" || !t.dataset.hc) return; e.stopImmediatePropagation(); if (t.classList.contains("cut")) { const m = t.parentElement, c = byId[t.dataset.hc]; if (m && c) { m.classList.add("bare"); m.innerHTML = champPic(c, 72); } return; } /* the big painting is missing too: the small portrait */ t.classList.add("cut"); t.style.visibility = ""; const p = t.nextElementSibling; if (p) { const [l, u, w] = p.dataset.cut.split(","); p.style.left = l; p.style.top = u; p.style.setProperty("--pw", w); } t.src = cine(t.dataset.hc); }, true);
 
   /* ----- who is on the stage ----- */
   const hall = document.getElementById("hall"), hs = document.getElementById("hs"); let cur = null, why = "", shown = false, near = true, from = null, hold = 0;
@@ -9577,7 +9579,13 @@ const HALL = (() => {
     if (y0 && change) { const d = y0 - hall.offsetHeight; if (d > 0) scrollTo(0, Math.max(0, scrollY - d)); }
     if (open && (!cur || !byId[cur])) { const f = first(); why = f[1]; feature(f[0], "auto"); } else if (open) feature(cur, "words"); if (change) world("fade");
   }
-  const grid0 = renderGrid; renderGrid = () => { sync(); grid0(); }; const favs0 = renderFavs; renderFavs = () => { favs0(); if (shown && cur) words(byId[cur]); };
+  const grid0 = renderGrid; renderGrid = () => { sync(); grid0(); }; const favs0 = renderFavs; renderFavs = () => { favs0(); if (shown && cur) words(byId[cur]); more(); };
+  /* more mains than the stage has room for: two arrows beside their title, there only when there is somewhere to go */
+  const favsec = document.getElementById("favsec"), mv = document.createElement("span"); mv.className = "fv-mv"; mv.hidden = true; mv.innerHTML = ["Earlier mains", "More mains"].map((n, i) => `<button type="button" aria-label="${n}" title="${n}" data-fvmv="${i ? 1 : -1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" aria-hidden="true"><path d="${i ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`).join(""); favsec.append(mv);
+  const favRow = () => favsec.querySelector(".fav-row"); let moreT = 0;
+  function more(){ if (moreT) return; moreT = requestAnimationFrame(() => { moreT = 0; const e = favRow(), over = !!e && shown && wide() && mode === "champ" && e.scrollWidth - e.clientWidth > 4; mv.hidden = !over; favsec.classList.toggle("over", over); if (!over) return; const [a, b] = mv.children, l = e.scrollLeft < 3, r = e.scrollLeft > e.scrollWidth - e.clientWidth - 3; a.setAttribute("aria-disabled", l); b.setAttribute("aria-disabled", r); }); }
+  mv.addEventListener("click", ev => { const b = ev.target.closest("[data-fvmv]"), e = favRow(), c = e && e.querySelector(".card"); if (!b || !c) return; const w = c.offsetWidth + 10; e.scrollBy({ left: +b.dataset.fvmv * Math.max(1, Math.floor((e.clientWidth - 28) / w)) * w, behavior: full() ? "smooth" : "auto" }); });
+  favsec.addEventListener("scroll", more, { passive: true, capture: true }); addEventListener("resize", more);
   /* the champion you have open is the one waiting on the stage when you come back */
   let stageT = 0, last1 = null; const panel0 = renderPanel; renderPanel = () => { panel0(); if (mode === "champ" && current) { why = ""; if (favs.has(current)) store.set("rcs.hall", current); page(); clearTimeout(stageT); stageT = setTimeout(() => { if (current && current !== cur && A) feature(current, "cut"); }, 700); /* once the page stands: it lies over the stage anyway */ } else if (paged) { clearTimeout(stageT); if (last1 && last1 !== cur && A && mode === "champ") feature(last1, "cut"); unpage(); } if (current) last1 = current; };
 

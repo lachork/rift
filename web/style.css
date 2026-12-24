@@ -3359,8 +3359,8 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hero .ha > img,.ha > img{--w:calc(var(--k,1)*max(100cqw,190cqh));position:absolute;inset:auto;width:var(--w);height:auto;max-width:none;object-fit:fill;left:calc(var(--tx)*100cqw - var(--w)*var(--fx,.5));top:calc(var(--ty)*100cqh - var(--w)*.5625*var(--fy,.3));transform-origin:calc(var(--fx,.5)*100%) calc(var(--fy,.3)*100%);
   -webkit-mask:linear-gradient(90deg,transparent 0,rgb(0 0 0/.5) 12%,#000 26%,#000 84%,transparent),linear-gradient(180deg,transparent 0,#000 7%,#000 66%,transparent 98%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent 0,rgb(0 0 0/.5) 12%,#000 26%,#000 84%,transparent),linear-gradient(180deg,transparent 0,#000 7%,#000 66%,transparent 98%);mask-composite:intersect}
 .hs-seat{--w:calc(var(--k,1)*max(100cqw,190cqh));position:absolute;background:none!important;width:calc(var(--w)*var(--fw));aspect-ratio:1;left:calc(var(--tx)*100cqw);top:calc(var(--ty)*100cqh);translate:-50% -50%;border-radius:18px}
-.hall-w .hs::before{opacity:.35}
-.hall-w .hs .ha > img,.hall-w .hs .ha::before,.hall-w .hero.hh .ha > img,.hall-w .hero.hh .ha::before{visibility:hidden} /* the world paints it instead */
+.hall-w.w-on .hs::before{opacity:.35}
+.hall-w.w-on .hs .ha > img,.hall-w.w-on .hs .ha::before,.hall-w.w-on .hero.hh .ha > img,.hall-w.w-on .hero.hh .ha::before{visibility:hidden} /* the world paints it instead */
 
 /* the hall itself, where the living world isn't on: brighter than the other places, because here the picture is what you came for */
 :root[data-place="hall"] body[data-tab="champ"]::after{background:linear-gradient(180deg,rgb(3 8 18/.1),rgb(3 8 18/.2) 50%,rgb(3 8 18/.5)),var(--wp,none) 50% 0/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
@@ -3461,11 +3461,11 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 /* phones: a champion's page opens on their picture too, a quarter of the screen, and the build still starts above the middle */
 @media (max-width:899.98px){
   .hero.hh:not(.versus){min-height:clamp(236px,37vh,372px)!important;align-items:flex-end;background:none;overflow:visible}.hero.hh .ha{--tx:.62;--ty:.33;bottom:-60px;-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}.hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,122cqh))}
-  .hall-w .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
+  .hall-w.w-on .hero.hh:not(.versus)::after{opacity:.35}.hero.hh:not(.versus)::after{inset:0 0 -60px;background:linear-gradient(90deg,rgb(5 10 20/.76),rgb(5 10 20/.34) 42%,transparent 66%),linear-gradient(0deg,rgb(5 10 20/.95) 30%,rgb(5 10 20/.8) 50%,transparent 74%),linear-gradient(180deg,rgb(5 10 20/.5),transparent 28%)}
   .hero.hh:not(.versus) .hero-in{padding:0 max(14px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px))!important;gap:18px!important;align-items:flex-end!important}.hero.hh:not(.versus) .hero-in > .pic{width:64px!important;height:64px!important;border-radius:14px!important}.hero.hh .hero-in > .pic::before{inset:-6px;border-radius:19px}.hero.hh .hero-in > .pic::after{border-radius:16px}
   .hero.hh:not(.versus) h2{font-size:min(2.9rem,calc(66vw/(var(--n,6)*.7)))!important;line-height:.95!important;white-space:nowrap}.hero.hh:not(.versus) .title{display:block;font-size:.92rem!important;margin-top:4px;padding:0!important}.hero.hh:not(.versus) .chips{margin-top:8px!important;gap:6px}
   #panel > .stabs{background:none;border-bottom:0;position:sticky;z-index:5}#panel > .stabs.stuck{background:#050A14}#panel > .stabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}#panel > .stabs button{color:#C3CBD6}#panel > .stabs button[aria-pressed="true"]{color:#fff}
-  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,rgb(6 12 23/.78),rgb(6 12 23/.9))}.hall-w #panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
+  .sheet-open #panel:not(.x){background:none}.sheet-cols{position:relative;z-index:1;background:linear-gradient(180deg,rgb(6 12 23/.86),rgb(5 10 20/.93) 120px)}#panel > .stabs:not(.stuck){background:linear-gradient(180deg,rgb(6 12 23/.78),rgb(6 12 23/.9))}.hall-w.w-on #panel > .stabs:not(.stuck){background:linear-gradient(180deg,transparent,rgb(6 12 23/.86))}
   .sheet-cols .sec h3{font:700 1.04rem/1.25 var(--f-display);letter-spacing:.02em;color:var(--mt-hi)}.sheet-cols .sg .sec + .sec,.sheet-cols .sg > * + *{border-top:0;background:linear-gradient(90deg,transparent,rgb(201 164 98/.3) 10%,rgb(201 164 98/.3) 90%,transparent) 0 0/100% 1px no-repeat}.skc h3 .order{font-family:var(--f-body)}
   .list-tools{margin-bottom:0}.list-tools .role-btn,.list-tools .ezmode{padding-inline:7px!important}
 }
@@ -3524,7 +3524,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
   body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 110px),transparent);mask:linear-gradient(#000 calc(100% - 110px),transparent);background:radial-gradient(66% 58% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
-  .hall-w body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
+  .hall-w.w-on body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
   body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1300px;gap:26px;align-items:flex-end;padding:0 20px 20px max(26px,calc(env(safe-area-inset-left,0px) + 140px - max(0px,(100vw/var(--z,1) - 1300px)/2)))!important}
   body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
   .hero.hh .title{margin-top:8px}.hero.hh .chips{margin-top:12px;gap:8px}
@@ -3562,7 +3562,7 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 
 /* the page dissolving round its portrait (HALL.melt) */
 #panelWrap.bare,#panelWrap.bare #panel{background:none!important;box-shadow:none!important;border-color:transparent!important;transition:none!important}#panelWrap.bare{overflow:visible!important}#panelWrap.bare .hero{background:none!important;overflow:visible!important}#panelWrap.bare .hero::after{opacity:0!important}
-.hall-w #panelWrap.bare .hero.hh .ha > img{visibility:visible}
+.hall-w.w-on #panelWrap.bare .hero.hh .ha > img{visibility:visible}
 
 /* ----- the top bar: ink over the picture, clear until something slides under it ----- */
 .bar{background:none;border-bottom:0;box-shadow:none}
@@ -3610,6 +3610,17 @@ button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 
 .melt :is(#panel > *:not(.hero),.hero > *:not(.hero-in,.ha),.hero-in > *:not(.pic),.hero:not(.hh) .hero-in){animation:hl-melt calc(var(--melt)*.42) ease-out both!important}.melt .hero .ha{animation:hl-melt calc(var(--melt)*.2) linear both!important}
 .melt .hero.hh .hero-in > .pic{box-shadow:0 0 0 rgb(0 0 0/0)!important;transition:box-shadow calc(var(--melt)*.96)}.melt .hero.hh .hero-in > .pic::before,.melt .hero.hh .hero-in > .pic::after{animation:hl-frame calc(var(--melt)*.96) linear both!important}
 @keyframes hl-melt{to{opacity:0}}@keyframes hl-frame{55%{opacity:1}to{opacity:0}}
+/* beside an open side panel the ink behind the filters ends with the list: it never lies over the panel */
+@media (min-width:900px){body[data-view="split"] .list-tools.pin::before,:root:not(.w-on) body[data-view="split"] .list-tools:not(.pin)::after{left:-100vw;right:-12px;width:auto}}
+/* the arrows for more mains */
+.fv-mv{display:none}
+@media (min-width:900px){
+  body[data-hall="open"][data-tab="champ"] .fv-mv:not([hidden]){display:flex;gap:6px;position:absolute;right:0;top:-9px}body[data-hall="open"][data-tab="champ"] #favsec.over > .label{justify-content:flex-start}
+  .fv-mv button{display:grid;place-items:center;width:36px;height:32px;padding:0;border:1px solid rgb(201 164 98/.5);border-radius:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);background:rgb(6 12 23/.94);color:#F1DDB0;cursor:pointer}.fv-mv svg{width:18px;height:18px}
+  .fv-mv button:hover{background:#17243B;color:#fff}.fv-mv button[aria-disabled="true"]{color:#66738A;border-color:rgb(201 164 98/.22);cursor:default}.fv-mv button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+  body[data-hall="open"][data-tab="champ"] #favsec.over .label{padding-right:92px}
+}
+@media (min-width:900px) and (pointer:coarse){.fv-mv button{width:46px;height:44px}body[data-hall="open"][data-tab="champ"] .fv-mv:not([hidden]){top:-22px}}
 
 .abt h4{margin-top:22px}.abt .fold{margin:0 0 16px}.abt-up{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .live-cta{margin-bottom:10px;position:relative}
