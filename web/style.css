@@ -3403,7 +3403,7 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 :root:not([data-fx="2"]) .hc .card-btn:hover .hc-in{transform:translateY(-3px)}
 .hc .star,#grid .hc.card:not(.big):not(.fav) .star,#grid:not(.bigs.bigs) .hc.card .star{top:5px;right:5px;width:30px;height:30px;background:rgb(4 9 18/.78);z-index:4}
 .card.hc{aspect-ratio:4/5} /* the card has its size before it is ever drawn, so the wall never shifts while you scroll */
-#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto none;overflow-clip-margin:34px}
+#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto none;overflow-clip-margin:34px}#grid .card.hc.far,#grid .card.far{content-visibility:hidden}
 /* the wall */
 @media (min-width:900px){body[data-wall] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:12px 10px}body[data-wall="big"] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}}
 .hc.big .nm{font-size:1.35rem}.hc.big .hc-t{padding-bottom:16px}.hc.big .rl,.hc.big .cwr{font-size:.92rem}.hc.big .cst{font-size:.88rem}
