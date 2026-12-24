@@ -33,8 +33,8 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 .hs::before{content:"";position:absolute;inset:0 0 -70px;z-index:1;pointer-events:none;background:radial-gradient(38% 78% at 9% 62%,rgb(5 10 20/.86),rgb(5 10 20/.6) 52%,transparent);-webkit-mask:linear-gradient(#000 calc(100% - 90px),transparent);mask:linear-gradient(#000 calc(100% - 90px),transparent)}
 .hs-in{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;padding:var(--bar-h,64px) max(16px,env(safe-area-inset-left,0px)) 22px}
 .hs-tx{max-width:min(36%,660px);min-width:0}
-.hs-n{margin:0 0 0 -.035em;font:800 min(8.4rem,14.4vh/var(--z,1),calc(min(35vw/var(--z,1),640px)/(var(--n,6)*.7)))/.92 var(--f-display);letter-spacing:-.012em;white-space:nowrap;background:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 14px rgb(2 6 14/.8))}
-.hs-tt{margin:8px 0 0;font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2);text-shadow:0 1px 8px #02060E}.hs-tt::first-letter{text-transform:uppercase}
+.hs-n{margin:0 0 0 -.035em;font:800 min(8.4rem,14.4vh/var(--z,1),calc(min(35vw/var(--z,1),640px)/(var(--n,6)*.7)))/.92 var(--f-display);letter-spacing:-.012em;white-space:nowrap;background:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 2px rgb(2 6 14/.7)) drop-shadow(0 3px 16px rgb(2 6 14/.85))}
+.hs-tt{margin:8px 0 0;font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2);text-shadow:0 1px 2px #02060E,0 0 10px #02060E,0 0 24px rgb(2 6 14/.8)}.hs-tt::first-letter{text-transform:uppercase}
 .hs-tg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .hs-do{margin:12px 0 0;font-size:1rem;line-height:1.4;color:#E6EAF0;text-shadow:0 1px 6px #02060E;text-wrap:pretty}.hs-do:empty{display:none}.hs-do b{color:var(--mt-hi);font-weight:700;margin-right:10px}
 .hs-go{margin:16px 0 0}
@@ -80,7 +80,7 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 :root:not([data-fx="2"]) .hc .card-btn:hover .hc-in{transform:translateY(-3px)}
 .hc .star,#grid .hc.card:not(.big):not(.fav) .star,#grid:not(:has(.card.big)) .hc.card .star{top:5px;right:5px;width:30px;height:30px;background:rgb(4 9 18/.78);z-index:4}
 .card.hc{aspect-ratio:4/5} /* the card has its size before it is ever drawn, so the wall never shifts while you scroll */
-#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto none;overflow-clip-margin:34px}
+#grid .card.hc{content-visibility:auto;contain-intrinsic-size:auto none;overflow-clip-margin:34px}#grid .card.hc.far,#grid .card.far{content-visibility:hidden}
 /* the wall */
 @media (min-width:900px){body[data-wall] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:12px 10px}body[data-wall="big"] #grid#grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}}
 .hc.big .nm{font-size:1.35rem}.hc.big .hc-t{padding-bottom:16px}.hc.big .rl,.hc.big .cwr{font-size:.92rem}.hc.big .cst{font-size:.88rem}
@@ -162,8 +162,8 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 
 /* ----- a champion's page. The picture runs across the whole window, up behind the top bar and on behind the first panels; the words stand at its foot ----- */
 .hero.hh{--tl:var(--soul-ink,color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2))}
-.hero.hh .title{font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:var(--tl);text-shadow:0 1px 8px #02060E}
-.hero.hh h2{letter-spacing:-.012em;background-image:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%)}
+.hero.hh .title{font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:var(--tl);text-shadow:0 1px 2px #02060E,0 0 10px #02060E,0 0 24px rgb(2 6 14/.8)}
+.hero.hh h2{letter-spacing:-.012em;background-image:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%);text-shadow:none;filter:drop-shadow(0 1px 2px rgb(2 6 14/.7)) drop-shadow(0 3px 16px rgb(2 6 14/.85))}
 .hero.hh .chip{border-color:rgb(201 164 98/.3)!important;border-left-color:var(--tc)!important}.hero.hh .wrc{font-family:var(--f-body)}
 .hero.hh .chip.good,.hero.hh .chip.ez-chip{--tc:var(--good)}.hero.hh .chip.bad,.hero.hh .chip.banc{--tc:var(--bad)}.hero.hh .chip.chgc{--tc:currentColor}.hero.hh .ez-chip{padding-left:11px}
 /* the ring the portrait lands in: bronze, engraved, a gap of dark between it and the face */
@@ -180,7 +180,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,35vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
-  body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 200px),transparent);mask:linear-gradient(#000 calc(100% - 200px),transparent);background:radial-gradient(66% 46% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
+  body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 110px),transparent);mask:linear-gradient(#000 calc(100% - 110px),transparent);background:radial-gradient(66% 58% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
   .hall-w body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
   body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1300px;gap:26px;align-items:flex-end;padding:0 20px 20px max(26px,calc(env(safe-area-inset-left,0px) + 140px - max(0px,(100vw/var(--z,1) - 1300px)/2)))!important}
   body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
@@ -191,7 +191,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] #panel > .stabs{top:var(--bar-h,64px);background:none;border-bottom:0;box-shadow:none;z-index:5;gap:4px;justify-content:flex-start;padding-inline:max(0px,calc(50% - 650px)) 0}
   body[data-view="sheet"] #panel > .stabs > button{transition:transform .34s var(--soft)!important}body[data-view="sheet"] #panel > .stabs.stuck{padding-inline:max(0px,calc(50% - 650px)) 0}body[data-view="sheet"] #panel > .stabs.stuck > button{transform:translateX(var(--st-x,0px))}
   body[data-view="sheet"] #panel > .stabs::after{content:"";position:absolute;left:max(20px,calc(50% - 630px));right:max(20px,calc(50% - 630px));bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}
-  #panel > .stabs button{min-height:54px;padding:0 20px;font:700 1.02rem/1 var(--f-display);letter-spacing:.04em;color:#C3CBD6;text-shadow:0 1px 6px #02060E}#panel > .stabs button:hover,#panel > .stabs button[aria-pressed="true"]{color:#fff}.stabs[data-slm]{--slo:#C3CBD6;--shi:#fff}
+  #panel > .stabs button{min-height:54px;padding:0 20px;font:700 1.02rem/1 var(--f-display);letter-spacing:.04em;color:#C3CBD6;text-shadow:0 1px 2px #02060E,0 0 9px #02060E,0 0 22px rgb(2 6 14/.8)}#panel > .stabs button:hover,#panel > .stabs button[aria-pressed="true"]{color:#fff}.stabs[data-slm]{--slo:#C3CBD6;--shi:#fff}
   body[data-view="sheet"] .sheet-cols .fold > summary > span:first-child{font-weight:700;color:#F2ECDD}.skc h3 .order{font-family:var(--f-body);letter-spacing:0}
   body[data-view="sheet"]:has(.stabs.stuck) .back{top:calc(var(--sat,0px) + var(--bar-h,64px) + 8px)!important;min-height:38px;padding-block:6px}
   body[data-view="sheet"] #panel > .stabs.stuck{background:#050A14}body[data-view="sheet"] #panel > .stabs.stuck::after{left:0;right:0}
@@ -243,3 +243,5 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 10 20/.6)}
 
 @media (forced-colors:active){.hc-f,.hc-l,.hc-e,.ha,.bar::before{display:none}.hc-a{inset:0}.modes>button[aria-pressed="true"]{outline:2px solid Highlight}.hs-n{color:CanvasText;background:none}}
+/* a phone has less dark round the title: its letters are a shade lighter there */
+@media (max-width:899.98px){.hero.hh .title{color:color-mix(in srgb,var(--tl) 84%,#fff)}}
