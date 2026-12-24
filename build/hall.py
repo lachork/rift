@@ -33,3 +33,5 @@ rep('t.classList.toggle("stuck", (y - off <= top + 1 || y < b) && ((w && w.scrol
 rep('if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap,', 'if (was.current) {} else if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap,')
 # a rune is a picture with an explanation: its name, the part before the colon, is what a screen reader says
 rep('if (n) e.setAttribute("aria-label", n); }', 'const m = n || (e.dataset.gx || "").split(":")[0]; if (m) e.setAttribute("aria-label", m); }')
+# cards round a landing place make room, but never the card it lands in: a face high in a tall card is far enough from its middle to have counted as a neighbour, and the card slid away from under the portrait
+rep('.map(([e, q]) => ({ e, dx: q.x - r.x, dy: q.y - r.y }))', '.filter(([, q]) => Math.abs(q.x - r.x) > q.width / 2 || Math.abs(q.y - r.y) > q.height / 2).map(([e, q]) => ({ e, dx: q.x - r.x, dy: q.y - r.y }))')
