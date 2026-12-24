@@ -3208,8 +3208,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 .rp-w .rp-h{font-size:.98rem;letter-spacing:.06em;gap:9px}
 .rp-w .rp-o{gap:0}.rp-w .rp-i{display:grid;place-items:center;width:50px;height:50px;flex:none}.rp-w .rp-i::before{inset:0}
 .rp-w .rp-i .ico{filter:grayscale(1) brightness(1.25);opacity:.42;transition:opacity .2s,filter .2s,transform .2s;box-shadow:0 0 0 1px rgb(150 170 200/.22)}.rp-w .rp-i:hover .ico{opacity:.95;filter:grayscale(.2) brightness(1.1)}
-.rp-w .rp-i.on .ico{opacity:1;filter:none;box-shadow:0 0 0 1.500px #0A1424,0 0 0 3px color-mix(in srgb,var(--tc) 78%,#fff 8%)}.rp-w .rp-i.on.rt-w .ico{opacity:.3;filter:grayscale(1);box-shadow:0 0 0 1px rgb(150 170 200/.22)}
-.rp-w .rp-r:has(.rt-w) .rp-n{opacity:.3}.rp-w .rp-r{gap:14px;min-height:62px}.rp-w .rp-n{font-size:1rem}
+.rp-w .rp-i.on .ico{opacity:1;filter:none;box-shadow:0 0 0 1.500px #0A1424,0 0 0 3px color-mix(in srgb,var(--tc) 78%,#fff 8%)}
+.rp-w .rp-r{gap:14px;min-height:62px}.rp-w .rp-n{font-size:1rem}
 /* the keystone: its name stands over it, large */
 .rp-w .rp-r.ks{gap:0;min-height:0;margin-bottom:12px}.rp-w .rp-r.ks .rp-n{grid-row:1;font-size:clamp(1.5rem,5.200cqi,2.100rem);line-height:1.1;font-weight:700;letter-spacing:.01em;color:#FFF3D6;margin:3px 0 16px;text-shadow:0 2px 14px #000}
 .rp-w .ks .rp-o{height:118px;align-items:center}.rp-w .ks .rp-i{width:56px;height:56px}.rp-w .ks .rp-i.on{width:112px;height:112px;margin-inline:2px}.rp-w .ks .rp-i.on .ico{border-radius:50%;background-color:#0A0F1B;box-shadow:0 0 0 2px #0A1424,0 0 0 4.500px color-mix(in srgb,var(--tc) 82%,#fff 14%),inset 0 -8px 18px rgb(0 0 0/.55)}
@@ -3231,9 +3231,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 .rt-forge .ico{border-radius:13px;box-shadow:0 0 0 2px #0A1220,0 0 0 3.500px #C9A45E,0 0 0 4.500px #4F3A1B,0 7px 0 3px #1B1409,0 8px 0 3.500px #5B4322,0 20px 22px -4px rgb(0 0 0/.9)!important;position:relative}
 .rt-forge .ico::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1.500px 0 rgb(255 246 220/.5),inset 0 -10px 16px -6px rgb(0 0 0/.6);background:linear-gradient(160deg,rgb(255 255 255/.2),transparent 34%)}
 .rt-forge .fin .ico,.rt-forge li:not(.corei) .ico{box-shadow:0 0 0 2px #0A1220,0 0 0 3px #8C7347,0 0 0 4px #3A2C17,0 6px 0 2.500px #17120A,0 7px 0 3px #44331C,0 16px 20px -4px rgb(0 0 0/.9)!important}.rt-forge .fin .ico{margin-top:4px}
-.rt-forge .ln{top:-12px;left:50%;margin-left:-48px;width:22px;height:22px;font-size:.84rem;font-family:inherit;font-weight:800;background:var(--rt-gold);color:#1A1205;box-shadow:0 0 0 2px #070D18,0 3px 6px #000}
+.rt-forge .ln{top:-12px;left:50%;margin-left:-48px;width:22px;height:22px;font-size:.84rem;font-family:inherit;font-weight:800;background:linear-gradient(180deg,#F1DDAE,#C9A45E);color:#1A1205;box-shadow:0 0 0 2px #070D18,0 3px 6px #000}
 :root[data-fx="2"] .rt-forge li:hover .ico,.rt-forge li:focus-visible .ico{transform:translateY(-9px) scale(1.09)}.rt-forge li:hover .ico::after{background:linear-gradient(160deg,rgb(255 255 255/.4),rgb(255 236 190/.08) 60%)}
-.rt-forge .rt-w > *{opacity:0}.rt-forge .rt-w::after{content:"";position:absolute;top:0;left:50%;width:64px;height:64px;margin-left:-32px;border-radius:13px;background:#040810;box-shadow:inset 0 3px 10px #000,inset 0 0 0 1px #4F3A1B}
+.rt-shard{z-index:-1!important}
 .rt-shard,.rt-take{position:absolute;border-radius:12px;pointer-events:none;z-index:3;display:block}
 .rt-take{border-radius:7px;box-shadow:0 0 0 1.500px #DFFBF8,0 0 12px rgb(18 220 203/.9);z-index:4}.rt-to .ico{opacity:.35}
 /* which place a swap takes, as a row of small marks */
@@ -3277,7 +3277,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is(.foes,.vsbar){max-width:1040px}#gamesec .foes{padding:0;gap:10px;background:none;box-shadow:none;border-radius:0}
 #gamesec .foe{aspect-ratio:auto;height:clamp(118px,19.5vh,186px);border-radius:14px;transition:transform .18s,box-shadow .2s,border-color .2s}
 /* an empty seat: cut into stone, its lane drawn large and faint */
-#gamesec .foe.empty{border:0;background:radial-gradient(90% 70% at 50% 0,color-mix(in srgb,var(--rc) 11%,transparent),transparent 75%),linear-gradient(180deg,#081222,#050B16);box-shadow:inset 0 0 0 1px rgb(110 138 178/.26),inset 0 6px 18px rgb(0 0 0/.75);gap:10px}#gamesec #gfoes .foe.empty{background:radial-gradient(90% 70% at 50% 100%,color-mix(in srgb,var(--rc) 11%,transparent),transparent 75%),linear-gradient(0deg,#081222,#050B16)}
+#gamesec .foe[data-slot="Top"]{--rc:var(--r-Top)}#gamesec .foe[data-slot="Jungle"]{--rc:var(--r-Jungle)}#gamesec .foe[data-slot="Mid"]{--rc:var(--r-Mid)}#gamesec .foe[data-slot="Bot"]{--rc:var(--r-Bot)}#gamesec .foe[data-slot="Support"]{--rc:var(--r-Support)}
+#gamesec .foe.empty{--sc:var(--rc,#8FA6C6);border:0;background:radial-gradient(90% 62% at 50% 0,color-mix(in srgb,var(--sc) 20%,transparent),transparent 78%),linear-gradient(180deg,rgb(11 21 38/.93),rgb(5 11 22/.95));box-shadow:inset 0 0 0 1px rgb(201 164 94/.5),inset 0 2px 0 rgb(241 221 174/.16),inset 0 8px 22px rgb(0 0 0/.6),0 14px 26px -14px #000;gap:10px}#gamesec #gfoes .foe.empty{background:radial-gradient(90% 62% at 50% 100%,color-mix(in srgb,var(--sc) 20%,transparent),transparent 78%),linear-gradient(0deg,rgb(11 21 38/.93),rgb(5 11 22/.95));box-shadow:inset 0 0 0 1px rgb(201 164 94/.5),inset 0 -2px 0 rgb(241 221 174/.16),inset 0 -8px 22px rgb(0 0 0/.6),0 14px 26px -14px #000}
 #gamesec .foe.empty .fr{flex-direction:column;gap:8px;font-size:.95rem}#gamesec .foe.empty .fr svg{width:30px;height:30px;opacity:.85}#gamesec .foe.empty .fadd{color:#B8C4D6}#gamesec .foe.empty:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1.500px #C9A45E,0 14px 24px -12px #000}#gamesec #gfoes .foe.empty:hover{transform:translateY(3px)}
 #gamesec .foe.empty.on{box-shadow:inset 0 0 0 2px var(--gold),0 0 22px rgb(217 185 114/.35)}
 /* a filled one */
@@ -3312,16 +3313,34 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 #panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(78px,1fr) minmax(96px,2fr) 66px}#panel .rt-own > .mur.dpr .mun-n{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}#panel .rt-own > .mur.dpr .fav-tag{margin:0;white-space:nowrap}
 @media (max-width:899.98px){#panel .rt-own > .mur.dpr{grid-template-columns:auto minmax(74px,1fr) minmax(80px,1.2fr) 58px}}
 @container (max-width:519px){.rt-forge > .upl{padding-left:16px}}
-/* wide: the perks stand beside the trees, so the whole page fits a short window under the tall header */
-@container (min-width:590px){.rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{grid-template-columns:254px minmax(0,1fr) 138px!important;grid-template-areas:"a n c" "a b c"!important;grid-template-rows:auto 1fr;gap:0 18px}.rp-w .ks .rp-i{width:48px}.rp-w .rp-c > .rp-t:first-child .rp-i{width:38px}.rp-w .rp-r:not(.ks,.pk){gap:10px}.rp-w .rp-n{overflow-wrap:normal;line-height:1.15}
- .rp-w .perks{grid-template-columns:minmax(0,1fr);margin-top:0;align-content:space-between;gap:0}.rp-w .perks .rp-h{order:0;margin:0 0 4px}.rp-w .perks .rp-src{font-size:.72rem;line-height:1.3;padding-left:10px}.rp-w .perks .rp-r{gap:3px}.rp-w .perks .rp-o{height:50px;padding:0 4px}.rp-w .perks .rp-i.on{width:48px;height:48px}.rp-w .perks .rp-n{font-size:.86rem;line-height:1.2;padding-left:10px}.rp-w .perks .rp-n small{font-size:.78rem;margin:0}
- .rp-w .rp-r{min-height:54px}.rp-w .rp-r.ks .rp-n{font-size:1.9rem;margin:1px 0 10px}.rp-w .ks .rp-o{height:112px}.rp-w .rp-r.ks{margin-bottom:6px}.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:54px}.rp-w .rp-c > .rp-t:first-child .rp-h{min-height:40px}.rp-w .rp-n{font-size:.95rem}
- .rp-w > .note{right:180px;width:calc(100% - 494px);font-size:.8rem;line-height:1.4;top:20px}}
-@container (min-width:590px){.rp-w > .rp{margin-block:-4px -2px}}
 /* matchups on a champion's page: two short lists side by side */
 #panel .sg[data-g="lane"] .rt-own > .mur{grid-template-columns:auto minmax(58px,1fr) minmax(62px,1.3fr) 56px;gap:8px;min-height:58px!important}#panel .sg[data-g="lane"] .rt-own > .mur .wrb{min-height:58px}#panel .sg[data-g="lane"] .rt-own > .mur .muv{font-size:1.05rem}
-@media (max-height:1000px){@container (min-width:590px){.rp-w .rp-h{font-size:.9rem}.rp-w .rp-r.ks .rp-n{font-size:min(1.75rem,calc(254px/(var(--n,8)*.6)));white-space:nowrap;margin:0 0 9px;line-height:1}.rp-w .ks .rp-o{height:102px}.rp-w .ks .rp-i.on{width:102px;height:102px}.rp-w .ks .rp-i.on .ico{scale:.96}.rp-w .rp-r,.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:47px}.rp-w .rp-r.ks{min-height:0;margin-bottom:5px}.rp-w .rp-i{height:44px}.rp-w .rp-r:not(.ks,.pk) .rp-i.on .ico{scale:.88}.rp-w .rp-c > .rp-t:first-child .rp-h{min-height:34px}.rp-w .perks .rp-o{height:44px}.rp-w .perks .rp-i.on{width:44px;height:44px}.rp-w .perks .rp-i.on .ico{scale:.9}.rp-w .perks .rp-src{font-size:.7rem;line-height:1.2}}
- .rp-w{padding-block:14px 10px}}
+/* words that stand straight on the painting */
+#gamesec .gs-sub > span + span,.rk-say{color:#DCE4EE;text-shadow:0 0 3px #02060D,0 1px 6px #02060D,0 0 16px #02060D}
+/* ----- runes on a wide page: two clear columns, like the phone's one column cut in two. Every row is icons, then its name; the second tree and the small perks share the right one ----- */
+@container (min-width:520px){.rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"a b" "a c"!important;grid-template-rows:auto 1fr;gap:0 46px}
+ .rp-w{padding:16px 24px 12px}.rp-w .rp-h,.rp-w .rp-c > .rp-t:first-child .rp-h{font-size:.92rem;min-height:26px;margin:0}.rp-w .rp-c > .rp-t:first-child{align-self:start}
+ .rp-w .rp-r,.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:52px;gap:14px;grid-template-columns:auto minmax(0,1fr)}.rp-w .rp-i,.rp-w .rp-c .rp-i{width:46px;height:46px}.rp-w .rp-r:not(.ks) .rp-i:not(.on) .ico{scale:.82}.rp-w .rp-r:not(.ks,.pk) .rp-i.on .ico{scale:.9}.rp-w .rp-n,.rp-w .rp-c > .rp-t:first-child .rp-n{font-size:1rem;line-height:1.15;overflow-wrap:normal}
+ .rp-w .rp-r.ks{grid-template-columns:minmax(0,1fr);min-height:0;margin:0 0 10px;gap:0}.rp-w .rp-r.ks .rp-n{font-size:min(1.9rem,calc(100cqw*.42/(var(--n,8)*.62)));white-space:nowrap;margin:2px 0 14px;line-height:1.05}.rp-w .ks .rp-o{height:108px}.rp-w .ks .rp-i{width:50px}.rp-w .ks .rp-i.on{width:112px;height:108px}.rp-w .ks .rp-i:not(.on) .ico{scale:.86}
+ .rp-w .perks{grid-template-columns:minmax(0,1fr);margin-top:12px;gap:0;align-self:end;position:relative!important}.rp-w .perks .rp-h{order:0;margin:0 0 2px 126px}.rp-w .perks .rp-r{min-height:42px;gap:12px;align-items:center;grid-template-columns:auto minmax(0,1fr)}.rp-w .perks .rp-o{height:40px;padding:0;background:none;box-shadow:none}.rp-w .perks .rp-i,.rp-w .perks .rp-i.on{width:38px;height:40px}.rp-w .perks .rp-i.on .ico{scale:.86}.rp-w .perks .rp-i:not(.on) .ico{scale:.9}.rp-w .perks .rp-n{padding:0;font-size:.92rem;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}.rp-w .perks .rp-n small{font-size:.84rem;margin:0}.rp-w .perks .rp-src{margin:2px 0 0 126px;font-size:.74rem;line-height:1.3}
+ .rp-w > .note{position:static;width:auto;text-align:left;margin:12px 0 0!important;padding-top:8px;border-top:1px solid rgb(201 164 98/.18);font-size:.82rem;line-height:1.35}.rp-w > .note b{color:var(--gold-hi)}
+ .rp-w .rp-i:not(.on) .ico{opacity:.34}}
+/* a short window under the tall header: the same page, closer together */
+@media (max-height:1000px){@container (min-width:520px){.rp-w{padding:10px 22px 7px}.rp-w .rp-h,.rp-w .rp-c > .rp-t:first-child .rp-h{min-height:22px;font-size:.88rem}.rp-w .rp-r.ks{margin-bottom:4px}.rp-w .rp-r.ks .rp-n{font-size:min(1.55rem,calc(100cqw*.42/(var(--n,8)*.62)));margin:0 0 8px}.rp-w .ks .rp-o{height:92px}.rp-w .ks .rp-i.on{width:98px;height:92px}.rp-w .ks .rp-i.on .ico{scale:.92}.rp-w .rp-r,.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:45px}.rp-w .rp-i,.rp-w .rp-c .rp-i{height:44px}.rp-w .rp-r:not(.ks,.pk) .rp-i.on .ico{scale:.82}.rp-w .perks{margin-top:4px}.rp-w .perks .rp-h{min-height:18px;font-size:.82rem}.rp-w .perks .rp-r{min-height:35px}.rp-w .perks .rp-o,.rp-w .perks .rp-i,.rp-w .perks .rp-i.on{height:35px}.rp-w .perks .rp-i.on .ico{scale:.76}.rp-w .perks .rp-src{font-size:.7rem;line-height:1.15;margin-top:0}.rp-w > .note{margin-top:7px!important;padding-top:4px;font-size:.78rem;line-height:1.25}}}
+/* ----- counters: only the answer's face, and the light ----- */
+#panel .cf-list.rt-own > [data-wr] .wrb::after,#panel .rt-own > .mur:not(.dpr) .wrb::after{content:none!important}#panel .cf-list.rt-own > [data-wr] .wrb::before,#panel .rt-own > .mur:not(.dpr) .wrb::before{inset:0!important;background-position:50% 27%;-webkit-mask-image:none;mask-image:none;filter:brightness(.92)}
+#panel .rt-own > .cf-row.haswr{grid-template-columns:auto minmax(0,1fr) auto minmax(120px,1.7fr) 68px}
+/* partners: the champion you look at is in the picture above, so a row shows the partner and the cord that ties them */
+#panel .rt-own > .dpr .wrb::before{content:none!important}#panel .rt-own > .dpr .wrb::after{inset:0 0 0 46%!important;background-position:50% 27%;-webkit-mask-image:linear-gradient(270deg,#000 62%,transparent);mask-image:linear-gradient(270deg,#000 62%,transparent)}
+/* why the first one isn't the highest number */
+.rt-why{display:inline-block;margin-left:7px;padding:0 6px;border-radius:3px;border:1px solid rgb(201 164 98/.4);color:var(--gold-hi);font:600 .74rem/1.5 var(--f-body);white-space:nowrap;vertical-align:1px}.gpicks .gbest:not([aria-disabled]) small{display:block!important}
+/* ----- in game before anybody is picked: scan is the one gold button, the seats are low, and the advisor fits under them ----- */
+.ln-vs{display:none!important}.vsbar.rt-line > span{padding:1px 10px;font-size:1.1rem}
+@media (min-width:900px){body[data-tab="game"][data-view="list"] #gamesec .foe{height:clamp(96px,12.5vh,140px)}body[data-tab="game"][data-view="list"] #gamesec .foe.empty{gap:6px}body[data-tab="game"][data-view="list"] #gamesec .foe.empty .fr{gap:4px}body[data-tab="game"][data-view="list"] #gamesec .foe.empty .fr svg{width:24px;height:24px}body[data-tab="game"][data-view="list"] .vsbar.rt-line{height:56px}body[data-tab="game"][data-view="list"] #gamesec .gs-sub{margin:14px auto 8px}
+ body[data-tab="game"][data-view="list"] #gamesec:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta){background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#A07C40)!important;border-color:#F6ECD4!important}body[data-tab="game"][data-view="list"] #gamesec:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta) :is(strong,svg,span span){color:#1A1205!important}}
+.keycap.hit{font-family:var(--f-body)}
+.vsbar.rt-line > span{background:rgb(4 9 18/.86);-webkit-background-clip:border-box;background-clip:border-box;color:#F1DDAE;border-radius:4px;filter:none}
+@media (max-height:1000px){@container (min-width:520px){.rp-w{padding:8px 22px 6px}.rp-w .rp-r.ks .rp-n{margin:0 0 5px}.rp-w .ks .rp-o,.rp-w .ks .rp-i.on{height:86px}.rp-w .ks .rp-i.on .ico{scale:.87}.rp-w .rp-r,.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:43px}.rp-w .rp-i,.rp-w .rp-c .rp-i{height:42px}.rp-w > .note{margin-top:11px!important;border-top:0;padding-top:0}}}
 /* ===== The hall (flow-hall.js): the stage, the roster, the champion's page, the top bar and the type =====
    Three materials. Metal: aged bronze, engraved lines and frames; it never glows, it only catches light. Ink: near-black blue, where words are read. Magic: light in the champion's colour, only on what is open,
    alive or under your hand. */
@@ -3567,6 +3586,11 @@ body[data-view="split"] .panel,body[data-view="split"] .panel-wrap{border-radius
 button.patch{border-radius:3px;border-color:rgb(201 164 98/.4);background:rgb(5 10 20/.6)}
 
 @media (forced-colors:active){.hc-f,.hc-l,.hc-e,.ha,.bar::before{display:none}.hc-a{inset:0}.modes>button[aria-pressed="true"]{outline:2px solid Highlight}.hs-n{color:CanvasText;background:none}}
+
+/* the page dissolves while its portrait flies home (melt in flow-hall.js): the words first, the metal round the portrait last */
+.melt :is(#panel > *:not(.hero),.hero > *:not(.hero-in,.ha),.hero-in > *:not(.pic),.hero:not(.hh) .hero-in){animation:hl-melt calc(var(--melt)*.42) ease-out both!important}.melt .hero .ha{animation:hl-melt calc(var(--melt)*.2) linear both!important}
+.melt .hero.hh .hero-in > .pic{box-shadow:0 0 0 rgb(0 0 0/0)!important;transition:box-shadow calc(var(--melt)*.96)}.melt .hero.hh .hero-in > .pic::before,.melt .hero.hh .hero-in > .pic::after{animation:hl-frame calc(var(--melt)*.96) linear both!important}
+@keyframes hl-melt{to{opacity:0}}@keyframes hl-frame{55%{opacity:1}to{opacity:0}}
 /* a phone has less dark round the title: its letters are a shade lighter there */
 @media (max-width:899.98px){.hero.hh .title{color:color-mix(in srgb,var(--tl) 84%,#fff)}}
 
