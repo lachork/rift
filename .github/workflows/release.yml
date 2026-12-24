@@ -2,7 +2,7 @@
 # They land on the repo's Releases page as one draft, so nothing goes public until you press Publish.
 # Signing and Apple's check (notarization) happen only when these repo secrets exist: CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID.
 name: Apps
-on: { push: { tags: ["v*"] }, workflow_dispatch: { inputs: { mac: { description: "Mac machine (pick another if the Mac build waits and gets cancelled)", type: choice, default: macos-26, options: [macos-26, macos-15, macos-latest, macos-15-intel, macos-26-intel] } } } }
+on: { push: { tags: ["v*"] }, workflow_dispatch: { inputs: { mac: { description: "Mac machine (pick another if the Mac build waits and gets cancelled; none makes a Windows-only draft, for when GitHub has no Mac at all)", type: choice, default: macos-26, options: [macos-26, macos-15, macos-latest, macos-15-intel, macos-26-intel, none] } } } }
 permissions: { contents: read }
 jobs:
   # publishing a release pushes its tag: when that version is already published there is nothing to build
@@ -65,7 +65,10 @@ jobs:
   # the installers build while the tests run; the draft below waits for both, so nothing untested reaches the Releases page
   build:
     needs: web
-    strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, args: --win, name: windows }, { os: "${{ inputs.mac || 'macos-26' }}", args: --mac, name: mac }] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.mac == 'none' && '[{"os":"windows-latest","args":"--win","name":"windows"}]' || format('[{{"os":"windows-latest","args":"--win","name":"windows"}},{{"os":"{0}","args":"--mac","name":"mac"}}]', inputs.mac || 'macos-26')) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +132,8 @@ jobs:
       - name: One draft with both apps
         run: |
           V="v$(jq -r .version config.json)"; ls -la got; rm -f got/mac-screen.png
-          for f in "Rift-${V#v}-mac.zip" "Rift-${V#v}-mac.dmg" "Rift-${V#v}-win.exe" "Rift-${V#v}-win.exe.blockmap" latest.yml; do test -s "got/$f" || { echo "::error::$f is missing, so some computers couldn't update. No draft was made."; exit 1; }; done
+          MACS="Rift-${V#v}-mac.zip Rift-${V#v}-mac.dmg"; if [ "${{ inputs.mac }}" = none ]; then MACS=""; echo "::warning::Windows-only draft, asked for by hand. Macs keep their version until a release with the Mac app."; fi
+          for f in $MACS "Rift-${V#v}-win.exe" "Rift-${V#v}-win.exe.blockmap" latest.yml; do test -s "got/$f" || { echo "::error::$f is missing, so some computers couldn't update. No draft was made."; exit 1; }; done
           if gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.tag_name==\"$V\" and (.draft|not)) | .id" | grep -q .; then echo "::error::$V is already published. Raise the version first."; exit 1; fi
           for id in $(gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.tag_name==\"$V\" and .draft) | .id"); do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create "$V" got/* --draft --target "$GITHUB_SHA" --title "Rift ${V#v}" --notes "Mac: open the .dmg and drag Rift to Applications. Windows: run the Setup file. Neither has a paid signature yet, so your computer will ask you to confirm the first time. On a Mac, if it says Rift can't be opened, go to System Settings > Privacy & Security and click Open Anyway."
