@@ -29,14 +29,13 @@ const FX = (() => {
   let watching = false;
   function watch(ms = 600){ if (pref !== "auto" || pick() !== 2 || watching || !document.hasFocus()) return; watching = true; const from = performance.now(); let n = 0, bad = 0, t0 = 0, last = 0, worst = 0; const f = t => { if (last) { n++; worst = Math.max(worst, t - last); if (t - last > 34) bad++; } else t0 = t; last = t; if (t - t0 < ms) { requestAnimationFrame(f); return; } watching = false; if (document.hidden || left > from || n < 8) return; if (bad / n > .3 || worst > 420) { if (++strikes >= 3 && typeof PORTAL !== "undefined" && PORTAL.tire()) strikes = 0; /* the gates go first; the rest of the motion only if that wasn't enough */ else if (strikes >= 3) { slow = true; store.set("rcs.fxslow2", Date.now()); store.set("rcs.fxslowv", (window.RIFT_CONFIG || {}).version || ""); mark(); } } else strikes = 0; }; requestAnimationFrame(f); }
   const roleCol = c => ({ Top: "#FFB13D", Jungle: "#45DB7C", Mid: "#B58CFF", Bot: "#FF6B84", Support: "#12DCCB" })[c && c.r] || GOLD;
-  const HEX = '<svg viewBox="0 0 100 100"><polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/></svg>';
+  const HEX = '<svg viewBox="0 0 100 100"><path d="M52 2C58 26 45 45 49 62 52 76 46 88 50 98 40 84 47 72 43 60 38 42 50 24 52 2Z" fill="currentColor"/></svg>'; /* the seam, small: a short upright tear. It opens where something lands and draws shut */
 
-  /* ----- a hit: hexagon shockwave and a few sparks ----- */
+  /* ----- a hit: a short tear opens and heals, and a few sparks ----- */
   function burst(x, y, size, col = TEAL, power = 1){
     const L = lv(); if (!L) return; if (power >= .2 && typeof AETHER !== "undefined") AETHER.wave(x, y, .35 + power * .75, col); const s = size * 1.25, pos = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;color:${col}`;
-    spawn("fx-hex", pos, [{ transform: "scale(.55) rotate(-12deg)", opacity: 1 }, { transform: `scale(${1.55 + .5 * power}) rotate(8deg)`, opacity: 0 }], { duration: 480 + 120 * power }, HEX);
+    spawn("fx-hex", pos, [{ transform: "scale(.5,.35)", opacity: 1 }, { transform: `scale(${1.1 + .5 * power},${1.5 + .4 * power})`, opacity: 1, offset: .3 }, { transform: `scale(.12,${1.7 + .4 * power})`, opacity: 0 }], { duration: 420 + 100 * power }, HEX);
     if (L < 2) return;
-    spawn("fx-hex", pos, [{ transform: "scale(.4)", opacity: .8 }, { transform: `scale(${2.3 + .8 * power})`, opacity: 0 }], { duration: 700, delay: 70 }, HEX);
     for (let i = 0, n = Math.round(7 + 5 * power); i < n; i++) { const a = i / n * 6.283 + Math.random() * .5, d = size * (.75 + Math.random() * .75 * power), l = 8 + Math.random() * 14;
       spawn("fx-sp", `left:${x}px;top:${y}px;width:${l}px;background:${i % 3 ? col : "#FFF6DC"}`, [{ transform: `rotate(${a}rad) translateX(${size * .35}px) scaleX(.4)`, opacity: 1 }, { transform: `rotate(${a}rad) translateX(${d}px) scaleX(1)`, opacity: 0 }], { duration: 380 + Math.random() * 260 }); }
   }
@@ -110,7 +109,7 @@ const FX = (() => {
      a double-click (or Enter held down), which lands on the scene its first half started and used to end it before the champion was ever seen. Escape always skips ----- */
   const GRACE = 500; let cur = null; const art = new Map();
   /* art that failed is remembered as bad for a minute, so taps open the page straight away instead of flashing an empty scene, then it's tried again */
-  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m, id); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
+  function load(id){ if (OFF) return null; let m = art.get(id); if (!m && A && A.splashSet.has(id)) { const i = new Image(); i.decoding = "async"; i.src = artURL(id); if (/\/hd\//.test(i.src)) new Image().src = `assets/cine/${encodeURIComponent(id)}.webp`; /* the portrait that flies is cut from this one */ m = { i, ok: false, bad: false }; m.p = i.decode().then(() => { m.ok = true; if (typeof PORTAL !== "undefined") PORTAL.ready(m, id); return true; }, () => { m.bad = true; setTimeout(() => { if (art.get(id) === m) art.delete(id); }, 60000); return false; }); art.set(id, m); if (art.size > 24) { const k = art.keys().next().value, o = art.get(k); if (o.bmp) o.bmp.close(); art.delete(k); } } return m; }
   const artURL = id => typeof HDSET !== "undefined" && HDSET.has(id) && bigScreen() ? `assets/hd/${encodeURIComponent(id)}.webp` : `assets/cine/${encodeURIComponent(id)}.webp`, within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
   function scene(cls, html, reveal){
     const el = spawn("cx " + cls, "", null, null, html), T = [], flat = cls.startsWith("cx-mx"); let shown = false, over = false; const show = fast => { if (!shown) { shown = true; reveal && reveal(fast); } };
@@ -135,7 +134,7 @@ const FX = (() => {
     s.$$(".rz-rays,.rz-crk,.mx-s,.cx-em,.cx-bar").forEach(e => run(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, fill: "forwards" })); s.$$(".cx-t,.cx-vs").forEach(e => run(e, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: s.flat ? "scale(1.1)" : "translateX(-60px)" }], { duration: 160, fill: "forwards" }));
     s.show(); if (typeof AETHER !== "undefined") AETHER.rise(); /* the page goes in while it is still fully covered, then the picture leaves two frames later */
     requestAnimationFrame(() => requestAnimationFrame(() => { if (cur !== s) return; s.el.style.pointerEvents = "none"; s.$$(s.flat ? ".cx-h" : ".cx-cam").forEach(e => { e.style.pointerEvents = "auto"; }); /* taps go to the page as soon as the picture is off it, never to a button still hidden under it */ const q = { duration: ms, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }; let a;
-      if (s.pt && s.pt.alive) { /* their realm stays and the page comes in over it; presses go through once it is there */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, 260); const h = rect(heroPic()); s.pt.out(620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
+      if (s.pt && s.pt.alive) { /* their realm stays and the page comes in over it; presses go through once it is there */ s.el.style.pointerEvents = "auto"; setTimeout(() => { s.el.style.pointerEvents = "none"; }, s.quick ? 60 : 160); const h = rect(heroPic()); s.pt.out(s.out || 620, seen(h) ? h : null).then(() => s.end()); if (h) setTimeout(() => { if (cur === s && typeof AETHER !== "undefined") AETHER.wave(h.x, h.y, 1.1, GOLD); }, 120); return; }
       if (s.flat) { const bg = s.$(".cx-bg"); if (bg && s.war) s.war.out(ms + 160); else if (bg) bg.remove(); run(s.$(".cx-h.a"), [{ transform: "none" }, { transform: "translateY(-104%)" }], q); a = run(s.$(".cx-h.b"), [{ transform: "none" }, { transform: "translateY(104%)" }], q); }
       else a = run(s.$(".cx-cam"), [{ transform: "none" }, { transform: `translateX(${-innerWidth - slabW()}px)` }], q);
       a.finished.catch(() => {}).then(() => s.end()); }));
@@ -146,12 +145,13 @@ const FX = (() => {
      champion). Retracing your steps with the browser's back and forward, reopening an address, switching tabs and redraws get the quick flight ----- */
   let last = 0;
   const heroPic = () => $("#panel .hero .pic");
-  function settle(c, from, col, delay = 0){
+  /* q: the short entrance and the page of a long one. Every word is there within about 200 ms; what still moves after that is light round it */
+  function settle(c, from, col, delay = 0, q = false){
     const to = rect(heroPic()), wrap = $("#panelWrap"), hero = $("#panel .hero"), b = hero && hero.querySelector(".hero-in > div:not(.vs-side)");
     if (from && seen(to)) { const d = fly(c, from, to, { land: () => { burst(to.x, to.y, to.width, col, .7); } }); hide(heroPic(), d); }
-    const img = hero && hero.querySelector("img"); if (img) run(img, [{ transform: "scale(1.08)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 480, delay });
-    if (b) [...b.children].forEach((e, i) => run(e, [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, delay: delay + 120 + i * 60 }));
-    deal(panelBits(), { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
+    const img = hero && hero.querySelector("img"); if (img) run(img, [{ transform: "scale(1.08)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q ? 220 : 480, delay });
+    if (b) [...b.children].forEach((e, i) => run(e, [{ transform: "translateX(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: q ? 130 : 440, delay: delay + (q ? i * 18 : 120 + i * 60) }));
+    deal(panelBits(), q ? { delay: delay + 10, step: 9, y: 12, ms: 130, max: 7 } : { delay: delay + 60, step: 36, y: 20, ms: 380, max: 7 }); bars(wrap);
   }
   const panelBits = () => [...document.querySelectorAll("#panel > .stabs,#panel > .gtabs,#panel > .sec,#panel > .tip,#panel > .pbox")].concat([...document.querySelectorAll("#panel .sheet-cols .sg > *")]);
   /* the scene starts first and the page is built behind it, so even a slow phone answers a tap at once. Picking the champion whose page is already open plays it
@@ -160,27 +160,32 @@ const FX = (() => {
     const c = byId[id], here = mode === "champ" && current === id, m = c && lv() === 2 && !cur && !document.hidden && load(id); if (!(here ? c && lv() && !cur : m && !m.bad)) { go(id); return; }
     kill(); enter(c, srcFor(id), here ? () => {} : () => go(id));
   }
+  /* the title card belongs to the first time you open somebody from the Champions tab in a session. Everywhere else, and the second time, the page is what you came for */
+  const met = (() => { try { return new Set(JSON.parse(sessionStorage.getItem("rift.met")) || []); } catch { return new Set(); } })(), firstTime = id => { const e = src && performance.now() - src.t < 900 && src.el, yes = !met.has(id) && mode === "champ" && !current && !!(e && e.closest && e.closest("#grid,#favs,#hs")); met.add(id); try { sessionStorage.setItem("rift.met", JSON.stringify([...met])); } catch {} return yes; };
+  /* for a moment after a page has come in by itself, Escape still means "skip": the short entrance is over before a hand that wants to skip it reaches Escape, and that Escape used to close the page it had just opened */
+  let entered = -1e9, hush = null; addEventListener("keydown", e => { if (e.key === "Escape" && !cur && current && performance.now() - entered < 400) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   async function enter(c, from, later){
     const wrap = $("#panelWrap"), col = roleCol(c), L = lv(), quick = () => { if (wide() || L === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, col); watch(); };
     if (L < 2 || !A) return quick();
     const m = load(c.id); if (!m || m.bad) return quick();
     const box = Math.min(150, innerWidth * .3), mid = { width: box, height: box, left: innerWidth / 2 - box / 2, top: innerHeight * .42 - box / 2, x: innerWidth / 2, y: innerHeight * .42 }, ab = abilities(c);
-    let veil = null, here = false; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
-    const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>`, fast => { if (!here) { here = true; if (!s.dropped) later(); } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else settle(c, null, col, 60); });
-    s.want = c.id;
-    /* another champion tapped while the list is still in view: the last pick wins */
-    s.early = e => { const b = !here && mode === "champ" && !current && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest("[data-pick]")).find(Boolean); if (b && b.dataset.pick !== c.id) { s.dropped = true; s.end(); open(b.dataset.pick); } };
-    s.el.style.setProperty("--rc", col); const up = typeof PAGEFLOW !== "undefined" && PAGEFLOW.lift(s, c, from); /* the portrait you pressed, on its way to the middle */ const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
+    const long = firstTime(c.id), AT = long ? { build: 200, show: 440, out: 560, rate: 1.2 } : { build: 60, show: 170, out: 210, rate: 2.1 }; /* ms after the press: the page is built (unseen), then shown */
+    const list = mode === "champ" && !current; let veil = null, here = false, seenPage = false, spots = []; const cover = () => { veil = run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 6000 }); }; /* the page is built behind the scene once it covers the screen (later) */
+    const s = scene("cx-in", slab(`<img src="${artURL(c.id)}" alt="">`) + (long ? LB + `<div class="cx-t"><small>${esc(ab ? ab.title : c.r)}</small><strong>${esc(c.n)}</strong></div>` : ""), fast => { seenPage = true; if (!fast && !s.dropped) entered = performance.now(); /* not after a skip: a second Escape then means close */ if (!here) { here = true; if (!s.dropped) later(); } if (hush) { hush.cancel(); hush = null; } if (veil) veil.cancel(); if (fast) run(wrap, [{ opacity: .3 }, { opacity: 1 }], { duration: 160 }); else if (!s.dropped) settle(c, null, col, 0, true); });
+    s.quick = !long; s.out = AT.out; s.want = c.id;
+    /* another champion tapped before the page is in view, even if it is built already: the last pick wins, and the first one's page stays unseen */
+    s.early = e => { const b = list && !seenPage && mode === "champ" && (!current || current === c.id) && (here ? (spots.find(([, q]) => Math.abs(e.clientX - q.x) < q.width / 2 && Math.abs(e.clientY - q.y) < q.height / 2) || [])[0] : (n => n && n.dataset.pick)(document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest("[data-pick]")).find(Boolean))); if (b && b !== c.id) { const built = here; s.dropped = true; s.end(); if (hush) hush.cancel(); hush = built ? run(wrap, [{ opacity: 0 }, { opacity: 0 }], { duration: 1500 }) : null; open(b); if (cur && built) cur.instead = c.id; /* its address may still be on the way, and must not end the new entrance */ } };
+    s.el.style.setProperty("--rc", col); const up = typeof PAGEFLOW !== "undefined" && PAGEFLOW.lift(s, c, from); /* the portrait you pressed, on its way to the middle */ const cam = s.$(".cx-cam"), hold = [cam, s.$(".cx-t"), ...s.$$(".cx-bar")].filter(Boolean).map(e => run(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 4000 })); watch(1300);
     /* the picture is still on its way: the portrait you tapped is locked on to, so the tap is seen to have worked */
     let ring = null; s.at(90, () => { if (!m.ok && !up && seen(from)) ring = lock(from, col, 900); });
-    const ok = await within(m.p, 450); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } s.up();
-    hold.forEach(a => a.cancel()); letterbox(s); if (up) up.go(box);
+    const live = typeof PORTAL !== "undefined" && PORTAL.can(); if (!live) { const ok = await within(m.p, long ? 220 : 60); if (ring) ring.remove(); if (cur !== s) return; if (!ok) { s.show(); s.end(true); return; } } else { await new Promise(r => requestAnimationFrame(r)); if (cur !== s) return; } /* the world has the small picture at hand and waits for nothing */ s.up(); const t0 = performance.now();
+    if (long) { hold.forEach(a => a.cancel()); letterbox(s); } else hold[0].cancel(); if (up) up.go(box, !long);
     /* with a graphics chip the seam tears open where you pressed and their realm comes through (flow-portal.js, flow-world.js), otherwise the picture slides in */
-    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)]); if (pt) { s.pt = pt; s.el.classList.add("pt"); } else slabIn(s);
+    const pt = typeof PORTAL !== "undefined" && PORTAL.scene(s.el, m.i, c.id, from, AETHER.theme(c.id) || [GLX.rgb(col), GLX.rgb(TEAL)], 0, AT.rate); if (pt) { s.pt = pt; s.el.classList.add("pt"); } else slabIn(s, long ? 260 : 130);
     run(s.$(".cx-h img"), [{ transform: "scale(1.12)" }, { transform: "none" }], { duration: 1250, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
-    run(s.$(".cx-t strong"), [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: 230 }); run(s.$(".cx-t small"), [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 300 });
+    if (long) { run(s.$(".cx-t strong"), [{ transform: "scale(1.35)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 190, delay: 50 }); run(s.$(".cx-t small"), [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 190, delay: 90 }); }
     /* the page is built behind the picture once it covers the screen: the slide above runs on the graphics chip, so this work can't make it stutter */
-    const full = () => { if (cur !== s || s.full) return; s.full = true; if (!here) { here = true; cover(); later(); } burst(mid.x, mid.y, box, col, .6); if (up) up.melt(); }; if (pt) pt.in(440).then(full); s.at(pt ? 700 : 330, full); s.at(pt ? 1060 : 1000, () => tear(s));
+    const full = () => { if (cur !== s || s.full) return; s.full = true; if (!here) { if (list) spots = [...document.querySelectorAll("#favs [data-pick],#grid [data-pick]")].map(n => [n.dataset.pick, rect(n)]).filter(([, q]) => seen(q)); /* where the cards stood, for a tap that comes just after they are gone */ here = true; cover(); later(); } if (long) burst(mid.x, mid.y, box, col, .6); if (up) up.melt(!long); }; const since = performance.now() - t0; if (pt) pt.in(AT.build); s.at(Math.max(0, AT.build - since), full); s.at(Math.max(40, AT.show - since), () => { full(); tear(s, long ? 260 : 150); });
   }
   /* back to the list: the portrait goes home to its card */
   let leaving = false;
@@ -212,7 +217,7 @@ const FX = (() => {
     if (pre && performance.now() - pre.t < 700) was = pre.s; pre = null; if (!booted || !lv()) return;
     /* the enemy or partner that is already up, picked again: a double-click leaves the first entrance alone, a later click plays it again */
     const id = mode === "counter" ? enemy : mode === "duo" ? duoId : null, again = id && was.mode === mode && id === (mode === "counter" ? was.enemy : was.duoId) && src && src.id === id && src.el.dataset.pick && performance.now() - src.t < 300; if (again && performance.now() - last < GRACE) return;
-    const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && cur.want === current && mode === "champ") return; if (!(wiping && tab(was) !== tab({ mode, view }))) kill(); /* the change happens under a gate that is still open: it finishes by itself */
+    const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && (cur.want === current || cur.instead === current) && mode === "champ") return; if (!(wiping && tab(was) !== tab({ mode, view }))) kill(); /* the change happens under a gate that is still open: it finishes by itself */
     /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
     if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }

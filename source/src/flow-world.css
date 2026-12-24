@@ -22,3 +22,14 @@ body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opa
 @media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
 @media (forced-colors:active){body::after,#aether{display:none}:root:not(.ae) body[data-view="sheet"] #panelWrap{background:Canvas}}
 @media print{body::after,#aether{display:none}}
+/* the opening where nothing can be drawn live: the same hall, still, and the seam that runs down it and parts it (the live one is source/stage.js) */
+#intro .in-hex,#intro .in-beam,#intro .in-ring.r2,#intro .in-ring.r3{display:none}
+#intro .in-p{background:radial-gradient(70vmax 60vmax at 50% 44%,rgb(4 12 24/.30),rgb(3 8 18/.86) 78%),url(assets/world/s/hall.webp) 50% 36%/cover no-repeat,#050B16}
+#intro .in-a{clip-path:polygon(0 0,50.8% 0,49.6% 17%,50.9% 34%,49.3% 52%,50.6% 70%,49.5% 86%,50.2% 100%,0 100%);animation-name:w-part-a}#intro .in-b{clip-path:polygon(100% 0,50.8% 0,49.6% 17%,50.9% 34%,49.3% 52%,50.6% 70%,49.5% 86%,50.2% 100%,100% 100%);animation-name:w-part-b}
+#intro.skip .in-a{animation-name:w-part-a}#intro.skip .in-b{animation-name:w-part-b}
+@keyframes w-part-a{to{transform:translateX(-54%)}}@keyframes w-part-b{to{transform:translateX(54%)}}
+#intro .in-crack{transform:scaleY(0);transform-origin:50% 0}.in-crack path{stroke:#DFFFFB;stroke-width:3}
+#intro .in-crack{animation:w-seam .26s ease-in 1.98s forwards,in-fade .28s ease 2.42s forwards}@keyframes w-seam{to{transform:none}}
+/* the bar is never quite solid: Chrome leaves out the part of the canvas an opaque bar hides, and then draws the rest of it that much too high, which left a black strip along the bottom */
+:root .bar.solid::before{background:rgb(5 10 20/.985)}:root .stabs.stuck{background-color:rgb(5 10 20/.985)}:root.ae .nav{background-image:linear-gradient(rgb(14 29 56/.985),rgb(6 17 31/.985))}.cx-bar{background:rgb(0 0 0/.985)}
+#aether{will-change:transform}

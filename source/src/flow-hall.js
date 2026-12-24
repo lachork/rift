@@ -133,5 +133,5 @@ const HALL = (() => {
   /* focus comes back to a card: it has to be awake */
   { const k0 = keyFocus; keyFocus = id => { const b = id && grid.querySelector(`[data-pick="${id}"]`), c = b && b.closest(".far"); if (c) c.classList.remove("far"); return k0(id); }; }
 
-  return { feature: id => { why = ""; feature(id, "walk"); }, art, at, face, seat, land, melt, get id(){ return cur; }, get open(){ return shown; } };
+  return { card: id => FACES[id] ? FACES[id].slice(3) : null, feature: id => { why = ""; feature(id, "walk"); }, art, at, face, seat, land, melt, get id(){ return cur; }, get open(){ return shown; } };
 })();
