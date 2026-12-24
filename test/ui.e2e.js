@@ -139,7 +139,7 @@ const SCREENS = [["list", null], ["champion: build", "go('Ahri')"], ["champion: 
     await p.keyboard.press("Escape"); await home(); f = await focus(); ok("Escape closes it and puts focus back on its card", f.pick === "Ahri", JSON.stringify(f));
     await p.focus('#grid [data-pick="Zed"]'); await p.keyboard.press("Enter"); await seen(); await p.focus("#back"); await p.keyboard.press("Enter"); await home(); f = await focus(); ok("the Back button puts focus back on the card", f.pick === "Zed", JSON.stringify(f));
     await p.click('#grid [data-pick="Lux"]'); await seen(); f = await focus(); ok("a mouse click doesn't move focus around", f.tag !== "H2", JSON.stringify(f));
-    await p.evaluate(() => closePanel()); await p.waitForTimeout(600); await p.focus('#recent [data-pick="Zed"]'); await p.keyboard.press("Enter"); await seen(); await p.keyboard.press("Escape"); await home();
+    await p.evaluate(() => closePanel()); await home(); await p.focus('#recent [data-pick="Zed"]'); await p.keyboard.press("Enter"); await seen(); await p.keyboard.press("Escape"); await home();
     ok("closing one opened from Recently viewed puts focus back on that chip", await p.evaluate(() => { const e = document.activeElement; return e.dataset.pick === "Zed" && !!e.closest("#recent"); })); await p.close(); }
 
   /* the button that says an update is ready: dark words need its gold background (a leftover style made it see-through) */
