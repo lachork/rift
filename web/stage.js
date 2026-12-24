@@ -38,12 +38,27 @@ void main(){
  col+=(h1(gl_FragCoord.xy+T)-.5)/220.;col=clamp(col,0.,1.);gl_FragColor=vec4(col*a,a);
 }`;
 let skipAt = 0;
-onmessage = e => { if (e.data === "skip") { skipAt = skipAt || performance.timeOrigin + performance.now(); return; } const { cv, w, h, t0, slow } = e.data; try { go(cv, w, h, t0, slow || 1); } catch { postMessage("no"); } };
-function go(cv, w, h, t0, slow){
-  cv.width = w; cv.height = h; const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) { postMessage("no"); return; }
+/* how many pixels this computer can draw in time is found out before anybody sees anything: a few pictures are drawn small and timed (reading one pixel back waits until the chip is done), and the size follows from that. While it
+   plays it keeps timing itself; the first late pictures make it smaller at once, during the dark beginning, where nobody can see it. If even the smallest is too slow it says "no" and the drawn opening goes on instead.
+   GOAL: milliseconds one picture may take, about half of a 60 Hz beat, so the page and a slower moment fit beside it */
+const GOAL = 7, FLOOR = 1.6e5;
+onmessage = e => { if (e.data === "skip") { skipAt = skipAt || performance.timeOrigin + performance.now(); return; } try { go(e.data); } catch { postMessage("no"); } };
+function go({ cv, w, h, t0, slow = 1, cap = 6e5, drag = null, sure = false }){
+  const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) { postMessage("no"); return; }
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}")); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(P);
   if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { postMessage("no"); console.warn("stage", gl.getShaderInfoLog(gl.getAttachedShaders(P)[1])); return; } gl.useProgram(P);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, w, h);
-  const U = n => gl.getUniformLocation(P, n), uR = U("uR"), uT = U("uT"), uO = U("uO"); gl.uniform2f(uR, w, h); let up = false;
-  const draw = () => { const now = performance.timeOrigin + performance.now(), t = (now - t0) / 1000 / slow, o = skipAt ? (now - skipAt) / 340 / slow : (t - 2.08) / .8; gl.uniform1f(uT, skipAt ? Math.max(t, 1.9) : t); gl.uniform1f(uO, Math.max(0, Math.min(1, o))); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!up) { up = true; postMessage("up"); } if (o < 1) requestAnimationFrame(draw); }; draw();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(P, n), uR = U("uR"), uT = U("uT"), uO = U("uO"), one = new Uint8Array(4), full = w * h; let px = 0;
+  const size = n => { px = Math.max(Math.min(n, cap, full), Math.min(FLOOR, full)); const k = Math.sqrt(px / full); cv.width = Math.max(2, Math.round(w * k)); cv.height = Math.max(2, Math.round(h * k)); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); };
+  const pic = (t, o) => { gl.uniform1f(uT, t); gl.uniform1f(uO, o); gl.drawArrays(gl.TRIANGLES, 0, 3); }, frame = { n: 0 }, wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one), timed = (t, o) => { const s = performance.now(); pic(t, o); wait(); return drag ? (frame.n < drag.from ? drag.per : drag.then) * px / 1e6 : performance.now() - s; }; /* drag: tests pretend to be another computer (ms for a million pixels, and from which picture on it gets slower). sure: drawn on purpose without a chip, so it never gives up */
+  size(2.4e5); timed(1.2, 0); /* the first one also makes the program ready */ let ms = Math.min(timed(1.2, 0), timed(1.3, 0)); size(px * GOAL * .8 / Math.max(ms, .05)); if (px > 3.6e5) { ms = timed(1.3, 0); if (ms > GOAL) size(px * GOAL * .8 / ms); }
+  if (!sure && px <= FLOOR * 1.01 && timed(1.3, 0) > 30) { postMessage("no"); return; } gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  let up = false, last = 0, n = 0, beat = 40, late = 0, cool = 0, at = 0, most = px, worst = 0, sum = 0, m = 0;
+  const draw = () => { const real = performance.now(), now = performance.timeOrigin + real, t = (now - t0) / 1000 / slow, o = skipAt ? (now - skipAt) / 340 / slow : (t - 2.08) / .8, d = last ? real - last : 0; last = real; frame.n = ++n;
+    /* beat: the screen's own rhythm (8 ms on a fast one, 33 on a Mac saving power), so only what comes later than that counts as late */ if (d > 4 && n > 2) { beat = Math.min(beat, d); if (d > Math.max(beat * 1.5, 21)) late++; }
+    const look = n < 7 || late >= 2 || n % 24 === 0; let c = 0; if (look) { c = timed(skipAt ? Math.max(t, 1.9) : t, Math.max(0, Math.min(1, o))); sum += c; m++; } else { pic(skipAt ? Math.max(t, 1.9) : t, Math.max(0, Math.min(1, o))); }
+    if (!up) { up = true; postMessage("up"); }
+    if (look && n > cool) { if (c > GOAL * 1.6 && px > FLOOR * 1.01) { size(px * Math.max(.3, GOAL * .8 / c)); pic(t, Math.max(0, Math.min(1, o))); cool = n + 2; late = 0; at++; worst = 0; } else if (!sure && c > 26 && px <= FLOOR * 1.01 && t < 1.7 && !skipAt) { late = 2; /* look again at the very next one */ worst += c > 50 ? 2 : 1; if (worst >= 3) { postMessage("no"); return; } } else if (c <= GOAL * 1.6) late = 0; }
+    if (o < 1) requestAnimationFrame(draw); else postMessage({ px, most, ms: sum / Math.max(1, m), steps: at }); };
+  requestAnimationFrame(draw);
 }
