@@ -30,7 +30,6 @@ An unofficial League of Legends companion: a website (https://lachork.github.io/
 9. A build marked `"keep":1` was chosen by Logan. Don't change its items or order unless the patch removes one, and tell him if it does.
 10. Every recommended item goes through the item gate (`source/src/gate.js`).
 11. Everything works offline, by keyboard, without a graphics chip, and with motion on Light or Off.
-12. Never call `document.startViewTransition` in a second place: two at once can crash a tab.
 
 ## Checking your work
 | What | Command |
