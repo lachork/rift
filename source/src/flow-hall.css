@@ -129,7 +129,10 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 @media (max-width:899.98px) and (max-height:480px){.hero.hh:not(.versus){min-height:132px!important}.hero.hh:not(.versus) h2{font-size:min(2.2rem,calc(40vw/(var(--n,6)*.7)))!important}.hero.hh:not(.versus) .title{display:none}}
 /* a phone on its side: a low banner with the mains standing in it */
 @media (max-width:899.98px) and (max-height:480px) and (orientation:landscape){
-  .hs{height:calc(var(--bar-h,56px) + 27vh);min-height:0;margin-top:calc(-8px - var(--bar-h,56px))}.hs .ha{--tx:.58}.hs-n{font-size:min(2.9rem,calc(38vw/(var(--n,6)*.7)))}.hs-tt,.hs-tg{display:none}.hs-go{margin-top:8px}
+  .hs{height:calc(var(--bar-h,56px) + 18vh);min-height:0;margin-top:calc(-8px - var(--bar-h,56px));margin-bottom:6px}.hs .ha{--tx:.58}.hs-n{font-size:min(2.6rem,calc(30vw/(var(--n,6)*.7)))}.hs-tt,.hs-tg{display:none}
+  /* the name and its button share one line, and the cards are a phone's size, so a whole row of champions shows above the tabs */
+  .hs-tx{display:flex;align-items:center;gap:16px}.hs-go{margin:0;flex:none}
+  body[data-wall="all"] #grid#grid#grid{grid-template-columns:repeat(auto-fill,minmax(max(4.6rem,92px),1fr))!important}
   body[data-hall="open"][data-tab="champ"] #favsec{float:none!important;position:absolute;right:0;bottom:2px;max-width:44%}body[data-hall="open"][data-tab="champ"] #favs .hc.card{flex:0 0 66px!important}
 }
 /* the last champions you opened: one quiet line */
@@ -177,7 +180,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .panel-wrap{top:0!important}
   body[data-view="sheet"] #panel,:root.ae body[data-view="sheet"] #panel{min-height:calc(100% + 1px); /* always a pixel to scroll: a page with none leaves the scroll-driven name where it last was */background:none}
   :root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.2),rgb(4 9 20/.42) 50%,rgb(4 9 20/.6)),var(--wp,none) 50% 30%/cover no-repeat,radial-gradient(70vw 620px at 100% 60vh,color-mix(in srgb,var(--hla,#12DCCB) 20%,transparent),transparent 70%),radial-gradient(60vw 700px at -8% 90vh,color-mix(in srgb,var(--hlb,#7C5CFF) 20%,transparent),transparent 70%),radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
-  body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,35vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
+  body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,32.5vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
   body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
   body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 110px),transparent);mask:linear-gradient(#000 calc(100% - 110px),transparent);background:radial-gradient(66% 58% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
