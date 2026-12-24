@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "449dde396a08") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "c0f0e87d5078") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -168,7 +168,7 @@ function ico(kind, map, key, d){
   const st = m ? spriteStyle(kind, m.i, d) : null;
   return `<span class="ico" style="${st || `width:${d}px;height:${d}px`}" aria-hidden="true"></span>`;
 }
-const itemIco = (n, d = 32) => ico("item", "itemMeta", n, d);
+const itemIco = (n, d = 32) => A && !A.itemMeta[n] ? d < 34 ? `<span class="ico ico-0" aria-hidden="true"></span>` : `<span class="ico ico-t" style="min-width:${d}px;height:${d}px" aria-hidden="true">${esc(String(n).split(" ").pop())}</span>` : ico("item", "itemMeta", n, d);
 const runeIco = (n, d = 28) => ico("rune", "runeMeta", n, d);
 const sumIco = (n, d = 30) => ico("sum", "sumMeta", n, d);
 const abilities = c => (A && A.abil[c.id]) || null;
@@ -491,7 +491,7 @@ function renderFavs(){
 }
 /* Nicknames players actually type; anything else matches by part of the name */
 const ALIAS = {mf:"Miss Fortune",tf:"Twisted Fate",j4:"Jarvan IV",asol:"Aurelion Sol",lb:"LeBlanc",ww:"Warwick",gp:"Gangplank",tk:"Tahm Kench",k6:"Kha'Zix",ks:"K'Sante",donger:"Heimerdinger",monkey:"Wukong",mundo:"Dr. Mundo",yi:"Master Yi",cait:"Caitlyn",ez:"Ezreal",naut:"Nautilus",morde:"Mordekaiser",kog:"Kog'Maw",fid:"Fiddlesticks",fiddle:"Fiddlesticks",sej:"Sejuani",voli:"Volibear",blitz:"Blitzcrank",ori:"Orianna",raka:"Soraka",trynd:"Tryndamere",heimer:"Heimerdinger",vlad:"Vladimir",lux:"Lux",sol:"Aurelion Sol",xin:"Xin Zhao",lee:"Lee Sin",kai:"Kai'Sa",rek:"Rek'Sai",cho:"Cho'Gath",bel:"Bel'Veth",vel:"Vel'Koz",renata:"Renata Glasc",nunu:"Nunu & Willump"};
-const ROOTS = (() => { let q = null, t = 0; const go = () => { if (!q) return; clearTimeout(t); const l = q; q = null; const R = document.documentElement; for (const [k, v] of l) { if (k === "place") { if (R.dataset.place !== v) R.dataset.place = v; } else if (v == null) R.style.removeProperty(k); else if (R.style.getPropertyValue(k) !== v) R.style.setProperty(k, v); } }, put = (k, v) => { if (!q) { q = new Map(); requestAnimationFrame(go); t = setTimeout(go, 150); } q.set(k, v); }; return { setProperty: (k, v) => put(k, String(v)), removeProperty: k => put(k, null), place: p => put("place", p) }; })();
+const ROOTS = (() => { let q = null; const go = () => { const l = q; q = null; const R = document.documentElement; for (const [k, v] of l) { if (k === "place") { if (R.dataset.place !== v) R.dataset.place = v; } else if (v == null) R.style.removeProperty(k); else if (R.style.getPropertyValue(k) !== v) R.style.setProperty(k, v); } }, put = (k, v) => { if (!q) { q = new Map(); queueMicrotask(go); } q.set(k, v); }; return { setProperty: (k, v) => put(k, String(v)), removeProperty: k => put(k, null), place: p => put("place", p) }; })();
 const norm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "");
 function findChamp(t){
   const k = norm(t); if (!k) return null;
@@ -518,7 +518,7 @@ function cardsHTML(l){
 }
 function renderGrid(){
   /* named "tab", not "mode": the tab buttons use data-mode, and a click anywhere must not be mistaken for one */
-  document.body.dataset.tab = mode; document.body.dataset.q = query.trim() ? "1" : "0";
+  document.body.dataset.tab = mode; for (const e of [document.getElementById("panelWrap"), document.getElementById("gamesec")]) if (e && e.dataset.pt !== mode) e.dataset.pt = mode; document.body.dataset.q = query.trim() ? "1" : "0";
   document.getElementById("q").placeholder = mode === "counter" ? "Search an enemy, item or word" : "Search champions, items, words";
   const list = filtered();
   document.getElementById("count").textContent = `${list.length} champion${list.length === 1 ? "" : "s"}${curRole() !== "All" ? " · " + curRole() : ""}${easyOnly && mode === "champ" && !mainsView() && !query.trim() ? " · easy to learn" : ""}`;
@@ -617,7 +617,7 @@ function wrBar(wr){
   return `<span class="wrb" aria-hidden="true"><span class="${d >= 0 ? "up" : "dn"}" style="${d >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></span></span>`;
 }
 function muList(c, rows){
-  return `<div class="mul">${rows.map(([n, wr, g]) => { const o = byName[n]; if (!o) return ""; return `<button type="button" class="mur" data-open="${o.id}" data-wr="${wr}" style="--art:${artOf(o.id)}" title="${esc(c.n)} wins ${wr}% of ${g.toLocaleString()} games vs ${esc(n)}">${champPic(o, 30)}<span class="mun">${esc(n)}</span>${wrBar(wr)}<span class="muv ${wr >= 50 ? "g" : "b"}">${wr.toFixed(1)}%</span></button>`; }).join("")}</div>`;
+  return `<div class="mul rt-own">${rows.map(([n, wr, g]) => { const o = byName[n]; if (!o) return ""; return `<button type="button" class="mur" data-open="${o.id}" data-wr="${wr}" style="--art:${artOf(o.id)}" title="${esc(c.n)} wins ${wr}% of ${g.toLocaleString()} games vs ${esc(n)}">${champPic(o, 30)}<span class="mun">${esc(n)}</span>${wrBar(wr)}<span class="muv ${wr >= 50 ? "g" : "b"}">${wr.toFixed(1)}%</span></button>`; }).join("")}</div>`;
 }
 /* Ban suggestion: the lane this champion loses that it also meets the most */
 function banPick(c){
@@ -926,7 +926,7 @@ function renderChampion(c){
     </header>
     <div class="stabs" data-nm="${esc(c.n)}" role="group" aria-label="Champion sections">${SHEET_TABS.map(([k, l]) => `<button type="button" data-stab="${k}" aria-pressed="${k === sheetTab}">${l}</button>`).join("")}</div>
     <div class="sheet-cols" data-on="${sheetTab}">
-    <div class="sg" data-g="build">
+    <div class="sg" data-g="build">${sheetTab === "build" ? `
       <div><section class="sec bsec">${buildTabs(c, b)}${itemStrip(v)}</section>
       ${skillComboHTML(v, null)}</div>
       <div class="sg-side">
@@ -938,13 +938,13 @@ function renderChampion(c){
       ${fold("back", "When to go back to base", `toward ${v.core[0]}`, backHTML(v))}
       ${fold("shop", "Shopping list", "with 800g, 1,300g or 2,100g", shopListHTML(v, [v.core[0], v.b, ...v.core.slice(1), ...v.lt].filter(Boolean), null))}
       ${fold("copy", "Copy this build", "", copyRow(v))}</div>
-    </div>
-    <div class="sg" data-g="runes">
+    ` : ""}</div>
+    <div class="sg" data-g="runes">${sheetTab === "runes" ? `
       <section class="sec rsec">${multi ? buildTabs(c, b) : ""}${runePage(v)}</section>
       <div class="sg-side"><section class="sec"><h3><span class="h3t">Summoner spells</span></h3>${spellsHTML(v)}</section>
       ${fold("copyr", "Copy these runes", "", copyRow(v), innerWidth >= 900)}</div>
-    </div>
-    <div class="sg" data-g="play">
+    ` : ""}</div>
+    <div class="sg" data-g="play">${sheetTab === "play" ? `
       <div><p class="tip">${ICON.bulb}<span>${esc(c.tip)}</span></p>
       <section class="sec"><h3><span class="h3t">Main combo</span></h3>${COMBO.html(c)}<div class="combo">${comboHTML(c)}</div><p class="skc-say">${esc(comboWhen(c, true))}</p><p class="note cv-ft">An animation by Rift, not game footage. <a href="${esc(footage(c))}" target="_blank" rel="noopener">See real ${esc(c.n)} combos on YouTube</a></p></section></div>
       <div class="sg-side">${fold("power", "When you're strong", `${scaleTag(c)} game`, powerHTML(v), innerWidth >= 900)}
@@ -952,20 +952,20 @@ function renderChampion(c){
         const st = spriteStyle("abil", A.idx[c.id] * 5 + i, 34);
         return `<details><summary>${st ? `<span class="ico" style="${st}"></span>` : ""}<span class="k${a.k === "R" ? " r" : ""}">${a.k}</span><span class="an">${esc(a.n)}</span>${a.cd && a.cd !== "0" ? `<span class="cd">${esc(a.cd)}s</span>` : ""}</summary><div class="ad">${esc(a.d)}</div></details>`;
       }).join("")}</div></section>`, innerWidth >= 900) : ""}</div>
-    </div>
-    <div class="sg" data-g="lane">
+    ` : ""}</div>
+    <div class="sg" data-g="lane">${sheetTab === "lane" ? `
       <div><section class="sec"><h3><span class="h3t">Lane matchups</span></h3>${matchupHTML(c)}</section>
       ${duos.length ? `<section class="sec"><h3><span class="h3t">Best ${esc(duoL.toLowerCase())} partners</span></h3><div class="mu">${duos.map(x => `<button type="button" data-open-duo="${c.id}" title="${x.wr}% over ${x.g.toLocaleString()} games together">${champPic(x.c, 30)}${esc(x.c.n)} <span class="muv g">${x.wr.toFixed(1)}%</span></button>`).join("")}</div></section>` : ""}</div>
       <div class="sg-side">${laneLessonsHTML(c)}</div>
-    </div>
+    ` : ""}</div>
     <div class="sg" data-g="stats"><div>${sheetTab === "stats" ? statsHTML(c) : ""}</div><div class="sg-side">${sheetTab === "stats" ? STATS_SIDE : ""}</div></div>
-    <div class="sg" data-g="learn">
+    <div class="sg" data-g="learn">${sheetTab === "learn" ? `
       <div>${planHTML(c)}
       ${changesHTML(c)}
 </div>
       <div class="sg-side">${c.vs ? `<section class="sec"><h3><span class="h3t">If you're playing against ${esc(c.n)}</span></h3><p class="lead">${esc(c.vs)}</p>${(c.an || []).length ? `<ul class="anl">${c.an.map(a => `<li>${esc(a[2])}</li>`).join("")}</ul>` : ""}${c.wd ? `<p class="note">Relies on stealth or hidden traps: buy Control Wards and switch to Oracle Lens.</p>` : ""}</section>` : ""}
       ${lessonsHTML(c)}</div>
-    </div>
+    ` : ""}</div>
     </div>`;
 }
 
@@ -989,7 +989,7 @@ function renderCounter(e){
   return `
     <header class="hero rt-foe">${cine(e.id)}<div class="hero-in">${champPic(e, 64)}<div><div class="title t-foe">Counter picks against</div><h2>${esc(e.n)}</h2><div class="chips"><span class="chip">${ROLE_SVG[e.r]}${esc(e.r)}</span></div></div></div></header>
     ${e.vs ? `<p class="tip vs">${ICON.swords}<span><strong>How to beat ${esc(e.n)}:</strong> ${esc(e.vs)}</span></p>` : ""}
-    <section class="sec"><h3><span class="h3t">Pick one of these${q("counter")}</span> <span class="aside">${picks.length} found</span></h3>${picks.length ? `<div class="cf-list" style="--foe-art:${artOf(e.id)}">${picks.map(row).join("")}</div>` : `<p class="hint">No counters listed for ${esc(e.n)} yet.</p>`}</section>
+    <section class="sec"><h3><span class="h3t">Pick one of these${q("counter")}</span> <span class="aside">${picks.length} found</span></h3>${picks.length ? `<div class="cf-list rt-own" style="--foe-art:${artOf(e.id)}">${picks.map(row).join("")}</div>` : `<p class="hint">No counters listed for ${esc(e.n)} yet.</p>`}</section>
     ${avoid.length ? `<section class="sec"><h3><span class="h3t">Avoid picking${q("avoid")}</span></h3><div class="mu">${avoid.map(c => muBtn(c.n)).join("")}</div></section>` : ""}
     <section class="sec"><button class="icon-btn" type="button" data-open="${e.id}">${ICON.swords}Open ${esc(e.n)}'s page</button></section>`;
 }
@@ -1028,8 +1028,8 @@ function renderDuo(){
     const row = (r, i, l) => `<button class="dr" type="button" data-open-duo="${r.x.id}" data-a="${r.x.id}" data-b="${r.y.id}" data-wr="${r.wr}" style="--art:${artOf(r.x.id)};--foe-art:${artOf(r.y.id)}"><span class="drn">${i + 1}</span><span class="drp">${champPic(r.x, 38)}${champPic(r.y, 38)}</span><span class="drt"><strong>${esc(r.x.n)} + ${esc(r.y.n)}</strong><small>${fmtG(r.g)} games${moreGames(l, i, x => x.wr, x => x.g)}${favs.has(r.x.id) || favs.has(r.y.id) ? " · your main" : ""}</small></span>${wrBar(r.wr)}<span class="muv ${r.wr >= 50 ? "g" : "b"}">${r.wr.toFixed(1)}%</span></button>`;
     return `<header class="hero duoh rt-duo">${rows[0] ? pairArt((mine[0] || rows[0]).x, (mine[0] || rows[0]).y, (mine[0] || rows[0]).wr, (mine[0] || rows[0]).g) : ""}<div class="hero-in"><div><div class="title" style="text-transform:none">Champions that win together</div><h2>Best duos</h2></div></div></header>
       <div class="gtabs" role="group" aria-label="Which pair of roles">${["Bot+Support","Mid+Jungle","Top+Jungle"].map(k => `<button type="button" data-board="${k}" aria-pressed="${k === duoBoard}">${k.replace("+", " + ")}</button>`).join("")}</div>
-      ${mine.length ? `<section class="sec"><h3><span class="h3t">With your mains</span></h3><div class="drl">${mine.map(row).join("")}</div></section>` : ""}
-      <section class="sec"><h3><span class="h3t">Top ${esc(a)} + ${esc(b)} pairs${q("duo")}</span><span class="aside">${rows.length} pairs ranked</span></h3><div class="drl">${top.map(row).join("")}</div>
+      ${mine.length ? `<section class="sec"><h3><span class="h3t">With your mains</span></h3><div class="drl rt-own">${mine.map(row).join("")}</div></section>` : ""}
+      <section class="sec"><h3><span class="h3t">Top ${esc(a)} + ${esc(b)} pairs${q("duo")}</span><span class="aside">${rows.length} pairs ranked</span></h3><div class="drl rt-own">${top.map(row).join("")}</div>
       <p class="note">Win rate when both are on the same team, ranked Emerald+ (op.gg). Pairs need 300+ games, and small samples are pulled toward 50% so flukes don't rank first. Pick any champion to see its own best partners.</p></section>`;
   }
   const order = PARTNER_ORDER[c.r] || [];
@@ -1037,9 +1037,9 @@ function renderDuo(){
   const main = lanes[0];
   const prow = (x, big, i, l) => `<button class="mur dpr${big ? " big" : ""}" type="button" data-open-duo="${x.c.id}" data-a="${c.id}" data-b="${x.c.id}" data-wr="${x.wr}" style="--art:${artOf(c.id)};--foe-art:${artOf(x.c.id)}" title="${esc(c.n)} + ${esc(x.c.n)}: ${x.wr}% over ${x.g.toLocaleString()} games">${champPic(x.c, big ? 38 : 30)}<span class="mun"><span class="mun-n">${esc(x.c.n)}${favs.has(x.c.id) ? `<span class="fav-tag">Your main</span>` : ""}</span><small>${fmtG(x.g)} games${l ? moreGames(l, i, x => x.wr, x => x.g) : ""}</small></span>${wrBar(x.wr)}<span class="muv ${x.wr >= 50 ? "g" : "b"}">${x.wr.toFixed(1)}%</span></button>`;
   return `<header class="hero rt-duo">${main ? pairArt(c, main.rows[0].c, main.rows[0].wr, main.rows[0].g) : cine(c.id)}<div class="hero-in">${champPic(c, 64)}<div><div class="title" style="text-transform:none">Best partners for</div><h2>${esc(c.n)}</h2><div class="chips"><span class="chip" data-r="${esc(c.r)}">${ROLE_SVG[c.r]}${esc(c.r)}</span></div></div></div></header>
-    ${main ? `<section class="sec keys"><h3><span class="h3t">Best ${esc(main.l.toLowerCase())} partners${q("duo")}</span><span class="aside">${main.rows.length} ranked</span></h3><div class="mul">${main.rows.slice(0, 6).map((x, i, l) => prow(x, true, i, l)).join("")}</div>
-      ${main.rows.length > 8 ? `<div class="upl" style="margin-top:12px">Avoid pairing with</div><div class="mul">${main.rows.slice(-3).reverse().map(x => prow(x, false)).join("")}</div>` : ""}</section>` : `<section class="sec"><p class="note" style="margin:0">Not enough games yet for ${esc(c.n)}'s partners.</p></section>`}
-    ${lanes.slice(1).map(x => `<section class="sec"><h3><span class="h3t">${x.l === "Jungle" ? "With a jungler" : x.l === "Support" ? "With a support" : `With a ${esc(x.l.toLowerCase())} laner`}</span></h3><div class="mul">${x.rows.slice(0, 4).map((r, i, l) => prow(r, false, i, l)).join("")}</div></section>`).join("")}
+    ${main ? `<section class="sec keys"><h3><span class="h3t">Best ${esc(main.l.toLowerCase())} partners${q("duo")}</span><span class="aside">${main.rows.length} ranked</span></h3><div class="mul rt-own">${main.rows.slice(0, 6).map((x, i, l) => prow(x, true, i, l)).join("")}</div>
+      ${main.rows.length > 8 ? `<div class="upl" style="margin-top:12px">Avoid pairing with</div><div class="mul rt-own">${main.rows.slice(-3).reverse().map(x => prow(x, false)).join("")}</div>` : ""}</section>` : `<section class="sec"><p class="note" style="margin:0">Not enough games yet for ${esc(c.n)}'s partners.</p></section>`}
+    ${lanes.slice(1).map(x => `<section class="sec"><h3><span class="h3t">${x.l === "Jungle" ? "With a jungler" : x.l === "Support" ? "With a support" : `With a ${esc(x.l.toLowerCase())} laner`}</span></h3><div class="mul rt-own">${x.rows.slice(0, 4).map((r, i, l) => prow(r, false, i, l)).join("")}</div></section>`).join("")}
     <section class="sec"><p class="note" style="margin:0 0 10px">Win rate when both are on the same team, ranked Emerald+ (op.gg, patch ${esc(pfix((c.sy || {}).p || ""))}). Small samples are pulled toward 50%.</p><div class="gacts"><button class="icon-btn" type="button" data-open="${c.id}">${ICON.swords}Open ${esc(c.n)}'s page</button><button class="icon-btn" type="button" data-mode="duo-home">All best duos</button></div></section>`;
 }
 
@@ -1153,7 +1153,7 @@ function renderPanel(){
   /* Champions tab: a full-width grid ("list") until a champion is picked, then that champion fills the page ("sheet"). Other tabs keep the side panel ("split"). */
   const open = mode === "champ" ? !!byId[current] : mode === "counter" ? !!byId[enemy] : mode === "game" ? gameSheet && !!byId[game.me] : mode === "duo" ? duoSheet : false;
   const v = mode === "champ" ? (open ? "sheet" : "list") : open ? "split" : "list";
-  if (document.body.dataset.view !== v) { document.body.dataset.view = v; }
+  for (const e of [document.getElementById("panelWrap"), document.getElementById("gamesec")]) if (e && e.dataset.pv !== v) e.dataset.pv = v; if (document.body.dataset.view !== v) { document.body.dataset.view = v; }
   if (mode === "champ" && byId[current]) { wrap.dataset.open = "true"; FX.paint(p, renderChampion(byId[current]), "c:" + current); }
   else if (mode === "counter" && byId[enemy]) { wrap.dataset.open = "true"; FX.paint(p, renderCounter(byId[enemy]), "v:" + enemy); }
   else if (mode === "game") { wrap.dataset.open = String(open); FX.paint(p, renderGame(), "g:" + game.me, gameTab); }
@@ -7149,7 +7149,7 @@ const SLIDE = (() => {
       if (a && box.id === "roles") { s.from = getComputedStyle(a.el).getPropertyValue("--rc").trim() || "#C8AA6E"; } s.far = Math.max(1, Math.abs((s.e.l.x + s.e.r.x - s.home.l - s.home.r) / 2)); send(s); if (s.run) paint(s); }
     for (const [k, s] of S) if (!here.has(k)) { if (s.run) s.run(); S.delete(k); } }
   const boxy = m => m.type === "attributes" ? m.target.parentElement && m.target.parentElement.matches(BOX) : m.target.nodeType === 1 && [...m.addedNodes, ...m.removedNodes].some(n => n.nodeType === 1) && !m.target.closest("#fx,button");
-  new MutationObserver(l => { if (l.some(boxy)) look(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  /* just before the next picture, once the whole press has been written: measuring in the middle of it laid the page out twice */ let lq = 0; const lookSoon = () => { if (!lq) lq = requestAnimationFrame(() => { lq = 0; look(); }); }; new MutationObserver(l => { if (l.some(boxy)) lookSoon(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed"] });
   const stateOf = box => { for (const s of S.values()) if (s.box === box) return s; look(); for (const s of S.values()) if (s.box === box) return s; return null; };
   /* ready to be pushed from where it rests */
   const wake = s => { if (s.run) return !!s.home; measure(s); if (!s.home) return false; for (const q of ED) if (!s.held || !s.e[q]) s.e[q] = { x: s.home[q], v: 0 }; s.held = true; return true; };
@@ -8098,7 +8098,7 @@ const AETHER = (() => {
   /* a champion's own two colours (the ones its combo replay uses), kept rich enough to glow and dark enough to read over */
   const theme = id => { const T = typeof CFX !== "undefined" && CFX.THEMES[id]; if (!T) return null; const sat = v => (Math.max(...v) - Math.min(...v)) / Math.max(.01, ...v), P = [T.a, T.b].map(c => { const v = c.map(x => x / 255), hi = Math.max(...v), lo = Math.min(...v), g = (hi + lo) / 2; return v.map(x => Math.max(0, Math.min(1, (g + (x - g) * 1.35) / Math.max(.72, hi) * .86))); });
     /* a nearly white or grey colour makes smoke, not light: it borrows from its partner */ return P.map((v, i) => { const o = P[1 - i]; return sat(v) < .3 && sat(o) > sat(v) ? v.map((x, k) => x * .35 + o[k] * .55) : v; }); };
-  let was = "", was0 = false, moodT = 0; function mood(){ const id = mode === "champ" ? current : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = { counter: ["#FF7A45", "#5FA8FF"], duo: ["#8FA8FF", "#FF9CC4"], game: ["#E3BE72", "#12A8DC"], games: ["#7FA2FF", "#9C7BFF"] }[mode] || ["#12DCCB", "#D9B972"], T = id && theme(id) || M.map(GLX.rgb), css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; clearTimeout(moodT); moodT = setTimeout(() => { ROOTS.setProperty("--ae-a", css(T[0])); ROOTS.setProperty("--ae-b", css(T[1])); }, was0 ? 900 : 0); was0 = true; } /* after the journey: a colour on the root restyles every element */
+  let was = "", was0 = false, moodT = 0; function mood(){ const id = mode === "champ" ? current : mode === "duo" ? duoId : null, k = mode + "|" + (id || ""); if (k === was) return; was = k; const M = { counter: ["#FF7A45", "#5FA8FF"], duo: ["#8FA8FF", "#FF9CC4"], game: ["#E3BE72", "#12A8DC"], games: ["#7FA2FF", "#9C7BFF"] }[mode] || ["#12DCCB", "#D9B972"], T = id && theme(id) || M.map(GLX.rgb), css = v => `rgb(${v.map(x => Math.round(x * 255)).join(" ")})`; clearTimeout(moodT); moodT = setTimeout(() => { const S = document.getElementById("panelWrap").style; S.setProperty("--ae-a", css(T[0])); S.setProperty("--ae-b", css(T[1])); }, was0 ? 900 : 0); was0 = true; } /* after the journey, and only on the champion page, which is what wears them: on the root they would restyle every element */
   const wave = (x, y, power = 1, col) => { if (typeof WORLD !== "undefined") WORLD.pulse(x, y, power, up && T1(current) || (/^#[0-9a-f]{6}$/i.test(col || "") ? col : "#7FF5EA")); }, T1 = id => id && (theme(id) || [])[0];
 
   /* ----- a champion's page lies over the list. Once it has arrived, the world comes forward to just under it and its own dark sheet fades out; the moment it starts to leave, the sheet is back.
@@ -8465,7 +8465,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,p=(u-.5)*vec2(uAsp,1.),off=vec2(0.);vec3
   /* the frame: where the camera stands and what the picture does for the page. Every number runs after its goal on a soft spring */
   const FR = { x: 0, y: 0, zoom: 1, dim: 0, blur: 0, sx: 0, sy: 0, sk: 0, fy: 1.4, fa: 0, dx: -.4, da: 0 }, fr = { ...FR }, ft = { ...FR }, fv = {}; for (const k in FR) fv[k] = 0; let framed = false;
   let listY = 0, pageY = 0; const scrolled = () => { scrollAt = (goal.stage === "page" ? pageY : listY) / vh; }; /* told by the scroll events, never read: asking the page in the middle of a press makes it lay itself out at once */
-  const base = () => { if (!on) return; /* the living picture asks again when it starts */ Object.assign(ft, FR); framed = false; gAuto = true; GB.length = 0; scrolled(); if (goal.champ && goal.stage === "page") words(); else { ft.dim = .16; ft.fy = .70; ft.fa = .25; } };
+  const base = () => { if (!on) return; /* the living picture asks again when it starts */ Object.assign(ft, FR); framed = false; gAuto = true; GB.length = 0; scrolled(); if (goal.champ && goal.stage === "page") wordsSoon(); /* measured when the press is over: it can't afford a layout */ else { ft.dim = .16; ft.fy = .70; ft.fa = .25; } };
   const GB = []; let gAuto = true; const bufB = new Float32Array(64), bufS = new Float32Array(64);
   /* until the page says where its words are, they are measured: when a champion arrives and when the page changes, never while anything moves */
   /* the box round the words themselves in an element, not round the element: a title's block is as wide as the page, its letters are not */
@@ -8648,7 +8648,9 @@ float dep(vec2 p){return textureLod(uD,uSWin.xy+vec2(p.x/uAsp,-p.y)*uSWin.zw,1.)
   let fm = "", fc = null, fg = false; function follow(force){ const go_ = wrapEl.classList.contains("pg-go"), page = mode === "champ" && !!current && !go_, off_ = page ? goal.champ !== current || goal.stage !== "page" : goal.stage === "page"; if (!force && !off_ && ledAt && !ledKey && mode === fm && current === fc && go_ === fg) return; fm = mode; fc = current; fg = go_; const k = key(); if (!force && k === ledAt && !off_) return; if (!force && k === ledKey && (performance.now() < led || off_ && document.querySelector("#fx .cx"))) return; ledAt = k; ledKey = ""; if (page) { if (off_) champ(current, { via: on && A && goal.stage === "page" ? "travel" : "fade" }); ledKey = ""; return; } const h = TABS[mode] || "hall"; if (goal.place !== h || goal.stage === "page") place(h, { from: goal.stage === "page" ? home(goal.champ) : null, kind: "travel" }); ledKey = ""; }
   /* the card somebody came from, for the seam to close on */
   function home(id){ if (!on) return { x: vw / 2, y: vh * .5 }; /* the still painting has no seam, so nobody needs to know, and measuring costs a layout */ for (const e of document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)) { const r = FX.rect(e); if (r && FX.seen(r)) return r; } return { x: vw / 2, y: vh * .5 }; }
-  const mark = () => { if (on && seen) return; /* only the still painting reads these */ const p = goal.place, f = !files || files.has(`s/${p}.webp`) ? "s/" : files.has(`p/${p}.webp`) ? "p/" : "", u = f ? `url("${new URL("assets/world/" + f + p + ".webp", document.baseURI)}")` : "none"; if (R.dataset.place !== p) R.dataset.place = p; /* for whoever asks where we are; no style hangs on it */ for (const e of [document.body, wrapEl]) if (e.dataset.wp !== p || e._wp !== u) { e.dataset.wp = p; e._wp = u; e.style.setProperty("--wp", u); } }; /* the still painting, for when the living one isn't there */
+  /* one rule for the two that show it, so nothing is handed down and nothing else is worked out again */
+  let wpRule = null; const wp = v => { try { if (!wpRule) { const s = new CSSStyleSheet(); s.insertRule("body::after,#panelWrap{}"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; wpRule = s.cssRules[0].style; } if (wpRule.getPropertyValue("--wp") !== v) wpRule.setProperty("--wp", v); } catch {} };
+  const mark = () => { if (on && seen) return; /* only the still painting reads these */ const p = goal.place, f = !files || files.has(`s/${p}.webp`) ? "s/" : files.has(`p/${p}.webp`) ? "p/" : "", u = f ? `url("${new URL("assets/world/" + f + p + ".webp", document.baseURI)}")` : "none"; if (R.dataset.place !== p) R.dataset.place = p; /* for whoever asks where we are; no style hangs on it */ for (const e of [document.body, wrapEl]) if (e.dataset.wp !== p || e._wp !== u) { e.dataset.wp = p; e._wp = u; } wp(u); }; /* the still painting, for when the living one isn't there */
   let stop = null; const restart = () => { if (stop) stop(); stop = FLOW.loop(cv, draw, STEPS[step][2]); };
   const show = () => { on = true; first0 = -1; shown0 = performance.now(); size(); document.body.prepend(cv); if (!A && goal.place === "hall" && !goal.champ && mode === "champ" && !current && typeof HALL !== "undefined" && HALL.open && HALL.id) goal = { place: "hall", champ: HALL.id, stage: "hall" }; /* the one already standing there in the page's own picture */ if (!A) { const c = goal.champ; A = view(goal.place, c ? lay0(c, { stage: goal.stage }) : null, goal.stage); if (A.ch) A.ch.k = 1; weatherOf(); if (!framed) { base(); Object.assign(fr, ft); } } ledAt = ""; restart(); }; /* the page is told once there is something to see (draw) */
   function off(){ if (!on) return; if (T) finish(); clearSigs(); if (typeof AETHER !== "undefined") AETHER.alive(false); on = false; seen = false; clearTimeout(onceT); mark(); R.classList.remove("ae", "w-on", "hall-w"); /* hall-w hides the page's own pictures, so it goes the moment nobody paints them */ if (stop) stop(); stop = null; if (cv) cv.remove(); dispatchEvent(new Event("world:off")); }
@@ -9085,7 +9087,7 @@ vec4 fx(vec2 p0,vec2 uv){vec2 p=(p0-uFace)/(.62+.38*kPow);float t=kT/(.30+.08*kQ
   function of(id){ let s = memo.get(id); if (s) return s; const d = DB[id]; if (!d) return null; const ms = timing(d.p[5]).end * 1000; s = { id, realm: d.realm, air: d.weather[0], weather: { kind: SKY[d.weather[0]] || d.weather[0], amount: d.weather[1] }, sig: d.sig, p: d.p, weight: d.p[5], a: d.a, b: d.b, ink: ink(d.a), mood: d.mood, name: NAMES[d.sig], params: { ms } }; memo.set(id, s); return s; }
 
   /* ----- the page wears them: three colours and a realm on :root while a champion is open ----- */
-  function wear(id = mode === "champ" && current || null){ const s = id && of(id); if (worn === (s ? id : null)) return; worn = s ? id : null; const S = ROOTS; if (!s) { for (const k of ["a", "b", "ink"]) S.removeProperty("--soul-" + k); delete R.dataset.realm; delete R.dataset.soul; return; } S.setProperty("--soul-a", s.a); S.setProperty("--soul-b", s.b); S.setProperty("--soul-ink", s.ink); R.dataset.realm = s.realm; R.dataset.soul = s.sig; }
+  const PW = document.getElementById("panelWrap"); function wear(id = mode === "champ" && current || null){ const s = id && of(id); if (worn === (s ? id : null)) return; worn = s ? id : null; const S = ROOTS; if (!s) { for (const k of ["a", "b", "ink"]) S.removeProperty("--soul-" + k); PW.style.removeProperty("--sink"); delete R.dataset.realm; delete R.dataset.soul; return; } S.setProperty("--soul-a", s.a); S.setProperty("--soul-b", s.b); S.setProperty("--soul-ink", s.ink); PW.style.setProperty("--sink", s.ink); /* what the page itself wears stands on the panel, so only the panel is worked out again */ R.dataset.realm = s.realm; R.dataset.soul = s.sig; }
   /* their name comes in the way they do. Only what the entrance itself doesn't move is moved here (the shape it is cut to, its light), so the two never pull at one element */
   function name(el, id){ const s = of(id); if (!s || !el || !full()) return; const w = s.weight, ms = 300 + 260 * w, N = { cut: [[{ clipPath: "polygon(0 0,0 0,-12% 100%,-12% 100%)" }, { clipPath: "polygon(0 -10%,118% -10%,106% 110%,-12% 110%)" }], ms * .7, "cubic-bezier(.1,.9,.2,1)"], drive: [[{ clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% -4% -10% 0)" }], ms * .9, "cubic-bezier(.12,.85,.2,1)"],
       press: [[{ filter: "brightness(3.2) blur(3px)" }, { filter: "brightness(1.7) blur(0)", offset: .4 }, { filter: "none" }], ms * 1.5, "cubic-bezier(.2,.8,.2,1)"], open: [[{ clipPath: "inset(-10% 50% -10% 50%)", filter: "blur(2px)" }, { clipPath: "inset(-10% -4% -10% -4%)", filter: "none" }], ms * 1.4, "cubic-bezier(.2,.7,.2,1)"],
@@ -9120,7 +9122,7 @@ const PORTAL = (() => {
   const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
   /* what is on the screen goes (:root.w-go) and comes back (w-in). Whoever asked last owns it, and it always comes back, also when a scene is thrown away half way */
   function go(host){ const me = ++owner; R.classList.remove("w-in"); R.classList.add("w-go"); if (host.closest(".cx")) bars(host); const eye = () => { if (me !== owner) return; if (!host.isConnected) { back(me); return; } setTimeout(eye, 60); }; setTimeout(eye, 60); return me; }
-  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; R.style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
+  function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; document.querySelector(".wrap").style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }
   const PLACE = { champ: "hall", counter: "counter", duo: "duo", game: "game", games: "stats" };
   /* a main tab. in(): the page goes and the camera dives; it is resolved once nothing of the old page is left. out(): the new page rises out of the mist while the world is still arriving */
   function tab(want, dir, from){ if (!can() || !PLACE[want]) return null; const e = document.createElement("div"); e.className = "pt-tab"; e.dataset.to = want; document.getElementById("fx").append(e); const me = go(e); WORLD.place(PLACE[want], { kind: "travel", dir, from });
@@ -9293,6 +9295,9 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
       front(x, y, w, h, o){ const l = Array.isArray(o.at) ? o.at : [o.at], I = o.I == null ? 1 : o.I, V = o.v, n = l.length, A = o.A || TEAL, B = o.B || RED, wide = V ? w : h, st = n > 1 ? 3 : wide; /* slice by slice, so the line bends from lane to lane as it does when it's alive */
         for (let p = 0; p < wide; p += st) { const q = clamp((p + st / 2) / wide * n - .5, 0, n - 1), i = Math.floor(q), a = mix(l[i], l[Math.min(i + 1, n - 1)], ease(q - i)), e = n > 1 ? ease(Math.min(p, wide - p) / (wide * .06)) * I : I, f = V ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0), s = (k, c, z) => f.addColorStop(clamp(k), css(c, z * e)), px = 1.2 / (V ? h : w); s(a - .34, A, 0); s(a - .12, A, .14); s(a - px * 2, A, .5); s(a - px, HOT, .9); s(a + px, HOT, .9); s(a + px * 2, B, .5); s(a + .12, B, .14); s(a + .34, B, 0); g.fillStyle = f; V ? g.fillRect(x + p, y, st, h) : g.fillRect(x, y + p, w, st); } },
       sparks(){} };
+    /* the four programs are made while nobody presses anything, one at a time: making one stops the page for a moment */
+    const idle = f => (window.requestIdleCallback || setTimeout)(f, { timeout: 4000 }); function warm(){ if (tried || FLOW.lv() !== 2 || !make()) return; const l = Object.keys(FRAG); const one = () => { if (!gl || dead || !l.length) return; prog(l.shift()); idle(one); }; idle(one); }
+    addEventListener("load", () => setTimeout(() => idle(warm), 3500)); /* the table of who wins with whom, made before you open the first champion or Duos and not during it */ addEventListener("load", () => setTimeout(() => idle(() => { if (!PAIRS && CHAMPS.some(c => c.sy)) buildPairs(); }), 1500));
     return { get ok(){ return can(); }, live, still, make };
   })();
 
@@ -9312,16 +9317,17 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   /* ----- a panel: a canvas in a box. paint(K, t, dt, live) draws it with either painter ----- */
   const panels = new Set(); let scale = 1, slow = 0;
   function panel(cls, paint, o = {}){
-    const c = document.createElement("canvas"), g = c.getContext("2d"), pad = o.pad == null ? 40 : o.pad; c.className = "rt-c " + cls; c.setAttribute("aria-hidden", "true"); let host = null, w = 0, h = 0, d = 1, hot = 0, last = 0, T = 0, ro = null;
+    const c = document.createElement("canvas"), g = c.getContext("2d"), pad = o.pad == null ? 40 : o.pad; c.className = "rt-c " + cls; c.setAttribute("aria-hidden", "true"); let host = null, w = 0, h = 0, d = 1, hot = 0, last = 0, T = 0, ro = null, bw = 0, bh = 0, stale = true, due = 0;
     const P = { c, get host(){ return host; }, pad, get w(){ return w; }, get h(){ return h; },
-      heat(ms){ hot = Math.max(hot, now() + ms); if (!c._flow && host && c.isConnected) FLOW.loop(c, tick, 60); else if (c._flow) c._flow.start(); if (!alive()) P.draw(0, 0); },
-      cool(){ hot = now() + 450; },
-      fit(){ if (!host) return false; const x = host.offsetWidth + pad * 2, y = host.offsetHeight + pad * 2; if (x < 2 * pad + 8 || y < 2 * pad + 8) return false; const z = Math.min(window.devicePixelRatio || 1, 2), q = Math.min(z, Math.sqrt((o.max || 11e5) / (x * y))) * (alive() ? scale : 1); if (x !== w || y !== h || Math.abs(q - d) > .01) { w = x; h = y; d = q; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); c.style.cssText = `left:${-pad}px;top:${-pad}px;width:${w}px;height:${h}px`; } return true; },
+      heat(ms){ hot = Math.max(hot, now() + ms); if (!c._flow && host && c.isConnected) FLOW.loop(c, tick, 60); else if (c._flow) c._flow.start(); if (!alive() && !due) due = requestAnimationFrame(() => { due = 0; P.draw(0, 0); }); },
+      still(){ hot = 0; },
+      fit(){ if (!host) return false; /* the size is read when the box is new or the browser says it changed, not at every picture: a read in the middle of a frame works the page out twice */ if (stale || !ro) { bw = host.offsetWidth; bh = host.offsetHeight; stale = false; } const x = bw + pad * 2, y = bh + pad * 2; if (x < 2 * pad + 8 || y < 2 * pad + 8) return false; const z = Math.min(window.devicePixelRatio || 1, 2), q = Math.min(z, Math.sqrt((o.max || 11e5) / (x * y))) * (alive() ? scale : 1); if (x !== w || y !== h || Math.abs(q - d) > .01) { w = x; h = y; d = q; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); c.style.cssText = `left:${-pad}px;top:${-pad}px;width:${w}px;height:${h}px`; } return true; },
       draw(t, dt){ if (!P.fit()) return; const L = alive() && KIT.make(), K = L ? KIT.live : KIT.still; K.T = t; K.begin(w, h, d, g); paint(K, t, dt, !!L); if (L) g.setTransform(1, 0, 0, 1, 0, 0); K.end(g); },
-      into(b){ host = b; if (c.parentNode !== b) { b.append(c); if (ro) { ro.disconnect(); ro.observe(b); } else if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (!host || !c.isConnected) return; if (o.moved) o.moved(); if (!c._flow || !c._flow.run) P.draw(T, 0); }); ro.observe(b); } } panels.add(P); if (!c._flow) { last = 0; FLOW.loop(c, tick, 60); } return P; },
+      back(){ if (!host || !host.isConnected) return; if (c.parentNode !== host) host.append(c); if (P.art && P.art.parentNode !== host) host.append(P.art); },
+      into(b){ if (host !== b) { stale = true; hot = Math.max(hot, now() + 2600); } host = b; if (c.parentNode !== b) { b.append(c); if (ro) { ro.disconnect(); ro.observe(b); } else if (window.ResizeObserver) { ro = new ResizeObserver(() => { stale = true; if (!host || !c.isConnected) return; if (o.moved) o.moved(); if (!c._flow || !c._flow.run) P.draw(T, 0); }); ro.observe(b); } } panels.add(P); if (!c._flow) { last = 0; FLOW.loop(c, tick, 60); } return P; },
       out(){ host = null; c.remove(); panels.delete(P); if (ro) ro.disconnect(), ro = null; } };
-    /* quick while something happens, 30 pictures a second at rest. Late pictures make it coarser, for good */
-    function tick(t, dt){ T = t; if (!alive()) { P.draw(0, 0); return false; } const n = now(), busy = n < hot; if (!busy && !FLOW.held && last && n - last < (o.rest || 31)) return; const gap = last ? n - last : 16; last = n; if (busy && gap > 42 && gap < 400) { if (++slow > 14 && scale > .5) { scale *= .75; slow = 0; } } else if (slow) slow -= .2; P.draw(t, Math.min(.05, gap / 1000)); if (!busy && (typeof o.sleep === "function" ? o.sleep() : o.sleep)) return false; }
+    /* it draws only while something happens (heat). Then it keeps its last picture and stops until the next event: nothing is drawn, and nothing copied, for a page that stands still. Late pictures make it coarser, for good */
+    function tick(t, dt){ T = t; if (!alive()) { P.draw(0, 0); return false; } const n = now(), busy = n < hot; const gap = last ? n - last : 16; last = n; if (busy && gap > 42 && gap < 400) { if (++slow > 14 && scale > .5) { scale *= .75; slow = 0; } } else if (slow) slow -= .2; P.draw(t, Math.min(.05, gap / 1000)); if (!busy) return false; }
     return P; }
   const alive = () => full() && KIT.ok;
   new MutationObserver(() => { for (const p of panels) p.draw(0, 0); }).observe(R, { attributes: true, attributeFilter: ["data-fx"] });
@@ -9348,7 +9354,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
       X.s1 = strand([[k.x, k.y + k.r * .92], ...X.a.slice(1).map(xy)]); const yb = z.y + z.r + 9, gx = g ? g.x - 24 : 0, mid = X.b.map(xy), end = c1 ? [[c1.p.x, c1.p.y - c1.p.r]] : [];
       const go = !g ? [] : far ? [[z.x, z.y + z.r * .9], [z.x + 12, yb, "vh"], [gx - 14, yb, "l"], [gx, yb - 14, "hv"], [gx, g.y + 13, "l"], [g.x, g.y, "vh"]] : [[z.x, z.y + z.r * .9], [g.x, g.y]];
       X.s2 = strand([...go, ...mid, ...end]); X.lead = Math.max(0, go.length); X.s3 = X.c.length > 1 ? strand(X.c.map(xy), far ? "v" : "l") : null; return true; }
-    function lines(){ const X = cur; if (!X || !X.w.isConnected) return; const o = P.pad, sh = s => s ? s.d : "", s = engrave(X.w, "rt-en-r", [[sh(X.s1), "p"], [sh(X.s2), "q"], [sh(X.s3), "p"]]); s.style.cssText = `left:${-o}px;top:${-o}px`; if (s.parentNode !== X.w) X.w.append(s); }
+    function lines(){ const X = cur; if (!X || !X.w.isConnected) return; const o = P.pad, sh = s => s ? s.d : "", s = engrave(X.w, "rt-en-r", [[sh(X.s1), "p"], [sh(X.s2), "q"], [sh(X.s3), "p"]]); s.style.cssText = `left:${-o}px;top:${-o}px`; P.art = s; if (s.parentNode !== X.w) X.w.append(s); }
     /* one path's light: from..to in px between t0 and t0+ms. head() is where it is now */
     const lane = (s, from, to, t0, ms) => ({ s, from, to, t0, ms, head(n){ const k = clamp((n - t0) / ms); return mix(from, to, k); }, at: v => t0 + (to === from ? 0 : ms * clamp((v - from) / (to - from))) });
     const wait = n => { n.lit = Infinity; }; /* only its light waits: the rune and its name are there at once */
@@ -9406,7 +9412,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
     function place(X){ const o = P.pad; for (const i of X.l) { const s = spot(i.ic, X.b); if (!s) return false; i.x = s.x + o; i.y = s.y + o; i.r = s.w / 2; } const w = X.b.offsetWidth + 2 * o, N = X.l.length; if (!N) return false; const u = $(".upl", X.b), us = u && spot(u, X.b), nodes = [[X.l[0].x, X.l[0].y]], at = [0];
       for (let i = 1; i < N; i++) { const a = X.l[i - 1], c = X.l[i]; if (Math.abs(a.y - c.y) < 14) nodes.push([c.x, c.y, "l"]); else { const li = spot(a.li, X.b), g = us && us.y > a.y && us.y < c.y ? us.y + o - us.h / 2 - 5 : li.y + li.h / 2 + o + 3, e = X.six ? -5 : 6, r = w - o - e, l = o + e; nodes.push([r, (a.y + g) / 2, "hv"], [r - 26, g, "vh"], [l + 26, g, "l"], [l, (g + c.y) / 2, "hv"], [c.x, c.y, "vh"]); } at.push(nodes.length - 1); }
       if (N === 1) nodes.push([nodes[0][0] + 1, nodes[0][1], "l"]); X.s = strand(nodes, "l"); X.at = at.map(i => X.s.at[i]); return true; }
-    function lines(){ const X = cur; if (!X || !X.b.isConnected) return; const s = engrave(X.b, "rt-en-f", [[X.s.d, "p"]]); s.style.cssText = `left:${-P.pad}px;top:${-P.pad}px`; if (s.parentNode !== X.b) X.b.append(s); }
+    function lines(){ const X = cur; if (!X || !X.b.isConnected) return; const s = engrave(X.b, "rt-en-f", [[X.s.d, "p"]]); s.style.cssText = `left:${-P.pad}px;top:${-P.pad}px`; P.art = s; if (s.parentNode !== X.b) X.b.append(s); }
     const drop = () => { for (const f of cancel) f(); cancel = []; };
     /* struck: the item is already there. A flash and a small jump run over it as the light arrives */
     function strike(x, i, quick){ x.lit = now(); if (!lv()) return; if (!full()) { run(x.ic, [{ opacity: .7 }, { opacity: 1 }], { duration: 110 }); return; }
@@ -9447,7 +9453,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   /* ================= THE CLIMB: skill order as steps, the combo as a beat =================
      Eighteen steps of stone. Light climbs them once when they come into view and every step answers as it passes, the ultimates loudest. Then the keys of the combo are struck in time. Pointing at the row plays the beat again */
   const CLIMB = (() => {
-    let host = null, cur = null, cancel = [], last = 0; const sp = sparks(), P = panel("rt-climb", draw, { pad: 20, rest: 40, moved: () => { if (cur) place(cur); } }), drop = () => { for (const f of cancel) f(); cancel = []; };
+    let host = null, cur = null, cancel = [], last = 0; const sp = sparks(), P = panel("rt-climb", draw, { pad: 20, moved: () => { if (cur) place(cur); } }), drop = () => { for (const f of cancel) f(); cancel = []; };
     function read(b){ return { b, st: $$(".skc-lv li", b).map(li => ({ li, el: $("b", li), r: li.classList.contains("r") })), ks: $$(".combo .cstep", b).map(e => ({ el: $(".ckeys", e) })).filter(k => k.el) }; }
     function place(X){ const o = P.pad; for (const s of X.st) { const p = spot(s.el, X.b); if (!p) return false; s.x = p.x + o; s.y = p.y + p.h / 2 + o + 3; s.w = p.w; } for (const k of X.ks) { const p = spot(k.el, X.b); if (!p) return false; k.x = p.x + o; k.y = p.y + o; k.w = p.w; k.r = p.h / 2; }
       const S = X.st, n = []; S.forEach((s, i) => { if (!i) n.push([s.x - s.w / 2, s.y]); n.push([s.x + s.w / 2 + 1, s.y, "l"]); if (S[i + 1]) n.push([S[i + 1].x - s.w / 2 - 1, S[i + 1].y, "l"]); }); X.s = n.length > 1 ? strand(n, "l") : null; const f = X.ks[0], z = X.ks[X.ks.length - 1]; X.row = X.ks.length > 1 && Math.abs(f.y - z.y) < 8; X.c = X.row ? strand([[f.x, f.y], [z.x, z.y]], "l") : null; return true; }
@@ -9475,12 +9481,17 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   const ROWS = (() => { const lists = new Map();
     function make(b){ const S = { b, l: [], h: -1, t0: 0 }; S.P = panel("rt-rows", (K, t, dt, live) => { const n = now(); for (const [i, r] of S.l.entries()) { const a = live ? clamp((n - S.t0 - i * 65) / 420) : 1; if (a <= 0) continue; const e = live ? 1 + Math.exp(-6 * a) * Math.cos(a * 9) * -1 * (1 - a) : 1, want = i === S.h ? 1 : 0; r.w = live ? r.w + (want - r.w) * (1 - Math.exp(-dt * 12)) : want;
         if (r.duo) cord(K, r.x + r.pw * .04, r.y + r.ph / 2, r.x + r.pw * .52, r.y + r.ph / 2, r.ph, pull(r.wr), ease(a), r.A, r.B, t, live); else K.front(r.x, r.y, r.pw, r.ph, { at: mix(.04, push(r.wr) + r.w * .03, e), A: rich(TEAL, 1.2), B: RED, U: live ? .55 + r.w * .5 + (1 - a) * 1.2 : 0, I: (.8 + r.w * .4 + (1 - a) * .8), Y: .03, Cw: 1.1, D: .42 + (1 - a) * .8 }); } }, { pad: 0, rest: 24, sleep: true, moved: () => place(S) }); return S; }
+    /* only reads: with a list of rows, every write between two reads would lay the page out once more */
     const place = S => { for (const r of S.l) { const p = spot(r.z, S.b); if (!p) continue; r.x = p.x - p.w / 2; r.y = p.y - p.h / 2; r.pw = p.w; r.ph = p.h; } };
-    function sync(){ const want = mode === "counter" || mode === "duo" || mode === "champ" ? $$("#panel :is(.cf-list,.drl,.mul)").filter(b => b.offsetParent && $("[data-wr] .wrb", b)) : []; for (const [b, S] of lists) if (!want.includes(b)) { S.P.out(); lists.delete(b); }
-      for (const b of want) { let S = lists.get(b); const key = $$("[data-wr]", b).map(e => (e.dataset.a || "") + (e.dataset.b || e.dataset.open) + e.dataset.wr).join() + (b.style.cssText || ""); if (S && S.key === key && S.P.c.parentNode === b && S.l[0] && S.l[0].z.isConnected) continue; const fresh = !S || S.key !== key; if (!S) lists.set(b, S = make(b)); S.key = key; b.classList.add("rt-own");
-        S.l = $$("[data-wr]", b).map(e => { const z = $(".wrb", e), d = !!e.dataset.b, c = d ? [own(e.dataset.a), own(e.dataset.b)] : 0; return { e, z, wr: +e.dataset.wr, duo: d, A: d && rich(c[0][0], 1.2), B: d && rich(String(c[0][0]) === String(c[1][0]) ? c[1][1] : c[1][0], 1.2), w: 0 }; }).filter(r => r.z && r.z.offsetWidth); place(S); S.P.into(b);
-        if (fresh) { S.t0 = now() + (mode === "counter" ? 380 : 260); if (full()) S.l.forEach((r, i) => { if (i < 10) run(r.e, [{ transform: r.duo ? "translateY(16px)" : "translateX(-46px)", opacity: 0 }, { transform: r.duo ? "none" : "translateX(5px)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], { duration: 340, delay: S.t0 - now() - 170 + i * 65, easing: "cubic-bezier(.3,.7,.3,1)" }); }); S.P.heat(S.t0 - now() + S.l.length * 65 + 1300); } } }
-    const point = e => { const r = e.target.closest && e.target.closest("[data-wr]"); for (const S of lists.values()) { const i = r ? S.l.findIndex(x => x.e === r) : -1; if (i !== S.h) { S.h = i; S.P.heat(i < 0 ? 500 : 2e4); if (i < 0) S.P.cool(); } } if (r && r.dataset.b) LOOM.pair(r); }; document.addEventListener("pointerover", e => { if (e.pointerType !== "touch") point(e); }); document.addEventListener("focusin", point);
+    /* a list is taken up when it is on screen or nearly, one a picture. Whatever is further down waits until somebody scrolls there */
+    const near = "IntersectionObserver" in window ? new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { near.unobserve(e.target); if (!queue.includes(e.target)) queue.push(e.target); } if (queue.length) next(); }, { rootMargin: "160px" }) : null, queue = [], asked = new WeakSet(); let job = 0;
+    const next = () => { if (!job) job = requestAnimationFrame(() => setTimeout(() => { job = 0; const b = queue.shift(); if (b && b.isConnected) take(b); if (queue.length) next(); }, 0)); };
+    const keyOf = b => $$("[data-wr]", b).map(e => (e.dataset.a || "") + (e.dataset.b || e.dataset.open) + e.dataset.wr).join() + (b.style.cssText || "");
+    function take(b){ if (!b.offsetParent) { asked.delete(b); return; } let S = lists.get(b); const key = keyOf(b), fresh = !S || S.key !== key; if (!S) lists.set(b, S = make(b)); S.key = key;
+      S.l = $$("[data-wr]", b).map(e => { const z = $(".wrb", e), d = !!e.dataset.b, c = d ? [own(e.dataset.a), own(e.dataset.b)] : 0; return { e, z, wr: +e.dataset.wr, duo: d, A: d && rich(c[0][0], 1.2), B: d && rich(String(c[0][0]) === String(c[1][0]) ? c[1][1] : c[1][0], 1.2), w: 0 }; }).filter(r => r.z && r.z.offsetWidth); place(S); if (fresh) S.t0 = now() + 60; S.P.into(b); if (fresh) S.P.heat(S.l.length * 65 + 900); }
+    function sync(){ const want = mode === "counter" || mode === "duo" || mode === "champ" ? $$("#panel .rt-own:is(.cf-list,.drl,.mul)") : []; for (const [b, S] of lists) if (!want.includes(b)) { S.P.out(); lists.delete(b); asked.delete(b); }
+      for (const b of want) { const S = lists.get(b); if (S) { if (S.key !== keyOf(b) || S.P.c.parentNode !== b || !S.l[0] || !S.l[0].z.isConnected) take(b); continue; } if (asked.has(b)) continue; asked.add(b); if (near) near.observe(b); else take(b); } }
+    const point = e => { const r = e.target.closest && e.target.closest("[data-wr]"); for (const S of lists.values()) { const i = r ? S.l.findIndex(x => x.e === r) : -1; if (i !== S.h) { S.h = i; S.P.heat(700); } } if (r && r.dataset.b) LOOM.pair(r); }; document.addEventListener("pointerover", e => { if (e.pointerType !== "touch") point(e); }); document.addEventListener("focusin", point);
     return { sync }; })();
 
   /* the large picture above the list: the enemy leaning over it, or the pair and their cord */
@@ -9502,7 +9513,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
      Each pick lands in its seat and shoves the line. While a match is running the line is one still picture, so nothing moves beside your game */
   const WAR = (() => {
     let host = null, S = null, was = null; const sp = sparks(), live = () => { try { const r = typeof liveR === "function" && liveR(); return !!(r && r.state === "game"); } catch { return false; } };
-    const P = panel("rt-war", draw, { pad: 10, max: 8e5, sleep: () => live() });
+    const P = panel("rt-war", draw, { pad: 10, max: 8e5 });
     const E = SLOTS.map(() => ({ x: .5, v: 0, to: .5 })), glow = { x: .25, to: .25 };
     function sync(){ const b = mode === "game" && $("#gamesec .vsbar"); if (!b || !b.offsetParent) { if (host) { P.out(); host = S = null; } return; }
       const seat = q => Object.fromEntries($$(`${q} > .foe.filled`).map(e => [e.dataset.r, e])), a = seat("#gteam"), f = seat("#gfoes"), id = e => e && Object.values(byId).find(c => c.n === e.dataset.n), key = SLOTS.map(r => (a[r] ? a[r].dataset.n : "") + "/" + (f[r] ? f[r].dataset.n : "")).join("|"); if (host === b && S && S.key === key && P.c.parentNode === b) return;
@@ -9512,7 +9523,7 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
       /* a champion takes its seat */
       for (const k of ["a", "f"]) SLOTS.forEach((r, i) => { const e = (k === "a" ? a : f)[r], n = was[k + r]; if (!n || first || old[k + r] === n) return; const art = $(".rt-art", e), up = k === "a"; E[i].v += up ? 5.5 : -5.5; if (!full()) return; run(art, [{ transform: "scale(1.14)", filter: "brightness(2.2)" }, { transform: "none", filter: "brightness(1)" }], { duration: 320, easing: "cubic-bezier(.25,.7,.2,1)" });
         const p = spot(e, b.parentNode), q = spot(b, b.parentNode); if (p && q) { const x = p.x - (q.x - q.w / 2) + P.pad, y = up ? P.pad - 6 : q.h + P.pad + 6; cancel.push(after(150, () => { sp.throw(x, y, 14, { v: 190, a: up ? Math.PI / 2 : -Math.PI / 2, fan: 1.7, life: .4, box: e.offsetWidth * .7 }); /* the light stays between the teams: nothing here touches the world behind the words */ })); } });
-      if (!full() || live()) for (const e of E) { e.x = e.to; e.v = 0; } P.heat(1600); } const cancel = [];
+      if (!full() || live()) for (const e of E) { e.x = e.to; e.v = 0; } P.heat(1600); if (live()) P.still(); } const cancel = [];
     function draw(K, t, dt, on){ if (!S) return; const w = P.w, h = P.h, calm = live(); if (calm) sp.l.length = 0; /* nothing in the air when the picture stops */ if (on) { sp.step(dt); for (const e of E) { const W0 = TAU / .62; for (let i = 0; i < 4; i++) { const d = dt / 4; e.v += (-W0 * W0 * (e.x - e.to) - 2 * .42 * W0 * e.v) * d; e.x = clamp(e.x + e.v * d, .08, .92); } } glow.x += (glow.to - glow.x) * (1 - Math.exp(-dt * 5)); } else { for (const e of E) e.x = e.to; glow.x = glow.to; }
       K.front(P.pad - 10, 0, w - 2 * P.pad + 20, h, { v: 1, at: E.map(e => e.x), A: S.A, B: S.B, U: on && !calm ? .7 : .25, I: .35 + glow.x * .75, D: .25 + glow.x * .5, Y: .05, Cw: 1.4 }); K.sparks(sp.l, GOLD); }
     return { sync }; })();
@@ -9538,7 +9549,9 @@ void main(){vec2 p=(px-X.xy)/X.zw;float u=V>.5?p.y:p.x,c=V>.5?p.x:p.y,len=V>.5?X
   parts.push(WAR.sync);
   parts.push(HALLS.sync);
   let busy = false; function sync(){ if (busy) return; busy = true; try { for (const f of parts) f(); } finally { busy = false; seen.takeRecords(); } }
-  const seen = new MutationObserver(sync); const main = document.querySelector("main") || document.body; seen.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "hidden", "data-open", "open"] });
+  /* the page has changed. Before the next picture every canvas a redraw took out goes back where it was (writes only); what is new is measured right after that picture, when the page has been laid out and asking costs nothing */
+  let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; for (const p of panels) p.back(); setTimeout(sync, 0); }); };
+  const seen = new MutationObserver(soon); const main = document.querySelector("main") || document.body; seen.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-on", "hidden", "data-open", "open"] });
   addEventListener("load", () => setTimeout(sync, 0)); setTimeout(sync, 0);
   return { sync, KIT, strand, panel, sparks, spot, css, has: li => !!(li.closest && li.closest(".rt-own,.rt-forge")) };
 })();
@@ -9668,12 +9681,12 @@ const HALL = (() => {
   function page(){ if (!paged && W()) try { W().mood({ grade: { tint: [1, 1, 1] } }); } catch {} paged = true; requestAnimationFrame(() => { if (wrap.scrollTop && wrap.scrollHeight - wrap.clientHeight < 3) wrap.scrollTop = 0; }); /* a short page after a long one starts at its top */ if (wrap.dataset.hl !== current) { wrap.dataset.hl = current; const t = tint(current); wrap.style.setProperty("--hla", t[0]); wrap.style.setProperty("--hlb", t[1]); } mark(); later(); } function unpage(){ paged = false; mark(); world("fade"); }
 
   /* ----- the top bar: clear while the picture is behind it, ink as soon as something scrolls under it ----- */
-  const bar = $(".bar"); let bq = 0; const tools = document.getElementById("tools"), see = () => { bq = 0; if (tools && mode !== "game" && !current) { const t = FX.rect(tools), b = FX.rect(bar); tools.classList.toggle("pin", !!(t && b && scrollY > 4 && t.top <= b.top + b.height + 1)); } bar.classList.toggle("solid", current && mode === "champ" && wide() ? wrap.scrollTop > 8 : scrollY > 8); }; const seeSoon = () => { if (!bq) bq = requestAnimationFrame(see); }; addEventListener("scroll", seeSoon, { passive: true, capture: true }); new MutationObserver(seeSoon).observe(B, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); see();
+  const bar = $(".bar"); let bq = 0; const tools = document.getElementById("tools"), see = () => { bq = 0; if (tools && mode !== "game" && !current) { const t = FX.rect(tools), b = FX.rect(bar); tools.classList.toggle("pin", !!(t && b && scrollY > 4 && t.top <= b.top + b.height + 1)); } bar.classList.toggle("solid", current && mode === "champ" && wide() ? wrap.scrollTop > 8 : scrollY > 8); }; const seeSoon = () => { if (!bq) bq = requestAnimationFrame(see); }; addEventListener("scroll", seeSoon, { passive: true, capture: true }); new MutationObserver(() => requestAnimationFrame(() => setTimeout(see, 0))).observe(B, { attributes: true, attributeFilter: ["data-view", "data-tab"] }); see();
   /* a dialog is open: the page under it doesn't scroll */
   { const D = ["info", "scan"].map(i => document.getElementById(i)).filter(Boolean), f = () => B.classList.toggle("dlg", D.some(e => !e.hidden)); for (const e of D) new MutationObserver(f).observe(e, { attributes: true, attributeFilter: ["hidden"] }); f(); }
   /* the seam under the open tab heals where it was: a last thread of light at the place it left */
   const row = $(".modes"), nav = $(".nav"); const heal = (box, b) => { if (!full() || !b || !b.offsetWidth) return; const i = document.createElement("i"); i.className = "seam-h"; i.style.cssText = `left:${b.offsetLeft}px;width:${b.offsetWidth}px`; box.append(i); const a = FX.run(i, [{ transform: "scaleX(.7) scaleY(1)", opacity: .9 }, { transform: "scaleX(.06) scaleY(.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); a.finished.catch(() => {}).then(() => i.remove()); };
-  for (const box of [row, nav]) if (box) new MutationObserver(l => { const m = l.find(x => x.oldValue === "true" && x.target.getAttribute("aria-pressed") === "false"); if (m) heal(box, m.target); }).observe(box, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], attributeOldValue: true });
+  for (const box of [row, nav]) if (box) new MutationObserver(l => { const m = l.find(x => x.oldValue === "true" && x.target.getAttribute("aria-pressed") === "false"); if (m) requestAnimationFrame(() => setTimeout(heal, 0, box, m.target)); /* read once the new page is painted, when it costs nothing */ }).observe(box, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], attributeOldValue: true });
 
   /* ----- a press moves only what you can see. The browser keeps every card within a screen and a half ready, about 130 of them, and works out all their colours again at every change of page. So at a press the cards
      out of sight go to sleep, and once the change is over they wake a few at a time. Asleep they can't be reached by keyboard, by a screen reader or by the browser's own search, so any of those wakes them at once ----- */

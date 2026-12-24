@@ -671,16 +671,16 @@ body[data-view="list"] .panel-wrap{display:none}
   body[data-view="sheet"] .panel-wrap{position:fixed;inset:0;top:0;z-index:40;max-height:none;overflow:auto;border-radius:0;background:#081222}
   body[data-view="sheet"] .panel{border:0;border-radius:0;box-shadow:none;min-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0B172A,#07101D)}
   body[data-view="sheet"] .hero{min-height:clamp(170px,21vh / var(--z,1),230px);flex:none}
-  body[data-view="sheet"] .hero img{object-position:center 22%}
+  div[data-pv="sheet"] .hero img{object-position:center 22%}
   body[data-view="sheet"] .hero::after{background:linear-gradient(90deg,rgb(8 18 34 / .92) 0%,rgb(8 18 34 / .55) 38%,rgb(8 18 34 / 0) 70%),linear-gradient(180deg,rgb(8 18 34 / 0) 55%,#0B172A 100%)}
   body[data-view="sheet"] .hero-in{padding:0 28px 14px}
-  body[data-view="sheet"] .hero h2{font-size:clamp(2rem,3.4vw,3rem)}
+  div[data-pv="sheet"] .hero h2{font-size:clamp(2rem,3.4vw,3rem)}
   body[data-view="sheet"] .hero-actions{top:14px;right:20px}
   body[data-view="sheet"] .sheet-cols{flex:1;column-count:3;column-gap:0;column-rule:1px solid #182740;padding:4px 8px 10px}
-  body[data-view="sheet"] .sheet-cols > *{break-inside:avoid}
+  .sheet-cols > *{break-inside:avoid}
   body[data-view="sheet"] .sheet-cols .sec{padding:12px 18px;border-top:0;border-bottom:1px solid #152238}
   body[data-view="sheet"] .sheet-cols .tip{margin:10px 18px}
-  body[data-view="sheet"] .sheet-cols .sec h3{margin-bottom:9px}
+  div[data-pv="sheet"] .sheet-cols .sec h3{margin-bottom:9px}
   body[data-view="sheet"] .path{gap:9px}
   body[data-view="sheet"] .mul{gap:4px}
   body[data-view="sheet"] .mur{grid-template-columns:auto minmax(0,1fr) 30px auto;gap:6px;padding-right:8px}
@@ -697,10 +697,10 @@ body[data-view="list"] .panel-wrap{display:none}
 }
 @media (min-width:900px) and (max-height:740px){
   body[data-view="sheet"] .hero{min-height:96px}
-  body[data-view="sheet"] .hero h2{font-size:1.7rem}
+  div[data-pv="sheet"] .hero h2{font-size:1.7rem}
   body[data-view="sheet"] .hero-in{padding-bottom:8px}
   body[data-view="sheet"] .sheet-cols .sec{padding:6px 12px}
-  body[data-view="sheet"] .sheet-cols .sec h3{margin-bottom:5px}
+  div[data-pv="sheet"] .sheet-cols .sec h3{margin-bottom:5px}
   body[data-view="sheet"] .sheet-cols .tip{margin:6px 12px;padding:6px 10px;font-size:.84rem}
   body[data-view="sheet"] .sheet-cols .note{font-size:.76rem;margin-top:5px}
 }
@@ -1005,7 +1005,7 @@ body[data-view="list"] .grid.bigs.bigs{grid-template-columns:repeat(auto-fill,mi
 .gs-show:hover,.icon-btn.start:hover{color:#000;box-shadow:0 0 18px rgb(217 185 114 / .5)}
 .gs-show:disabled{background:#16233A;color:#8A93A0;border-color:#2A3A52}
 /* the close button never sits on top of a section's right-hand note */
-@media (min-width:900px){body[data-view="split"] .panel .sec h3{padding-right:36px}}
+@media (min-width:900px){div[data-pv="split"] .panel .sec h3{padding-right:36px}}
 /* ===== Ban board: one card per champion you play, lane-coloured, with its three worst lanes ===== */
 .banb{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-items:stretch}
 .bans.narrow .banb{grid-template-columns:1fr}
@@ -1408,7 +1408,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
 .nav,.stabs{display:none}
 @media (min-width:900px){
   .sg{display:contents}
-  body[data-view="sheet"] .sg > *{break-inside:avoid}
+  .sg > *{break-inside:avoid}
   body[data-view="sheet"] .sg > .rsec{break-inside:auto}.rp-t{break-inside:avoid}
   body[data-view="sheet"] .sheet-cols .rp,body[data-view="sheet"] .rp{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
   .only-phone{display:none!important}
@@ -1679,7 +1679,7 @@ details[open] > *:not(summary){--o:1}
 body[data-tab="game"] .bar .roles,body[data-tab="game"]:not([data-q="1"]) :is(#list-h,#hint,.list-top,#grid){display:none}
 @media (min-width:900px){
   body[data-tab="game"][data-view="split"] .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);max-width:1560px;margin-inline:auto}
-  body[data-view="split"] .panel .sec h3{padding-right:0}
+  div[data-pv="split"] .panel .sec h3{padding-right:0}
   /* champion page: the same five tabs as on a phone, in a comfortable width */
   .stabs{display:flex;justify-content:center;gap:6px;position:sticky;top:0;z-index:5;background:#0B172A;border-bottom:1px solid var(--line);padding:0 20px}
   .stabs button{min-height:50px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-weight:700;font-size:1rem;padding:0 22px}
@@ -1690,7 +1690,7 @@ body[data-tab="game"] .bar .roles,body[data-tab="game"]:not([data-q="1"]) :is(#l
   body[data-view="sheet"] .sheet-cols .sec{border-bottom:0;padding:14px 0!important}
   body[data-view="sheet"] .sheet-cols .tip{margin:12px 0 6px!important}
   .sg-side .fold > summary,.sg .fold > summary{padding-inline:0}.sg .fold:first-child{border-top:0}.sg .fold-b > .copyrow{padding-inline:0}
-  body[data-view="sheet"] .sheet-cols .sec h3{margin-bottom:10px!important}
+  div[data-pv="sheet"] .sheet-cols .sec h3{margin-bottom:10px!important}
   body[data-view="sheet"] .hero-in{width:100%;max-width:1180px;margin-inline:auto;padding-inline:20px}
   .only-tab{display:none}
 }
@@ -1778,8 +1778,8 @@ span.plk::before{border-style:dashed}.plan li.done .plk::before{background:var(-
 .sc-bar.wait i{width:34%;animation:scwait 1.5s ease-in-out infinite alternate}@keyframes scwait{to{transform:translateX(194%)}}
 :root[data-fx="0"] .sc-bar.wait i{animation:none;width:100%}
 /* the banner always has room for the whole name, however short the window is */
-@media (min-width:900px){body[data-view="sheet"] .hero:not(.versus) .hero-in{padding-top:16px!important;padding-bottom:12px!important;align-items:center}body[data-view="sheet"] .hero:not(.versus) h2{line-height:1.12!important;margin:0}body[data-view="sheet"] .hero:not(.versus){height:auto!important;min-height:132px!important}}
-@media (min-width:900px) and (max-height:860px){body[data-view="sheet"] .hero:not(.versus) h2{font-size:2.3rem!important}body[data-view="sheet"] .hero:not(.versus){min-height:124px!important}}
+@media (min-width:900px){body[data-view="sheet"] .hero:not(.versus) .hero-in{padding-top:16px!important;padding-bottom:12px!important;align-items:center}div[data-pv="sheet"] .hero:not(.versus) h2{line-height:1.12!important;margin:0}body[data-view="sheet"] .hero:not(.versus){height:auto!important;min-height:132px!important}}
+@media (min-width:900px) and (max-height:860px){div[data-pv="sheet"] .hero:not(.versus) h2{font-size:2.3rem!important}body[data-view="sheet"] .hero:not(.versus){min-height:124px!important}}
 /* ----- item slots: the support item is a slot you fill for free; Bot has a sixth item, so seven tiles ----- */
 .lineup .qst .ico{box-shadow:0 0 0 1px var(--line),0 0 0 3px rgb(200 170 110 / .16)}
 .lineup .qst::before,.lineup.up .qst::before{content:"+";color:var(--ink-3,var(--muted))}
@@ -2010,7 +2010,7 @@ html[data-fx] .tgrid{animation:none}
 @media (min-width:900px){
   body[data-tab="game"][data-view="split"] .pc-row{position:absolute;top:0;right:0;height:0;padding:0;border:0;background:none}body[data-tab="game"][data-view="split"] .pc-row .pclose{position:absolute!important;top:8px;right:8px;width:34px!important;height:34px!important}
   .hero.versus{min-height:116px!important}.verdict .btabs{margin-bottom:4px}body[data-tab="game"][data-view="split"] .wrap{padding-top:14px}
-  body[data-tab="game"] #panel .gtabs{margin:8px 20px 0}body[data-tab="game"] #panel .gtabs button{min-height:0;padding:6px 8px}
+  body[data-tab="game"] #panel .gtabs{margin:8px 20px 0}div[data-pt="game"] #panel .gtabs button{min-height:0;padding:6px 8px}
 }
 @media (max-width:899.98px){
   .nowc{margin-inline:12px;padding:8px 10px!important}
@@ -2278,7 +2278,7 @@ html{scroll-padding-top:calc(var(--bar-h,64px) + 76px)}
 .list-tools .mainschip + .roles{padding-left:8px!important;margin-left:2px!important;border-left:1px solid var(--line)!important}
 @media (pointer:coarse){.list-tools .mainschip{min-height:44px}}
 /* Games: its own page, nothing else from the list */
-body[data-tab="games"] .col > :not(#gamessec){display:none!important}
+/* named one by one: "everything but" on the body made the browser work out every element of the page again at each change of tab */ body[data-tab="games"] .col > :is(#gamesec,#hall,#welcome,.pchg-slot,#recentsec,#bansec,#list-h,#hint,.duobest,#tools,.list-top,#easybar,#grid,#qmore,#profsec,.pc-row,#back,#panel){display:none!important}
 body[data-tab="games"] .panel-wrap{display:none!important}
 body[data-tab="games"] .wrap{grid-template-columns:minmax(0,1fr)!important}
 .games{max-width:1200px;margin:0 auto;padding:8px 0 24px;width:100%}
@@ -3086,7 +3086,7 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
   @supports (animation-timeline:scroll()){
     :root[data-fx="2"] .stabs[data-nm]::before{animation:pgname linear both,pgon linear both;animation-timeline:--pg;animation-range:0 var(--nm-h,118px),0 2px}
     @keyframes pgname{from{transform:translate(var(--nm-x,86px),var(--nm-y,-116px)) scale(var(--nm-s,2.2))}42%{transform:translate(var(--nm-x,86px),calc(var(--nm-y,-116px) * .58)) scale(calc(1 + (var(--nm-s,2.2) - 1) * .58))}to{transform:translateX(var(--nm-x,0px))}}@keyframes pgon{from{opacity:0}to{opacity:1}}
-    :root[data-fx="2"] body[data-view="sheet"] .hero h2{animation:pgoff linear both;animation-timeline:--pg;animation-range:0 2px}@keyframes pgoff{to{opacity:0}}
+    :root[data-fx="2"] div[data-pv="sheet"] .hero h2{animation:pgoff linear both;animation-timeline:--pg;animation-range:0 2px}@keyframes pgoff{to{opacity:0}}
     :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in :is(.title,.chips){animation:pgfade linear both;animation-timeline:--pg;animation-range:0 34px}:root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in .title{animation-range:0 14px}
     :root[data-fx="2"] body[data-view="sheet"] .hero:not(.versus) .hero-in > .pic{animation:pgpic linear both;animation-timeline:--pg;animation-range:0 56px;transform-origin:0 50%}
     @keyframes pgfade{to{opacity:0}}@keyframes pgpic{to{opacity:0;transform:scale(.62)}}
@@ -3117,7 +3117,7 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 /* on a computer the art runs on behind the tabs and dissolves into the world, instead of ending in a strip */
 @media screen and (min-width:900px){
   :root.ae-up body[data-view="sheet"] .hero:not(.versus){overflow:visible}
-  :root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{height:calc(100% + 130px)!important;object-position:50% 18%;filter:brightness(.82);-webkit-mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent);mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent)}
+  :root.ae-up div[data-pv="sheet"] .hero:not(.versus) > img{height:calc(100% + 130px)!important;object-position:50% 18%;filter:brightness(.82);-webkit-mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent);mask-image:linear-gradient(180deg,#000 36%,rgb(0 0 0/.24) 60%,rgb(0 0 0/.13) 78%,transparent)}
   :root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{inset:0 0 -130px!important}
   :root.ae-up body[data-view="sheet"] #panel :is(.stabs,.sheet-cols){z-index:1}:root.ae-up body[data-view="sheet"] #panel .stabs{z-index:5}:root.ae-up body[data-view="sheet"] #panel .sheet-cols{position:relative}
 }
@@ -3132,8 +3132,10 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 /* the still painting and its two colours belong to the two things that show them and are not handed down: on the root, every change of place restyled the whole page in the middle of a press */
 @property --wp{syntax:"*";inherits:false}@property --w-1{syntax:"*";inherits:false}@property --w-2{syntax:"*";inherits:false}
 /* ===== The Fracture (flow-world.js). This file is what everybody gets: the same places as still paintings, dark enough to read over. Where the living world runs it lies on top of them ===== */
-body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,url(assets/world/s/hall.webp)) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
-[data-wp="hall"]{--w-1:#0F2F44;--w-2:#050B16}[data-wp="counter"]{--w-1:#2B1A24;--w-2:#070912}[data-wp="duo"]{--w-1:#232B4A;--w-2:#070A16}[data-wp="game"]{--w-1:#15283A;--w-2:#060B14}[data-wp="stats"]{--w-1:#121A3C;--w-2:#05070F}[data-wp="ember"]{--w-1:#3A150C;--w-2:#0B0708}[data-wp="frost"]{--w-1:#1D3A52;--w-2:#070E18}[data-wp="storm"]{--w-1:#14233F;--w-2:#060A13}[data-wp="grove"]{--w-1:#12301F;--w-2:#060D0C}[data-wp="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}[data-wp="deep"]{--w-1:#07303C;--w-2:#040B12}[data-wp="mist"]{--w-1:#173431;--w-2:#070D10}[data-wp="astral"]{--w-1:#231648;--w-2:#07060F}[data-wp="shade"]{--w-1:#1D1230;--w-2:#07060D}[data-wp="forge"]{--w-1:#30200F;--w-2:#0A090B}[data-wp="bloom"]{--w-1:#33183A;--w-2:#0A0712}[data-wp="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
+/* the same for the way a page comes in and a champion's three colours: a value every element inherits makes the browser work out the whole page again whenever it changes, and these change at each press */
+@property --w-d{syntax:"*";inherits:false}@property --soul-a{syntax:"*";inherits:false}@property --soul-b{syntax:"*";inherits:false}@property --soul-ink{syntax:"*";inherits:false}
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:1;-webkit-mask-image:none;mask-image:none;background:linear-gradient(180deg,rgb(3 8 18/.20),rgb(3 8 18/.62) 46%,rgb(3 8 18/.88)),var(--wp,url(assets/world/s/hall.webp)) 50% 36%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
+body[data-wp="hall"]::after,#panelWrap[data-wp="hall"]{--w-1:#0F2F44;--w-2:#050B16}body[data-wp="counter"]::after,#panelWrap[data-wp="counter"]{--w-1:#2B1A24;--w-2:#070912}body[data-wp="duo"]::after,#panelWrap[data-wp="duo"]{--w-1:#232B4A;--w-2:#070A16}body[data-wp="game"]::after,#panelWrap[data-wp="game"]{--w-1:#15283A;--w-2:#060B14}body[data-wp="stats"]::after,#panelWrap[data-wp="stats"]{--w-1:#121A3C;--w-2:#05070F}body[data-wp="ember"]::after,#panelWrap[data-wp="ember"]{--w-1:#3A150C;--w-2:#0B0708}body[data-wp="frost"]::after,#panelWrap[data-wp="frost"]{--w-1:#1D3A52;--w-2:#070E18}body[data-wp="storm"]::after,#panelWrap[data-wp="storm"]{--w-1:#14233F;--w-2:#060A13}body[data-wp="grove"]::after,#panelWrap[data-wp="grove"]{--w-1:#12301F;--w-2:#060D0C}body[data-wp="dune"]::after,#panelWrap[data-wp="dune"]{--w-1:#3B2716;--w-2:#0C0A0B}body[data-wp="deep"]::after,#panelWrap[data-wp="deep"]{--w-1:#07303C;--w-2:#040B12}body[data-wp="mist"]::after,#panelWrap[data-wp="mist"]{--w-1:#173431;--w-2:#070D10}body[data-wp="astral"]::after,#panelWrap[data-wp="astral"]{--w-1:#231648;--w-2:#07060F}body[data-wp="shade"]::after,#panelWrap[data-wp="shade"]{--w-1:#1D1230;--w-2:#07060D}body[data-wp="forge"]::after,#panelWrap[data-wp="forge"]{--w-1:#30200F;--w-2:#0A090B}body[data-wp="bloom"]::after,#panelWrap[data-wp="bloom"]{--w-1:#33183A;--w-2:#0A0712}body[data-wp="dawn"]::after,#panelWrap[data-wp="dawn"]{--w-1:#40331F;--w-2:#0C0B0D}
 /* a champion's page lies over the list, so it carries its realm itself */
 @media screen{:root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.30),rgb(4 9 20/.86) 44%,rgb(4 9 20/.94)),var(--wp,url(assets/world/s/hall.webp)) 50% 30%/cover no-repeat,radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}:root:not(.ae) body[data-view="sheet"] #panel{background:none}}
 :root.w-on body::after{display:none}
@@ -3150,7 +3152,7 @@ body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;i
 /* the versus screen: your side and theirs are light in the world, not coloured boxes */
 .pt-war{display:none}.cx-mx.war .cx-bg{background:rgb(2 7 16/.10)}
 /* the picture in the page's own banner is the one standing in the world now */
-@media screen{:root.ae-up body[data-view="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
+@media screen{:root.ae-up div[data-pv="sheet"] .hero:not(.versus) > img{opacity:0!important}:root.ae-up body[data-view="sheet"] .hero:not(.versus)::after{background:none!important}}
 @media (forced-colors:active){body::after,#aether{display:none}:root body[data-view] #panelWrap,:root body[data-view] #panel{background:Canvas!important}}
 :root:not(.w-on) :is(.hs,.hero.hh) .ha > img,:root:not(.w-on) :is(.hs,.hero.hh) .ha::before{visibility:visible!important} /* nobody paints them behind the page, so the page does, whatever else is said */
 @media print{body::after,#aether{display:none}}
@@ -3215,7 +3217,7 @@ body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;i
 .rt-en .e{stroke:#5F4A29;stroke-width:6}.rt-en .g{stroke:#050B16;stroke-width:4}.rt-en .q .e{stroke:#2C4A58;stroke-width:4}.rt-en .q .g{stroke-width:2.4}
 .rt-en .gh{stroke:#C9D6E6;stroke-width:1.6;stroke-dasharray:1.500 6;stroke-linecap:round;opacity:.75}
 /* ----- runes ----- */
-.rp-w{position:relative;isolation:isolate;container-type:inline-size;border-radius:16px;padding:20px 24px 18px;background:radial-gradient(90% 70% at 24% 20%,rgb(217 185 114/.07),transparent 70%),var(--rt-ink);box-shadow:inset 0 0 0 1px rgb(120 92 48/.55),inset 0 1px 0 rgb(241 221 174/.25),0 24px 50px -30px #000}
+.rp-w{position:relative;isolation:isolate;container-type:inline-size;border-radius:3px;padding:20px 24px 18px;background:radial-gradient(90% 70% at 24% 20%,rgb(217 185 114/.07),transparent 70%),var(--rt-ink);box-shadow:inset 0 0 0 1px rgb(120 92 48/.55),inset 0 1px 0 rgb(241 221 174/.25),0 24px 50px -30px #000}
 .rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-areas:"a n" "a b" "c c";gap:0 30px;grid-template-rows:auto 1fr auto}
 .rp-w .rp-c{display:contents}.rp-w .rp-t{border:0;border-radius:0;background:none;padding:0;overflow:visible;gap:0;isolation:auto;position:static}.rp-w .rp-t::before,.rp-w .ks .rp-i.on::after{content:none!important}
 .rp-w .rp > .rp-t{grid-area:a}.rp-w .rp-c > .rp-t:first-child{grid-area:b;align-self:end}.rp-w .rp-c > .perks{grid-area:c}
@@ -3237,19 +3239,19 @@ body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;i
 @container (max-width:519px){.rp-w > .rp,body[data-view="sheet"] .sheet-cols .rp-w > .rp,body[data-view="sheet"] .rp-w > .rp{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"!important}
  .rp-w .rp-c > .rp-t:first-child{margin-top:14px}.rp-w > .note{position:static;width:auto;text-align:left;margin-top:12px!important}.rp-w .perks{gap:0 8px}.rp-w .perks .rp-o{padding:0 1px}.rp-w .perks .rp-i{width:30px}.rp-w .perks .rp-i .ico{scale:.85}.rp-w .perks .rp-i.on{width:42px}.rp-w .perks .rp-i.on .ico{scale:1}.rp-w .perks .rp-n{padding-left:2px;font-size:.86rem}}
 /* ----- the forge: items on an engraved track ----- */
-.rt-forge{position:relative;isolation:isolate;container-type:inline-size;display:grid;grid-template-columns:minmax(0,calc(var(--a)*1fr)) minmax(0,calc(var(--b)*1fr));grid-template-rows:30px auto;margin:0 0 18px;border-radius:16px;padding:16px 12px 18px;background:radial-gradient(80% 90% at 50% 40%,rgb(217 185 114/.06),transparent 70%),var(--rt-ink);box-shadow:inset 0 0 0 1px rgb(120 92 48/.55),inset 0 1px 0 rgb(241 221 174/.25),0 24px 50px -30px #000}
+.rt-forge{position:relative;isolation:isolate;container-type:inline-size;display:grid;grid-template-columns:minmax(0,calc(var(--a)*1fr)) minmax(0,calc(var(--b)*1fr));grid-template-rows:30px auto;margin:0 0 18px;border-radius:3px;padding:16px 12px 18px;background:radial-gradient(80% 90% at 50% 40%,rgb(217 185 114/.06),transparent 70%),var(--rt-ink);box-shadow:inset 0 0 0 1px rgb(120 92 48/.55),inset 0 1px 0 rgb(241 221 174/.25),0 24px 50px -30px #000}
 .rt-forge{grid-template-columns:repeat(calc(var(--a) + var(--b)),minmax(0,1fr))}.rt-forge > ol{grid-row:2;margin:0!important;gap:0!important}.rt-forge > ol:not(.fin){grid-column:1/span var(--a);grid-template-columns:repeat(var(--a),minmax(0,1fr))}.rt-forge > ol.fin{grid-column:span var(--b);grid-template-columns:repeat(var(--b),minmax(0,1fr))}
 .rt-forge > .upl{grid-row:1;grid-column:calc(var(--a) + 1)/-1;margin:0;text-align:center;font-size:.84rem!important;align-self:start;color:#AEB9C9}
 .rt-forge li{padding:0 4px;gap:15px}.rt-forge li::before{content:none!important}.rt-forge .lnm{font-size:.84rem;line-height:1.2;text-shadow:0 1px 6px #02060d}
 /* a heavy object: a gold bevel, a dark lip under it and the shadow it throws on the track */
-.rt-forge .ico{border-radius:13px;box-shadow:0 0 0 2px #0A1220,0 0 0 3.500px #C9A45E,0 0 0 4.500px #4F3A1B,0 7px 0 3px #1B1409,0 8px 0 3.500px #5B4322,0 20px 22px -4px rgb(0 0 0/.9)!important;position:relative}
+.rt-forge .ico{border-radius:4px;box-shadow:0 0 0 2px #0A1220,0 0 0 3.500px #C9A45E,0 0 0 4.500px #4F3A1B,0 7px 0 3px #1B1409,0 8px 0 3.500px #5B4322,0 20px 22px -4px rgb(0 0 0/.9)!important;position:relative}
 .rt-forge .ico::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1.500px 0 rgb(255 246 220/.5),inset 0 -10px 16px -6px rgb(0 0 0/.6);background:linear-gradient(160deg,rgb(255 255 255/.2),transparent 34%)}
 .rt-forge .fin .ico,.rt-forge li:not(.corei) .ico{box-shadow:0 0 0 2px #0A1220,0 0 0 3px #8C7347,0 0 0 4px #3A2C17,0 6px 0 2.500px #17120A,0 7px 0 3px #44331C,0 16px 20px -4px rgb(0 0 0/.9)!important}.rt-forge .fin .ico{margin-top:4px}
 .rt-forge .ln{top:-12px;left:50%;margin-left:-48px;width:22px;height:22px;font-size:.84rem;font-family:inherit;font-weight:800;background:linear-gradient(180deg,#F1DDAE,#C9A45E);color:#1A1205;box-shadow:0 0 0 2px #070D18,0 3px 6px #000}
 :root[data-fx="2"] .rt-forge li:hover .ico,.rt-forge li:focus-visible .ico{transform:translateY(-9px) scale(1.09)}.rt-forge li:hover .ico::after{background:linear-gradient(160deg,rgb(255 255 255/.4),rgb(255 236 190/.08) 60%)}
 .rt-shard{z-index:-1!important}
-.rt-shard,.rt-take{position:absolute;border-radius:12px;pointer-events:none;z-index:3;display:block}
-.rt-take{border-radius:7px;box-shadow:0 0 0 1.500px #DFFBF8,0 0 12px rgb(18 220 203/.9);z-index:4}.rt-to .ico{opacity:.35}
+.rt-shard,.rt-take{position:absolute;border-radius:4px;pointer-events:none;z-index:3;display:block}
+.rt-take{border-radius:3px;box-shadow:0 0 0 1.500px #DFFBF8,0 0 12px rgb(18 220 203/.9);z-index:4}.rt-to .ico{opacity:.35}
 /* which place a swap takes, as a row of small marks */
 .rt-pips{grid-column:3;display:flex;gap:4px;padding:3px 0 2px 2px}.rt-pips i{width:16px;height:4px;border-radius:2px;background:#2A3A55}.rt-pips i.on{background:var(--rt-gold);box-shadow:0 0 0 1px #0A1220,0 0 0 1.500px #C9A45E}.swap{row-gap:0!important}.swap[data-slot]:hover .rt-pips .on{background:#12DCCB}
 @container (max-width:519px){.rt-forge > ol:not(.fin){grid-column:1/-1}.rt-forge > .upl{grid-row:3;grid-column:1/-1;text-align:left;margin-top:22px;margin-bottom:18px}.rt-forge > ol.fin{grid-row:4;grid-column:1/-1;grid-template-columns:repeat(var(--a),minmax(0,1fr))}.rt-forge .lnm{font-size:.78rem}.rt-forge .ico{scale:.83}.rt-forge li{gap:9px;padding:0 2px}.rt-forge .ln{margin-left:-42px}}
@@ -3266,7 +3268,7 @@ body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;i
 #panel .rt-own > [data-wr] .wrb::before,#panel .rt-own > [data-wr] .wrb::after{content:"";position:absolute;inset:0 42% 0 0;width:auto;background:none 50% 21%/cover no-repeat;background-image:var(--art);-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent);mask-image:linear-gradient(90deg,#000 55%,transparent);filter:brightness(.82);transition:filter .25s}
 #panel .rt-own > [data-wr] .wrb::after{inset:0 0 0 42%;background-image:var(--foe-art);-webkit-mask-image:linear-gradient(270deg,#000 55%,transparent);mask-image:linear-gradient(270deg,#000 55%,transparent)}
 #panel .cf-list.rt-own > [data-wr] .wrb::after{filter:brightness(.6) saturate(.8)}#panel .rt-own > [data-wr]:is(:hover,:focus-visible) .wrb::before,#panel .rt-own > [data-wr]:is(:hover,:focus-visible) .wrb::after{filter:brightness(1.1)}
-#panel .rt-own > [data-wr]{border-radius:12px;border:0;padding:0 14px 0 8px;min-height:64px;background:linear-gradient(90deg,#0A1528,#070E1B);box-shadow:inset 0 0 0 1px rgb(120 150 190/.18),0 10px 20px -14px #000;overflow:hidden;transition:transform .18s,box-shadow .18s}#panel .rt-own > [data-wr]:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:inset 0 0 0 1px #C9A45E,0 14px 24px -12px #000}
+#panel .rt-own > [data-wr]{border-radius:3px;content-visibility:auto;contain-intrinsic-size:auto 78px;border:0;padding:0 14px 0 8px;min-height:64px;background:linear-gradient(90deg,#0A1528,#070E1B);box-shadow:inset 0 0 0 1px rgb(120 150 190/.18),0 10px 20px -14px #000;overflow:hidden;transition:transform .18s,box-shadow .18s}#panel .rt-own > [data-wr]:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:inset 0 0 0 1px #C9A45E,0 14px 24px -12px #000}
 #panel .rt-own > .cf-row.haswr{grid-template-columns:auto minmax(0,1fr) auto minmax(120px,1.25fr) 68px;gap:12px}#panel .rt-own > .cf-row .wrb{grid-column:4}#panel .rt-own > .cf-row .muv{grid-column:5}
 #panel .rt-own > .dr{grid-template-columns:22px auto minmax(0,1fr) minmax(120px,1.1fr) 68px;gap:12px}#panel .rt-own > .mur{grid-template-columns:auto minmax(0,1fr) minmax(120px,1.25fr) 68px;gap:12px}
 #panel .rt-own > [data-wr] .muv{font-family:var(--f-display);font-size:1.2rem;font-weight:700;text-align:right;letter-spacing:0}#panel .rt-own > [data-wr] :is(strong,.mun-n){font-size:1rem}
@@ -3289,7 +3291,7 @@ body::after{--wp:inherit;--w-1:inherit;--w-2:inherit;content:"";position:fixed;i
 @media (max-width:899.98px){#panel .rt-own > .dr{grid-template-columns:16px auto minmax(0,1fr) 58px}#panel .rt-own > .mur{grid-template-columns:auto minmax(0,1fr) minmax(110px,1.2fr) 58px}}
 /* ----- the war table: seats on both sides of a line of force ----- */
 body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is(.foes,.vsbar){max-width:1040px}#gamesec .foes{padding:0;gap:10px;background:none;box-shadow:none;border-radius:0}
-#gamesec .foe{aspect-ratio:auto;height:clamp(118px,19.5vh,186px);border-radius:14px;transition:transform .18s,box-shadow .2s,border-color .2s}
+#gamesec .foe{aspect-ratio:auto;height:clamp(118px,19.5vh,186px);border-radius:3px;transition:transform .18s,box-shadow .2s,border-color .2s}
 /* an empty seat: cut into stone, its lane drawn large and faint */
 #gamesec .foe[data-slot="Top"]{--rc:var(--r-Top)}#gamesec .foe[data-slot="Jungle"]{--rc:var(--r-Jungle)}#gamesec .foe[data-slot="Mid"]{--rc:var(--r-Mid)}#gamesec .foe[data-slot="Bot"]{--rc:var(--r-Bot)}#gamesec .foe[data-slot="Support"]{--rc:var(--r-Support)}
 #gamesec .foe.empty{--sc:var(--rc,#8FA6C6);border:0;background:radial-gradient(90% 62% at 50% 0,color-mix(in srgb,var(--sc) 20%,transparent),transparent 78%),linear-gradient(180deg,rgb(11 21 38/.93),rgb(5 11 22/.95));box-shadow:inset 0 0 0 1px rgb(201 164 94/.5),inset 0 2px 0 rgb(241 221 174/.16),inset 0 8px 22px rgb(0 0 0/.6),0 14px 26px -14px #000;gap:10px}#gamesec #gfoes .foe.empty{background:radial-gradient(90% 62% at 50% 100%,color-mix(in srgb,var(--sc) 20%,transparent),transparent 78%),linear-gradient(0deg,rgb(11 21 38/.93),rgb(5 11 22/.95));box-shadow:inset 0 0 0 1px rgb(201 164 94/.5),inset 0 -2px 0 rgb(241 221 174/.16),inset 0 -8px 22px rgb(0 0 0/.6),0 14px 26px -14px #000}
@@ -3297,7 +3299,7 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 #gamesec .foe.empty.on{box-shadow:inset 0 0 0 2px var(--gold),0 0 22px rgb(217 185 114/.35)}
 /* a filled one */
 #gamesec .foe.filled{border:0;box-shadow:0 0 0 1.500px var(--good),0 18px 28px -16px #000}#gamesec .foe.filled.theirs{box-shadow:0 0 0 1.500px var(--bad),0 18px 28px -16px #000}#gamesec .foe.filled.you{box-shadow:0 0 0 2px #0A1220,0 0 0 4px var(--gold),0 18px 30px -14px #000}
-#gamesec .foe .rt-art{position:absolute;inset:0;border-radius:inherit;background-size:cover;background-position:50% 20%;background-repeat:no-repeat;z-index:1}#gamesec .foe .fbadge,#gamesec .foe .lok{z-index:3}#gamesec .foe.filled::before{opacity:1;font-size:.88rem;padding:26px 6px 8px;border-radius:0 0 14px 14px}#gamesec .foe.filled::after{z-index:4}#gamesec .foe.filled[data-maybe] .rt-art{opacity:.6}
+#gamesec .foe .rt-art{position:absolute;inset:0;border-radius:inherit;background-size:cover;background-position:50% 20%;background-repeat:no-repeat;z-index:1}#gamesec .foe .fbadge,#gamesec .foe .lok{z-index:3}#gamesec .foe.filled::before{opacity:1;font-size:.88rem;padding:26px 6px 8px;border-radius:0 0 3px 3px}#gamesec .foe.filled::after{z-index:4}#gamesec .foe.filled[data-maybe] .rt-art{opacity:.6}
 /* the line */
 .vsbar.rt-line{height:74px;margin:6px auto;isolation:isolate}.vsbar.rt-line::before,.vsbar.rt-line::after{opacity:0}.vsbar.rt-line > .rt-war{z-index:0}.vsbar.rt-line > span{transition:opacity .25s}.vsbar.rt-line.has > :is(span,.ln-vs){opacity:0}
 .rt-lanes{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:center;justify-items:center}.rt-lanes i{font:700 1.18rem/1 var(--f-display);color:#fff;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:9px;background:rgb(4 9 18/.78)}.rt-lanes i:empty{display:none}.rt-lanes .g{color:var(--good)}.rt-lanes .b{color:var(--foe2,#FF8A99)}
@@ -3350,11 +3352,24 @@ body[data-tab="game"][data-view="list"] #gamesec{max-width:1080px}#gamesec > :is
 .rt-why{display:inline-block;margin-left:7px;padding:0 6px;border-radius:3px;border:1px solid rgb(201 164 98/.4);color:var(--gold-hi);font:600 .74rem/1.5 var(--f-body);white-space:nowrap;vertical-align:1px}.gpicks .gbest:not([aria-disabled]) small{display:block!important}
 /* ----- in game before anybody is picked: scan is the one gold button, the seats are low, and the advisor fits under them ----- */
 .ln-vs{display:none!important}.vsbar.rt-line > span{padding:1px 10px;font-size:1.1rem}
-@media (min-width:900px){body[data-tab="game"][data-view="list"] #gamesec .foe{height:clamp(96px,12.5vh,140px)}body[data-tab="game"][data-view="list"] #gamesec .foe.empty{gap:6px}body[data-tab="game"][data-view="list"] #gamesec .foe.empty .fr{gap:4px}body[data-tab="game"][data-view="list"] #gamesec .foe.empty .fr svg{width:24px;height:24px}body[data-tab="game"][data-view="list"] .vsbar.rt-line{height:56px}body[data-tab="game"][data-view="list"] #gamesec .gs-sub{margin:14px auto 8px}
- body[data-tab="game"][data-view="list"] #gamesec:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta){background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#A07C40)!important;border-color:#F6ECD4!important}body[data-tab="game"][data-view="list"] #gamesec:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta) :is(strong,svg,span span){color:#1A1205!important}}
+@media (min-width:900px){body[data-tab="game"][data-view="list"] #gamesec .foe{height:clamp(96px,12.5vh,140px)}body[data-tab="game"][data-view="list"] #gamesec .foe.empty{gap:6px}body[data-tab="game"][data-view="list"] #gamesec .foe.empty .fr{gap:4px}section#gamesec[data-pt="game"][data-pv="list"] .foe.empty .fr svg{width:24px;height:24px}body[data-tab="game"][data-view="list"] .vsbar.rt-line{height:56px}body[data-tab="game"][data-view="list"] #gamesec .gs-sub{margin:14px auto 8px}
+ body[data-tab="game"][data-view="list"] #gamesec:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta){background:linear-gradient(180deg,#F1DCA4,#D9B972 55%,#A07C40)!important;border-color:#F6ECD4!important}section#gamesec[data-pt="game"][data-pv="list"]:not(:has(.gs-show:not(:disabled))) .scan-cta:not(.live-cta) :is(strong,svg,span span){color:#1A1205!important}}
 .keycap.hit{font-family:var(--f-body)}
 .vsbar.rt-line > span{background:rgb(4 9 18/.86);-webkit-background-clip:border-box;background-clip:border-box;color:#F1DDAE;border-radius:4px;filter:none}
 @media (max-height:1000px){@container (min-width:520px){.rp-w{padding:8px 22px 6px}.rp-w .rp-r.ks .rp-n{margin:0 0 5px}.rp-w .ks .rp-o,.rp-w .ks .rp-i.on{height:86px}.rp-w .ks .rp-i.on .ico{scale:.87}.rp-w .rp-r,.rp-w .rp-c > .rp-t:first-child .rp-r{min-height:43px}.rp-w .rp-i,.rp-w .rp-c .rp-i{height:42px}.rp-w > .note{margin-top:11px!important;border-top:0;padding-top:0}}}
+
+/* ----- the same shapes as the rest of Rift (flow-hall.css): square corners, one cut, tabs on a thread of metal ----- */
+@media screen{#gamesec .foe{border-radius:3px!important}.rp-w .perks .rp-o{border-radius:3px}.skc-lv b{border-radius:3px}
+ .qsw{gap:2px;border:0;border-radius:0;padding:0;background:none;box-shadow:inset 0 -1px rgb(201 164 98/.34)}.qsw button{border-radius:0;font:700 .92rem/1.1 var(--f-display);letter-spacing:.035em;color:#C3CBD6}.qsw button[aria-pressed="true"]{color:#fff;background:linear-gradient(90deg,var(--gold),var(--blue)) 0 100%/100% 3px no-repeat,radial-gradient(60% 72% at 50% 100%,rgb(217 185 114/.2),transparent)}.qsw button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.qsw::before{inset:auto 0 0;height:3px;border-radius:0;background:linear-gradient(90deg,var(--gold),var(--blue));clip-path:inset(0 calc(100% - var(--R,1)*100%) 0 calc(var(--L,0)*100%))}}
+.rkb-e{clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+.ico-0{display:inline-block;width:0;height:0;box-shadow:none!important}
+.ico-t{display:inline-grid;place-items:center;padding:0 7px;box-sizing:border-box;border-radius:3px;background:linear-gradient(180deg,#1B2942,#0C1526);box-shadow:inset 0 0 0 1px rgb(201 164 98/.6);color:#F1DDAE;font:700 .82rem/1 var(--f-display);letter-spacing:.02em}
+@media screen{.nowc,.mi,.nw-i > b:only-child{border-radius:3px!important}.nw-i > b:only-child{padding:3px 8px;background:linear-gradient(180deg,#1B2942,#0C1526);box-shadow:inset 0 0 0 1px rgb(201 164 98/.45);color:#F1DDAE}}
+/* the two of a pair are measured right after the page is drawn: until then they wait, so nobody sees them jump */
+.rt-pair:not([style*="--cy"]) :is(img,small,em){visibility:hidden}
+@media (max-width:899.98px){.nw-i > b:only-child{padding:1px 4px;font-size:.84rem;letter-spacing:-.01em}.nw-w{column-gap:5px}.nw-q .qsw button{font-size:.82rem;letter-spacing:0;line-height:1}}
+/* beside a champion's own name the line with the games would touch it. The first row under it says the same number */
+.rt-duo:has(.hero-in > .pic) .rt-num em{display:none}
 /* ===== The hall (flow-hall.js): the stage, the roster, the champion's page, the top bar and the type =====
    Three materials. Metal: aged bronze, engraved lines and frames; it never glows, it only catches light. Ink: near-black blue, where words are read. Magic: light in the champion's colour, only on what is open,
    alive or under your hand. */
@@ -3518,7 +3533,7 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
 .icon-btn.gold,.icon-btn.start,.gs-show:not(:disabled),.wel-go .icon-btn:first-child{background:linear-gradient(180deg,#F7E6BB,#DDBE7C 48%,#B08A47);border-color:#F6E3B6}
 
 /* ----- a champion's page. The picture runs across the whole window, up behind the top bar and on behind the first panels; the words stand at its foot ----- */
-.hero.hh{--tl:var(--soul-ink,color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2))}
+.hero.hh{--tl:var(--sink,color-mix(in srgb,var(--ha,#12DCCB) 45%,#FFF6E2))}
 .hero.hh .title{font:600 1.12rem/1.2 var(--f-display);letter-spacing:.05em;color:var(--tl);text-shadow:0 1px 2px #02060E,0 0 10px #02060E,0 0 24px rgb(2 6 14/.8)}
 .hero.hh h2{letter-spacing:-.012em;background-image:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%);text-shadow:none;filter:drop-shadow(0 1px 2px rgb(2 6 14/.7)) drop-shadow(0 3px 16px rgb(2 6 14/.85))}
 .hero.hh .chip{border-color:rgb(201 164 98/.3)!important;border-left-color:var(--tc)!important}.hero.hh .wrc{font-family:var(--f-body)}
@@ -3536,20 +3551,20 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   :root:not(.ae) body[data-view="sheet"] #panelWrap{background:linear-gradient(180deg,rgb(4 9 20/.2),rgb(4 9 20/.42) 50%,rgb(4 9 20/.6)),var(--wp,none) 50% 30%/cover no-repeat,radial-gradient(70vw 620px at 100% 60vh,color-mix(in srgb,var(--hla,#12DCCB) 20%,transparent),transparent 70%),radial-gradient(60vw 700px at -8% 90vh,color-mix(in srgb,var(--hlb,#7C5CFF) 20%,transparent),transparent 70%),radial-gradient(120% 90% at 50% 20%,var(--w-1,#0F2F44),var(--w-2,#050B16))}
   body[data-view="sheet"] .hero.hh,body[data-view="sheet"] .hero.hh:not(.versus){--hhh:calc(var(--bar-h,64px) + clamp(210px,35vh/var(--z,1),420px));height:var(--hhh)!important;min-height:0!important;overflow:visible;background:none;align-items:flex-end}
   body[data-view="sheet"] .hero.hh .ha{--tx:.63;--ty:.4;bottom:-190px;-webkit-mask:linear-gradient(#000 calc(100% - 260px),transparent);mask:linear-gradient(#000 calc(100% - 260px),transparent)}
-  body[data-view="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
+  div[data-pv="sheet"] .hero.hh .ha > img{--w:calc(var(--k,1)*max(100cqw,150cqh))}
   body[data-view="sheet"] .hero.hh::after,:root.ae-up body .hero.hh:not(.versus)::after{inset:0 0 -190px!important;-webkit-mask:linear-gradient(#000 calc(100% - 110px),transparent);mask:linear-gradient(#000 calc(100% - 110px),transparent);background:radial-gradient(66% 58% at 16% 74%,rgb(5 10 20/.92) 60%,transparent),linear-gradient(90deg,rgb(5 10 20/.86) 0,rgb(5 10 20/.8) 30%,rgb(5 10 20/.34) 47%,transparent 62%)!important}
   .hall-w.w-on body[data-view="sheet"] .hero.hh:not(.versus)::after{opacity:0}
   body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1300px;gap:26px;align-items:flex-end;padding:0 20px 20px max(26px,calc(env(safe-area-inset-left,0px) + 140px - max(0px,(100vw/var(--z,1) - 1300px)/2)))!important}
-  body[data-view="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
+  div[data-pv="sheet"] .hero.hh:not(.versus) h2{margin:0 0 0 -.035em!important;font-size:min(6.6rem,calc(min(31vw/var(--z,1),580px)/(var(--n,6)*.7)))!important;line-height:.94!important;white-space:nowrap}
   .hero.hh .title{margin-top:8px}.hero.hh .chips{margin-top:12px;gap:8px}
   body[data-view="sheet"] .hero.hh .hero-actions{top:calc(var(--bar-h,64px) + 14px)}
   @supports (animation-timeline:scroll()){:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in > .pic{animation-range:40px 190px}:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in .title{animation-range:0 26px}:root[data-fx="2"] body[data-view="sheet"] .hero.hh:not(.versus) .hero-in .chips{animation-range:0 70px}}
   /* its tabs: words over the picture, then a slim ink bar with the champion's name once you read on */
   body[data-view="sheet"] #panel > .stabs{top:var(--bar-h,64px);background:none;border-bottom:0;box-shadow:none;z-index:5;gap:4px;justify-content:flex-start;padding-inline:max(0px,calc(50% - 650px)) 0}
-  body[data-view="sheet"] #panel > .stabs > button{transition:transform .34s var(--soft)!important}body[data-view="sheet"] #panel > .stabs.stuck{padding-inline:max(0px,calc(50% - 650px)) 0}body[data-view="sheet"] #panel > .stabs.stuck > button{transform:translateX(var(--st-x,0px))}
+  div[data-pv="sheet"] #panel > .stabs > button{transition:transform .34s var(--soft)!important}body[data-view="sheet"] #panel > .stabs.stuck{padding-inline:max(0px,calc(50% - 650px)) 0}div[data-pv="sheet"] #panel > .stabs.stuck > button{transform:translateX(var(--st-x,0px))}
   body[data-view="sheet"] #panel > .stabs::after{content:"";position:absolute;left:max(20px,calc(50% - 630px));right:max(20px,calc(50% - 630px));bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgb(201 164 98/.4) 14%,rgb(201 164 98/.4) 86%,transparent)}
   #panel > .stabs button{min-height:54px;padding:0 20px;font:700 1.02rem/1 var(--f-display);letter-spacing:.04em;color:#C3CBD6;text-shadow:0 1px 2px #02060E,0 0 9px #02060E,0 0 22px rgb(2 6 14/.8)}#panel > .stabs button:hover,#panel > .stabs button[aria-pressed="true"]{color:#fff}.stabs[data-slm]{--slo:#C3CBD6;--shi:#fff}
-  body[data-view="sheet"] .sheet-cols .fold > summary > span:first-child{font-weight:700;color:#F2ECDD}.skc h3 .order{font-family:var(--f-body);letter-spacing:0}
+  div[data-pv="sheet"] .sheet-cols .fold > summary > span:first-child{font-weight:700;color:#F2ECDD}.skc h3 .order{font-family:var(--f-body);letter-spacing:0}
   body.pinned.pinned[data-view="sheet"] .back{top:calc(var(--sat,0px) + var(--bar-h,64px) + 8px)!important;min-height:38px;padding-block:6px}
   body[data-view="sheet"] #panel > .stabs.stuck{background:#050A14}body[data-view="sheet"] #panel > .stabs.stuck::after{left:0;right:0}
   .stabs[data-nm]::before{letter-spacing:-.012em;background-image:linear-gradient(180deg,#FFFDF6 18%,#F1DDB0 58%,#B98F4B 96%)}
@@ -3562,8 +3577,8 @@ body[data-hall="fold"][data-tab="champ"] .hall{display:none}:root:not([data-plac
   body[data-view="sheet"] .sheet-cols .sg > .sg-side{gap:14px}.sheet-cols .sg-side > .fold{border:1px solid var(--edge-m);border-radius:4px;background:var(--plate);margin:0}.sheet-cols .sg-side > .fold + .fold{margin-top:-8px}
   .sheet-cols .sg-side > .fold > summary{padding-inline:20px;min-height:50px}.sheet-cols .sg-side > .fold > .fold-b{padding:0 20px 14px}.sheet-cols .sg-side > .fold > .fold-b > .copyrow{padding:0}
   body[data-view="sheet"] .sheet-cols .tip{margin:0!important;border-radius:4px}
-  body[data-view="sheet"] .sheet-cols .sec h3{font:700 1.06rem/1.25 var(--f-display);letter-spacing:.025em;color:var(--mt-hi)}
-  body[data-view="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3{position:relative;padding-bottom:11px;margin-bottom:14px!important}body[data-view="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule)}
+  div[data-pv="sheet"] .sheet-cols .sec h3{font:700 1.06rem/1.25 var(--f-display);letter-spacing:.025em;color:var(--mt-hi)}
+  div[data-pv="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3{position:relative;padding-bottom:11px;margin-bottom:14px!important}div[data-pv="sheet"] .sheet-cols :is(.sec,.pbox):not(.fold-b *):not(.skc) > h3::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule)}
 }
 @media (min-width:1800px){body[data-view="sheet"] .sheet-cols,body[data-view="sheet"] .hero.hh:not(.versus) .hero-in{max-width:1420px}body[data-view="sheet"] #panel > .stabs,body[data-view="sheet"] #panel > .stabs.stuck{padding-inline-start:max(0px,calc(50% - 710px))}}
 /* the seam marks the open section too, in the champion's own light */
