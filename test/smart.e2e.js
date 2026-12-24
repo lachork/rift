@@ -11,7 +11,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await new Promise(r => s.listen(0, r)); const U = `http://localhost:${s.address().port}/rift/`, b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
   p.on("pageerror", e => errs.push(String(e))); p.on("console", m => m.type() === "error" && errs.push(m.text()));
-  await p.addInitScript(() => { localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); });
+  /* Swiftplay is the default since 3.0; the plans checked here are written for the usual timings (level 1 start), so this test chooses Ranked */
+  await p.addInitScript(() => { localStorage.setItem("rcs.queue", '"ranked"'); localStorage.setItem("rcs.fx", '"off"'); localStorage.setItem("rcs.welcomed", "true"); });
   await p.goto(U); await p.waitForFunction(() => typeof FX !== "undefined" && CHAMPS.length && BLD && KIT && !document.getElementById("intro"), null, { timeout: 30000 }); await wait(300);
   const setGame = (me, foes, team = []) => p.evaluate(async ([me, foes, team]) => { resetGame(); game.me = me; game.foes = foes; game.team = team; autoSlots(); saveGame(); mode = "game"; renderAll(); await new Promise(r => setTimeout(r, 600)); renderAll(); }, [me, foes, team]);
 
