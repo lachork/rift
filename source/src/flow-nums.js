@@ -49,7 +49,7 @@ const NUMS = (() => {
       const cells = [...t].map((ch, k) => { const dig = DIG.test(ch), n = dig ? 2 + k % 2 : 1, c = cell(ch, n, 0); if (dig) for (let j = 1; j < n; j++) ghost(c, String((+ch + 20 - (n - j)) % 10), j, true); c.wait = d0 + k * 34; c.id = -1; return c; }); start(el, node, t, cells, cells.map(c => c.box), { p: LAND }); } }
 
   /* ----- a redraw: what the figures said before, and what they say after ----- */
-  const WATCH = ["#panel .vs-wr", "#panel .lanewr .lv", "#panel .nowc .nw-w small", "#panel .bk-live-l b", "#panel .cmpp-r b", "#panel .dmgkey span", "#panel .stt b"], bare = t => t.replace(NUM, "#");
+  const WATCH = ["#panel .lanewr .lv", "#panel .nowc .nw-w small", "#panel .bk-live-l b", "#panel .cmpp-r b", "#panel .dmgkey span", "#panel .stt b"], bare = t => t.replace(NUM, "#");
   const snap = list => { const m = new Map(); for (const q of list) document.querySelectorAll(q).forEach((e, i) => { const t = read(e); if (DIG.test(t)) m.set(q + i, { t, s: live.get(e) }); }); return m; };
   /* the same wheels, put back into the redrawn element */
   const again = (e, s) => { const n = leaf(e); if (!n || n === s.host) return; if (live.get(s.el) === s) live.delete(s.el); s.el = e; live.set(e, s); n.replaceWith(s.host); };
