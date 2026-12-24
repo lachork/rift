@@ -51,3 +51,36 @@ const norm = t => String(t).toLowerCase()""")
 for a, b in [('R.style.setProperty("--ae-', 'ROOTS.setProperty("--ae-'), ('worn = s ? id : null; const S = R.style;', 'worn = s ? id : null; const S = ROOTS;'), ('R.dataset.place = p; if (files', 'ROOTS.place(p); if (files'), ('R.style.setProperty("--wp"', 'ROOTS.setProperty("--wp"'), ('R.style.removeProperty("--wp")', 'ROOTS.removeProperty("--wp")')]:
     if a not in h: print('hall.py: not found, left as it is:', a)
     h = h.replace(a, b)
+
+# a closed page was kept in memory until the browser had an idle moment, which never comes while you open one champion after another: the idle job now runs within a second, sees its page is gone and lets go
+rep('if (j < 30) requestIdleCallback(f); }; requestIdleCallback(f); };', 'if (j < 30) requestIdleCallback(f, { timeout: 700 }); }; requestIdleCallback(f, { timeout: 700 }); };')
+
+# ----- lane icons of Rift's own, all cut from the seam: one 2 px line, square ends, no frame. Top is a ridge, Jungle a crack that branches, Mid the bolt itself, Bot two waves going down (two play there), Support an open hold round a shard -----
+_i = lambda d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" stroke-linecap="square" aria-hidden="true"><path d="' + d + '"/></svg>'
+_a = h.index("const ROLE_SVG = {"); _b = h.index("};", _a)
+h = h[:_a] + "const ROLE_SVG = {\n" + ",\n".join("  %s:'%s'" % (k, _i(d)) for k, d in [
+  ("All", "M12 3.500 20.500 12 12 20.500 3.500 12z"),
+  ("Top", "M3 18.500 9.500 6l4 7.500L16 10l5 8.500"),
+  ("Jungle", "M12 21v-7L5.500 7.500V4M12 14l6.500-6.500V4M12 9V4"),
+  ("Mid", "M15 3 7.500 12.500h9L9 21"),
+  ("Bot", "M4 5l8 7 8-7M4 12.500l8 7 8-7"),
+  ("Support", "M4 10.500c0 5.500 3.500 9 8 9s8-3.500 8-9M12 3.500l3.500 4.500-3.500 4.500L8.500 8z")]) + "\n" + h[_b:]
+# ----- the hexagon stays in the logo only: rings are a shard, marks and boxes are a tile with one cut corner, like the plates -----
+rep('<polygon points="50,3 91,26.500 91,73.500 50,97 9,73.500 9,26.500" fill="none" stroke="currentColor" stroke-width="3.500"/>', '<polygon points="50,4 96,50 50,96 4,50" fill="none" stroke="currentColor" stroke-width="3"/>')
+_hx = "M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500z"
+if not h.count(_hx): sys.exit('EDIT FAILED: hexagon paths %d' % h.count(_hx))
+h = h.replace(_hx, "M4 4h16v11.500L15.500 20H4z")
+import re as _re
+h = _re.sub(r'(\.rkb-e\{[^{}]*?)?clip-path:polygon\(50% 0,(?:9[46]|100)% 25%,(?:9[46]|100)% 75%,50% 100%,[046]%? 75%,[046]%? 25%\)', lambda m: m.group(0) if m.group(1) else 'clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)', h)
+# pills belong to nobody: chips and buttons are square cut like every plate. Meters and sliding tracks keep their round ends
+h = _re.sub(r'(\n[^{}\n]*\{[^{}]*?)border-radius:999px', lambda m: m.group(0) if 'dmgbar' in m.group(1) or '.sw{' in m.group(1) else m.group(1) + 'border-radius:3px', h)
+# an item explained: name and price, a line for each stat, then why it is in the build
+rep('pop.textContent = t; pop.dataset.for = key;', 'pop.innerHTML = itemPop(t, btn) || esc(t); pop.dataset.for = key;')
+rep('function showGloss(btn){', """function itemPop(t, e){ const n = t.split(" · ")[0], m = A && A.itemMeta[n], base = m && itemTip(n); if (!m || !t.startsWith(base)) return ""; const rest = t.slice(base.length).replace(/^[ ·.]+/, ""), st = m.s ? m.s.split(/,\\s*|\\s+(?=\\d+(?:\\.\\d+)?%?\\s+[A-Z])/).filter(Boolean) : [], why = e.closest("#panel") && e.closest(".lineup,.plan,.strip,.sit,.rt-forge,.odd") && ITEM_WHY[n];
+  return `<span class="ip-h">${itemIco(n, 34)}<strong>${esc(n)}</strong><b>${m.g ? m.g.toLocaleString() + "g" : "free"}</b></span>${st.length ? `<span class="ip-s">${st.map(x => { const k = x.match(/^(\\S*\\d\\S*)\\s+(.*)$/); return k ? `<span><b>${esc(k[1])}</b> ${esc(k[2])}</span>` : `<span>${esc(x)}</span>`; }).join("")}</span>` : m.t ? `<span class="ip-w">${esc(m.t)}</span>` : ""}${rest ? `<span class="ip-w">${esc(rest)}</span>` : ""}${why ? `<span class="ip-w"><em>Why it's in this build</em>${esc(why)}</span>` : ""}`; }
+function showGloss(btn){""")
+# the name keeps its left edge while it shrinks into the tab row: it only moves up. The tabs step aside for it
+rep('to{transform:none}}@keyframes pgon', 'to{transform:translateX(var(--nm-x,0px))}}@keyframes pgon')
+
+# the patch button and the messages that grow out of it: the same plate with one cut corner, not a stretched hexagon
+rep('const A = top ? [[(x0 + x1) / 2, y0], [x1 - cx, y0], [x1, y0 + ch], [x1, y1 - ch], [x1 - cx, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y0 + ch], [x1 - cx, y0], [x0 + cx, y0], [x0, y0 + ch], [x0, m]];\n    const B = top ? A.map(([x, y]) => [x0 + x1 - x, y]) : A.map(([x, y]) => [x, y0 + y1 - y]), g = l => l.map(p => p.map(f)); const a = half(g(A), 5), b = half(g(B), 5); ', 'const c = Math.min(9, (y1 - y0) / 3), A = top ? [[(x0 + x1) / 2, y0], [x1, y0], [x1, y1 - c], [x1 - c, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y0], [x0, y0], [x0, m]], B = top ? [[(x0 + x1) / 2, y0], [x0, y0], [x0, y1], [(x0 + x1) / 2, y1]] : [[x1, m], [x1, y1 - c], [x1 - c, y1], [x0, y1], [x0, m]], g = l => l.map(p => p.map(f)); const a = half(g(A), 3), b = half(g(B), 3); ')
