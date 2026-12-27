@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "ee0c42d8020f") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "f05fab96e835") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* ===== Rift outside Claude: the installed app and the website =====
    Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
@@ -229,7 +229,7 @@ if (document.documentElement.dataset.stamp !== "ee0c42d8020f") { let n = 9; try 
     let bag = false;
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ bag = setLiveInv(c.id, p.items); } } /* what you own changed: the build can ask about a swap */
     /* what the enemies have bought: the build for the rest of the game follows it */
-    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } bag = setLiveFoes(m) && !g.result || bag; } }
+    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}, sc = { me: p.st, foes: {} }; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) { m[c.id] = q.items; sc.foes[c.id] = q.sc; } } bag = setLiveFoes(m, sc) && !g.result || bag; } }
     if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after); /* someone bought something */
     if (g.result) finish(g);
   }

@@ -42,6 +42,8 @@ function tidy(j) {
   players[i].st = { k: num(sc.kills, 99), d: num(sc.deaths, 99), a: num(sc.assists, 99), cs: num(sc.creepScore, 2000), w: Math.round((Number(sc.wardScore) || 0) * 10) / 10, lv: num(P[i].level, 20), tk,
     fb: ev.some(e => e.EventName === "FirstBlood" && byMe(e.Recipient)) ? 1 : 0, mk: ev.filter(e => e.EventName === "Multikill" && byMe(e.KillerName)).reduce((m, e) => Math.max(m, num(e.KillStreak, 5)), 0),
     dr: ev.filter(e => e.EventName === "DragonKill" && byMe(e.KillerName)).length, tw: ev.filter(e => e.EventName === "TurretKilled" && byMe(e.KillerName)).length };
+  /* everyone else's line on the scoreboard (Tab shows the same), and how often each enemy has killed you: the build answers whoever is ahead. Numbers only */
+  P.forEach((p, k) => { if (k === i) return; const s = p.scores || {}, who = [p.riotId, p.summonerName, p.riotIdGameName].map(nm).filter(Boolean); players[k].sc = { k: num(s.kills, 99), d: num(s.deaths, 99), a: num(s.assists, 99), lv: num(p.level, 20), kb: players[k].team === players[i].team ? 0 : ev.filter(e => e.EventName === "ChampionKill" && byMe(e.VictimName) && who.includes(nm(e.KillerName))).length }; });
   return { players, time, result, rift: true, mode, bots: players.filter(p => p.bot).length, gold: Math.max(0, Math.min(1e5, Math.round(Number(a.currentGold) || 0))) };
 }
 /* one match keeps one key: who is in it, and when it began. The start changes only when the clock goes back or the champions are different ones,
