@@ -228,7 +228,7 @@
     let bag = false;
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ bag = setLiveInv(c.id, p.items); } } /* what you own changed: the build can ask about a swap */
     /* what the enemies have bought: the build for the rest of the game follows it */
-    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) m[c.id] = q.items; } bag = setLiveFoes(m) && !g.result || bag; } }
+    { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}, sc = { me: p.st, foes: {} }; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) { m[c.id] = q.items; sc.foes[c.id] = q.sc; } } bag = setLiveFoes(m, sc) && !g.result || bag; } }
     if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after); /* someone bought something */
     if (g.result) finish(g);
   }

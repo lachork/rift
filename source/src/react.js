@@ -32,12 +32,12 @@ const REACT = (() => {
     if (!A || !A.itemMeta || !foes.length || !foes.every(f => (game.foes || []).includes(f.id))) return null;
     const man = !foeFeed, m = {}; if (!man && !liveFoes) return null;
     for (const f of foes) { const l = man ? [...new Set(marksOf(f.id).flatMap(x => STAND[x](f)))].filter(n => A.itemMeta[n]) : [...(liveFoes.m[f.id] || []), ...((liveFoes.p || {})[f.id] || [])]; if (l.length) m[f.id] = l; }
-    if (!Object.keys(m).length) return null; const k = (man ? "man" : "") + foes.map(f => f.id + ":" + (man ? marksOf(f.id).join("+") : (m[f.id] || []).join("+"))).join(";"); if (memo.has(k)) return memo.get(k);
+    if (!Object.keys(m).length) return null; const k = (man ? "man" : "") + foes.map(f => f.id + ":" + (man ? marksOf(f.id).join("+") : (m[f.id] || []).join("+"))).join(";") + (!man && liveFoes.s ? JSON.stringify([foes.map(f => liveFoes.s[f.id] || 0), liveFoes.me]) : ""), sc = f => (!man && liveFoes.s && liveFoes.s[f.id]) || [0, 0]; if (memo.has(k)) return memo.get(k);
     /* by hand we only know what you said: everyone counts as a mid-game enemy, and Ahead as one with much more */
-    const L = foes.map(f => { const B = look(f, m[f.id] || [], man ? marksOf(f.id) : null); if (man) B.g = B.marks.includes("fed") ? 7600 : 4000; return B; }), avg = L.reduce((t, B) => t + B.g, 0) / L.length, fw = {};
-    /* ahead: clearly more gold in items than the rest of the team */
-    for (const B of L) { const o = L.filter(x => x !== B), oa = o.length ? o.reduce((t, x) => t + x.g, 0) / o.length : B.g; B.lead = (B.g + 1200) / (oa + 1200); B.fed = B.g - oa >= 1500 ? cl((B.lead - 1.3) / .7, 0, 1) : 0; fw[B.f.id] = Math.round(cl(B.lead, .7, 1.6) * 20) / 20; }
-    const N = { k, m, fw, L, avg, man }; if (memo.size > 60) memo.clear(); memo.set(k, N); return N;
+    const L = foes.map(f => { const B = look(f, m[f.id] || [], man ? marksOf(f.id) : null); if (man) B.g = B.marks.includes("fed") ? 7600 : 4000; [B.up, B.kb] = sc(f); B.w = Math.max(0, B.g + B.up); return B; }), avg = L.reduce((t, B) => t + B.g, 0) / L.length, fw = {};
+    /* ahead: clearly more than the rest of the team, in items, kills and levels */
+    for (const B of L) { const o = L.filter(x => x !== B), oa = o.length ? o.reduce((t, x) => t + x.w, 0) / o.length : B.w; B.lead = (B.w + 1200) / (oa + 1200); B.fed = B.w - oa >= 1500 ? cl((B.lead - 1.3) / .7, 0, 1) : 0; fw[B.f.id] = Math.round(cl(B.lead, .7, 1.6) * 20) / 20; }
+    const N = { k, m, fw, L, avg, man, lean: man ? 0 : liveFoes.me || 0 }; if (memo.size > 60) memo.clear(); memo.set(k, N); return N;
   }
   /* before anyone has bought anything: the champions alone, so the slot that keeps you alive can still be picked for who is there */
   const blank = foes => ({ k: "", m: {}, fw: {}, L: foes.map(f => look(f, [], [])), avg: 0, man: false, none: true });
@@ -61,13 +61,13 @@ const REACT = (() => {
   function killers(X, me, N){
     const L = N.L.map(B => { const f = B.f, w = N.fw[f.id] || 1, sup = has(f, "tank") || kindOf(f) === "enchanter" ? .4 : (game.pos[f.id] || f.r) === "Support" ? .6 : 1, jump = has(f, "burst") || has(f, "dive"), e = X.st[1].foes.find(x => x.f.id === f.id) || { mg: .5 };
       const lock = tag(f, "qss") >= 1 ? 1 : 0, long = tag(f, "antiCC") >= 1.2 ? 1 : 0;
-      const hold = lock ? .58 + .3 * B.fed + .1 * (w - 1) : long ? .15 * w + .3 * B.fed : 0, hit = jump ? (.16 * w + .5 * B.fed + (tag(f, "stasis") >= 1.2 ? .08 : 0) + Math.min(.18, B.leth / 200)) * sup : .3 * B.fed * sup;
+      const hold = lock ? .58 + .3 * B.fed + .1 * (w - 1) : long ? .15 * w + .3 * B.fed : 0, hit = (jump ? (.16 * w + .5 * B.fed + (tag(f, "stasis") >= 1.2 ? .08 : 0) + Math.min(.18, B.leth / 200)) * sup : .3 * B.fed * sup) + .16 * Math.min(3, Math.max(0, (B.kb || 0) - 1)); /* whoever keeps killing you is the danger, whatever their class says */
       return { B, f, lock, long, hold, hit, mg: e.mg }; });
     const S = { hold: 0, ap: 0, ad: 0 }; for (const x of L) { S.hold += x.hold; S.ap += x.hit * x.mg; S.ad += x.hit * (1 - x.mg); }
     const top = t => [...L].sort((p, q) => t === "hold" ? q.hold - p.hold : q.hit * (t === "ap" ? q.mg : 1 - q.mg) - p.hit * (t === "ap" ? p.mg : 1 - p.mg))[0], t = Object.keys(S).sort((p, q) => S[q] - S[p])[0], o = Object.values(S).sort((p, q) => q - p);
     return { S, t, s: cl(o[0] + .2 * o[1]), top: top(t), L, topOf: top };
   }
-  const killSay = (N, x, t) => `${x.B.fed >= .3 ? `${ahead(N, x.B)} and` : x.f.n} can ${t === "hold" ? (x.lock ? "hold you still" : "stun you for a long time") : t === "ap" ? "burst you with magic" : has(x.f, "dive") ? "jump on you" : "kill you in one combo"}`;
+  const killSay = (N, x, t) => x.B.kb > 1 ? `${x.f.n} has killed you ${x.B.kb} times` : `${x.B.fed >= .3 ? `${ahead(N, x.B)} and` : x.f.n} can ${t === "hold" ? (x.lock ? "hold you still" : "stun you for a long time") : t === "ap" ? "burst you with magic" : has(x.f, "dive") ? "jump on you" : "kill you in one combo"}`;
   /* "Malzahar can hold you still: this breaks you free" */
   const safeSay = (N, x, t, n) => { const d = DOES[n] || "keeps you alive"; return fit(`${killSay(N, x, t)}: this ${d}`, `${x.f.n} is ahead and dangerous: this ${d}`); };
   /* what keeps each class alive against each kind of killer. Every one is checked against this patch's items by the gate before it's used */
@@ -232,16 +232,51 @@ const REACT = (() => {
   }
   /* the items these reasons put into a plan in this match: once you buy one, it's part of that plan */
   const said = new Map(), told = (me, foes, bid) => { const k = me + "|" + foes.map(f => f.id).join() + "|" + bid; if (!said.has(k)) { if (said.size > 60) said.clear(); said.set(k, new Set()); } return said.get(k); };
-  return { told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); } };
+  return { told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); REPLAN.reset(); } };
 })();
+/* ----- the rest of the build, searched again -----
+   The first plan is made from the ten champions alone. During a match the search runs again on the game as it is: what every enemy owns, who is ahead, how you are doing and what is in
+   your bag. The items you own and one you're well into stay; everything after them is open. The new list has to beat the one you're following by a clear margin, so it changes when the
+   game does and not every time someone buys a Long Sword */
+const REPLAN = (() => {
+  const last = new Map(), MARGIN = .025;
+  function run(X, c, v, N, own, paid, key){
+    if (!N || N.man || N.avg < 900 || CALC.kitOf(c).k === "E") return v; const best = v.bid === "best", start = [...v.core, ...v.lt], have = own.filter(n => !BOOTSN.test(n) && start.includes(n)), room = start.length; if (have.length >= room) return v;
+    const J = l => CALC.staged(X, l, v.b) - CALC.rules(X).rulePen(l), was = last.get(key), old = was && [...have, ...was.filter(n => !have.includes(n))].slice(0, room), good = old && old.length === room && old.every((n, i) => GATE.available(n) && !GATE.unique(old.filter((_, j) => j !== i), n)); let cur = good ? old : start;
+    const half = cur.find(n => !have.includes(n) && (paid(n) >= 1000 || paid(n) >= .4 * gold(n))), keep = [...new Set([...have, ...(half ? [half] : []), ...(best ? have.length || half ? [] : [cur[0]] : v.core.slice(0, 3))])].slice(0, room); /* a ready-made path keeps the three items that make it that path */
+    if (keep.length < room) { let R = CALC.solve(X, { keep, boots: v.b || undefined, room }); if (R) R = gateR(c, X, R, own); const l = R && [...have, ...(half ? [half] : []), ...R.order.filter(n => !have.includes(n) && n !== half)]; if (l && l.length === room && J(l) > J(cur) + MARGIN) cur = l; }
+    if (last.size > 40) last.clear(); last.set(key, cur); if (cur.join() === start.join()) return v;
+    /* each item that came in says what it is better at than the one that went, in this game */
+    const gone = start.filter(n => !cur.includes(n)), re = {}; for (const n of cur) { if (start.includes(n)) continue; const o = gone.shift(), rest = cur.filter(x => x !== n), r = l => CALC.rate(X, [...l, v.b].filter(Boolean)), a = r(cur), b = r([...rest, o]), d = pctMore(a.kill, b.kill), s = pctMore(a.live, b.live);
+      re[n] = { out: o, why: d >= 2 && d >= s ? `Against what they have now, ${d}% more damage than ${o}.` : s >= 2 ? `Against what they have now, you live ${s}% longer than with ${o}.` : `Fits this game better now than ${o}.` }; }
+    return { ...v, core: cur.slice(0, 3), lt: cur.slice(3), fixed: cur.slice(1), re };
+  }
+  return { run, reset: () => last.clear() };
+})();
+/* ----- the last check, on every pick -----
+   Whatever a plan says, an item the shop won't sell you isn't in it: one that is out of the game, or one that can't be owned with something you already have (also when what you have
+   isn't part of the plan). The strongest item you can still buy takes its place */
+function canBuy(me, foes, v){
+  if (!v || !A || !A.itemMeta || !KIT || !A.base || !A.base[v.id]) return v; const live = me.id === game.me, bag = live && liveInv && liveInv.c === me.id ? liveInv.names : [], own = live ? mineNow(me) || [] : [], song = bag.includes("Bloodsong") ? ["Bloodsong"] : [];
+  const l = [...(v.core || []), ...(v.lt || [])], bad = n => !own.includes(n) && (!GATE.available(n) || !!GATE.unique([...own, ...song].filter(x => !BOOTSN.test(x)), n)), sit = (v.sit || []).filter(([, n]) => !bad(n)), or = (v.or || []).filter(n => !bad(n)); let out = v;
+  if (l.some(bad)) { const c = inSeat(me), X = foes.length ? nowCtx(me, foes) : gameCtx(c, foes), E = CALC.kitOf(c).k === "E", o = [...l];
+    const P = v.strict ? LETHAL.listFor(c, v.pure).concat(CALC.pool(c, null, false, X)) : CALC.pool(c, null, false, X);
+    for (let i = 0; i < o.length; i++) { if (!bad(o[i])) continue; const rest = [...new Set([...own, ...song, ...o.filter((n, j) => j !== i && !bad(n))])], sc = n => E ? (CALC.AURA[n] ? CALC.AURA[n](X) : 0) : CALC.score(X, [...rest.filter(x => A.itemMeta[x] && x !== "Bloodsong"), n], 2), can = P.filter(n => GATE.available(n) && !GATE.unique(rest, n)), n = can.filter(x => !GATE.setFits(c, [...rest, x], rest)).concat(can).slice(0, 60).sort((p, q) => sc(q) - sc(p))[0]; if (n) o[i] = n; else o.splice(i--, 1); }
+    out = { ...v, core: o.slice(0, 3), lt: o.slice(3), ...(v.fixed ? { fixed: o.slice(1) } : {}) }; }
+  /* the support item is yours to choose, so it makes way for a Spellblade item in the build, not the other way round */
+  const q = out.q === "Bloodsong" && !song.length && GATE.unique([...out.core, ...out.lt], "Bloodsong") ? "Solstice Sleigh" : out.q;
+  return out === v && q === v.q && sit.length === (v.sit || []).length && or.length === (v.or || []).length ? v : { ...out, q, sit: sit.filter(([, n]) => !out.core.includes(n) && !out.lt.includes(n)), or };
+}
 /* a plan after what the enemies have bought. react: the changes ({ n, out, why }), because: item -> its reason */
 function reactView(me, foes, v){
   if (!v || !foes.length || !v.fixed || v.pure || v.std || !KIT || !A || !A.base || foes.some(f => !A.base[f.id])) return v; const src = buildsOf(byId[me.id] || me).find(x => x.id === v.bid); if (src && src.fun) return v;
   const N = REACT.now(foes), c = inSeat(me), k = bestKey(c, foes) + "|" + v.bid + "|re|" + v.core.join() + v.lt.join() + v.b + "|" + (N ? N.k : ""); if (bestCache.has(k)) return bestCache.get(k);
   let out = v;
-  try { needKit([c, ...foes]); const X0 = (bestFor(me, foes) || {}).X || gameCtx(c, foes), X = N ? nowCtx(me, foes) : X0, own = mineNow(me) || [], o = [...v.core, ...v.lt], lk = o.findIndex(n => !own.includes(n)), best = v.bid === "best";
-    const P = REACT.plan(X, X0, c, v, N || REACT.blank(foes), { key: me.id + "|" + foes.map(f => f.id).join() + "|" + v.bid, own, paid: n => liveInv && liveInv.c === me.id ? bkParts(n, liveInv.names.filter(x => !finished(x))).reduce((t, p) => t + p.paid, 0) : 0, lock: lk < 0 ? o.length : lk, boots: own.some(n => BOOTSN.test(n)), keep: v.mine ? o.slice(0, v.mine) : [], core: best ? null : v.core.slice(0, 3), keepBoots: v.bid === "mine" });
-    const l = P.list; for (const x of P.ch) if (x.k === "in" && x.t !== "boots") REACT.told(me.id, foes, v.bid).add(x.n); out = { ...v, core: l.slice(0, 3), lt: l.slice(3), fixed: l.slice(1), b: P.b, moved: (v.moved || []).filter(m => l.includes(m.n) && l.indexOf(m.n) < m.from && !P.why[m.n]), react: P.ch, because: P.why, asks: P.asks.map(a => ({ t: a.t, s: a.s })), sit: (v.sit || []).filter(([, n]) => !l.includes(n)) }; } catch (e) { out = v; }
+  try { needKit([c, ...foes]); const X0 = (bestFor(me, foes) || {}).X || gameCtx(c, foes), X = N ? nowCtx(me, foes) : X0, own = mineNow(me) || [], paid = n => liveInv && liveInv.c === me.id ? bkParts(n, liveInv.names.filter(x => !finished(x))).reduce((t, p) => t + p.paid, 0) : 0, v0 = v; if (v.bid !== "mine") v = REPLAN.run(X, c, v, N, own, paid, me.id + "|" + foes.map(f => f.id).join() + "|" + v.bid); out = v;
+    const o = [...v.core, ...v.lt], lk = o.findIndex(n => !own.includes(n)), best = v.bid === "best";
+    const P = REACT.plan(X, X0, c, v, N || REACT.blank(foes), { key: me.id + "|" + foes.map(f => f.id).join() + "|" + v.bid, own, paid, lock: lk < 0 ? o.length : lk, boots: own.some(n => BOOTSN.test(n)), keep: v.mine ? o.slice(0, v.mine) : [], core: best ? null : v.core.slice(0, 3), keepBoots: v.bid === "mine" });
+    const l = P.list; for (const [n, x] of Object.entries(v.re || {})) if (l.includes(n) && !P.why[n]) { P.why[n] = x.why; P.ch.push({ k: "in", n, out: x.out, from: -1, to: l.indexOf(n), why: x.why, t: "plan" }); } /* a change of order alone needs no sentence of its own */
+    for (const x of P.ch) if (x.k === "in" && x.t !== "boots") REACT.told(me.id, foes, v.bid).add(x.n); out = { ...v, core: l.slice(0, 3), lt: l.slice(3), fixed: l.slice(1), b: P.b, moved: (v.moved || []).filter(m => l.includes(m.n) && l.indexOf(m.n) < m.from && !P.why[m.n]), react: P.ch, because: P.why, asks: P.asks.map(a => ({ t: a.t, s: a.s })), sit: (v.sit || []).filter(([, n]) => !l.includes(n)) }; } catch (e) { out = v; }
   return keepBest(k, out);
 }
 /* ----- without League's feed: tap an enemy, then what they're building ----- */

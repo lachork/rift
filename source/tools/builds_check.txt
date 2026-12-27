@@ -2,7 +2,7 @@
 import json,sys
 R=sys.argv[1].rstrip('/')+'/'; J=lambda f:json.load(open(R+f)); C=J('champions.json'); B=J('builds.json'); S=J('stats.json'); M=J('assets/meta.json'); T=M['trees']; I=M['itemMeta']; bad=[]
 ROWS=[["Adaptive Force","Attack Speed","Ability Haste"],["Adaptive Force","Move Speed","Health Scaling"],["Health","Tenacity and Slow Resist","Health Scaling"]]
-EXCL=[["Lord Dominik's Regards","Mortal Reminder","Serylda's Grudge","Black Cleaver","Terminus"],["Void Staff","Cryptbloom","Bloodletter's Curse","Terminus"],["Ravenous Hydra","Titanic Hydra","Profane Hydra","Stridebreaker"],["Trinity Force","Iceborn Gauntlet","Lich Bane","Essence Reaver","Dusk and Dawn"],["Sunfire Aegis","Hollow Radiance"],["Banshee's Veil","Edge of Night"],["Archangel's Staff","Manamune","Winter's Approach"],["Sterak's Gage","Maw of Malmortius","Immortal Shieldbow","Protoplasm Harness"]]
+EXCL=[["Lord Dominik's Regards","Mortal Reminder","Serylda's Grudge","Black Cleaver","Terminus"],["Void Staff","Cryptbloom","Bloodletter's Curse","Terminus"],["Ravenous Hydra","Titanic Hydra","Profane Hydra","Stridebreaker"],["Trinity Force","Iceborn Gauntlet","Lich Bane","Essence Reaver","Dusk and Dawn"],["Sunfire Aegis","Hollow Radiance"],["Banshee's Veil","Edge of Night"],["Archangel's Staff","Manamune","Winter's Approach","Whispering Circlet"],["Sterak's Gage","Maw of Malmortius","Immortal Shieldbow","Protoplasm Harness","Archangel's Staff"]]
 K=J('kits.json')
 PURE={'speed':["Guinsoo's Rageblade","Kraken Slayer","Stormrazor","Yun Tal Wildarrows","Statikk Shiv","Runaan's Hurricane","Phantom Dancer","Rapid Firecannon","Navori Flickerblade","Fiendhunter Bolts","Infinity Edge","Lord Dominik's Regards","The Collector","Hexoptics C44"],'apspeed':["Nashor's Tooth","Guinsoo's Rageblade","Statikk Shiv","Rabadon's Deathcap","Shadowflame","Void Staff"],'burst':["Rabadon's Deathcap","Shadowflame","Void Staff","Stormsurge","Luden's Echo","Horizon Focus","Lich Bane","Malignance"]}
 TYPES={'crit','lethality','onhit','bruiser','ap','tank','enchanter'}
@@ -42,6 +42,8 @@ for n,x in B['c'].items():
             if len([i for i in b['core']+b['lt'] if i in g])>1: bad.append(w+'the full build has items that cannot be owned together: '+str([i for i in b['core']+b['lt'] if i in g]))
         for it in [*b['core'],*b['lt'],*b['st'],b.get('b'),b.get('q')]:
             if it and it not in I: bad.append(w+'unknown item '+it)
+            if it and it in I and I[it].get('o')==0: bad.append(w+it+' is out of the shop this patch')
+        if any(I.get(i,{}).get('o')==0 for i in b.get('or') or []): bad.append(w+'an extra item is out of the shop this patch')
         if len(set([*b['core'],*b['lt']]))!=len([*b['core'],*b['lt']]): bad.append(w+'an item appears twice')
         tr=[t for t in T if b['k'] in T[t][0]]
         if not tr: bad.append(w+'unknown keystone '+b['k']); continue

@@ -23,7 +23,7 @@ function realOpp(me, foes){ const P = myPos(me); if (P === "Jungle") return null
 /* two pictures of the same game. gameCtx: the teams only, what you'd plan in the loading screen. nowCtx: the same, with what the enemies have really bought and
    who is ahead (react.js). Every pick is planned on the first, which only changes with the teams and your own items, and then answers the second */
 const gameCtx = (me, foes) => CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes) });
-const nowCtx = (me, foes) => { const N = REACT.now(foes); if (!N) return (bestFor(me, foes) || {}).X || gameCtx(inSeat(me), foes); me = inSeat(me); const k = bestKey(me, foes) + "|now|" + N.k; if (!bestCache.has(k)) keepBest(k, CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes), live: N.m, fw: N.fw })); return bestCache.get(k); };
+const nowCtx = (me, foes) => { const N = REACT.now(foes); if (!N) return (bestFor(me, foes) || {}).X || gameCtx(inSeat(me), foes); me = inSeat(me); const k = bestKey(me, foes) + "|now|" + N.k; if (!bestCache.has(k)) keepBest(k, CALC.ctx(me, foes, { team: teamOf(me), opp: realOpp(me, foes), live: N.m, fw: N.fw, lean: N.lean })); return bestCache.get(k); };
 const keepBest = (k, v) => { if (bestCache.size > 120) bestCache.clear(); bestCache.set(k, v); return v; };
 const bestKey = (me, foes) => teamKey(me, foes) + "|" + (mineNow(me) || []).join();
 const teamKey = (me, foes) => { const o = realOpp(me, foes); return (swift() ? "s|" : "") + me.id + me.r + "|" + foes.map(f => f.id).join() + "|" + teamOf(me).map(f => f.id).sort().join() + "|" + (o ? o.id : ""); };
@@ -118,7 +118,7 @@ function pureView(me, foes, b){
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b)))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
+const gameViewOf = (me, foes, b) => canBuy(me, foes, withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b))))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
 /* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against. What you buy
    leads; as long as it's on the path, nothing else on it moves */
 function tailorView(me, foes, b){

@@ -138,6 +138,7 @@ const CALC = (() => {
     let w = KW[k.k] - (["M","G","S","A"].includes(k.k) ? Math.min(.14, .045 * Math.max(0, X.dive - 1)) - (X.front ? .03 : 0) : 0) + (k.k === "T" && me.r !== "Support" ? .08 : 0);
     /* your team: nobody up front means a fighter or tank has to last longer; someone protecting you means you can lean into damage */
     if (X.team && X.team.length) { if ((k.k === "F" || k.k === "T") && !X.front) w -= .06; if (["M","G","S","A","B"].includes(k.k) && X.peel) w += .05; }
+    if (X.opt.lean && k.k !== "T" && k.k !== "E") w += .06 * X.opt.lean; /* you're ahead: press it with damage. You're behind: an item that keeps you alive does more than one you die holding */
     const burst = k.k === "S" || k.k === "G", rgd = S.rgd != null ? S.rgd : (S.rgd = S.foes.filter(e => e.rng >= 400).length), up = s.melee ? 1 - .055 * rgd + Math.min(.12, s.ms * .011) + (s.stick ? .05 : 0) : 1; let sum = 0, log = 0, dTot = 0, aaS = 0;
     const h = hitter(me, s, S.l, up); let W = 0; for (const e of S.foes) { const d = damage(h, e), f = d.all / e.HP, tanky = e.k === "T", ow = e.ow || 1; W += ow; dTot += d.all; aaS += d.aa; const wt = burst ? (tanky ? .3 : 1) : 1; sum += ow * wt * Math.min(f, burst ? 1.6 : 9); log += ow * Math.log(f + .02); }
     W = W || 1; const multi = 1 + s.aoe * Math.min(1, n / 4), kill = (burst ? sum / W : Math.exp(log / W)) * multi, T = WIN[k.k];

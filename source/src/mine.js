@@ -57,7 +57,7 @@ function mineB(c){
     const rw = Object.values(rush).reduce((t, x) => t + x.w, 0) || 1, rk = x => est(x, null) + .1 * x.w / rw; /* how well it goes, then how much of your recent play it is */
     const r = Object.entries(rush).filter(([n, x]) => x.n >= 2 && est(x, n) >= mean - .05).sort((a, b) => rk(b[1]) - rk(a[1]))[0];
     if (r) lock.push(r[0]);
-    if (l.length >= MINE_FULL) for (const [n] of Object.entries(item).filter(([n, x]) => x.n >= 3 && est(x, n) - se(x) >= mean - .05).sort((a, b) => a[1].pos / a[1].w - b[1].pos / b[1].w)) { if (lock.length >= 3) break; if (!lock.includes(n) && !lock.some(h => EXCL.some(gp => gp.includes(n) && gp.includes(h)))) lock.push(n); }
+    if (l.length >= MINE_FULL) for (const [n] of Object.entries(item).filter(([n, x]) => x.n >= 3 && est(x, n) - se(x) >= mean - .05).sort((a, b) => a[1].pos / a[1].w - b[1].pos / b[1].w)) { if (lock.length >= 3) break; if (!lock.includes(n) && GATE.available(n) && !GATE.unique(lock, n)) lock.push(n); }
   }
   { const own = (mineNow(me) || []).filter(n => !BOOTSN.test(n)); lock = GATE.check(me, [...own, ...lock.filter(n => !own.includes(n))], { keep: own }).list; } /* what you've bought this game leads */ /* your habits still go through the item gate: what fails it isn't recommended back to you */
   /* Rift fills the rest for this game, around your items */

@@ -11,14 +11,14 @@ function withSwaps(v){
   if (!v || !A || !A.itemMeta) return v; const s = mySwapsOf(v.id), all = [...(v.core || []), ...(v.lt || []), v.b].filter(Boolean); /* what the pick shows; its hidden "also good" list doesn't count */
   /* an old swap never hides what this game's enemies call for: an item that is here because of what they bought stays, unless you swapped it in this very game. The strict path takes no swaps */
   if (v.strict) return v; const now = Array.isArray(game.swn) && game.me === v.id ? game.swn : [], live = new Set((v.react || []).filter(c => c.k === "in").map(c => c.n));
-  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (live.has(f) && !now.includes(f)) continue; if (!all.includes(f) || all.includes(t) || !A.itemMeta[t] || all.some(h => h !== f && EXCL.some(g => g.includes(t) && g.includes(h)))) continue; M[f] = t; sw[t] = f; } /* a path that already has your item, or one it can't be owned with, is left as it is */
+  const M = {}, sw = {}; for (const [f, t] of Object.entries(s)) { if (live.has(f) && !now.includes(f)) continue; if (!all.includes(f) || all.includes(t) || !GATE.available(t) || GATE.unique(all.filter(h => h !== f), t)) continue; M[f] = t; sw[t] = f; } /* a path that already has your item, or one it can't be owned with, is left as it is */
   if (!Object.keys(M).length) return v; const m = n => M[n] || n, L = l => Array.isArray(l) ? l.map(m) : l;
   return { ...v, core: L(v.core), lt: L(v.lt), or: (v.or || []).filter(n => !Object.values(M).includes(n)), fixed: L(v.fixed), b: v.b ? m(v.b) : v.b, sit: (v.sit || []).filter(([, n]) => !Object.values(M).includes(n)), sw };
 }
 /* the items you might have bought instead: likely ones first (this champion's other paths and situational items), then everything */
 function swapChoices(me, from){
   const boots = BOOTSN.test(from), have = new Set([...(me.core || []), ...(me.lt || []), me.b].filter(Boolean)), c = byId[me.id];
-  const clash = n => [...have].some(h => h !== from && EXCL.some(g => g.includes(n) && g.includes(h))), fits = n => A.itemMeta[n] && !have.has(n) && n !== from && !clash(n) && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
+  const clash = n => GATE.unique([...have].filter(h => h !== from), n), fits = n => GATE.available(n) && !have.has(n) && n !== from && !clash(n) && (boots ? BOOTSN.test(n) && gold(n) >= 900 && gold(n) <= 1600 : !BOOTSN.test(n) && gold(n) >= 2100);
   /* what kind of item it is: crit, attack speed, lethality, ability power, attack damage or defence */
   const kind = n => { const o = CALC.item(n); return o.crit ? "crit" : o.as && !o.ap ? "as" : o.leth ? "leth" : o.ap ? "ap" : o.ad ? "ad" : "def"; }, k0 = kind(from);
   const sup = (myPos(c || me) || me.r) === "Support", ap = me.dt === "AP", ad = me.dt === "AD";
@@ -120,8 +120,8 @@ function liveShopFor(item, { k, n, owned, comps, money, needBoots = false, first
   const parts = bkParts(item, comps), paid = parts.reduce((t, p) => t + p.paid, 0), main = res.buys.filter(b => b.part || b.sub), cost = main.reduce((t, b) => t + b.cost, 0);
   /* what can make way when a slot is missing: the starter, or the cheapest part this item can't use */
   const used = new Set(parts.flatMap(p => p.have ? [p.n] : p.subs)), start = owned.find(x => /^Doran's /.test(x)) || liveInv.guard || comps.filter(x => !used.has(x) && !/World Atlas|Runic Compass|Bounty of Worlds/.test(x) && Object.values(A.itemMeta).some(m => (m.c || []).includes(x))).sort((a, b) => gold(a) - gold(b))[0] || null;
-  const full = !res.can && !main.length && !!res.more; /* the gold is there, a slot isn't */
-  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can: res.can, cost, after: res.finish - cost, main: main.map(b => b.n), sub: main.length && main.every(b => b.sub) ? main[0].sub : null, goal: res.goal, goalLeft: Math.max(0, res.goalLeft - (res.goal === item ? money : money)), lead: L.strict && !fbWhy && !res.can ? L.lead : null, first, fb: fbWhy, full, sell: full ? start : null, more: !full && res.more && start ? { n: res.more, sell: start } : null };
+  const block = GATE.blocker(comps, item), full = !!block || !res.can && !main.length && !!res.more; /* the gold is there, a slot isn't; or a part you carry keeps the shop from selling it */
+  return { item, k, n, money, left: res.finish, paid, parts, buys: res.buys, can: res.can, cost, after: res.finish - cost, main: main.map(b => b.n), sub: main.length && main.every(b => b.sub) ? main[0].sub : null, goal: res.goal, goalLeft: Math.max(0, res.goalLeft - (res.goal === item ? money : money)), lead: L.strict && !fbWhy && !res.can ? L.lead : null, first, fb: fbWhy, full, block, sell: block || (full ? start : null), more: !full && res.more && start ? { n: res.more, sell: start } : null };
 }
 /* the reason that goes with the buy. When the anti-heal part comes first, the sentence is about that part. Under a part, a number is said to be the finished item's */
 function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays) (first|second|third|fourth|fifth|sixth|seventh|last)\b/, " comes now"); /* it's what you're buying, wherever it stood in the row */ return x && x.item && !x.can && !x.lead ? t.replace(/^Adds (?=\d+% damage)/, "The finished item adds ").replace(/^You live (?=\d+% longer)/, "With the finished item you live ") : x && x.lead ? t.replace(/, so cutting that healing [^.]*\.?$/, `: ${x.lead} cuts that healing right away.`) : t; }
@@ -130,6 +130,7 @@ const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
+  if (x.block) return { label: "Sell first", head: `Sell ${x.block}`, sub: `The shop won't sell you ${x.item} while you carry it` };
   if (x.full) return { label: "Bag full", head: x.sell ? `Sell ${x.sell}` : x.money >= x.left ? x.item : `Save for ${x.item}`, sub: x.sell ? `Then buy toward ${x.item}` : x.money >= x.left ? "You have the gold. Free a slot first" : `${gG(x.left - x.money)} to go` };
   if (x.fb) return { label: "First trip back", head: x.item, sub: x.can ? `${gG(x.left)}, for this enemy team` : `${gG(x.left - x.money)} to go, for this enemy team` };
   if (x.can) return { label: "Buy next", head: `${x.paid ? "Finish " : ""}${x.item}`, sub: gG(x.left) };
@@ -142,6 +143,7 @@ function liveShopSay(x, short){
   if (!x) return ""; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
+  if (x.block) return `Sell ${x.block} first: the shop won't sell you ${x.item} while you carry it`;
   if (x.full) return `Your bag is full: ${x.sell ? `sell ${x.sell}, then build toward ${x.item}` : x.money >= x.left ? `you have the gold for ${x.item}, so free a slot first` : `save up for ${x.item}, ${gG(x.left - x.money)} to go`}`;
   if (x.can) return `${lead}${x.paid ? "Finish" : "Buy"} ${x.item} now: ${gG(x.left)}`;
   if (x.fb) return `${lead}${gG(x.left - x.money)} to go${short ? "" : `, you have ${gG(x.money)}`}`;
@@ -161,15 +163,23 @@ function liveShopHTML(id){
 function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); }
 /* the enemies' real items during a match (desktop). m: champion id -> finished items and boots; p: the parts they carry. Every pick answers these (react.js) */
 let liveFoes = null;
-function setLiveFoes(map){
+/* the scoreboard, in steps coarse enough that one minion or one assist changes nothing. s: enemy -> [gold ahead or behind that isn't in items yet (kills, levels), times they've killed
+   you]; me: 1 while you're clearly ahead, -1 while you're clearly behind, 0 otherwise. Ahead or behind lasts until it has clearly passed */
+function liveScore(sc){
+  if (!sc || !sc.foes) return null; const F = Object.entries(sc.foes).filter(([, x]) => x), av = F.reduce((t, [, x]) => t + (x.lv || 1), 0) / (F.length || 1), s = {};
+  for (const [id, x] of F) { const b = Math.max(-3, Math.min(3, Math.round((150 * ((x.k || 0) - (x.d || 0)) + 250 * ((x.lv || 1) - av)) / 500))) * 500, kb = Math.min(9, x.kb || 0); if (b || kb > 1) s[id] = [b, kb > 1 ? kb : 0]; }
+  const m = sc.me || {}, v = (m.k || 0) + (m.a || 0) / 3 - (m.d || 0), was = (liveFoes && liveFoes.me) || 0, me = v >= (was > 0 ? 2 : 4) ? 1 : v <= (was < 0 ? -1.5 : -3) ? -1 : 0;
+  return Object.keys(s).length || me ? { s, me } : null;
+}
+function setLiveFoes(map, sc){
   if (!A || !A.itemMeta || !map) return false; const byNum = setLiveFoes.m || (setLiveFoes.m = Object.fromEntries(Object.keys(A.itemMeta).map(n => [A.itemMeta[n].id, n]))), out = {}, parts = {};
   for (const [c, ids] of Object.entries(map)) { if (!byId[c] || !Array.isArray(ids)) continue; const l = ids.map(i => byNum[GROWN[i] || String(i)]).filter(Boolean).slice(0, 9), f = [...new Set(l.filter(finished))], p = l.filter(n => !finished(n) && gold(n) >= 300 && !/^(Doran's|Control Ward|World Atlas|Bounty of Worlds)/.test(n)); if (f.length) out[c] = f.sort(); if (p.length) parts[c] = p.sort(); }
   /* a part counts from the first back: a Chain Vest at 5 minutes says as much as a Randuin's Omen at 15 */
-  const k = JSON.stringify([out, parts]), was = foeFeed; foeFeed = true; if (game.fb) { game.fb = null; saveGame(); } if (was && (liveFoes ? liveFoes.k : "[{},{}]") === k) return false; liveFoes = k !== "[{},{}]" ? { m: out, p: parts, k } : null; return true;
+  const Z = liveScore(sc), k = JSON.stringify(Z ? [out, parts, Z] : [out, parts]), was = foeFeed; foeFeed = true; if (game.fb) { game.fb = null; saveGame(); } if (was && (liveFoes ? liveFoes.k : "[{},{}]") === k) return false; liveFoes = k !== "[{},{}]" ? { m: out, p: parts, k, s: Z ? Z.s : {}, me: Z ? Z.me : 0 } : null; return true;
 }
 function swapHint(me, names){
   if (!liveInv || liveInv.c !== me.id) return ""; const own = new Set(liveInv.names), used = new Set(), out = [];
-  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n) && !names.some(h => h !== x && EXCL.some(g => g.includes(n) && g.includes(h)))); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
+  for (const n of liveInv.names) { if (!finished(n) || names.includes(n) || used.has(n)) continue; const from = names.find(x => !own.has(x) && !used.has(x) && BOOTSN.test(x) === BOOTSN.test(n) && !GATE.unique(names.filter(h => h !== x), n)); if (from) { used.add(from); used.add(n); out.push([from, n]); } }
   return out.map(([f, t]) => `<p class="swph2">${itemIco(t, 24)}<span>You bought <b>${esc(t)}</b>, which isn't in this build. Was it instead of <b>${esc(f)}</b>?</span><button type="button" class="linkbtn" data-swapset="${esc(f)}" data-swapto="${esc(t)}">Yes, remember it</button></p>`).join("");
 }
 /* choosing in the list doesn't save (arrow keys change it on Windows); Save does */

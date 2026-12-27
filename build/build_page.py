@@ -199,7 +199,7 @@ rep('const LIFELINE = ["Sterak\'s Gage","Maw of Malmortius","Immortal Shieldbow"
 const PATH_POOL = { crit:["Mortal Reminder","Lord Dominik's Regards","Guardian Angel","Maw of Malmortius","Mercurial Scimitar","Immortal Shieldbow"],
   lethality:["Edge of Night","Serpent's Fang","Serylda's Grudge","Lord Dominik's Regards","Chempunk Chainsword","Guardian Angel","Maw of Malmortius"],
   onhit:["Wit's End","Terminus","Blade of The Ruined King","Guardian Angel","Mercurial Scimitar","Maw of Malmortius"] };
-const PATH_FILL = { crit:["Bloodthirster","Phantom Dancer","Guardian Angel"], lethality:["Edge of Night","Opportunity","Axiom Arc","Youmuu's Ghostblade"], onhit:["Wit's End","Blade of The Ruined King","Kraken Slayer","Guardian Angel"] };
+const PATH_FILL = { crit:["Bloodthirster","Phantom Dancer","Guardian Angel"], lethality:["Edge of Night","Axiom Arc","Youmuu's Ghostblade"], onhit:["Wit's End","Blade of The Ruined King","Kraken Slayer","Guardian Angel"] };
 const poolFor = (me, kd) => ["marksman","fighter","assassin"].includes(kd) && PATH_POOL[me.btype] ? (kd === "marksman" ? PATH_POOL[me.btype] : [...PATH_POOL[me.btype], "Death's Dance", "Sterak's Gage"]) : POOL[kd] || [];
 const fillFor = (me, kd) => ["marksman","fighter","assassin"].includes(kd) && PATH_FILL[me.btype] || FILL[kd] || [];
 const LIFELINE = ["Sterak's Gage","Maw of Malmortius","Immortal Shieldbow","Protoplasm Harness"];""")

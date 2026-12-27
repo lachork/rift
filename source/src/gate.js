@@ -19,8 +19,12 @@ const GATE = (() => {
   const available = n => { const m = meta(n); return !!m && m.g > 0 && m.o !== 0; };
   const GROWN = { "Muramana": "Manamune", "Seraph's Embrace": "Archangel's Staff", "Fimbulwinter": "Winter's Approach" };
   const root = n => GROWN[n] || n, isBoots = n => /Boots|Greaves|Treads|Shoes|Steelcaps/.test(n);
-  /* Riot's unique groups (EXCL holds the build engine's list), plus lifelines and the spell shields */
-  const groups = () => [...EXCL, LIFELINE, ["Banshee's Veil","Edge of Night"], ["Mercurial Scimitar","Quicksilver Sash"], ["Archangel's Staff","Manamune","Winter's Approach"]];
+  /* Riot's unique groups (EXCL holds the build engine's list; the rest are the wiki's Item group page): the shop refuses a second item from the same one.
+     Archangel's Staff is a lifeline too, and the support item Bloodsong is a Spellblade */
+  const groups = () => [...EXCL, ["Bloodsong","Trinity Force","Iceborn Gauntlet","Lich Bane","Essence Reaver","Dusk and Dawn"], [...LIFELINE, "Archangel's Staff"], ["Banshee's Veil","Edge of Night"], ["Mercurial Scimitar","Quicksilver Sash"], ["Archangel's Staff","Manamune","Winter's Approach","Whispering Circlet"]];
+  /* the parts follow the same rule: with a Hexdrinker in your bag the shop won't sell you an Immortal Shieldbow. Returns the part that is in the way, unless the item is built from it */
+  const PARTS = [["Hexdrinker", "Sterak's Gage"], ["Last Whisper", "Black Cleaver"], ["Blighting Jewel", "Void Staff"], ["Verdant Barrier", "Banshee's Veil"], ["Tiamat", "Titanic Hydra"], ["Sheen", "Trinity Force"], ["Bami's Cinder", "Sunfire Aegis"], ["Tear of the Goddess", "Manamune"], ["Quicksilver Sash", "Mercurial Scimitar"]];
+  const blocker = (parts, n) => { const r = root(n), uses = x => { const c = (meta(x) || {}).c || []; return [...c, ...c.flatMap(uses)]; }, u = uses(r); for (const [p, like] of PARTS) if (p !== r && parts.includes(p) && !u.includes(p) && groups().some(g => g.includes(like) && g.includes(r))) return p; return ""; };
   function unique(have, n){
     const r = root(n); if (have.some(h => root(h) === r)) return `${n} is already in the build`;
     if (isBoots(n) && have.some(h => h !== n && isBoots(h))) return "only one pair of boots";
@@ -87,5 +91,5 @@ const GATE = (() => {
     if (opt.X && out.length >= 3) for (const n of out.slice()) { if (keep.has(n) || isBoots(n) || CALC.AURA[n] || st(n).ut.length) continue; const w = CALC.worth(opt.X, out, opt.boots || "", n); if (w.dmg <= 0 && w.live <= 0) { out.splice(out.indexOf(n), 1); dropped.push({ n, why: `${n} adds nothing to this build in this game` }); } }
     return { list: out, dropped };
   }
-  return { exists, available, unique, fits, setFits, why, ok, check, root, rankedOf, clear: () => rk.clear() };
+  return { exists, available, blocker, unique, fits, setFits, why, ok, check, root, rankedOf, clear: () => rk.clear() };
 })();
