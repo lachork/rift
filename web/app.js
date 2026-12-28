@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "121dad468cd5") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "bb792b8e5e8c") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -691,7 +691,19 @@ function itemWhy(M, x){
   return `${n} (${x.n}), about ${mmss(x.t)} in a typical ${QNAME()} game${swift() ? " (an estimate: Riot doesn't publish Swiftplay gold rates)" : ""}.${tail}`;
 }
 /* one timeline; `dual` draws a second champion's bar underneath with your windows highlighted */
-function timelineHTML(M, O){
+/* against one champion: the stretch where you are furthest ahead and the one where you are furthest behind, averaged over two minutes so one small step doesn't decide it */
+function laneEdge(M, O){
+  const N = Math.round(TL_MAX * 2), raw = Array.from({ length: N }, (_, i) => M.val(i / 2 + .25) - O.val(i / 2 + .25)), d = raw.map((_, i) => { const l = raw.slice(Math.max(0, i - 2), i + 2); return l.reduce((a, x) => a + x, 0) / l.length; });
+  const hi = Math.max(...d), lo = Math.min(...d), tol = Math.max(.12, (hi - lo) * .3), span = (v, s) => { let a = d.indexOf(v), b = a; /* the stretch round the peak that is nearly as good, and never one where you are level */ const near = x => s * (x - v) >= -tol && (s * v <= .1 || s * x > .1); while (a > 0 && near(d[a - 1])) a--; while (b < N - 1 && near(d[b + 1])) b++; return [a / 2, (b + 1) / 2]; };
+  return { hi, lo, best: span(hi, 1), worst: span(lo, -1) };
+}
+function laneEdgeHTML(M, O){
+  const E = laneEdge(M, O), say = ([a, b]) => b >= TL_MAX ? a <= 0 ? "all game" : `from ${mmss(a)} on` : `${mmss(a)}–${mmss(b)}`, n = esc(O.c.n);
+  if (E.hi - E.lo < .2) return `<p class="tl-sum"><span>${E.hi > .3 ? `You're a little stronger than ${n} all game.` : E.lo < -.3 ? `${n} is a little stronger all game. Fight with your jungler's help.` : "You're about even all game. Trade when their key cooldown is down."}</span></p>`;
+  if (E.hi < .3 && E.lo > -.3) return `<p class="tl-sum"><span>You're about even all game.</span><span class="g">Your best moment: ${say(E.best)}</span><span class="b">${n}'s best moment: ${say(E.worst)}</span></p>`;
+  return `<p class="tl-sum"><span class="g">${E.hi > .1 ? "You're strongest" : "Your best chance"}: ${say(E.best)}</span><span class="b">${E.lo < -.1 ? "You're weakest" : "Your edge is smallest"}: ${say(E.worst)}</span></p>`;
+}
+function timelineHTML(M, O, named){
   const pos = t => `${Math.min(97, t / TL_MAX * 100).toFixed(2)}%`;
   const marks = [[2, M.lv[0][1]], [6, M.lv[2][1]], [11, M.lv[3][1]], [16, M.lv[4][1]]];
   const lvRow = X => `<div class="tl-lv">${marks.map(([L]) => { const t = X.lv.find(x => x[0] === L)[1], sp = X.spikeLv.has(L) || (L === 2 && (X.spikeLv.has(2) || X.spikeLv.has(3))); return `<span class="tl-m${sp ? " sp" : ""}" style="left:${pos(t)}" data-gx="${esc(lvWhy(X, L))}">${L === 2 ? (swift() ? "3" : "2–3") : L}</span>`; }).join("")}</div>`;
@@ -716,7 +728,7 @@ function timelineHTML(M, O){
     ${lvRow(M)}
     <div class="tl-ax"><span style="left:0">0:00</span>${QM().ph.map(m => `<span style="left:${pos(m)}">${m}:00</span>`).join("")}<span class="r">${swift() ? "25:00" : "35:00+"}</span></div>
     ${O ? `<div class="tl-it under">${itRow(O).replace('<div class="tl-it">', "").replace(/<\/div>$/, "")}</div>` : ""}
-  </div>${winTxt}`;
+  </div>${O && named ? laneEdgeHTML(M, O) : winTxt}`;
 }
 const scaleTag = c => { const [e, m, l] = (c.pw || {}).c || [2, 2, 2]; return l > e && l >= m ? "Late" : e > l && e >= m ? "Early" : "Mid"; };
 function powerHTML(c){
@@ -727,11 +739,11 @@ function powerHTML(c){
     <div class="tl-key"><span><i class="s"></i>Strong</span><span><i class="e"></i>Even</span><span><i class="w"></i>Weak</span>${swift() ? `<span>Sudden Death at 25:00</span>` : ""}<span class="tl-tap">Tap a marker for why it matters</span></div>
     <p class="note" style="margin-top:8px">${esc(p.s)}</p></section>`;
 }
-function laneCurveHTML(me, o){
+function laneCurveHTML(me, o, named){
   if (!me.pw || !o.pw) return "";
   const M = spikeModel(me, myPos(me)), O = spikeModel(o, game.pos[o.id] || o.r);
   const lv = (o.pw.lv || []).length ? `${esc(o.n)} spikes at level${o.pw.lv.length > 1 ? "s" : ""} ${nameList(o.pw.lv.map(String))}. Respect those moments.` : "";
-  return `<section class="sec"><h3><span class="h3t">Who's stronger when${q("power")}</span><span class="aside">you · them</span></h3>${queueSwitch()}${timelineHTML(M, O)}<p class="note" data-tlnowtxt hidden></p>${lv ? `<p class="note">${lv}</p>` : ""}</section>`;
+  return `<section class="sec"><h3><span class="h3t">${named ? `You against ${esc(o.n)}` : "Who's stronger when"}${q("power")}</span><span class="aside">${named ? "who's stronger when" : "you · them"}</span></h3>${named ? "" : queueSwitch()}${timelineHTML(M, O, named)}<p class="note" data-tlnowtxt hidden></p>${lv ? `<p class="note">${lv}</p>` : ""}</section>`;
 }
 /* the live "you're probably here" line, moved by the game clock */
 function tlNowUpdate(){
@@ -1942,6 +1954,10 @@ function renderSetup(me, foes){
 /* the strongest reason for an item, without the second and third */
 const oneWhy = t => { const s = String(t).replace(/^Core item that also fits this game\. /, "").split(/ (?=Against [A-Z][^:.]{1,22}: |Also helps against )/)[0]; const tail = x => x.split("; ").slice(1).join("; "), seen = new Set(); return s.replace(/^Against ([^:]+): (?=\1)/, "").split(/(?<=\.) (?=[A-Z])/).filter(x => { const t = tail(x); if (!t) return true; if (seen.has(t)) return false; seen.add(t); return true; }).join(" "); };
 /* In game, Build. From the top: your path and why, what to do now, the items in order, skill order and combo. The rest is folded */
+/* the lane, on the first page of a game: when you are the stronger one against whoever stands across from you, and when they are. The Lane tab has the rest */
+/* the same items as the plan above it, so the two never tell different stories */
+const planOf = (me, names) => { const it = names.filter(n => n !== me.b && gold(n) >= 1600).slice(0, 3); return it.length === 3 ? { ...me, core: it } : me; };
+function laneNowHTML(me, foes, names){ const o = foes.length ? laneOpp(me, foes) : null, P = myPos(me), at = o && (game.pos[o.id] || o.r); /* nobody known in your lane yet: say nothing rather than name somebody else */ return o && (game.lane === o.id || at === P || o.r === P || at === "Bot" && P === "Support" || at === "Support" && P === "Bot") ? laneCurveHTML(planOf(me, names), o, true) : ""; }
 function renderBuild(me, foes){
   const c = byId[me.id], quiet = b => `<div class="lq">${b}</div>`;
   if (!foes.length) { const l = [me.core[0], me.b, ...me.core.slice(1), ...(me.lt || [])].filter(Boolean);
@@ -1961,6 +1977,7 @@ function renderBuild(me, foes){
       <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${BAG.sq(it.n, names)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
       ${swapList(me)}</section>
+    ${ended ? "" : laneNowHTML(me, foes, names)}
     ${skillComboHTML(me, foes)}
     ${foeMarksHTML(foes)}
     ${opened ? "" : fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
@@ -5269,7 +5286,7 @@ const FX = (() => {
   const live = new Set(), layer = () => document.getElementById("fx");
   function run(el, kf, o){ if (!el) return null; const a = el.animate(kf, { duration: 300, easing: OUT, fill: "backwards", ...o }); live.add(a); a.finished.catch(() => {}).then(() => live.delete(a)); return a; }
   /* one sheet comes in. It is held at its first picture, unseen, until the browser has laid out and drawn what is new (two frames), and only then moves, so the first and heaviest frame is never part of the movement */
-  function ease(el, x = 0, y = 10, ms = 240){ if (!el) return null; for (const a of [...live]) if (a.soft && a.effect && a.effect.target === el) a.cancel(); const flat = !x && !y, a = run(el, flat ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translate3d(${x}px,${y}px,0)` }, { opacity: 1, transform: "translate3d(0,0,0)" }], { duration: ms, easing: "cubic-bezier(.22,.8,.3,1)" }); a.soft = true; a.pause(); let n = 0; const go = () => { if (a.playState !== "paused") return; if (++n < 3 && !document.hidden) requestAnimationFrame(go); else a.play(); }; requestAnimationFrame(go); setTimeout(() => { if (a.playState === "paused") a.play(); }, 400); return a; }
+  function ease(el, x = 0, y = 10, ms = 240){ if (!el) return null; for (const a of [...live]) if (a.soft && a.effect && a.effect.target === el) a.cancel(); const flat = !x && !y, a = run(el, flat ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translate3d(${x}px,${y}px,0)` }, { opacity: 1, transform: "translate3d(0,0,0)" }], { duration: ms, easing: "cubic-bezier(.22,.8,.3,1)" }); a.soft = true; a.pause(); let n = 0; const go = () => { if (a.playState !== "paused") return; if (++n < 3 && !document.hidden) requestAnimationFrame(go); else { a.play(); watch(); /* from here on it counts: building the page before it isn't seen */ } }; requestAnimationFrame(go); setTimeout(() => { if (a.playState === "paused") a.play(); }, 400); return a; }
   const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { left: r.left, top: r.top, width: r.width, height: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
   const seen = r => r && r.top < innerHeight && r.top + r.height > 0 && r.left < innerWidth && r.left + r.width > 0;
   const zoom = () => innerWidth < 1800 && !R.hasAttribute("data-big") ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1;
@@ -5454,7 +5471,7 @@ const FX = (() => {
   const cardPic = id => { const c = [...document.querySelectorAll(`#favs [data-pick="${id}"] .pic,#grid [data-pick="${id}"] .pic`)]; return c.find(e => seen(rect(e))) || c[0]; };
   /* phones: the game and duo panels slide away */
   function away(done){ if (!lv() || wide()) { done(); return; } if (typeof AETHER !== "undefined") AETHER.lower(); const w = $("#panelWrap"); run(w, [{ transform: "none", opacity: 1 }, { transform: "translateX(9%)", opacity: 0 }], { duration: 160, easing: "ease-out", fill: "both" }).finished.catch(() => {}).then(() => { done(); for (const a of w.getAnimations()) a.cancel(); }); }
-  function sheetIn(){ if (!lv()) return; const w = $("#panelWrap"); if (soft()) { ease(w); watch(); return; } if (!wide()) run(w, [{ transform: "translateX(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320 }); else run(w, [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380 }); plan(60); }
+  function sheetIn(){ if (!lv()) return; const w = $("#panelWrap"); if (soft()) { ease(w); return; } if (!wide()) run(w, [{ transform: "translateX(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320 }); else run(w, [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380 }); plan(60); }
   function plan(d = 0){ if (soft()) { if (lv()) ease($("#panel")); return; } deal(panelBits(), { delay: d, step: 36, y: 18, ms: 360, max: 7 }); bars($("#panel")); const p = $("#panel"); setTimeout(() => { let k = 0; p.querySelectorAll(".lineup li").forEach(li => { const r = rect(li); if (seen(r) && k < 12) strike(li, k++, r); }); ignite(p, null, 120); }, d + 60);  watch(); }
 
   /* ----- moving between screens ----- */
@@ -5475,7 +5492,7 @@ const FX = (() => {
     /* the enemy or partner that is already up, picked again: a double-click leaves the first entrance alone, a later click plays it again */
     const id = mode === "counter" ? enemy : mode === "duo" ? duoId : null, again = id && was.mode === mode && id === (mode === "counter" ? was.enemy : was.duoId) && src && src.id === id && src.el.dataset.pick && performance.now() - src.t < 300; if (again && performance.now() - last < GRACE) return;
     const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && (cur.want === current || cur.instead === current) && mode === "champ") return; if (!(wiping && tab(was) !== tab({ mode, view }))) kill(); /* the change happens under a gate that is still open: it finishes by itself */
-    if (soft()) { const t = tab(was) !== tab({ mode, view }); if (t && wiping) return; if (t) ease(sheetOf(), 0, 0); else if (current !== was.current && !current) return; else if (current !== was.current || enemy !== was.enemy || duoId !== was.duoId) ease($("#panelWrap")); watch(); return; }
+    if (soft()) { const t = tab(was) !== tab({ mode, view }); if (t && wiping) return; if (t) ease(sheetOf(), 0, 0); else if (current !== was.current && !current) return; else if (current !== was.current || enemy !== was.enemy || duoId !== was.duoId) ease($("#panelWrap")); return; }
     /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
     if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
       if (was.current) {} else if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
@@ -5501,7 +5518,7 @@ const FX = (() => {
   const sheetOf = () => document.querySelector(".wrap");
   /* Automatic: the old page fades quickly, the new one is built while nothing is seen, then it comes in as one sheet. The place behind follows once the page is there, so the two never ask for the same frame */
   function turn(want, fn, dir){ const w = sheetOf(), pw = $("#panelWrap"), over = () => getComputedStyle(pw).position === "fixed" && pw.dataset.open === "true"; wiping = 1; last = performance.now(); nextWipe = null; const a = run(w, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "ease-in", fill: "both" }); let did = false;
-    const land = () => { if (did) return; did = true; pre = null; try { (nextWipe || fn)(); } finally { nextWipe = null; wiping = 0; a.cancel(); ease(w, over() ? 0 : dir * 14, 0); watch(500); } }; a.finished.catch(() => {}).then(land); setTimeout(land, 260); }
+    const land = () => { if (did) return; did = true; pre = null; try { (nextWipe || fn)(); } finally { nextWipe = null; wiping = 0; a.cancel(); ease(w, over() ? 0 : dir * 14, 0); } }; a.finished.catch(() => {}).then(land); setTimeout(land, 260); }
   let nextWipe = null; /* another tab pressed while the blade is still crossing: the last one pressed is where it lands */
   function wipe(want, fn){
     if (wiping && lv() === 2) { nextWipe = fn; return; }

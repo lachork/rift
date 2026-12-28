@@ -333,5 +333,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       out[me] = { moves, shake, end: was }; } return out; }, ID);
   ok("the build keeps following the match for every kind of champion, and one assist never moves it", Object.values(LONG).every(x => x.moves.length >= 1 && !x.shake) && Object.values(LONG).reduce((t, x) => t + x.moves.length, 0) >= 6, JSON.stringify(LONG));
 
+  /* ===== the lane on the first page of a game: when you are strongest and weakest against the one across from you ===== */
+  await p.evaluate(() => { document.getElementById("panelWrap").dataset.x = ""; gameTab = "build"; gameSheet = true; });
+  const lane = () => p.evaluate(() => { const l = [...document.querySelectorAll("#panel > .sec")].find(e => e.querySelector(".tl.dual")); return l && { head: l.querySelector(".h3t").textContent, sum: l.querySelector(".tl-sum").textContent, items: [...l.querySelectorAll(".tl-it:not(.under) .tl-i")].map(e => e.dataset.gx).join(" "), plan: [...document.querySelectorAll("#panel .lineup.six .lnm")].map(e => e.textContent) }; });
+  await setGame("Kayle", ["Darius", "LeeSin", "Ahri", "Caitlyn", "Thresh"]); let ln = await lane(); ok("in game: when you're strongest and weakest against your lane opponent", ln && /against Darius/.test(ln.head) && /weakest: \d:/.test(ln.sum) && /strongest: from/.test(ln.sum), JSON.stringify(ln)); ok("with the plan's own items on it", ln && ln.items.includes(ln.plan[0]), JSON.stringify(ln));
+  await setGame("Darius", ["Kayle", "LeeSin", "Ahri", "Caitlyn", "Thresh"]); ln = await lane(); ok("and the other way round", ln && /against Kayle/.test(ln.head) && /strongest: \d:/.test(ln.sum) && /weakest: from/.test(ln.sum), JSON.stringify(ln));
+  await setGame("Darius", ["Ahri"]); ok("nobody known in your lane: nobody is named", await lane() == null || !/Ahri/.test((await lane()).head), JSON.stringify(await lane()));
+
   console.log("errors", errs); if (errs.length) fails++; await b.close(); s.close(); console.log("fails", fails); process.exit(fails ? 1 : 0);
 })();

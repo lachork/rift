@@ -2033,7 +2033,19 @@ function itemWhy(M, x){
   return `${n} (${x.n}), about ${mmss(x.t)} in a typical ${QNAME()} game${swift() ? " (an estimate: Riot doesn't publish Swiftplay gold rates)" : ""}.${tail}`;
 }
 /* one timeline; `dual` draws a second champion's bar underneath with your windows highlighted */
-function timelineHTML(M, O){
+/* against one champion: the stretch where you are furthest ahead and the one where you are furthest behind, averaged over two minutes so one small step doesn't decide it */
+function laneEdge(M, O){
+  const N = Math.round(TL_MAX * 2), raw = Array.from({ length: N }, (_, i) => M.val(i / 2 + .25) - O.val(i / 2 + .25)), d = raw.map((_, i) => { const l = raw.slice(Math.max(0, i - 2), i + 2); return l.reduce((a, x) => a + x, 0) / l.length; });
+  const hi = Math.max(...d), lo = Math.min(...d), tol = Math.max(.12, (hi - lo) * .3), span = (v, s) => { let a = d.indexOf(v), b = a; /* the stretch round the peak that is nearly as good, and never one where you are level */ const near = x => s * (x - v) >= -tol && (s * v <= .1 || s * x > .1); while (a > 0 && near(d[a - 1])) a--; while (b < N - 1 && near(d[b + 1])) b++; return [a / 2, (b + 1) / 2]; };
+  return { hi, lo, best: span(hi, 1), worst: span(lo, -1) };
+}
+function laneEdgeHTML(M, O){
+  const E = laneEdge(M, O), say = ([a, b]) => b >= TL_MAX ? a <= 0 ? "all game" : `from ${mmss(a)} on` : `${mmss(a)}–${mmss(b)}`, n = esc(O.c.n);
+  if (E.hi - E.lo < .2) return `<p class="tl-sum"><span>${E.hi > .3 ? `You're a little stronger than ${n} all game.` : E.lo < -.3 ? `${n} is a little stronger all game. Fight with your jungler's help.` : "You're about even all game. Trade when their key cooldown is down."}</span></p>`;
+  if (E.hi < .3 && E.lo > -.3) return `<p class="tl-sum"><span>You're about even all game.</span><span class="g">Your best moment: ${say(E.best)}</span><span class="b">${n}'s best moment: ${say(E.worst)}</span></p>`;
+  return `<p class="tl-sum"><span class="g">${E.hi > .1 ? "You're strongest" : "Your best chance"}: ${say(E.best)}</span><span class="b">${E.lo < -.1 ? "You're weakest" : "Your edge is smallest"}: ${say(E.worst)}</span></p>`;
+}
+function timelineHTML(M, O, named){
   const pos = t => `${Math.min(97, t / TL_MAX * 100).toFixed(2)}%`;
   const marks = [[2, M.lv[0][1]], [6, M.lv[2][1]], [11, M.lv[3][1]], [16, M.lv[4][1]]];
   const lvRow = X => `<div class="tl-lv">${marks.map(([L]) => { const t = X.lv.find(x => x[0] === L)[1], sp = X.spikeLv.has(L) || (L === 2 && (X.spikeLv.has(2) || X.spikeLv.has(3))); return `<span class="tl-m${sp ? " sp" : ""}" style="left:${pos(t)}" data-gx="${esc(lvWhy(X, L))}">${L === 2 ? (swift() ? "3" : "2–3") : L}</span>`; }).join("")}</div>`;
@@ -2058,7 +2070,7 @@ function timelineHTML(M, O){
     ${lvRow(M)}
     <div class="tl-ax"><span style="left:0">0:00</span>${QM().ph.map(m => `<span style="left:${pos(m)}">${m}:00</span>`).join("")}<span class="r">${swift() ? "25:00" : "35:00+"}</span></div>
     ${O ? `<div class="tl-it under">${itRow(O).replace('<div class="tl-it">', "").replace(/<\/div>$/, "")}</div>` : ""}
-  </div>${winTxt}`;
+  </div>${O && named ? laneEdgeHTML(M, O) : winTxt}`;
 }
 const scaleTag = c => { const [e, m, l] = (c.pw || {}).c || [2, 2, 2]; return l > e && l >= m ? "Late" : e > l && e >= m ? "Early" : "Mid"; };
 function powerHTML(c){
@@ -2069,11 +2081,11 @@ function powerHTML(c){
     <div class="tl-key"><span><i class="s"></i>Strong</span><span><i class="e"></i>Even</span><span><i class="w"></i>Weak</span>${swift() ? `<span>Sudden Death at 25:00</span>` : ""}<span class="tl-tap">Tap a marker for why it matters</span></div>
     <p class="note" style="margin-top:8px">${esc(p.s)}</p></section>`;
 }
-function laneCurveHTML(me, o){
+function laneCurveHTML(me, o, named){
   if (!me.pw || !o.pw) return "";
   const M = spikeModel(me, myPos(me)), O = spikeModel(o, game.pos[o.id] || o.r);
   const lv = (o.pw.lv || []).length ? `${esc(o.n)} spikes at level${o.pw.lv.length > 1 ? "s" : ""} ${nameList(o.pw.lv.map(String))}. Respect those moments.` : "";
-  return `<section class="sec"><h3><span class="h3t">Who's stronger when${q("power")}</span><span class="aside">you · them</span></h3>${queueSwitch()}${timelineHTML(M, O)}<p class="note" data-tlnowtxt hidden></p>${lv ? `<p class="note">${lv}</p>` : ""}</section>`;
+  return `<section class="sec"><h3><span class="h3t">${named ? `You against ${esc(o.n)}` : "Who's stronger when"}${q("power")}</span><span class="aside">${named ? "who's stronger when" : "you · them"}</span></h3>${named ? "" : queueSwitch()}${timelineHTML(M, O, named)}<p class="note" data-tlnowtxt hidden></p>${lv ? `<p class="note">${lv}</p>` : ""}</section>`;
 }
 /* the live "you're probably here" line, moved by the game clock */
 function tlNowUpdate(){
