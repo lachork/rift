@@ -61,7 +61,7 @@ The browser tests: `test/web.e2e.js` (install, offline, updates), `test/fx.e2e.j
 Never put a Riot key in this repo. It's public.
 
 ## The living picture: the Fracture
-Behind the app is a place, and changing tabs or opening a champion travels through it. All of it is optional: without a graphics chip, in high-contrast mode, or with motion on Light or Off, `flow-world.css` shows the same paintings still, and everything works.
+Behind the app is a place. With Motion on Cinematic, changing tabs or opening a champion travels through it; on Automatic the page is built first, then fades in as one sheet (`FX.soft`), and the place behind follows. All of it is optional: without a graphics chip, in high-contrast mode, or with motion on Light or Off, `flow-world.css` shows the same paintings still, and everything works.
 - `flow-world.js` (`WORLD`): one WebGL2 canvas. It takes a painting with its depth and light (`assets/world/p/<place>.webp` and `<place>-map.webp`: left half depth, right half light) and moves a camera through it, with water, fog, rays, weather, the champion's own picture, bloom, and the seam that opens between places. The comment at its top is the manual: what other files may call, and the kit for champions' signatures.
 - `flow-aether.js`: joins the page to the world (what lies over what) and keeps the older calls (`AETHER.wave`, `rise`, `lower`). `flow-portal.js`: what the page does while the world travels, Victory, Defeat and versus. `flow-veins.js`: light that runs round a choice.
 - `source/stage.js`: the opening, drawn by a worker so loading can't make it stutter.

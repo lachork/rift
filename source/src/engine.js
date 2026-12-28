@@ -173,6 +173,10 @@ function renderSetup(me, foes){
 /* the strongest reason for an item, without the second and third */
 const oneWhy = t => { const s = String(t).replace(/^Core item that also fits this game\. /, "").split(/ (?=Against [A-Z][^:.]{1,22}: |Also helps against )/)[0]; const tail = x => x.split("; ").slice(1).join("; "), seen = new Set(); return s.replace(/^Against ([^:]+): (?=\1)/, "").split(/(?<=\.) (?=[A-Z])/).filter(x => { const t = tail(x); if (!t) return true; if (seen.has(t)) return false; seen.add(t); return true; }).join(" "); };
 /* In game, Build. From the top: your path and why, what to do now, the items in order, skill order and combo. The rest is folded */
+/* the lane, on the first page of a game: when you are the stronger one against whoever stands across from you, and when they are. The Lane tab has the rest */
+/* the same items as the plan above it, so the two never tell different stories */
+const planOf = (me, names) => { const it = names.filter(n => n !== me.b && gold(n) >= 1600).slice(0, 3); return it.length === 3 ? { ...me, core: it } : me; };
+function laneNowHTML(me, foes, names){ const o = foes.length ? laneOpp(me, foes) : null, P = myPos(me), at = o && (game.pos[o.id] || o.r); /* nobody known in your lane yet: say nothing rather than name somebody else */ return o && (game.lane === o.id || at === P || o.r === P || at === "Bot" && P === "Support" || at === "Support" && P === "Bot") ? laneCurveHTML(planOf(me, names), o, true) : ""; }
 function renderBuild(me, foes){
   const c = byId[me.id], quiet = b => `<div class="lq">${b}</div>`;
   if (!foes.length) { const l = [me.core[0], me.b, ...me.core.slice(1), ...(me.lt || [])].filter(Boolean);
@@ -193,6 +197,7 @@ function renderBuild(me, foes){
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
       ${swapList(me)}</section>
     ${skillComboHTML(me, foes)}
+    ${ended ? "" : laneNowHTML(me, foes, names)}
     ${foeMarksHTML(foes)}
     ${opened ? "" : fold("g-start", "Start and first trip back", `${st.items[0].n}, then ${fb.items[0].n}`, `<section class="sec"><div class="early"><span class="el">Start</span>${st.items.map(mini).join("")}</div><div class="early"><span class="el">First back</span>${fb.items.map(mini).join("")}</div><p class="note">${esc(fb.why)}</p></section>`)}
     ${fold("g-path", "About this path", `patch ${META.patch}`, `<section class="sec">${mineLink(c, { id: me.bid })}${pathStats(names, me.btype)}
