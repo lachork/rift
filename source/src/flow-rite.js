@@ -7,7 +7,7 @@
    A panel's canvas is always the last child of its box, behind the words, so a redraw of the page only takes the canvas away and sync() puts the same one back before anything is painted. */
 const RITE = (() => {
   const R = document.documentElement, $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
-  const lv = () => FLOW.lv(), full = () => lv() === 2, now = () => FLOW.now(), run = (e, k, o) => FX.run(e, k, o), W = () => typeof WORLD !== "undefined" ? WORLD : null;
+  const lv = () => FLOW.lv(), full = () => lv() === 2 && !FX.soft, now = () => FLOW.now(), run = (e, k, o) => FX.run(e, k, o), W = () => typeof WORLD !== "undefined" ? WORLD : null;
   const GOLD = [1, .78, .42], HOT = [1, .96, .86], TEAL = [.10, .86, .80], ICE = [.52, .92, 1], RED = [1, .27, .33], EMBER = [1, .46, .20];
   /* a colour from the page's own tokens, as three numbers from 0 to 1. Read through a canvas, so nothing is added to the page to find it out */
   const pen = document.createElement("canvas").getContext("2d"), colOf = (el, v) => { const m = /^var\((--[\w-]+)\)$/.exec(v), t = m ? getComputedStyle(el).getPropertyValue(m[1]).trim() : v; pen.fillStyle = "#C8AA6E"; pen.fillStyle = t; const c = pen.fillStyle; return c[0] === "#" ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255) : (c.match(/[\d.]+/g) || [200, 170, 110]).slice(0, 3).map(x => x / 255); };

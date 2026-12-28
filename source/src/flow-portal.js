@@ -6,7 +6,7 @@ const PORTAL = (() => {
   const R = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), wrap = document.querySelector(".wrap"); let gone = Date.now() - store.get("rcs.nogate3", 0) < 7 * 864e5, owner = 0;
   /* a scene is a film: the bar at the top goes too, and is back as soon as the page is */
   let film = null; const bars = host => { film = host; R.classList.add("w-scene"); const eye = () => { if (film !== host) return; if (host.isConnected) setTimeout(eye, 60); else unbar(); }; eye(); }, unbar = () => { film = null; R.classList.remove("w-scene"); };
-  const can = () => !gone && FLOW.lv() === 2 && WORLD.on;
+  const can = () => !gone && !FX.soft && FLOW.lv() === 2 && WORLD.on;
   /* what is on the screen goes (:root.w-go) and comes back (w-in). Whoever asked last owns it, and it always comes back, also when a scene is thrown away half way */
   function go(host){ const me = ++owner; R.classList.remove("w-in"); R.classList.add("w-go"); if (host.closest(".cx")) bars(host); const eye = () => { if (me !== owner) return; if (!host.isConnected) { back(me); return; } setTimeout(eye, 60); }; setTimeout(eye, 60); return me; }
   function back(me, dir = 0){ if (me !== owner || !R.classList.contains("w-go")) return; owner++; document.querySelector(".wrap").style.setProperty("--w-d", dir); R.classList.remove("w-go"); if (!AETHER.up) { R.classList.add("w-in"); const o = owner; setTimeout(() => { if (o === owner) R.classList.remove("w-in"); }, 420); } }

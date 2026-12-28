@@ -76,6 +76,8 @@ const PAGEFLOW = (() => {
     const end = () => { if (me.over) return; me.over = true; if (going === me) going = null; went = performance.now(); dim.remove(); done(); clean(); land(c); };
     me.end = end; FX.run(wrap, F, o).finished.catch(() => {}).then(end); return true;
   }
+  /* Automatic: the page simply fades. What it covered is there already, so nothing is measured, cut or laid out while it goes */
+  function fadeTo(done){ const me = going = { over: false }; out(); wrap.classList.add("pg-go"); const end = () => { if (me.over) return; me.over = true; if (going === me) going = null; went = performance.now(); done(); clean(); }; me.end = end; FX.run(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in", fill: "both" }).finished.catch(() => {}).then(end); return true; }
   /* the page may leave a moment later than asked (the browser's own Back answers in its own time): it stays out of sight until then */
   function clean(n = 0){ if (current && n < 40) { requestAnimationFrame(() => clean(n + 1)); return; } for (const a of wrap.getAnimations()) a.cancel(); wrap.classList.remove("pg-go"); wrap.style.transformOrigin = ""; FLOW.on(wrap).off(); }
   /* it lands: the card takes the weight, its rim flashes, the neighbours close up */
@@ -85,7 +87,7 @@ const PAGEFLOW = (() => {
 
   /* where each step of the browser's history was, so Back only flies home when home is where it goes */
   const steps = {}, h0 = histDepth, list = h => !h || h === "#" || !/^#(vs-|duo|game|games|counter|stats)/.test(h) && !byId[decodeURIComponent(h.slice(1))]; histDepth = () => { h0(); steps[histAt] = location.hash; };
-  const close0 = closePanel; closePanel = hand => { hand = hand && hand.vy != null ? hand : null; if (going) return; if (mode === "champ" && current && full() && wrap.dataset.open === "true" && document.body.dataset.view !== "split" && !$("#fx .cx") && (!cameIn() || histAt in steps && steps[histAt - 1] != null && list(steps[histAt - 1])) && closeTo(cameIn() ? () => history.back() : () => { const was = current; current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }, hand)) return; if (hand) FLOW.on(wrap).off(); close0(); };
+  const close0 = closePanel; closePanel = hand => { hand = hand && hand.vy != null ? hand : null; if (going) return; if (mode === "champ" && current && full() && wrap.dataset.open === "true" && document.body.dataset.view !== "split" && !$("#fx .cx") && (!cameIn() || histAt in steps && steps[histAt - 1] != null && list(steps[histAt - 1])) && (FX.soft && !hand ? fadeTo : closeTo)(cameIn() ? () => history.back() : () => { const was = current; current = null; history.replaceState(null, "", location.pathname + location.search); renderAll(); keyFocus(was); }, hand)) return; if (hand) FLOW.on(wrap).off(); close0(); };
   /* a press while it is still on its way puts it down at once, so the press lands on the list */
   addEventListener("pointerdown", () => { if (going) going.end(); }, true); addEventListener("keydown", e => { if (going && e.key !== "Escape") going.end(); }, true);
 
@@ -117,7 +119,7 @@ const PAGEFLOW = (() => {
   let sv = 0, sy = 0, st = 0, sat = 0; addEventListener("scroll", e => { const t = e.target === document ? document.scrollingElement : e.target, now = performance.now(), y = t.scrollTop, d = now - st; if (sat === t && d > 0 && d < 200) sv = mix(sv, (y - sy) / d, .5); else sv = 0; sat = t; sy = y; st = now; }, { passive: true, capture: true });
   const met = new WeakSet(), once = new Set(); let io = null;
   if ("IntersectionObserver" in window) io = new IntersectionObserver(l => { let i = 0; const on = full() && performance.now() - st < 160 && sv > .02 && sv < 2.4; for (const x of l) { if (!x.isIntersecting) continue; const e = x.target, k = e.classList.contains("card") && e.firstElementChild ? e.firstElementChild.dataset.pick : 0; io.unobserve(e); if (k && once.has(k)) continue; if (k) once.add(k); if (on && x.boundingClientRect.top > x.rootBounds.bottom * .7 && !e.getAnimations().length) FLOW.go(e, [{ transform: k ? "translateY(26px) scale(.9)" : "translateY(26px)" }, { transform: "none" }], "glide", { delay: k ? 14 * (i++ % 12) : 0 }); } }, { rootMargin: "0px 0px 24px 0px" });
-  function arrive(){ if (!io || !full()) return; for (const e of $$("#grid .card,#panel .sg > .sec,#panel .sg > .fold,#panel .sg-main > *,#panel .sg-side > *,#panel > .sec,#panel .cf-row,#panel .mur")) if (!met.has(e)) { met.add(e); io.observe(e); } }
+  function arrive(){ if (!io || !full() || FX.soft) return; for (const e of $$("#grid .card,#panel .sg > .sec,#panel .sg > .fold,#panel .sg-main > *,#panel .sg-side > *,#panel > .sec,#panel .cf-row,#panel .mur")) if (!met.has(e)) { met.add(e); io.observe(e); } }
   new MutationObserver(again).observe(document.getElementById("grid"), { childList: true }); again();
 
   /* ----- 4. the opening hands over: the sigil flies into the logo's place, and the light of the cut runs outwards over the cards, each one's edge catching it as it passes ----- */

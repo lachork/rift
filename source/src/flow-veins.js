@@ -7,7 +7,7 @@
    scan(dir)     a soft beam crosses the page when you move between its tabs, the way you moved
    The turning sigil behind the main rune tree is CSS (flow-veins.css); its drawing is made here once. */
 const VEIN = (() => {
-  const run = FX.run, rect = FX.rect, seen = FX.seen, full = () => FLOW.lv() === 2, GOLD = "#E9D29B", TEAL = "#7FF5EA", $ = q => document.querySelector(q), glass = document.createElement("div"), layer = () => glass; glass.id = "veins"; glass.setAttribute("aria-hidden", "true"); document.getElementById("fx").before(glass);
+  const run = FX.run, rect = FX.rect, seen = FX.seen, full = () => FLOW.lv() === 2 && !FX.soft, GOLD = "#E9D29B", TEAL = "#7FF5EA", $ = q => document.querySelector(q), glass = document.createElement("div"), layer = () => glass; glass.id = "veins"; glass.setAttribute("aria-hidden", "true"); document.getElementById("fx").before(glass);
 
   /* ----- the sigil: Rift's own mark, rings, a hexagon and twelve small signs made from three strokes each ----- */
   { const P = (r, a) => [100 + r * Math.cos(a), 100 + r * Math.sin(a)].map(v => v.toFixed(1)).join(" "), T = Math.PI / 6, hex = (r, o = 0) => "M" + [0, 1, 2, 3, 4, 5].map(i => P(r, (i * 2 + o) * T)).join("L") + "Z", ring = r => `<circle cx="100" cy="100" r="${r}"/>`;
