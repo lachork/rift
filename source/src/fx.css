@@ -79,6 +79,7 @@
 :root[data-fx] .hero:not(.versus) img,:root[data-fx] .hero.versus .vs-me img,:root[data-fx] .hero.versus .vs-op img,:root[data-fx] .foe.filled.lock{animation:none}
 :root[data-fx="2"] .hero:not(.versus) img,:root[data-fx="2"] .hero.versus .vs-me img{animation:kb2 12s ease-out both}
 :root[data-fx="2"] .hero.versus .vs-op img{animation:kbr2 12s ease-out both}
+:root[data-fx="2"][data-soft] .hero:not(#_) img{animation:none}
 @keyframes kb2{to{transform:scale(1.09) translateY(-1.5%)}}@keyframes kbr2{from{transform:scaleX(-1)}to{transform:scaleX(-1) scale(1.09) translateY(-1.5%)}}
 :root .bar::after,:root:not([data-fx="2"]) .gs-show::after,:root:not([data-fx="2"]) .icon-btn.start::after,:root:not([data-fx="2"]) .foe.empty.on{animation:none}
 :root[data-fx="2"] .gs-show::after,:root[data-fx="2"] .icon-btn.start::after{left:0;animation:glint2 4.5s ease-in-out 3}

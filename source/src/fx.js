@@ -13,7 +13,7 @@ const FX = (() => {
   const lv = () => document.hidden ? 0 : pick();
   /* Automatic moves simply: whatever changes fades and rises as one sheet, after it has been built, so no work is ever done while something is moving. The films (seams, title cards, flights) belong to Cinematic, which is asked for */
   const soft = () => pref === "auto" && pick() === 2;
-  const mark = () => { R.dataset.fx = pick(); }; mark(); try { RM.addEventListener("change", mark); } catch {}
+  const mark = () => { R.dataset.fx = pick(); R.toggleAttribute("data-soft", soft()); }; mark(); try { RM.addEventListener("change", mark); } catch {}
   let left = -1; const idle = () => { left = performance.now(); R.classList.toggle("idle", document.hidden || !document.hasFocus()); }; addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true); idle(); left = -1; /* opened behind a game: at rest from the start */
 
   /* ----- small tools ----- */
