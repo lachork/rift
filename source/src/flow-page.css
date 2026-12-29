@@ -26,6 +26,8 @@
 @supports (animation-timeline:scroll()){
   :root[data-fx="2"] .hero img{animation:kb2 12s ease-out both,pgpar linear both!important;animation-timeline:auto,--pg!important;animation-range:normal,0 260px!important}
   :root[data-fx="2"] .hero.versus .vs-op img{animation-name:kbr2,pgpar!important}
+  /* Automatic: the picture follows your scroll and otherwise rests, so an open page costs nothing */
+  :root[data-fx="2"][data-soft] .hero:not(#_) img{animation:pgpar linear both!important;animation-timeline:--pg!important;animation-range:0 260px!important}
   @keyframes pgpar{to{translate:0 88px}}
 }
 @media (min-width:1200px){

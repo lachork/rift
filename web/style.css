@@ -1563,6 +1563,7 @@ button.patch{cursor:pointer;min-height:28px}button.patch:hover{background:var(--
 :root[data-fx] .hero:not(.versus) img,:root[data-fx] .hero.versus .vs-me img,:root[data-fx] .hero.versus .vs-op img,:root[data-fx] .foe.filled.lock{animation:none}
 :root[data-fx="2"] .hero:not(.versus) img,:root[data-fx="2"] .hero.versus .vs-me img{animation:kb2 12s ease-out both}
 :root[data-fx="2"] .hero.versus .vs-op img{animation:kbr2 12s ease-out both}
+:root[data-fx="2"][data-soft] .hero:not(#_) img{animation:none}
 @keyframes kb2{to{transform:scale(1.09) translateY(-1.5%)}}@keyframes kbr2{from{transform:scaleX(-1)}to{transform:scaleX(-1) scale(1.09) translateY(-1.5%)}}
 :root .bar::after,:root:not([data-fx="2"]) .gs-show::after,:root:not([data-fx="2"]) .icon-btn.start::after,:root:not([data-fx="2"]) .foe.empty.on{animation:none}
 :root[data-fx="2"] .gs-show::after,:root[data-fx="2"] .icon-btn.start::after{left:0;animation:glint2 4.5s ease-in-out 3}
@@ -3077,6 +3078,8 @@ html[data-fx]:not([data-fx="0"]) .cmpp-b i{transition:transform var(--glide-t) v
 @supports (animation-timeline:scroll()){
   :root[data-fx="2"] .hero img{animation:kb2 12s ease-out both,pgpar linear both!important;animation-timeline:auto,--pg!important;animation-range:normal,0 260px!important}
   :root[data-fx="2"] .hero.versus .vs-op img{animation-name:kbr2,pgpar!important}
+  /* Automatic: the picture follows your scroll and otherwise rests, so an open page costs nothing */
+  :root[data-fx="2"][data-soft] .hero:not(#_) img{animation:pgpar linear both!important;animation-timeline:--pg!important;animation-range:0 260px!important}
   @keyframes pgpar{to{translate:0 88px}}
 }
 @media (min-width:1200px){
