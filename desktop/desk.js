@@ -1,7 +1,7 @@
 /* What makes Rift behave like a program at home on your desktop: it steps back while you play, starts with Windows if you ask, and answers the mouse and the taskbar */
 const os = require("os");
 
-/* ----- a match gets your processor first: while one runs, Rift's own processes ask Windows for less, and go back to normal after it. Only Rift's processes are ever touched ----- */
+/* ----- a match gets your processor first: while one runs, Rift's helper processes ask Windows for less, and go back to normal after it. The two that read the match and work out your build keep their turn, so advice is never late (main.js picks them). Only Rift's processes are ever touched ----- */
 function manners({ pids, set = os.setPriority, plat = process.platform }) {
   let low = false; const done = new Map(), P = os.constants.priority;
   const apply = () => { if (plat !== "win32") return; const want = low ? P.PRIORITY_BELOW_NORMAL : P.PRIORITY_NORMAL, now = new Set(pids());

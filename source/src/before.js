@@ -54,12 +54,13 @@ function drawSoon(draw) {
   requestAnimationFrame(() => setTimeout(free, 0)); drawSoon.t = setTimeout(free, 250); /* a covered or minimized window draws no frames */
 }
 /* someone bought something: the new plan is worked out in short turns while the old one stays on screen, so Rift doesn't freeze in the middle of a fight. Every answer is
-   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now */
-function planSoon(then) {
-  clearTimeout(planSoon.t); planSoon.t = null; planSoon.then = then; if (bestCache.size > 80) bestCache.clear(); /* room for every answer of this round */ const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
-  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => gameView(), () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
+   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now, but
+   never for longer than about a second: in a busy fight someone's items or score change at every look, and the build has to follow anyway. early: runs as soon as your own next buy is known */
+function planSoon(then, early) {
+  if (!planSoon.t) planSoon.since = performance.now(); clearTimeout(planSoon.t); planSoon.t = null; planSoon.then = then; if (bestCache.size > 80) bestCache.clear(); /* room for every answer of this round */ const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
+  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => { gameView(); if (early) early(); }, () => FINAL.normal(me, foes), () => { const x = liveShop(me.id); if (x && x.done) FINAL.last(me, foes); }, () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
   /* a minimized window's timers run about once a second, and nobody can see it freeze: there it's all done at once, so the small live window isn't kept waiting */
-  const run = () => { let s; while ((s = steps.shift())) { const t0 = performance.now(); try { s(); } catch {} if (!document.hidden) { planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); return; } } end(); };
+  const run = () => { let s; while ((s = steps.shift())) { const t0 = performance.now(); try { s(); } catch {} if (!document.hidden && performance.now() - planSoon.since < 1200) { planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); return; } } end(); };
   if (document.hidden) run(); else planSoon.t = setTimeout(run, 0);
 }
 /* redraws the In game tab without losing your place: the panel's scroll, and the square or button you're on */

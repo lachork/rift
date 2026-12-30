@@ -99,7 +99,7 @@ function liveShop(id){
   /* a finished item that isn't in the build still takes a slot: it stands in for the earliest item you haven't built */
   let extra = fin.filter(n => !BOOTSN.test(n) && !line.includes(n)).length;
   const todo = line.filter(n => n && A.itemMeta[n] && !(BOOTSN.test(n) ? bootsDone : fin.includes(n))).filter(n => BOOTSN.test(n) || extra-- <= 0);
-  if (!todo.length) return { done: true, money };
+  if (!todo.length) { const F = FINAL.last(byId[id], foesNow()), sw = F && F.swaps[0]; return { done: true, money, best: !!F, swap: sw || null, left: sw ? sw.cost : 0 }; } /* every item finished: the best six against what they own now */
   const comps = owned.filter(n => !finished(n)), paidOf = n => bkParts(n, comps).reduce((t, p) => t + p.paid, 0);
   /* a big part you already carry (B. F. Sword) means finishing that item comes first */
   let item = todo[0]; const fb = buyLine(id).fb;
@@ -128,6 +128,8 @@ function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
+  if (x && x.swap) return x.money >= x.left ? { label: "Upgrade now", head: `Sell ${x.swap.out}, buy ${x.swap.n}`, sub: `About ${gG(x.left)} after selling` } : { label: "Next upgrade", head: x.swap.n, sub: `${gG(x.left - x.money)} to go, then sell ${x.swap.out}` };
+  if (x && x.done && x.best) return { label: "Best final build", head: "Elixir and Control Wards", sub: "Your six are the best against what they own" };
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
   if (x.block) return { label: "Sell first", head: `Sell ${x.block}`, sub: `The shop won't sell you ${x.item} while you carry it` };
@@ -138,9 +140,9 @@ function liveShopParts(x){
   return { label: "Save up", head: x.goal, sub: `${gG(x.goalLeft)} to go${x.goal === x.item ? "" : `, toward ${x.item}`}` };
 }
 /* the picture: what you look for in the shop, so the part, not the finished item */
-const liveShopPic = x => x.full && x.sell && A.itemMeta[x.sell] ? x.sell : x.can || x.fb ? x.item : x.main[0] || x.goal || x.item;
+const liveShopPic = x => x.swap ? x.swap.n : x.full && x.sell && A.itemMeta[x.sell] ? x.sell : x.can || x.fb ? x.item : x.main[0] || x.goal || x.item;
 function liveShopSay(x, short){
-  if (!x) return ""; if (x.done) return "Every item in your build is done";
+  if (!x) return ""; if (x.swap) return x.money >= x.left ? `Sell ${x.swap.out} and buy ${x.swap.n}: about ${gG(x.left)} after selling` : `Save for ${x.swap.n}: ${gG(x.left - x.money)} to go, then sell ${x.swap.out}`; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
   if (x.block) return `Sell ${x.block} first: the shop won't sell you ${x.item} while you carry it`;
@@ -152,6 +154,7 @@ function liveShopSay(x, short){
 }
 function liveShopHTML(id){
   const x = liveShop(id); if (!x) return "";
+  if (x.swap) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
   if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
   if (x.open) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
   const extra = x.full ? [] : x.buys.filter(b => b.boots || b.ward).map(b => b.n);
@@ -160,7 +163,7 @@ function liveShopHTML(id){
     ${extra.length ? `<p class="note">With what's left: ${esc(nameList(extra))}.</p>` : ""}</div>`;
 }
 /* gold changes every second: only the small live parts are redrawn, not the whole page */
-function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); }
+function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); FINAL.tick(); }
 /* the enemies' real items during a match (desktop). m: champion id -> finished items and boots; p: the parts they carry. Every pick answers these (react.js) */
 let liveFoes = null;
 /* the scoreboard, in steps coarse enough that one minion or one assist changes nothing. s: enemy -> [gold ahead or behind that isn't in items yet (kills, levels), times they've killed

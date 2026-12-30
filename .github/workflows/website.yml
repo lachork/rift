@@ -42,7 +42,7 @@ jobs:
           - { name: flowing pages, suites: "flow-nums flow-play flow-slide flow-switch flow-soft" }
           - { name: website and builds, suites: "web picks smart combo" }
           - { name: the live game and the desktop app, suites: "live app" }
-          - { name: saving and learning, suites: "sync learn words search" }
+          - { name: saving and learning, suites: "sync learn words search final" }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "370c56aff04c") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "9d671be6a8bd") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* ===== Rift outside Claude: the installed app and the website =====
    Loaded after the main script. Adds: the About box, what Rift can do on this computer, updates, clear messages when something is
    missing, and (desktop only) filling in your game from League's own feed. The main script never needs to know any of this exists. */
@@ -233,7 +233,7 @@ if (document.documentElement.dataset.stamp !== "370c56aff04c") { let n = 9; try 
     { const p = g.players.find(x => x.me), c = p && champOf(p); if (c && c.id === game.me) { noteBuys(g.key, p.items, g.time); if (g.time >= 600 && g.time < 660 && sameMatch(buys.k, g.key) && !buys.t10 && p.st) { buys.t10 = { cs: p.st.cs, k: p.st.k, d: p.st.d, a: p.st.a }; store.set("rcs.buys", buys); } /* your numbers at 10 minutes */ bag = setLiveInv(c.id, p.items); } } /* what you own changed: the build can ask about a swap */
     /* what the enemies have bought: the build for the rest of the game follows it */
     { const p = g.players.find(x => x.me); if (p && typeof setLiveFoes === "function") { const m = {}, sc = { me: p.st, foes: {} }; for (const q of g.players) if (q.team !== p.team) { const c = champOf(q); if (c && game.foes.includes(c.id)) { m[c.id] = q.items; sc.foes[c.id] = q.sc; } } bag = setLiveFoes(m, sc) && !g.result || bag; } }
-    if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after); /* someone bought something */
+    if (mode === "game" && (draw || !bag)) openerTick(); /* before anything is redrawn, so the strip leaves without moving the page */ if (draw) show(open); else if (bag) planSoon(after, miniPush); /* someone bought something */
     if (g.result) finish(g);
   }
   /* ----- before the match, from the League client (desktop/queue.js): the lobby, champion select, the loading screen ----- */
@@ -371,8 +371,9 @@ if (document.documentElement.dataset.stamp !== "370c56aff04c") { let n = 9; try 
     const x = liveShop(me.id), BL = buyLine(me.id), line = BL.names;
     const own = new Set(liveInv && liveInv.c === me.id ? liveInv.names : []), bootsDone = [...own].some(n => BOOTSN.test(n) && finished(n)), m = n => A.itemMeta[n] || {};
     return { v: 1, state: "game", clock: Math.round(Number(ref.live.time) || 0), gold: Number.isFinite(Number(ref.live.gold)) ? Number(ref.live.gold) : null,
-      next: !x ? null : { ...liveShopParts(x), why: x.done || x.full ? "" : liveShopWhy(x, (BL.says || {})[x.item]), ico: x.done ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.open ? x.item : liveShopPic(x)).i, 32) },
+      next: !x ? null : { ...liveShopParts(x), why: x.swap ? x.swap.why : x.done || x.full ? "" : liveShopWhy(x, (BL.says || {})[x.item]), ico: x.done && !x.swap ? spr("champ", A.idx[me.id], 32) : spr("item", m(x.open ? x.item : liveShopPic(x)).i, 32) },
       items: line.slice(0, 7).map(n => ({ n, ico: spr("item", m(n).i, 32), own: BOOTSN.test(n) ? bootsDone : own.has(n), next: !!x && x.item === n })),
+      change: (() => { const c = x && x.done ? null : FINAL.brief(me); return c && { ...c, ico: spr("item", m(c.n).i, 32), was: c.out ? spr("item", m(c.out).i, 32) : "" }; })(), fin: !!(x && x.done && x.best && !x.swap),
       skill: miniSkill(me), obj: miniObj(Number(ref.live.time) || 0),
       watch: (BL.watch || []).slice(0, 1).map(f => ({ n: f.n, why: f.why, pic: spr("champ", A.idx[f.id], 34) })) };
   }

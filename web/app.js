@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "370c56aff04c") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "9d671be6a8bd") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -1970,10 +1970,12 @@ function renderBuild(me, foes){
   const on = gItem == null || !line[gItem] ? -1 : gItem, sel = line[on]; /* tap an item and its reason opens under the row; nothing is open until you do */
   if (me.id === game.me) buyLineNow = { id: me.id, key: buyKey(), names, watch: watchOf(steps), fb: firstBackOf(steps), says: saysOf(steps) };
   const nxt = me.id === game.me ? liveShop(me.id) : null, opened = !pastOpening(me);
+  const chg = me.id === game.me ? FINAL.changes(me, foes, me, names) : null, fin = nxt && nxt.done && nxt.best ? FINAL.last(c, foes) : null; /* final.js */
   /* a match Rift followed is over: how it went and the one thing for next time come first, and there is nothing left to buy */
   const lc = logCard(me, foes), ended = !!(window.RIFT_SHELL && RIFT_SHELL.ref.live.over && logStep && logStep.key === gameKey());
   return `${ended ? lc : ""}${verdictHTML(c, foes)}${ended ? "" : nowHTML(me, foes, steps, line)}
-    <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order${q("path")}</span><span class="aside">tap one for why</span></h3>
+    <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order${q("path")}</span>${FINAL.badge(chg)}<span class="aside">tap one for why</span></h3>
+      ${ended ? "" : FINAL.html(me, foes, chg, fin)}
       <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${BAG.sq(it.n, names)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
       ${swapList(me)}</section>
@@ -2752,7 +2754,7 @@ function pureView(me, foes, b){
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => canBuy(me, foes, withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b))))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
+const gameViewOf = (me, foes, b) => canBuy(me, foes, FINAL.hold(me, foes, withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b)))))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
 /* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against. What you buy
    leads; as long as it's on the path, nothing else on it moves */
 function tailorView(me, foes, b){
@@ -2805,6 +2807,7 @@ function calcWhy(me, foes, n, names){
 }
 /* one short line under the tabs. In a match: whether what they bought changed anything. Before that: what this build gains over the usual one */
 function bestLine(me, foes){ const t = bestLine0(me, foes), N = REACT.now(foes), m = N && !N.man ? N.m : null, n = m ? foes.filter(f => m[f.id]).length : 0; if (!t || !n) return t; const v = gameViewOf(me, foes, bestFor(me, foes).b), own = mineNow(me) || [], ch = (v.react || []).some(c => !own.includes(c.n));
+  { const x = me.id === game.me ? liveShop(me.id) : null; if (x && x.swap) return `<span class="live-upd">Your build is finished. These swaps make it stronger against what they own now.</span>`; }
   return ch ? `<span class="live-upd">Updated for what ${n === 1 ? `${esc(foes.find(f => m[f.id]).n)} has` : "they've"} bought.</span>` : `<span class="live-upd">Checked against what ${n === 1 ? `${esc(foes.find(f => m[f.id]).n)} has` : "they've"} bought: no change needed.</span>`; }
 function bestLine0(me, foes){
   const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S.find(x => x.b === winB(byId[me.id])) || S[1], K = CALC.kitOf(me).k;
@@ -3126,7 +3129,9 @@ const REACT = (() => {
   }
   /* the items these reasons put into a plan in this match: once you buy one, it's part of that plan */
   const said = new Map(), told = (me, foes, bid) => { const k = me + "|" + foes.map(f => f.id).join() + "|" + bid; if (!said.has(k)) { if (said.size > 60) said.clear(); said.set(k, new Set()); } return said.get(k); };
-  return { told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); REPLAN.reset(); } };
+  /* a look at another version of the game (the normal build) that leaves everything remembered about this one as it was */
+  const aside = f => { const M = [live, shown, said, fresh0], was = M.map(m => new Map([...m].map(([k, v]) => [k, v instanceof Set ? new Set(v) : v]))); try { for (const m of M) m.clear(); return f(); } finally { M.forEach((m, i) => { m.clear(); for (const [k, v] of was[i]) m.set(k, v); }); } };
+  return { aside, ranked, told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); REPLAN.reset(); } };
 })();
 /* ----- the rest of the build, searched again -----
    The first plan is made from the ten champions alone. During a match the search runs again on the game as it is: what every enemy owns, who is ahead, how you are doing and what is in
@@ -3189,7 +3194,7 @@ document.addEventListener("click", e => {
   keepScroll(); const q = document.querySelector(b.dataset.fbuy ? `[data-fbuy="${CSS.escape(b.dataset.fbuy)}"]` : `[data-fmark="${CSS.escape(b.dataset.fmark)}"]`); if (q) q.focus({ preventScroll: true });
 });
 /* a new game: nothing the enemies bought, you bought or you marked carries over */
-function planReset(){ liveFoes = null; foeFeed = false; liveInv = null; REACT.reset(); foeOpen = null; }
+function planReset(){ liveFoes = null; foeFeed = false; liveInv = null; REACT.reset(); FINAL.reset(); foeOpen = null; }
 /* ===== The strict path: the third pick on the In game tab =====
    Champions who deal attack damage: every item (boots aside) has Lethality in this patch's item data. No Infinity Edge, no Serylda's, no Lord Dominik's: strict means strict.
    Champions who deal magic damage: lethality does nothing for them, so it's the same idea with magic penetration. Only three such items can be owned together
@@ -3477,7 +3482,8 @@ function nowHTML(me, foes, steps, line){
   /* the next buy: what the live game says, or the first item you haven't marked as bought */
   nowDraw = { id: me.id, html: () => nowHTML(me, foes, steps, line), last: "" }; /* a first back item (Executioner's Calling) isn't in the row: it is still the next buy */
   const x = me.id === game.me ? liveShop(me.id) : null, own = mineNow(me) || [], s = x && !x.done ? line.find(l => l.items[0].n === x.item) || { items: [{ n: x.item }] } : line.find(l => l.items[0].cls !== "quest" && !own.includes(l.items[0].n) && !(BOOTSN.test(l.items[0].n) && own.some(n => BOOTSN.test(n))));
-  if (x && x.done || !s) return `<section class="sec nowc"><ol class="nw one"><li><span class="nw-k">Buy next</span><div class="nw-w"><b>Elixir and Control Wards</b></div><p>Your build is done, so spend gold before every Baron and Dragon fight.</p></li></ol></section>`;
+  if (x && x.swap) { const L = liveShopParts(x); return `<section class="sec nowc" data-nextbuy aria-label="Next upgrade"><ol class="nw one"><li><span class="nw-k">${esc(L.label)}</span><div class="nw-w">${itemIco(x.swap.n, 40)}<span><b>${esc(L.head)}</b><small>${esc(L.sub)}</small></span></div><p>${esc(x.swap.why)}</p></li></ol></section>`; }
+  if (x && x.done || !s) return `<section class="sec nowc"><ol class="nw one"><li><span class="nw-k">Buy next</span><div class="nw-w"><b>Elixir and Control Wards</b></div><p>${x && x.best ? "Your six are the best against what they own now, so spend gold before every Baron and Dragon fight." : "Your build is done, so spend gold before every Baron and Dragon fight."}</p></li></ol></section>`;
   const n = s.items[0].n, L = x && liveShopParts(x), live = !!(typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id);
   return `<section class="sec nowc" data-nextbuy aria-label="Next buy"><ol class="nw one"><li><span class="nw-k">${L ? esc(L.label) : "Buy next"}</span><div class="nw-w">${itemIco(x && !x.open ? liveShopPic(x) : n, 40)}<span><b>${esc(L ? L.head : n)}</b><small>${esc(L ? L.sub : `${gold(n).toLocaleString()}g`)}</small></span>${live ? "" : boughtBtn(me, n)}</div><p>${esc(x && x.fb ? whyItem(steps.find(l => l.stage === "First back")) || "This part helps against this enemy team right away." : liveShopWhy(x, whyItem(s)))}</p></li></ol></section>`;
 }
@@ -3634,7 +3640,7 @@ function liveShop(id){
   /* a finished item that isn't in the build still takes a slot: it stands in for the earliest item you haven't built */
   let extra = fin.filter(n => !BOOTSN.test(n) && !line.includes(n)).length;
   const todo = line.filter(n => n && A.itemMeta[n] && !(BOOTSN.test(n) ? bootsDone : fin.includes(n))).filter(n => BOOTSN.test(n) || extra-- <= 0);
-  if (!todo.length) return { done: true, money };
+  if (!todo.length) { const F = FINAL.last(byId[id], foesNow()), sw = F && F.swaps[0]; return { done: true, money, best: !!F, swap: sw || null, left: sw ? sw.cost : 0 }; } /* every item finished: the best six against what they own now */
   const comps = owned.filter(n => !finished(n)), paidOf = n => bkParts(n, comps).reduce((t, p) => t + p.paid, 0);
   /* a big part you already carry (B. F. Sword) means finishing that item comes first */
   let item = todo[0]; const fb = buyLine(id).fb;
@@ -3663,6 +3669,8 @@ function liveShopWhy(x, why){ const t = String(why || "").replace(/ (comes|stays
 /* in words: one line for the auto-record switch, more for the shopping section; head/sub for the small window */
 const gG = n => Math.max(0, Math.round(n)).toLocaleString() + "g";
 function liveShopParts(x){
+  if (x && x.swap) return x.money >= x.left ? { label: "Upgrade now", head: `Sell ${x.swap.out}, buy ${x.swap.n}`, sub: `About ${gG(x.left)} after selling` } : { label: "Next upgrade", head: x.swap.n, sub: `${gG(x.left - x.money)} to go, then sell ${x.swap.out}` };
+  if (x && x.done && x.best) return { label: "Best final build", head: "Elixir and Control Wards", sub: "Your six are the best against what they own" };
   if (!x || x.done) return { label: "Build done", head: "Elixir and Control Wards", sub: "Before Baron and Dragon fights" };
   if (x.open) return { label: "Buy first", head: x.open.first.join(" + "), sub: x.open.then.length ? `Then ${x.open.then.join(" + ")}` : "Before you leave base" };
   if (x.block) return { label: "Sell first", head: `Sell ${x.block}`, sub: `The shop won't sell you ${x.item} while you carry it` };
@@ -3673,9 +3681,9 @@ function liveShopParts(x){
   return { label: "Save up", head: x.goal, sub: `${gG(x.goalLeft)} to go${x.goal === x.item ? "" : `, toward ${x.item}`}` };
 }
 /* the picture: what you look for in the shop, so the part, not the finished item */
-const liveShopPic = x => x.full && x.sell && A.itemMeta[x.sell] ? x.sell : x.can || x.fb ? x.item : x.main[0] || x.goal || x.item;
+const liveShopPic = x => x.swap ? x.swap.n : x.full && x.sell && A.itemMeta[x.sell] ? x.sell : x.can || x.fb ? x.item : x.main[0] || x.goal || x.item;
 function liveShopSay(x, short){
-  if (!x) return ""; if (x.done) return "Every item in your build is done";
+  if (!x) return ""; if (x.swap) return x.money >= x.left ? `Sell ${x.swap.out} and buy ${x.swap.n}: about ${gG(x.left)} after selling` : `Save for ${x.swap.n}: ${gG(x.left - x.money)} to go, then sell ${x.swap.out}`; if (x.done) return "Every item in your build is done";
   if (x.open) return `Start with ${[...x.open.first, ...x.open.then].join(" + ")}`;
   const lead = x.fb ? `First back: ${x.item}, for this enemy team. ` : x.first && x.paid ? `Finish ${x.item} first: you already have ${x.parts.filter(p => p.have || p.subs.length).map(p => p.have ? p.n : p.subs.join(" and ")).join(" and ")}. ` : "";
   if (x.block) return `Sell ${x.block} first: the shop won't sell you ${x.item} while you carry it`;
@@ -3687,6 +3695,7 @@ function liveShopSay(x, short){
 }
 function liveShopHTML(id){
   const x = liveShop(id); if (!x) return "";
+  if (x.swap) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
   if (x.done) return `<p class="bk-live-l">${ICON.check}<span>Every item in your build is done. Spend on Control Wards and an Elixir before fights.</span></p>`;
   if (x.open) return `<p class="bk-say"><b>${esc(liveShopSay(x))}</b>.</p>`;
   const extra = x.full ? [] : x.buys.filter(b => b.boots || b.ward).map(b => b.n);
@@ -3695,7 +3704,7 @@ function liveShopHTML(id){
     ${extra.length ? `<p class="note">With what's left: ${esc(nameList(extra))}.</p>` : ""}</div>`;
 }
 /* gold changes every second: only the small live parts are redrawn, not the whole page */
-function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); }
+function liveShopTick(){ const id = game.me; document.querySelectorAll("[data-bklive]").forEach(el => { const h = liveShopHTML(id); if (el._h !== h) { el._h = h; el.innerHTML = h; el.hidden = !h; } }); document.querySelectorAll(".lineup li").forEach(li => li.classList.remove("nxt")); const x = liveShop(id); if (x && !x.done && x.k >= 0) { const li = document.querySelectorAll(".lineup li")[x.k]; if (li) li.classList.add("nxt"); } nowTick(); FINAL.tick(); }
 /* the enemies' real items during a match (desktop). m: champion id -> finished items and boots; p: the parts they carry. Every pick answers these (react.js) */
 let liveFoes = null;
 /* the scoreboard, in steps coarse enough that one minion or one assist changes nothing. s: enemy -> [gold ahead or behind that isn't in items yet (kills, levels), times they've killed
@@ -3730,6 +3739,90 @@ document.addEventListener("click", e => {
   const id = game.me, f = b.dataset.unswap, m = { ...mySwapsOf(id) }, t = m[f]; delete m[f]; if (Object.keys(m).length) mySwaps[id] = m; else delete mySwaps[id]; store.set("rcs.swaps", mySwaps); bestCache.clear();
   toast(`${f} is back in the build${t ? ` instead of ${t}` : ""}.`); keepScroll(); const q = document.querySelector(".lineup li.on button"); if (q) q.focus();
 });
+/* ===== The normal build, what changed on it, and the last six =====
+   Three things you can see at a glance during a match:
+     normal   the build as it was planned from the ten champions, before anyone bought anything
+     changes  what this game's build has that the normal one doesn't, what it replaced, why, and at what time in the match that happened
+     last     once every item is finished: the best six against what the enemies own right now, and which of yours to sell for it, the biggest gain first
+   The last six are judged as a finished build (CALC.score at the last stage, the set rules, and what their items call for: REACT.asks), not as something you still have to grow into. */
+const FINAL = (() => {
+  const boot = n => BOOTSN.test(n), foesOf = () => foesNow(), keyOf = (me, foes) => [teamKey(inSeat(me), foes), tapped(me) || "best", JSON.stringify(mySwapsOf(me.id)), game.lk || ""].join("|");
+  const namesOf = (v, foes) => upgradePath(v, foes, analyze(v, foes)).filter(x => x.stage.startsWith("Item") || x.stage === "Boots").map(x => x.items[0].n);
+
+  /* ----- the normal build ----- */
+  const base = new Map();
+  function normal(me, foes){
+    const k = keyOf(me, foes); if (base.has(k)) return base.get(k); let l = [];
+    const was = [liveInv, liveFoes, foeFeed, game.have]; try { liveInv = null; liveFoes = null; foeFeed = true; game.have = []; REACT.aside(() => { l = namesOf(gameView(), foes); }); } catch {} finally { [liveInv, liveFoes, foeFeed, game.have] = was; }
+    if (base.size > 20) base.clear(); base.set(k, l); return l;
+  }
+
+  /* ----- what changed on it. names: the build as it is now ----- */
+  const seen = new Map(), clockNow = () => { const R = liveR(), t = R && R.state === "game" ? Number(R.time) : NaN; return Number.isFinite(t) ? t : null; };
+  function changes(me, foes, v, names){
+    if (!foes.length || !v || v.std || !names.length || me.id !== game.me) return null; const was = normal(byId[me.id], foes); if (!was.length) return null;
+    const own = mineNow(me) || [], add = names.filter(n => !was.includes(n)), gone = was.filter(n => !names.includes(n)), list = [];
+    for (const n of add) { const r = (v.react || []).find(c => c.n === n && c.out && gone.includes(c.out)), i = r ? gone.indexOf(r.out) : gone.findIndex(g => boot(g) === boot(n)); list.push({ n, out: i < 0 ? null : gone.splice(i, 1)[0], own: own.includes(n), why: (v.because || {})[n] || "" }); }
+    /* the same item, but bought sooner than the normal build says */
+    for (const c of v.react || []) if (c.k === "up" && !own.includes(c.n) && was.includes(c.n) && names.indexOf(c.n) < was.indexOf(c.n) && !list.some(x => x.n === c.n)) list.push({ n: c.n, sooner: names.indexOf(c.n) + 1, own: false, why: c.why });
+    list.sort((p, q) => p.own - q.own); const k = keyOf(me, foes), sig = list.map(x => x.n + (x.sooner ? "^" : "")).sort().join(), S = seen.get(k), t = clockNow(); let at = S ? S.at : null, fresh = S ? S.fresh : [];
+    if (!S || S.sig !== sig) { const old = S ? S.sig.split(",") : []; at = list.length && t != null ? t : null; fresh = S ? list.filter(x => !x.own && !old.includes(x.n + (x.sooner ? "^" : ""))).map(x => x.n) : []; if (seen.size > 20) seen.clear(); seen.set(k, { sig, at, fresh }); }
+    return { was, list, at, fresh };
+  }
+
+  /* ----- the last six ----- */
+  const memo = new Map(), kept = new Map(), GAIN = .03, TOTAL = .04, SELL = .7; /* League gives back 70% of what a finished item cost */
+  function last(me, foes){
+    const own = (mineNow(me) || []).filter(n => !boot(n)), bt = (mineNow(me) || []).find(boot) || "", N = foes.length ? REACT.now(foes) : null; if (own.length < 5 || !N || !KIT || !A.base || foes.some(f => !A.base[f.id])) return null;
+    const k0 = keyOf(me, foes), k = k0 + "|" + N.k + "|" + own.join() + bt; if (memo.has(k)) return memo.get(k); let out = null;
+    try {
+      const c = inSeat(byId[me.id]), X = nowCtx(byId[me.id], foes), X0 = (bestFor(byId[me.id], foes) || {}).X || X, E = CALC.kitOf(c).k === "E", R = CALC.rules(X), song = liveInv && liveInv.c === me.id && liveInv.names.includes("Bloodsong") ? ["Bloodsong"] : [];
+      const on = REACT.asks(X, X0, c, N, own, 0).filter(a => a.s >= .35), J = l => (E ? .35 * l.reduce((t, n) => t + (CALC.AURA[n] ? CALC.AURA[n](X) : 0), 0) + .25 * CALC.score(X, [...l, bt].filter(Boolean), 2) : CALC.score(X, [...l, bt].filter(Boolean), 2) - R.rulePen(l)) + REACT.W * on.reduce((t, a) => t + (a.neg ? 0 : a.s * Math.max(0, ...l.map(a.ans))), 0);
+      const sig = new Set(REACT.ranked(c).sig), pool = CALC.pool(c, null, false, X).filter(n => GATE.available(n) && !boot(n)), fits = (l, n) => !l.includes(n) && CALC.legal(l, n) && !GATE.unique([...l, ...song], n) && GATE.ok(c, l, n);
+      const okSet = (l, was) => !GATE.setFits(c, l, was) && (R.defOK(l) || !R.defOK(was));
+      /* one swap at a time, the biggest gain first; then the whole search's own answer, when that is clearly better still */
+      const climb = to => { let cur = [...own], u = J(cur); const s = [];
+        for (let i = 0; i < own.length; i++) { let b = null, bu = u + GAIN; for (const o of cur) { if (sig.has(o) || s.some(x => x.n === o)) continue; const rest = cur.filter(x => x !== o); for (const n of to || pool) { if (s.some(x => x.out === n) || !fits(rest, n)) continue; const l = cur.map(x => x === o ? n : x), v = J(l); if (v > bu && okSet(l, cur)) { bu = v; b = { l, out: o, n, gain: v - u }; } } } if (!b) break; cur = b.l; u = bu; s.push(b); }
+        return { l: cur, u, s }; };
+      const u0 = J(own); let T = climb(); const S = CALC.solve(X, { flat: 1, boots: bt || undefined, room: own.length, keep: own.filter(n => sig.has(n)), beam: 8 }), G = S && gateR(c, X, S); if (G && G.order.length === own.length) { const P = climb(G.order); if (P.u > T.u + .02) T = P; }
+      /* what it said a moment ago stays unless this is clearly better */
+      const old = kept.get(k0); if (old && old.length === own.length && old.join() !== T.l.join() && old.every(n => own.includes(n) || pool.includes(n))) { const P = climb(old); if (P.s.length && P.u > T.u - .025) T = P; }
+      if (T.u - u0 < TOTAL) T = { l: own, u: u0, s: [] }; kept.set(k0, T.l); if (kept.size > 20) kept.clear();
+      let cur = own; const swaps = T.s.map(x => { const r = l => CALC.rate(X, [...l, bt].filter(Boolean)), a = r(x.l), b = r(cur), d = pctMore(a.kill, b.kill), s = pctMore(a.live, b.live), ask = on.filter(q => !q.neg && q.ans(x.n) >= .5 && !cur.some(o => q.ans(o) >= .5)).sort((p, q) => q.s - p.s)[0], head = ask ? ask.say(0, x.n).split(/, so |, and this |: this /)[0] : ""; cur = x.l;
+        const num = d >= 2 && d >= s ? `This does ${d}% more damage than ${x.out}` : s >= 2 ? `With this you live ${s}% longer than with ${x.out}` : `This does more here than ${x.out}`; return { out: x.out, n: x.n, cost: Math.max(0, gold(x.n) - Math.round(gold(x.out) * SELL)), why: `${head ? head + ". " : ""}${num}${head ? "" : " against what they own now"}.` }; });
+      out = { own, boots: bt, list: T.l, swaps };
+    } catch (e) { console.warn("final", e); }
+    if (memo.size > 30) memo.clear(); memo.set(k, out); if (out && out.swaps.length) half.set(k0, { own, ...out.swaps[0] }); return out;
+  }
+  /* you've sold the old item and not bought the new one yet: the new one keeps its place in the build, so Rift doesn't send you back to what you just sold */
+  const half = new Map();
+  function hold(me, foes, v){
+    if (!v || me.id !== game.me || !half.size || !foes.length) return v; const h = half.get(keyOf(me, foes)); if (!h) return v; const own = (mineNow(me) || []).filter(n => !boot(n)), l = [...v.core, ...v.lt];
+    if (own.includes(h.out) || own.includes(h.n) || own.length !== h.own.length - 1 || !own.every(n => h.own.includes(n)) || l.includes(h.n)) return v; const i = l.findIndex(n => !own.includes(n)); if (i < 0) return v; const o = [...l]; o[i] = h.n;
+    return { ...v, core: o.slice(0, 3), lt: o.slice(3), ...(v.fixed ? { fixed: o.slice(1) } : {}), because: { ...(v.because || {}), [h.n]: h.why }, sit: (v.sit || []).filter(([, n]) => !o.includes(n)) };
+  }
+
+  /* ----- on the page ----- */
+  const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`, ic = (n, c = "") => `<span class="fz-i ${c}" title="${esc(n)}">${itemIco(n, 26)}</span>`;
+  /* the word beside "Items in order": which build you're looking at */
+  const badge = C => !C ? "" : C.list.some(x => !x.own) ? `<b class="fz-b ch">Changed for this game</b>` : `<b class="fz-b">${C.list.length ? "Follows what you bought" : "Normal build"}</b>`;
+  function html(me, foes, C, L){
+    const chk = clockNow() != null && REACT.now(foes) ? `<span class="fz-t">Checked against their items at <span data-chk>${mm(clockNow())}</span></span>` : "";
+    if (L) return `<div class="fz last" role="group" aria-label="Best final build"><div class="fz-h"><strong>${L.swaps.length ? "Best final build against them" : "This is the best final build against them"}</strong>${chk}</div>
+      ${L.swaps.length ? `<div class="fz-r">${[...L.list, L.boots].filter(Boolean).map(n => ic(n, L.own.includes(n) || n === L.boots ? "" : "in")).join("")}</div>${L.swaps.slice(0, 3).map(x => `<p class="fz-c">${ic(x.out, "out")}<span class="fz-a" aria-hidden="true">→</span>${ic(x.n, "in")}<span>Sell ${esc(x.out)}, buy <b>${esc(x.n)}</b><small>${esc(x.why)}</small></span></p>`).join("")}` : ""}</div>`;
+    const l = C ? C.list.filter(x => !x.own) : []; if (!l.length) return chk ? `<div class="fz ok"><div class="fz-h">${chk}</div></div>` : "";
+    return `<div class="fz${C.fresh.length ? " new" : ""}" role="group" aria-label="What changed on the normal build"><div class="fz-h"><strong>${C.at != null ? `Build changed at ${mm(C.at)}` : "Build changed"}</strong>${chk}</div>
+      ${l.slice(0, 2).map(x => `<p class="fz-c">${x.out ? `${ic(x.out, "out")}<span class="fz-a" aria-hidden="true">→</span>` : ""}${ic(x.n, "in")}<span><b>${esc(x.n)}</b> ${x.sooner ? "sooner" : x.out ? `instead of ${esc(x.out)}` : "added"}${x.why ? `<small>${esc(x.why)}</small>` : ""}</span></p>`).join("")}
+      <div class="fz-r was"><span>Normal${l.length > 2 ? ` (${l.length} changes)` : ""}</span>${C.was.map(n => ic(n, l.some(x => x.out === n) ? "out" : "")).join("")}</div></div>`;
+  }
+  const tick = () => { const e = document.querySelector("#panel [data-chk]"), t = clockNow(); if (e && t != null) e.textContent = mm(t); };
+  /* for the small window: the newest change, or the next swap */
+  function brief(me){
+    const foes = foesOf(), v = gameView(); if (!v || !foes.length) return null; const C = changes(me, foes, v, buyLine(me.id).names), x = C && C.list.find(c => !c.own && C.fresh.includes(c.n)) || C && C.list.find(c => !c.own); if (!x) return null;
+    return { n: x.n, out: x.out, sooner: !!x.sooner, why: x.why, at: C.at, more: C.list.filter(c => !c.own).length - 1 };
+  }
+  return { normal, changes, last, hold, badge, html, tick, brief, mm, reset: () => { base.clear(); seen.clear(); memo.clear(); kept.clear(); half.clear(); } };
+})();
 /* ===== Your stats: a small database for each champion you play =====
    Every game Rift saves (rcs.log) can carry st: what League's feed showed when the match ended (kills, deaths, assists, CS, vision, level,
    first blood, best multikill, dragons, towers, length) and, when the League client's end-of-game screen could be read, damage, gold and healing.
@@ -6346,12 +6439,13 @@ function drawSoon(draw) {
   requestAnimationFrame(() => setTimeout(free, 0)); drawSoon.t = setTimeout(free, 250); /* a covered or minimized window draws no frames */
 }
 /* someone bought something: the new plan is worked out in short turns while the old one stays on screen, so Rift doesn't freeze in the middle of a fight. Every answer is
-   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now */
-function planSoon(then) {
-  clearTimeout(planSoon.t); planSoon.t = null; planSoon.then = then; if (bestCache.size > 80) bestCache.clear(); /* room for every answer of this round */ const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
-  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => gameView(), () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
+   remembered (bestCache), so the redraw at the end is quick. Another purchase meanwhile starts it over with what everyone has now, but
+   never for longer than about a second: in a busy fight someone's items or score change at every look, and the build has to follow anyway. early: runs as soon as your own next buy is known */
+function planSoon(then, early) {
+  if (!planSoon.t) planSoon.since = performance.now(); clearTimeout(planSoon.t); planSoon.t = null; planSoon.then = then; if (bestCache.size > 80) bestCache.clear(); /* room for every answer of this round */ const me = byId[game.me], foes = game.foes.map(id => byId[id]).filter(Boolean), end = () => { planSoon.t = null; const f = planSoon.then; planSoon.then = null; if (mode === "game" && !bestHold) { openerTick(); keepScroll(); } if (f) f(); };
+  const steps = !me || !foes.length ? [] : [() => bestFor(me, foes), () => { gameView(); if (early) early(); }, () => FINAL.normal(me, foes), () => { const x = liveShop(me.id); if (x && x.done) FINAL.last(me, foes); }, () => strictB(me, foes), () => LETHAL.fit(me, foes), ...buildsOf(me).map(b => () => gameViewOf(me, foes, b)), () => pathScores(me, foes)];
   /* a minimized window's timers run about once a second, and nobody can see it freeze: there it's all done at once, so the small live window isn't kept waiting */
-  const run = () => { let s; while ((s = steps.shift())) { const t0 = performance.now(); try { s(); } catch {} if (!document.hidden) { planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); return; } } end(); };
+  const run = () => { let s; while ((s = steps.shift())) { const t0 = performance.now(); try { s(); } catch {} if (!document.hidden && performance.now() - planSoon.since < 1200) { planSoon.t = setTimeout(run, performance.now() - t0 > 4 ? 12 : 0); return; } } end(); };
   if (document.hidden) run(); else planSoon.t = setTimeout(run, 0);
 }
 /* redraws the In game tab without losing your place: the panel's scroll, and the square or button you're on */

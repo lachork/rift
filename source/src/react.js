@@ -232,7 +232,9 @@ const REACT = (() => {
   }
   /* the items these reasons put into a plan in this match: once you buy one, it's part of that plan */
   const said = new Map(), told = (me, foes, bid) => { const k = me + "|" + foes.map(f => f.id).join() + "|" + bid; if (!said.has(k)) { if (said.size > 60) said.clear(); said.set(k, new Set()); } return said.get(k); };
-  return { told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); REPLAN.reset(); } };
+  /* a look at another version of the game (the normal build) that leaves everything remembered about this one as it was */
+  const aside = f => { const M = [live, shown, said, fresh0], was = M.map(m => new Map([...m].map(([k, v]) => [k, v instanceof Set ? new Set(v) : v]))); try { for (const m of M) m.clear(); return f(); } finally { M.forEach((m, i) => { m.clear(); for (const [k, v] of was[i]) m.set(k, v); }); } };
+  return { aside, ranked, told, say, fresh, MARKS, marksOf, look, now, blank, asks, killers, plan, threatLine, live, memo, W, reset: () => { live.clear(); memo.clear(); said.clear(); shown.clear(); fresh0.clear(); REPLAN.reset(); } };
 })();
 /* ----- the rest of the build, searched again -----
    The first plan is made from the ten champions alone. During a match the search runs again on the game as it is: what every enemy owns, who is ahead, how you are doing and what is in
@@ -295,4 +297,4 @@ document.addEventListener("click", e => {
   keepScroll(); const q = document.querySelector(b.dataset.fbuy ? `[data-fbuy="${CSS.escape(b.dataset.fbuy)}"]` : `[data-fmark="${CSS.escape(b.dataset.fmark)}"]`); if (q) q.focus({ preventScroll: true });
 });
 /* a new game: nothing the enemies bought, you bought or you marked carries over */
-function planReset(){ liveFoes = null; foeFeed = false; liveInv = null; REACT.reset(); foeOpen = null; }
+function planReset(){ liveFoes = null; foeFeed = false; liveInv = null; REACT.reset(); FINAL.reset(); foeOpen = null; }
