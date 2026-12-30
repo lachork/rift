@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "9d671be6a8bd") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "d735a865d751") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -1973,10 +1973,10 @@ function renderBuild(me, foes){
   const chg = me.id === game.me ? FINAL.changes(me, foes, me, names) : null, fin = nxt && nxt.done && nxt.best ? FINAL.last(c, foes) : null; /* final.js */
   /* a match Rift followed is over: how it went and the one thing for next time come first, and there is nothing left to buy */
   const lc = logCard(me, foes), ended = !!(window.RIFT_SHELL && RIFT_SHELL.ref.live.over && logStep && logStep.key === gameKey());
+  const row = `<ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${BAG.sq(it.n, names)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>`;
   return `${ended ? lc : ""}${verdictHTML(c, foes)}${ended ? "" : nowHTML(me, foes, steps, line)}
-    <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order${q("path")}</span>${FINAL.badge(chg)}<span class="aside">tap one for why</span></h3>
-      ${ended ? "" : FINAL.html(me, foes, chg, fin)}
-      <ol class="lineup six${line.length === 7 ? " seven" : ""}">${line.map((x, i) => { const it = x.items[0]; return `<li class="${it.game && !(me.sw && me.sw[it.n]) ? "game" : ""}${i === on ? " on" : ""}${nxt && nxt.item === it.n ? " nxt" : ""}${it.cls === "quest" ? " qst" : ""}${me.sw && me.sw[it.n] ? " swp" : ""}${(mineNow(me) || []).includes(it.n) ? " own" : ""}${x.isNew ? " isnew" : ""}"><button type="button" data-gitem="${i}" aria-pressed="${i === on}" aria-label="${i + 1}: ${esc(it.n)}${x.isNew ? ", new" : ""}. Show why" title="${esc(x.say || "")}">${it.cls === "quest" ? "" : `<span class="ln">${i + 1}</span>`}${BAG.sq(it.n, names)}<span class="lnm">${esc(it.n)}</span>${me.sw && me.sw[it.n] ? `<span class="swpt">Your swap</span>` : x.isNew ? `<span class="swpt">New</span>` : ""}</button></li>`; }).join("")}</ol>
+    <section class="sec buy">${swapHint(me, names)}<h3><span class="h3t">Items in order${q("path")}</span><span class="aside">tap one for why</span></h3>
+      ${ended ? row : FINAL.html(me, foes, chg, fin, row)}
       ${sel ? `<div class="iwhy"><strong>${esc(sel.items[0].n)}</strong><span>${sel.items[0].cls === "quest" ? "free" : gold(sel.items[0].n).toLocaleString() + "g"}</span>${me.sw && me.sw[sel.items[0].n] ? `<em>Your pick</em>` : sel.items[0].game ? `<em>For this enemy team</em>` : ""}<p>${esc(whyItem(sel))}</p>${sel.items[0].cls === "quest" || (typeof liveInv !== "undefined" && liveInv && liveInv.c === me.id) ? "" : boughtBtn(me, sel.items[0].n)}${(() => { const t = sel.items[0].cls === "quest" ? "" : addsText(c, foes, names, sel.items[0].n); return t ? `<small class="adds">${esc(t)}</small>` : ""; })()}${(() => { const r = sel.items[0].cls === "quest" ? null : itemRec(me.id, sel.items[0].n); return r && r.n ? `<small class="adds youi">You: ${r.w}–${r.n - r.w} with this on ${esc(me.n)}</small>` : ""; })()}${swapUI(me, sel.items[0].n, sel.stage)}</div>` : ""}
       ${swapList(me)}</section>
     ${skillComboHTML(me, foes)}
@@ -3802,18 +3802,23 @@ const FINAL = (() => {
     return { ...v, core: o.slice(0, 3), lt: o.slice(3), ...(v.fixed ? { fixed: o.slice(1) } : {}), because: { ...(v.because || {}), [h.n]: h.why }, sit: (v.sit || []).filter(([, n]) => !o.includes(n)) };
   }
 
-  /* ----- on the page ----- */
-  const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`, ic = (n, c = "") => `<span class="fz-i ${c}" title="${esc(n)}">${itemIco(n, 26)}</span>`;
-  /* the word beside "Items in order": which build you're looking at */
-  const badge = C => !C ? "" : C.list.some(x => !x.own) ? `<b class="fz-b ch">Changed for this game</b>` : `<b class="fz-b">${C.list.length ? "Follows what you bought" : "Normal build"}</b>`;
-  function html(me, foes, C, L){
-    const chk = clockNow() != null && REACT.now(foes) ? `<span class="fz-t">Checked against their items at <span data-chk>${mm(clockNow())}</span></span>` : "";
-    if (L) return `<div class="fz last" role="group" aria-label="Best final build"><div class="fz-h"><strong>${L.swaps.length ? "Best final build against them" : "This is the best final build against them"}</strong>${chk}</div>
-      ${L.swaps.length ? `<div class="fz-r">${[...L.list, L.boots].filter(Boolean).map(n => ic(n, L.own.includes(n) || n === L.boots ? "" : "in")).join("")}</div>${L.swaps.slice(0, 3).map(x => `<p class="fz-c">${ic(x.out, "out")}<span class="fz-a" aria-hidden="true">→</span>${ic(x.n, "in")}<span>Sell ${esc(x.out)}, buy <b>${esc(x.n)}</b><small>${esc(x.why)}</small></span></p>`).join("")}` : ""}</div>`;
-    const l = C ? C.list.filter(x => !x.own) : []; if (!l.length) return chk ? `<div class="fz ok"><div class="fz-h">${chk}</div></div>` : "";
-    return `<div class="fz${C.fresh.length ? " new" : ""}" role="group" aria-label="What changed on the normal build"><div class="fz-h"><strong>${C.at != null ? `Build changed at ${mm(C.at)}` : "Build changed"}</strong>${chk}</div>
-      ${l.slice(0, 2).map(x => `<p class="fz-c">${x.out ? `${ic(x.out, "out")}<span class="fz-a" aria-hidden="true">→</span>` : ""}${ic(x.n, "in")}<span><b>${esc(x.n)}</b> ${x.sooner ? "sooner" : x.out ? `instead of ${esc(x.out)}` : "added"}${x.why ? `<small>${esc(x.why)}</small>` : ""}</span></p>`).join("")}
-      <div class="fz-r was"><span>Normal${l.length > 2 ? ` (${l.length} changes)` : ""}</span>${C.was.map(n => ic(n, l.some(x => x.out === n) ? "out" : "")).join("")}</div></div>`;
+  /* ----- on the page -----
+     The normal build keeps the look it always had. The build for the end of this game, once it's a different one, stands under it on gold:
+       changed   the row Rift follows (with everything on it that moves) is the gold one, and the normal build is drawn above it. In the page's order it comes second, so whatever
+                 looks for "the row" (liveShopTick, flow-bag.js) finds the one that counts
+       finished  the row is your own six, and the best six against what they own now stand under it on gold */
+  const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const still = (l, own, cls, mark = () => "") => `<ol class="lineup six${l.length === 7 ? " seven" : ""} ${cls}">${l.map((n, i) => `<li class="${own.includes(n) ? "own" : mark(n) ? "isnew" : ""}" data-gx="${esc(itemTip(n))}"><div class="lq"><span class="ln">${i + 1}</span>${itemIco(n, 42)}<span class="lnm">${esc(n)}</span>${mark(n) ? `<span class="swpt">${mark(n)}</span>` : ""}</div></li>`).join("")}</ol>`;
+  const mode0 = (C, L) => L ? L.swaps.length ? "last" : "best" : C && C.list.some(x => !x.own) ? "changed" : "";
+  const chk = foes => clockNow() != null && REACT.now(foes) ? `<span class="fz-t">Checked against their items at <span data-chk>${mm(clockNow())}</span></span>` : "";
+  const why = l => l.length ? `<div class="fz-w">${l.slice(0, 2).map(([h, t]) => `<p class="fz-c"><b>${h}</b>${t ? ` <small>${esc(t)}</small>` : ""}</p>`).join("")}${l.length > 2 ? `<p class="fz-c"><small>And ${l.length - 2} more.</small></p>` : ""}</div>` : "";
+  /* row: the row Rift follows, as the page draws it */
+  function html(me, foes, C, L, row){
+    const m = mode0(C, L), own = mineNow(me) || [];
+    if (m === "changed") return `<div class="fz" role="group" aria-label="End-game build"><div class="fz-h"><strong>End-game build${C.at != null ? `, changed at ${mm(C.at)}` : ""}</strong>${chk(foes)}</div>${row}${why(C.list.filter(x => !x.own).map(x => [x.sooner ? `${esc(x.n)} sooner.` : x.out ? `${esc(x.n)} instead of ${esc(x.out)}.` : `${esc(x.n)} added.`, x.why]))}</div>${still(C.was, own, "was")}`;
+    if (m === "last") { const l = [...L.list]; if (L.boots) l.splice(1, 0, L.boots); return `${row}<div class="fz last" role="group" aria-label="Best end-game build"><div class="fz-h"><strong>Best end-game build against them</strong>${chk(foes)}</div>${still(l, own, "best", n => own.includes(n) ? "" : "Buy")}${why(L.swaps.map(x => [`Sell ${esc(x.out)}, buy ${esc(x.n)}.`, x.why]))}</div>`; }
+    if (m === "best") return `<div class="fz" role="group" aria-label="Best end-game build"><div class="fz-h"><strong>This is the best end-game build against them</strong>${chk(foes)}</div>${row}</div>`;
+    const t = chk(foes); return row + (t ? `<div class="fz-ok">${t}</div>` : "");
   }
   const tick = () => { const e = document.querySelector("#panel [data-chk]"), t = clockNow(); if (e && t != null) e.textContent = mm(t); };
   /* for the small window: the newest change, or the next swap */
@@ -3821,7 +3826,7 @@ const FINAL = (() => {
     const foes = foesOf(), v = gameView(); if (!v || !foes.length) return null; const C = changes(me, foes, v, buyLine(me.id).names), x = C && C.list.find(c => !c.own && C.fresh.includes(c.n)) || C && C.list.find(c => !c.own); if (!x) return null;
     return { n: x.n, out: x.out, sooner: !!x.sooner, why: x.why, at: C.at, more: C.list.filter(c => !c.own).length - 1 };
   }
-  return { normal, changes, last, hold, badge, html, tick, brief, mm, reset: () => { base.clear(); seen.clear(); memo.clear(); kept.clear(); half.clear(); } };
+  return { normal, changes, last, hold, html, tick, brief, mm, reset: () => { base.clear(); seen.clear(); memo.clear(); kept.clear(); half.clear(); } };
 })();
 /* ===== Your stats: a small database for each champion you play =====
    Every game Rift saves (rcs.log) can carry st: what League's feed showed when the match ended (kills, deaths, assists, CS, vision, level,
