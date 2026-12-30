@@ -110,7 +110,7 @@ const FINDFX = (() => {
 
   /* ----- the cross on a close button is drawn one stroke after the other when its window opens ----- */
   function draw$(root, delay = 60){ if (!full()) return; $$(".pk-x svg path,.pclose svg path", root).forEach(p => { if (seen(rect(p.closest("button")))) FLOW.draw(p, "glide", { delay }); }); }
-  { const XS = "#info .pk-x,#scan .pk-x,#gpick .pk-x,.modal .pk-x,.rk-dlg .pk-x"; addEventListener("click", () => { if (!full()) return; const was = new Set($$(XS).filter(b => rect(b)).map(b => b.closest("[id]").id)); requestAnimationFrame(() => $$(XS).forEach(b => { if (rect(b) && !was.has(b.closest("[id]").id)) draw$(b.parentElement); })); }, true); }
+  { const XS = "#info .pk-x,#scan .pk-x,#gpick .pk-x,.modal .pk-x,.rk-dlg .pk-x"; addEventListener("click", () => { if (!full() || FX.soft) return; const was = new Set($$(XS).filter(b => rect(b)).map(b => b.closest("[id]").id)); requestAnimationFrame(() => $$(XS).forEach(b => { if (rect(b) && !was.has(b.closest("[id]").id)) draw$(b.parentElement); })); }, true); }
 
   /* ----- a champion joins a team: the plus in the empty square turns, one arm shortens, and it is a tick just as the portrait lands under it ----- */
   { const o = FX.placed; let last = 0, n = 0; const at = (id, side) => $(side === "me" ? "#gteam [data-you]" : side === "ally" ? `#gteam [data-unally="${CSS.escape(id)}"]` : `#gfoes [data-unfoe="${CSS.escape(id)}"]`);

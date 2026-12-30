@@ -97,7 +97,7 @@ const WAIT = (() => {
     start(){ const S = this.S; if (still()) S.from = S.snap = null; this.look(); const K = KIND[S.kind];
       clearTimeout(this.tm); if (S.busy || S.x !== S.v) { const end = () => { if (!this.isConnected) return; if (FLOW.held) { this.tm = setTimeout(end, 500); return; } S.from = S.snap = null; S.x = S.v; this.start(); }; this.tm = setTimeout(end, END + 120); }
       const go = K.run || S.busy || S.x !== S.v, fps = K.run && !S.busy ? K.run : 60; if (this.stop && go && this.fps === fps) return; if (this.stop) this.stop(); this.stop = null; if (!go) return; this.fps = fps;
-      this.stop = FLOW.loop(this, (t, dt) => { if (!this.isConnected) return; if (dt) { runs++; this.live = performance.now(); } const was = S.busy; this.look(); if (was && !S.busy) setTimeout(() => this.isConnected && this.start()); }, fps); }
+      this.stop = FLOW.loop(this, (t, dt) => { if (!this.isConnected) return; if (dt) { runs++; this.live = performance.now(); } const was = S.busy; this.look(); if (was && !S.busy) setTimeout(() => this.isConnected && this.start()); }, fps, true); }
   }
   if (!customElements.get("rift-wait")) customElements.define("rift-wait", Mark);
 
