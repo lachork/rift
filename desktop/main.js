@@ -12,7 +12,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "rift", privileges: { standard: 
 const LOCK = app.requestSingleInstanceLock(); if (!LOCK) app.quit(); /* a second copy only hands over to the first one: it never installs, checks or opens anything */
 let win = null, up = null, live = null, client = null, lastErr = "";
 let auto = null; /* Windows auto-update, when it runs */
-const manners = desk.manners({ pids: () => app.getAppMetrics().map(m => m.pid) }); let ask1 = desk.asked(process.argv);
+const manners = desk.manners({ pids: () => app.getAppMetrics().filter(m => m.type !== "Browser" && m.type !== "Tab").map(m => m.pid) }); let ask1 = desk.asked(process.argv);
 const send = (ch, m) => { if (ch === "live") manners.hear(m); if (win && !win.isDestroyed()) win.webContents.send(ch, m); };
 /* rift://app/<file>: newer patch data first (only when it's newer than what's inside the app), then the app's own files */
 /* which copy of the patch data the page reads: worked out at most every few seconds, not once per file. ownCopy: after a start that didn't finish, the copy inside the app */

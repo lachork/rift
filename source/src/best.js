@@ -118,7 +118,7 @@ function pureView(me, foes, b){
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
-const gameViewOf = (me, foes, b) => canBuy(me, foes, withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b))))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
+const gameViewOf = (me, foes, b) => canBuy(me, foes, FINAL.hold(me, foes, withSwaps(reactView(me, foes, threatView(me, foes, gameViewRaw(me, foes, b)))))); /* threat.js: later items reordered for what their team brings. react.js: then for what they've really bought */
 /* a ready-made path in a real game: its first three items stay (they are what the path is), and Rift picks the rest for who you play with and against. What you buy
    leads; as long as it's on the path, nothing else on it moves */
 function tailorView(me, foes, b){
@@ -171,6 +171,7 @@ function calcWhy(me, foes, n, names){
 }
 /* one short line under the tabs. In a match: whether what they bought changed anything. Before that: what this build gains over the usual one */
 function bestLine(me, foes){ const t = bestLine0(me, foes), N = REACT.now(foes), m = N && !N.man ? N.m : null, n = m ? foes.filter(f => m[f.id]).length : 0; if (!t || !n) return t; const v = gameViewOf(me, foes, bestFor(me, foes).b), own = mineNow(me) || [], ch = (v.react || []).some(c => !own.includes(c.n));
+  { const x = me.id === game.me ? liveShop(me.id) : null; if (x && x.swap) return `<span class="live-upd">Your build is finished. These swaps make it stronger against what they own now.</span>`; }
   return ch ? `<span class="live-upd">Updated for what ${n === 1 ? `${esc(foes.find(f => m[f.id]).n)} has` : "they've"} bought.</span>` : `<span class="live-upd">Checked against what ${n === 1 ? `${esc(foes.find(f => m[f.id]).n)} has` : "they've"} bought: no change needed.</span>`; }
 function bestLine0(me, foes){
   const S = pathScores(me, foes); if (!S) return ""; const a = S[0], u = S.find(x => x.b === winB(byId[me.id])) || S[1], K = CALC.kitOf(me).k;

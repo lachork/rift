@@ -48,8 +48,8 @@ function tidy(j) {
 }
 /* one match keeps one key: who is in it, and when it began. The start changes only when the clock goes back or the champions are different ones,
    so a pause, the victory screen, a reconnect, switching the feed off and on, or League listing the players a few at a time keeps the same match.
-   How often it looks: once a second from the loading screen until both teams and lanes are in, and for the first two minutes (you're shopping);
-   every 2 s after that; and at the idle pace while nothing runs (a refused connection to this computer, which costs next to nothing).
+   How often it looks: once a second from the loading screen to the end of the match, so what someone buys reaches your build right away;
+   and at the idle pace while nothing runs (a refused connection to this computer, which costs next to nothing).
    pace(ms) sets the idle pace: the League client says when a match is about to start (queue.js) */
 function watcher(send, { every = 2000, fast = Math.min(1000, every), now = Date.now, get = ask, onEnd = null } = {}) {
   let on = false, t = null, busy = false, key = null, kIds = [], kWho = "", kTime = 0, kMin = 0, over = false, last = "", gen = 0, sig = "", sigAt = 0, inGame = false, heard = 0, idle = every, patience = 0, trouble = 0; /* gen: each switch-on starts one loop; an older loop stops itself. onEnd: once per match, when its result appears */
@@ -63,8 +63,8 @@ function watcher(send, { every = 2000, fast = Math.min(1000, every), now = Date.
     /* the page hears about the match when something in it changed, and at least every 10 s for its clock */
     const s = JSON.stringify({ ...g, time: 0 }); if (s !== sig || now() - sigAt > 10000 || g.result) { sig = s; sigAt = now(); tell({ game: { ...g, key } }); }
     if (g.result && !over) { over = true; if (onEnd) onEnd({ ...g, key }); }
-    if (!g.rift) return every * 2.5; const whole = g.players.length >= 10 && g.players.every(p => p.id && p.lane);
-    return g.time < 120 || !whole && g.time < 300 ? fast : every;
+    if (!g.rift) return every * 2.5;
+    return fast;
   }
   /* the game is there but has no match to show yet: look again soon. After five minutes of that, no need to hurry */
   const soon = s => { if (!trouble) trouble = now(); state(s); return now() - trouble > 300000 ? every : fast; };
