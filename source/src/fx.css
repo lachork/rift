@@ -129,3 +129,7 @@ details[open] > *:not(summary){--o:1}
 @keyframes sink{to{opacity:.1;transform:translateY(46px) scale(.94)}}
 
 @media (max-width:899.98px){.sheet-cols,#panel > .sec,#panel > .tip{touch-action:pan-y}.sheet-cols :is(.lvl,.btabs),#panel :is(.lvl,.btabs){touch-action:auto}}
+/* Automatic: nothing goes round for ever. An endless animation keeps the screen being drawn for as long as the page is open, whether anybody looks at it or not */
+:root[data-soft] .rp-t::before,:root[data-soft] .ks .rp-i.on::after,:root[data-soft] .lineup.up li + li::before,:root[data-soft] .foe.empty.on,:root[data-soft] .gs-show::after,:root[data-soft] .icon-btn.start::after{animation:none!important}
+/* a block that waits for its turn while a page is being built (PIECES in fx.js) */
+.zz{display:none!important}

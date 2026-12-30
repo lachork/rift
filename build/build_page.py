@@ -288,9 +288,18 @@ i=h.index('  const m = e.target.closest("[data-mode]");'); j=h.index('  if (m) {
 h=h[:j]+'  if (m) FX.wipe(m.dataset.mode, () => {'+h[j+len('  if (m) {'):e0]+'\n  });\n});'+h[e0+len('\n  }\n});'):]
 # ---- the champion list is only rebuilt when something in it really changed (it was most of the work in every screen change)
 rep('  document.getElementById("grid").innerHTML = noMains\n','  const gridHTML = () => noMains\n')
+rep('function renderGrid(){','''/* the cards that stay are the same cards: only new ones are made */
+function fillGrid(g, html){ const l = html.split(/(?=<div class="card[ "]|<div class="grid-div)/), old = new Map(), out = [], make = []; for (const e of g.children) if (e._h) old.set(e._h, e);
+  for (const h of l) { const e = old.get(h); if (e) { old.delete(h); out.push(e); } else { make.push(h); out.push(null); } }
+  const t = document.createElement("template"); t.innerHTML = make.join(""); const n = [...t.content.children]; if (n.length !== make.length) { g.innerHTML = html; return; }
+  let k = 0; out.forEach((e, i) => { if (!e) { out[i] = n[k]; n[k]._h = make[k]; k++; } }); const was = [...g.children], at = new Map(was.map((e, i) => [e, i])), keep = new Set(), tails = [], prev = []; const S = new Set(out); for (const e of was) if (!S.has(e)) e.remove();
+  /* the longest run that is already in the right order stays where it is; only the others move */
+  const seq = out.map(e => at.has(e) ? at.get(e) : -1); seq.forEach((v, i) => { if (v < 0) return; let a = 0, b = tails.length; while (a < b) { const m = a + b >> 1; if (seq[tails[m]] < v) a = m + 1; else b = m; } prev[i] = a ? tails[a - 1] : -1; tails[a] = i; }); for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = prev[i]) keep.add(out[i]);
+  let next = null; for (let i = out.length; i--;) { const e = out[i]; if (!keep.has(e)) { if (FX.building && e.classList.contains("card")) e.classList.add("far"); g.insertBefore(e, next); } next = e; } }
+function renderGrid(){''')
 i=h.index('  const gridHTML = () => noMains'); j=h.index('  /* first time the list appears',i)
 h=h[:j]+'''  { const g = document.getElementById("grid"), k = [mode, view, curRole(), query, sortWR, easyOnly, [...favs].join(), !!A, !!CHG, CHAMPS.length].join("|");
-    if (k !== renderGrid.k || !g.firstElementChild) { const html = gridHTML().replace(/ aria-current="true"/g, ' aria-current="false"'); renderGrid.k = k; if (html !== renderGrid.h) { renderGrid.h = html; g.innerHTML = html; } }
+    if (typeof FX !== "undefined" && FX.soft && mode === "game" && !query.trim() && g.firstElementChild) { /* In game shows this list only while you type: until then it stays as it was */ } else if (k !== renderGrid.k || !g.firstElementChild) { const html = gridHTML().replace(/ aria-current="true"/g, ' aria-current="false"'); renderGrid.k = k; if (html !== renderGrid.h) { renderGrid.h = html; if (typeof FX !== "undefined" && FX.soft) fillGrid(g, html); else g.innerHTML = html; } }
     const onNow = new Set(mode === "game" ? [...game.foes, ...(game.team || [])] : [mode === "duo" ? duoId : mode === "champ" ? current : enemy]);
     g.querySelectorAll('.card-btn[aria-current="true"]').forEach(b => { if (!onNow.has(b.dataset.pick)) b.setAttribute("aria-current", "false"); });
     onNow.forEach(id => { const b = id && g.querySelector(`.card-btn[data-pick="${id}"]`); if (b) b.setAttribute("aria-current", "true"); }); }
@@ -331,7 +340,7 @@ h=h.replace('env(safe-area-inset-bottom,0px)','var(--sab)').replace('env(safe-ar
 i0=h.index('</style>',h.index('<style data-rift-css>')); h=h[:i0]+rd('phone.css')+h[i0:]
 h=h.replace('\n/* Hash routes: #Ahri opens','\n'+rd('phone.js')+'\n/* Hash routes: #Ahri opens',1)
 # ---- a new champion, enemy or duo partner opens its panel at the top on every screen size, not only phones
-rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);','  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);')
+rep('  if (matchMedia("(max-width:899.98px)").matches) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);','  if (matchMedia("(max-width:899.98px)").matches || current !== was.current || enemy !== was.enemy || duoId !== was.duoId) if (!FX.soft || FX.pageY) document.getElementById("panelWrap").scrollTop = 0;\n  FX.nav(was);')
 # ---- saved data: a stored value of the wrong kind (from a backup file, another page on this address, or damage) is ignored and the default used,
 # so no setting can stop Rift opening. The default says the kind: list, object, true/false, text; null means anything goes
 rep('  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },','  get(k, d){ try { const v = localStorage.getItem(k); if (v == null) return d; const x = JSON.parse(v), kind = y => Array.isArray(y) ? "list" : y === null ? "null" : typeof y; return d === null || kind(x) === kind(d) ? x : d; } catch { return d; } },')

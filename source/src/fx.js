@@ -13,14 +13,41 @@ const FX = (() => {
   const lv = () => document.hidden ? 0 : pick();
   /* Automatic moves simply: whatever changes fades and rises as one sheet, after it has been built, so no work is ever done while something is moving. The films (seams, title cards, flights) belong to Cinematic, which is asked for */
   const soft = () => pref === "auto" && pick() === 2;
+  /* a living picture (the world, the crystal, lights that go round) is drawn again and again for as long as you look at it, on the same graphics chip as League. Only Cinematic, which is asked for, has them. Automatic shows the same paintings still, so at rest it draws nothing at all */
+  const alive = () => lv() === 2 && !soft();
   const mark = () => { R.dataset.fx = pick(); R.toggleAttribute("data-soft", soft()); }; mark(); try { RM.addEventListener("change", mark); } catch {}
   let left = -1; const idle = () => { left = performance.now(); R.classList.toggle("idle", document.hidden || !document.hasFocus()); }; addEventListener("blur", idle); addEventListener("focus", idle); document.addEventListener("visibilitychange", idle); addEventListener("pointerdown", () => R.classList.remove("idle"), true); idle(); left = -1; /* opened behind a game: at rest from the start */
 
   /* ----- small tools ----- */
   const live = new Set(), layer = () => document.getElementById("fx");
   function run(el, kf, o){ if (!el) return null; const a = el.animate(kf, { duration: 300, easing: OUT, fill: "backwards", ...o }); live.add(a); a.finished.catch(() => {}).then(() => live.delete(a)); return a; }
+  /* ----- in pieces -----
+     A screen refreshed 180 times a second gives a page 5.5 ms for everything it does between two pictures. Building a tab in one go takes 30. So in Automatic whatever is new comes in asleep (.zz, not there at all
+     for the browser), and is woken a few blocks at a time, never more than a part of one frame, while the sheet that holds it can't be seen yet. When the last one is up, the sheet comes in. A quick computer is done
+     in a few frames, a slow one takes a few more, and neither misses one. Somebody on the keyboard gets the page at once: what is asleep can't take focus */
+  const PIECES = (() => {
+    let q = [], rest = [], done = null, raf = 0, last = 0, from = 0, every = 8, room = 60, ends = [], keyAt = -1e9; const gaps = []; addEventListener("keydown", () => { keyAt = performance.now(); if (q.length || rest.length || document.querySelector(".zz") && !current) free(); }, true);
+    const can = () => soft() && !document.hidden && performance.now() - keyAt > 1500, size = e => e.getElementsByTagName("*").length + 1;
+    /* the blocks a page is made of: small enough for one frame, never so small that there are hundreds */
+    function cut(root, max = 46, out = []){ for (const e of root.children) { if (e.id === "grid" || /^(SCRIPT|STYLE|TEMPLATE|LINK)$/.test(e.nodeName)) continue; if (e.childElementCount && e.nodeName !== "BUTTON" && e.nodeName !== "svg" && !e.matches(".cv,.stabs,.gtabs") && size(e) > max) cut(e, max, out); else if (e.nodeName !== "CANVAS") out.push(e); } return out; }
+    const sleep = l => { for (const e of l) e.classList.add("zz"); return l; }, up = e => { e.classList.remove("zz"); e.classList.remove("far"); };
+    function finish(){ const l = ends; ends = []; for (const f of l) f(); }
+    function all(){ const l = [...q, ...rest]; q = []; rest = []; for (const e of l) up(e); finish(); }
+    /* how long the whole frame took, painting too: a message sent from inside it arrives once it is done. room is how many elements fit, and it is learned */
+    let t0 = 0; const after = new MessageChannel(); after.port1.onmessage = () => { const ms = performance.now() - t0; room = ms > every * .8 ? Math.max(30, room * .7) : ms < every * .5 ? Math.min(420, room * 1.35) : room; };
+    function beat(t){ raf = 0; if (last && t - last > 2) { gaps.push(t - last); if (gaps.length > 24) gaps.shift(); every = Math.max(3, Math.min(17, [...gaps].sort((a, b) => a - b)[gaps.length >> 2])); } last = t; t0 = performance.now();
+      if (document.hidden) all(); else if (q.length && t - from > 420) { rest = [...q, ...rest]; q = []; finish(); } /* long enough: what is up is shown, and the rest comes in under it */ if (!q.length && !rest.length) { last = 0; finish(); if (done) { const f = done; done = null; f(); } return; }
+      let n = 0; const l = q.length ? q : rest; while (l.length) { const e = l[0], k = e.isConnected ? size(e) : 0; if (n && n + k > (e.parentNode && e.parentNode.id === "grid" ? l === q ? Math.max(room, 170) : 800 : room)) break; /* a change in the grid lays the grid out, however small the change: so a few rows at once. Those out of sight cost next to nothing each: the browser leaves out what is in them by itself */ up(l.shift()); n += k; } after.port2.postMessage(0); if (l === q && !q.length) finish(); raf = requestAnimationFrame(beat); }
+    /* the frame that takes in the change itself has enough to do: the first piece comes in the one after */ const go = () => { if (!raf) { last = 0; raf = requestAnimationFrame(() => { raf = requestAnimationFrame(beat); }); } };
+    /* wake these, in this order, starting with the next frame. late: what can't be seen, after everything else, and nothing waits for it */
+    function wake(l, first = false){ const has = new Set(q); l = [...l].filter(e => e.isConnected && !has.has(e)); if (!l.length) return; if (!q.length) from = performance.now(); q = first ? [...l, ...q] : [...q, ...l]; go(); }
+    function late(l, f){ rest = [...l]; done = f || done; go(); }
+    /* everything there is, now */ function free(){ all(); for (const e of document.querySelectorAll(".zz,#grid > .far")) up(e); if (done) { const f = done; done = null; f(); } }
+    return { free, can, cut, sleep, wake, late, all, get busy(){ return q.length > 0; }, then(f){ if (q.length) ends.push(f); else f(); } };
+  })();
+  let building = false; /* a page is being made that nobody can see yet: what it puts in comes in asleep */
   /* one sheet comes in. It is held at its first picture, unseen, until the browser has laid out and drawn what is new (two frames), and only then moves, so the first and heaviest frame is never part of the movement */
-  function ease(el, x = 0, y = 10, ms = 240){ if (!el) return null; for (const a of [...live]) if (a.soft && a.effect && a.effect.target === el) a.cancel(); const flat = !x && !y, a = run(el, flat ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translate3d(${x}px,${y}px,0)` }, { opacity: 1, transform: "translate3d(0,0,0)" }], { duration: ms, easing: "cubic-bezier(.22,.8,.3,1)" }); a.soft = true; a.pause(); let n = 0; const go = () => { if (a.playState !== "paused") return; if (++n < 3 && !document.hidden) requestAnimationFrame(go); else { a.play(); watch(); /* from here on it counts: building the page before it isn't seen */ } }; requestAnimationFrame(go); setTimeout(() => { if (a.playState === "paused") a.play(); }, 400); return a; }
+  function ease(el, x = 0, y = 10, ms = 240){ if (!el) return null; for (const a of [...live]) if (a.soft && a.effect && a.effect.target === el) a.cancel(); const flat = !x && !y, a = run(el, flat ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translate3d(${x}px,${y}px,0)` }, { opacity: 1, transform: "translate3d(0,0,0)" }], { duration: ms, easing: "cubic-bezier(.22,.8,.3,1)" }); a.soft = true; a.pause(); let n = 0; const go = () => { if (a.playState !== "paused") return; if ((++n < 3 || PIECES.busy && n < 90) && !document.hidden) requestAnimationFrame(go); else { a.play(); watch(); /* from here on it counts: building the page before it isn't seen */ } }; requestAnimationFrame(go); setTimeout(() => { if (a.playState === "paused") a.play(); }, 700); return a; }
   const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { left: r.left, top: r.top, width: r.width, height: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
   const seen = r => r && r.top < innerHeight && r.top + r.height > 0 && r.left < innerWidth && r.left + r.width > 0;
   const zoom = () => innerWidth < 1800 && !R.hasAttribute("data-big") ? 1 : parseFloat(getComputedStyle(document.body).zoom) || 1;
@@ -85,17 +112,23 @@ const FX = (() => {
   }
   function kids(a, b){ const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => { if (x[i]) morph(x[i], n); else a.appendChild(n); }); for (let i = y.length; i < x.length; i++) x[i].remove(); }
   const names = p => [...p.querySelectorAll(".lineup li .lnm")].map(e => e.textContent), lit = p => new Set([...p.querySelectorAll(".rp-i.on")].map(e => e.dataset.gx));
+  const tabOf = p => { const e = p.querySelector(".sheet-cols"); return e ? e.dataset.on : undefined; };
   function paint(p, html, key, sub = ""){
-    const same = p.dataset.k === key, n0 = same && names(p), r0 = same && lit(p), sub0 = p.dataset.sub; p.dataset.k = key; p.dataset.sub = sub;
-    if (!same) { p.innerHTML = html; return; }
-    const t = document.createElement("template"); t.innerHTML = html;
+    const same = p.dataset.k === key, n0 = same && names(p), r0 = same && lit(p), sub0 = p.dataset.sub; p.dataset.k = key; p.dataset.sub = sub; const open = p.parentNode.dataset.open !== "false" || !!p.closest("[data-open=true]"), came = open && p._shown === false; p._shown = open;
+    const fresh = PIECES.can() && open && (!same || came || sub0 !== sub || tabOf(p) !== (/<div class="sheet-cols" data-on="(\w+)"/.exec(html) || [])[1]);
+    if (!same && !fresh) { p.innerHTML = html; return; }
+    const t = document.createElement("template"); t.innerHTML = html; if (fresh) PIECES.sleep(PIECES.cut(same && t.content.querySelector(`.sheet-cols > [data-g="${CSS.escape((t.content.querySelector(".sheet-cols") || p).dataset.on || "")}"]`) || t.content).filter(e => !e.matches(".hero,.stabs,.gtabs")));
+    if (fresh) queueMicrotask(() => PIECES.wake([...p.querySelectorAll(".zz")], true));
+    if (!same || came && fresh) { p.replaceChildren(t.content); if (came && !building) ease(p); return; }
     if (sub0 === sub) kids(p, t.content);
     else { /* another tab of the same game: the banner and tab bar stay, the rest is replaced */
       const top = (r, q) => [...r.children].find(e => e.matches(q)); /* a template has no :scope, so look through its children */
       for (const q of ["header", ".gtabs"]) { const a = top(p, q), b = top(t.content, q); if (a && b) { morph(a, b); b.remove(); } }
       const g = p.querySelector(":scope > .gtabs"); if (!g) { p.innerHTML = html; return; } while (g.nextSibling) g.nextSibling.remove(); for (const n of [...t.content.childNodes]) if (n.nodeType !== 3 || n.data.trim()) p.appendChild(n); return; }
-    forge(p, n0, r0);
+    if (soft()) fresh1(p, n0, r0); else forge(p, n0, r0);
   }
+  /* Automatic: what changed fades in where it stands. Nothing is measured, so the choice costs no more than the choice */
+  function fresh1(p, n0, r0){ if (!lv()) return; const o = { duration: 200, easing: "ease-out" }, f = [{ opacity: 0 }, { opacity: 1 }]; p.querySelectorAll(".lineup li").forEach((li, i) => { const n = li.querySelector(".lnm"); if (!n0 || n0[i] === n.textContent) return; run(li.querySelector(".ico"), f, o); run(n, f, o); }); p.querySelectorAll(".rp-i.on").forEach(e => { if (r0 && !r0.has(e.dataset.gx)) run(e, f, o); }); }
   /* new items are struck into place and new runes ignite, only the ones that changed */
   function forge(p, n0, r0){
     if (!lv()) return; let k = 0; const calm = !src || performance.now() - src.t > 1500 || !!src.el.dataset.havebuy; /* the game changed this (or an item you bought moved the rest along): only an item that wasn't there before turns over, quietly */
@@ -212,7 +245,7 @@ const FX = (() => {
   /* the cards in view round the pressed one. A card out of sight is asleep, and measuring it wakes it, so this stops at the first one it meets on either side */
   const near = b => { const all = [...b.closest("#grid,#favs").querySelectorAll("[data-pick]")], i = all.indexOf(b), out = []; for (const d of [-1, 1]) for (let k = d < 0 ? i : i + 1; all[k]; k += d) { const q = rect(all[k]); if (!seen(q)) break; out.push([all[k].dataset.pick, q]); } return out; };
   let src = null, pre = null, booted = false, stood = []; /* stood: where the cards were at the press, for a tap that comes just after they are gone. Read then, because once the page is being built it costs a whole new layout */
-  const snap = () => ({ mode, view, current, enemy, duoId, hero: current && rect(heroPic()) });
+  const snap = () => ({ mode, view, current, enemy, duoId, hero: current && !soft() && rect(heroPic()) });
   /* the second half of a double-click never presses something that has only just appeared under the pointer. After Back, that something is the logo, which starts Rift again */
   let hit = null; const tagOf = b => b ? b.id + JSON.stringify(b.dataset) : "";
   addEventListener("click", e => { if (!e.detail) return; const b = e.target.closest && e.target.closest("button"), now = performance.now(), h = hit; if (h && now - h.t < GRACE && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 8 && tagOf(b) !== h.k) { e.preventDefault(); e.stopImmediatePropagation(); return; } hit = b && { t: now, x: e.clientX, y: e.clientY, k: tagOf(b) }; }, true);
@@ -226,7 +259,7 @@ const FX = (() => {
     /* the enemy or partner that is already up, picked again: a double-click leaves the first entrance alone, a later click plays it again */
     const id = mode === "counter" ? enemy : mode === "duo" ? duoId : null, again = id && was.mode === mode && id === (mode === "counter" ? was.enemy : was.duoId) && src && src.id === id && src.el.dataset.pick && performance.now() - src.t < 300; if (again && performance.now() - last < GRACE) return;
     const now = performance.now(), fast = now - last < 320; last = now; if (cur && cur.want && (cur.want === current || cur.instead === current) && mode === "champ") return; if (!(wiping && tab(was) !== tab({ mode, view }))) kill(); /* the change happens under a gate that is still open: it finishes by itself */
-    if (soft()) { const t = tab(was) !== tab({ mode, view }); if (t && wiping) return; if (t) ease(sheetOf(), 0, 0); else if (current !== was.current && !current) return; else if (current !== was.current || enemy !== was.enemy || duoId !== was.duoId) ease($("#panelWrap")); return; }
+    if (soft()) { const t = tab(was) !== tab({ mode, view }); if (t && wiping) return; if (t) ease(sheetOf(), 0, 0); if (mode === "champ" && current ? listGone === false && !(was.mode === "champ" && was.current) : false) tuck(top()); else if (!current && untuck()) return; if (t) return; if (current !== was.current && !current) return; else if (current !== was.current || enemy !== was.enemy || duoId !== was.duoId) ease($("#panelWrap")); return; }
     /* a champion reached without a pick (back, forward, an address): the quick flight, never the full entrance */
     if (mode === "champ" && current && current !== was.current) { const c = byId[current]; if (fast) return settle(c, null, roleCol(c)); const from = was.current ? null : srcFor(current), wrap = $("#panelWrap");
       if (wide() || lv() === 1) run(wrap, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); else run(wrap, [{ transform: "translateY(5%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 }); settle(c, from, roleCol(c)); watch(); return; }
@@ -251,8 +284,16 @@ const FX = (() => {
   let wiping = 0;
   const sheetOf = () => document.querySelector(".wrap");
   /* Automatic: the old page fades quickly, the new one is built while nothing is seen, then it comes in as one sheet. The place behind follows once the page is there, so the two never ask for the same frame */
-  function turn(want, fn, dir){ const w = sheetOf(), pw = $("#panelWrap"), over = () => getComputedStyle(pw).position === "fixed" && pw.dataset.open === "true"; wiping = 1; last = performance.now(); nextWipe = null; const a = run(w, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "ease-in", fill: "both" }); let did = false;
-    const land = () => { if (did) return; did = true; pre = null; try { (nextWipe || fn)(); } finally { nextWipe = null; wiping = 0; a.cancel(); ease(w, over() ? 0 : dir * 14, 0); } }; a.finished.catch(() => {}).then(land); setTimeout(land, 260); }
+  function turn(want, fn, dir){ const w = sheetOf(), pw = $("#panelWrap"), over = () => !wide() && pw.dataset.open === "true"; wiping = 1; last = performance.now(); nextWipe = null; const a = run(w, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "ease-in", fill: "both" }); let did = false;
+    const land = () => { if (did) return; did = true; pre = null; const hold = PIECES.can() && !over(), y = top(); if (hold) { if (y > 0) w.style.minHeight = y + innerHeight + "px"; building = true; } else if (document.querySelector(".zz")) PIECES.free(); try { (nextWipe || fn)(); } finally { nextWipe = null; wiping = 0; a.cancel(); if (hold) { building = false; PIECES.sleep(PIECES.cut(w)); if (mode !== "game" && mode !== "games") for (const e of document.getElementById("grid").children) e.classList.add("far"); PIECES.wake([...w.querySelectorAll(".zz")].filter(e => e.parentNode.id !== "grid")); PIECES.wake(nearby(y)); below(); } ease(w, over() ? 0 : dir * 14, 0); } }; a.finished.catch(() => {}).then(() => setTimeout(land)); setTimeout(land, 260); }
+  /* the cards that can be on the screen: the ones below are woken later, unseen (flow-hall.js) */
+  const nearby = (y = 0) => { const g = document.getElementById("grid"), n = Math.ceil(innerWidth / (innerWidth < 900 ? 84 : 130)) * Math.ceil((innerHeight + y) / 130); return [...g.children].slice(0, n).filter(e => e.classList.contains("far")); };
+  const below = () => setTimeout(() => { if (listGone === false) PIECES.late(document.querySelectorAll("#grid > .far"), () => { if (listGone === false) { sheetOf().style.minHeight = ""; document.documentElement.style.overflowAnchor = ""; } }); }, 1500);
+  /* a champion's page covers the list. While it is up the list isn't there for the browser: nothing in it is styled, laid out or painted again. It comes back in pieces, where you left it */
+  let listGone = false; const top = () => atY; let atY = 0; addEventListener("scroll", e => { if (e.target === document && listGone === false) atY = scrollY; }, { passive: true, capture: true });
+  let pageY = 0; document.getElementById("panelWrap").addEventListener("scroll", e => { pageY = e.currentTarget.scrollTop; }, { passive: true });
+  const listOf = () => document.querySelector(".wrap > .col:first-child"), tuck = y => { const l = listOf(); if (!l || !PIECES.can()) return; if (y > 0) sheetOf().style.minHeight = y + innerHeight * 1.5 + "px"; listGone = y; document.documentElement.style.overflowAnchor = "none"; /* what comes back above must not push you down */ PIECES.sleep(PIECES.cut(l)); for (const e of document.getElementById("grid").children) e.classList.add("far"); },
+    untuck = () => { if (listGone === false) return false; const y = listGone; listGone = false; if (!PIECES.can()) { PIECES.free(); sheetOf().style.minHeight = document.documentElement.style.overflowAnchor = ""; if (y > 0) scrollTo(0, y); return true; } PIECES.wake([...listOf().querySelectorAll(".zz")].filter(e => e.parentNode.id !== "grid")); PIECES.wake(nearby(y)); if (y > 0) PIECES.then(() => { if (listGone === false && Math.abs(scrollY - y) > 1) scrollTo(0, y); }); below(); ease(listOf(), 0, 6, 180); return true; };
   let nextWipe = null; /* another tab pressed while the blade is still crossing: the last one pressed is where it lands */
   function wipe(want, fn){
     if (wiping && lv() === 2) { nextWipe = fn; return; }
@@ -284,7 +325,7 @@ const FX = (() => {
   }
   /* filters: cards that stay slide to their new seat, new ones pop in */
   function shuffle(fn){
-    const L = lv(); if (!L) { fn(); return; } if (soft()) { fn(); ease($("#grid"), 0, 6, 180); return; } const was = new Map(); document.querySelectorAll("#grid .card").forEach(e => { const r = rect(e); if (seen(r)) was.set(e.firstElementChild.dataset.pick, r); }); fn(); const z = zoom(); let n = 0, k = 0;
+    const L = lv(); if (!L) { fn(); return; } if (soft()) { const h = PIECES.can(); const y = top(); building = h; try { fn(); } finally { building = false; } if (h) { PIECES.wake(nearby(y)); below(); } ease($("#grid"), 0, 6, 180); return; } const was = new Map(); document.querySelectorAll("#grid .card").forEach(e => { const r = rect(e); if (seen(r)) was.set(e.firstElementChild.dataset.pick, r); }); fn(); const z = zoom(); let n = 0, k = 0;
     const l = [...document.querySelectorAll("#grid .card")].map(e => [e, rect(e)]).filter(x => seen(x[1])).slice(0, L === 2 ? 80 : 30);
     for (const [e, r] of l) { const o = was.get(e.firstElementChild.dataset.pick); if (o) { if (Math.abs(o.left - r.left) + Math.abs(o.top - r.top) > 2) run(e, [{ transform: `translate(${(o.left - r.left) / z}px,${(o.top - r.top) / z}px)` }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.3,1,.3,1)" }); } else run(e, [{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: Math.min(260, k++ * 12) }); }
     watch(450);
@@ -360,6 +401,6 @@ const FX = (() => {
   function dawn(btn, flip, light){ const L = lv(), r = rect(btn); if (!L || !r) { flip(); return; } const far = Math.hypot(Math.max(r.x, innerWidth - r.x), Math.max(r.y, innerHeight - r.y));
     if (cur) cur.end(); if (wiping || dawning) { flip(); return; } dawning = true; if (L === 2) burst(r.x, r.y, 44, light ? "#E0A93B" : TEAL, .8);
     const d = 60, e = spawn("fx-sun", `left:${r.x - d / 2}px;top:${r.y - d / 2}px;width:${d}px;height:${d}px;--c:${light ? "#E9EDF4" : "#030A1A"};--e:${light ? "#FFD98A" : "#12DCCB"}`); run(e, [{ transform: "scale(0)" }, { transform: `scale(${far * 2 / d + .4})` }], { duration: 380, easing: "cubic-bezier(.5,.1,.3,1)", fill: "both" }).finished.catch(() => {}).then(() => { dawning = false; flip(); run(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: "both" }).finished.catch(() => {}).then(() => e.remove()); }); }
-  function set(v){ pref = v; store.set("rcs.fx", v); if (v === "auto" || v === "full") { slow = false; strikes = 0; store.set("rcs.fxslow2", false); } kill(); mark(); shown.clear(); }
-  return { ready(){ booted = true; }, lv, rect, run, spawn, burst, blade, fly, deal, kill, snap, nav, paint, wipe, open, leave, away, sheetIn, plan, shuffle, tabIn, gl, curtain, placed, recall, match, result, shut, dawn, lock, set, seen, calm(){ slow = true; store.set("rcs.fxslow2", true); mark(); }, get pref(){ return pref; }, get level(){ return pick(); }, /* the simple, fluid way of moving (Automatic) */ get soft(){ return soft(); }, get moving(){ return soft() && (!!wiping || [...live].some(a => a.soft && a.playState !== "finished")); }, ease, get auto(){ return pref === "auto" && (slow || weak || RM.matches); }, get src(){ return src; } };
+  function set(v){ pref = v; store.set("rcs.fx", v); if (v === "auto" || v === "full") { slow = false; strikes = 0; store.set("rcs.fxslow2", false); } kill(); if (listGone !== false || document.querySelector(".zz")) { listGone = false; PIECES.free(); } sheetOf().style.minHeight = ""; mark(); shown.clear(); }
+  return { ready(){ booted = true; }, lv, rect, run, spawn, burst, blade, fly, deal, kill, snap, nav, paint, wipe, open, leave, away, sheetIn, plan, shuffle, tabIn, gl, curtain, placed, recall, match, result, shut, dawn, lock, set, seen, calm(){ slow = true; store.set("rcs.fxslow2", true); mark(); }, get pref(){ return pref; }, get level(){ return pick(); }, get alive(){ return alive(); }, get wants(){ return pick() === 2 && !soft(); }, /* the simple, fluid way of moving (Automatic) */ get soft(){ return soft(); }, get moving(){ return soft() && (!!wiping || [...live].some(a => a.soft && a.playState !== "finished")); }, ease, get auto(){ return pref === "auto" && (slow || weak || RM.matches); }, pieces: PIECES, get building(){ return building; }, /* how far a champion's page was scrolled, known without asking (asking lays the page out) */ get pageY(){ return pageY; }, get tucked(){ return listGone !== false; }, get src(){ return src; } };
 })();

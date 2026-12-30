@@ -126,7 +126,7 @@ const LINES = (() => {
   let bare = null, came = "";
   function stats(){ const s = document.getElementById("gamessec"); if (!s || !s.firstChild) { came = ""; bare = null; return; } const h = s.querySelector(".rk-hero"), first = came !== "stats"; if (!h) return; came = "stats"; from = null;
     if (h.classList.contains("none")) { if (!h.querySelector(".ln-gem")) BIG.on(h, first); bare = true; return; } const b = h.querySelector("button"), won = bare; bare = false; if (!b || b.querySelector(".ln-sky")) return; SKY.on(b, first || won); const lap = () => { if (h.isConnected) trace(h, "hero", { at: .5, laps: 1, time: 2.2 }); }; if (won) BIG.leave(h, lap); else if (first) setTimeout(lap, 420); }
-  const sync = () => { try { VS(); TW(); } catch (e) { console.warn("lines", e); } };
+  const sync0 = () => { try { VS(); TW(); } catch (e) { console.warn("lines", e); } }; let sq = 0; const sync1 = () => { if (FX.pieces.busy) { sq = requestAnimationFrame(sync1); return; } sq = 0; sync0(); }, sync = () => { if (!FX.soft) sync0(); else if (!sq) sq = requestAnimationFrame(sync1); }; /* it measures the page: in Automatic that waits until the page is up */
   { const s = document.getElementById("gamessec"); if (s) new MutationObserver(stats).observe(s, { childList: true }); }
   { const a = renderPanel, b = renderGameSetup; renderPanel = function (){ const r = a.apply(this, arguments); sync(); return r; }; renderGameSetup = function (){ const r = b.apply(this, arguments); sync(); return r; }; }
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-fx"] }); addEventListener("scroll", () => { if (bare) BIG.note(); }, { passive: true }); addEventListener("resize", () => { if (bare) BIG.note(); });

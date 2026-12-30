@@ -50,7 +50,7 @@ b,.stt,.muv,.tg{font-variant-numeric:tabular-nums lining-nums}
 /* ----- a painting in its frame ----- */
 .hc .card-btn,.hc.fav .card-btn,.hc.big .card-btn{position:relative;display:block;width:100%;height:100%!important;min-height:0;padding:0!important;border:0!important;border-radius:3px 3px 13px 13px;background:none!important;box-shadow:0 10px 22px -8px rgb(0 0 0/.75);text-align:left}
 .hc .hc-in{position:absolute;inset:0;display:block;transform-style:flat}
-.hc-f,.hc-a{position:absolute;display:block;overflow:hidden;clip-path:var(--cut)}
+.hc-f,.hc-a{position:absolute;display:block;clip-path:var(--cut)}
 .hc-f{inset:0;background:var(--metal)}.hc-a{inset:1.5px;background:var(--ink-1)}
 .hc-m{position:absolute;left:0;right:0;top:0;aspect-ratio:3/4;display:block;overflow:hidden}
 .hc-m img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}.hc-m img.cut{inset:auto;left:var(--ix);top:var(--iy);width:var(--iw);height:auto}

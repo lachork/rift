@@ -35,7 +35,7 @@ const NUMS = (() => {
   function roll(el, to, o = {}){
     if (!el) return; const b = String(to), s = live.get(el), was = o.from != null ? String(o.from) : read(el), node = leaf(el); if (!node) { el.textContent = b; return; }
     if (s && s.text === b && node === s.host) return; const plain = () => { if (s) drop(s); if (node.nodeType !== 3 || node.data !== b) node.replaceWith(b); };
-    if (was === b || !lv() || !front() || !seen(el)) return plain(); if (lv() < 2) { plain(); if (!o.quiet) FX.run(el, [{ opacity: .3 }, { opacity: 1 }], { duration: 140 }); return; }
+    if (was === b || !lv() || FX.soft && FX.src && performance.now() - FX.src.t < 1500 || !front() || !seen(el)) return plain(); if (lv() < 2) { plain(); if (!o.quiet) FX.run(el, [{ opacity: .3 }, { opacity: 1 }], { duration: 140 }); return; }
     const A = parts(was).filter(x => x.n), cells = [], kids = [], say = t => { if (typeof kids[kids.length - 1] === "string") kids[kids.length - 1] += t; else kids.push(t); }; let q = 0;
     for (const part of parts(b)) { const a = part.n && A[q], id = q; if (part.n) q++; if (!a) { say(part.s); continue; } const n = part.s.length, up = o.up != null ? o.up : val(part.s) >= val(a.s), dir = up ? 1 : -1; let k = 0;
       /* figures are matched from the right, so ones meet ones. The last figure leads, the bigger ones follow */
