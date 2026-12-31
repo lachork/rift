@@ -79,7 +79,7 @@ function bestFor(me, foes){
     const X = gameCtx(me, foes); let R = CALC.solve(X);
     /* the search can miss a set the champion's own paths already have, so those get a say too */
     /* compared on power at every stage (CALC.staged), in the order each would be bought */
-    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { if (b.slot) continue; const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
     const E = CALC.kitOf(me).k === "E";
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
@@ -112,9 +112,10 @@ function bestFor(me, foes){
 /* the damage-only path, re-picked for this enemy team from its own short list of items */
 function pureView(me, foes, b){
   me = inSeat(me);
-  const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  const N = b.pure === "shot" ? REACT.now(foes) : null, k = bestKey(me, foes) + "|" + b.id + (N ? "|" + N.k : ""); if (bestCache.has(k)) return bestCache.get(k);
   let v = viewOf(byId[me.id], b);
-  if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
+  if (b.pure === "shot") try { v = SHOT.view(me, foes, b, v); } catch (e) { v = { ...v, fixed: [...b.core.slice(1), ...b.lt] }; }
+  else if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }

@@ -57,7 +57,7 @@ function rankBuilds(me, foes){
   return bs.map((b, i) => {
     const why = []; let s = i === 0 ? .25 : 0;
     if (b.n && st.length > 1) { const d = Math.max(-3, Math.min(3, (b.n[0] - mean) * b.n[1] / (b.n[1] + 1500))) * .45; s += d; if (Math.abs(d) >= .3) why.push({ v: d, t: `${b.n[0].toFixed(1)}% of ranked games with these items were won, ${d > 0 ? "better" : "worse"} than ${me.n}'s other ranked build` }); }
-    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3;
+    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3; if (b.slot) s -= 3; /* an extra path is chosen by hand, never suggested */
     const fit = { ...(FIT[b.type] || {}) }; for (const [k, w] of Object.entries(b.fit || {})) fit[k] = (fit[k] || 0) + w;
     for (const [k, w] of Object.entries(fit)) { const f = F[k]; if (!f || !w) continue; const d = w * f.v; s += d; if (Math.abs(d) < .2) continue;
       let say = (FIT_SAY[k] || {})[b.type]; if (Array.isArray(say)) say = say[f.v > 0 ? 0 : 1]; if (b.say && b.say[k]) say = b.say[k];
@@ -103,9 +103,10 @@ function gameTabs(me, foes, R, best, cur){
   const cards = [
     card("best", cur === b1, itemIco(b1.view.core[0], 34), "Best for this game", best ? `For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}` : "Adjusts when enemies are in", "", false, "gbest"),
     card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? `<br>You ${wn.replace(/^You're | on it$/g, "")}` : ""}`, /You're/.test(wn) ? wk : ""),
-    ...(sx ? [card("lethal", cur === sx, itemIco(sx.core[0], 34), esc(sx.label), fit ? fit.word : sx.kind === "leth" ? "Every item has lethality" : "All the magic pen there is", fit ? ["b", "", "g"][fit.lv] : "")] : [])
+    ...(sx ? [card("lethal", cur === sx, itemIco(sx.core[0], 34), esc(sx.label), fit ? fit.word : sx.kind === "leth" ? "Every item has lethality" : "All the magic pen there is", fit ? ["b", "", "g"][fit.lv] : "")] : []),
+    ...l.filter(b => b.slot).map(b => card(b.id, cur === b, itemIco(b.core[0], 34), esc(b.label), "Biggest Q burst"))
   ];
-  if (![b1, w, sx].filter(Boolean).includes(cur)) cards.push(cur.id === "mine" ? card("mine", true, itemIco(cur.core[0], 34), "Your build", cur.learning ? `Learning: ${cur.games} of ${MINE_TRUST} games` : `From your ${cur.games} games`, "", false, "gmine") : card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  if (![b1, w, sx, ...l.filter(b => b.slot)].filter(Boolean).includes(cur)) cards.push(cur.id === "mine" ? card("mine", true, itemIco(cur.core[0], 34), "Your build", cur.learning ? `Learning: ${cur.games} of ${MINE_TRUST} games` : `From your ${cur.games} games`, "", false, "gmine") : card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
   return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 /* Best for this game, next to Most winning, in one short sentence (the same numbers as bestLine in best.js). Once they buy things it says whether that changed the build */
@@ -122,6 +123,7 @@ function verdictHTML(me, foes){
   if (b.id === "lethal") { const f = foes.length ? LETHAL.fit(me, foes) : null; return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(f ? f.text : b.pro)}</p></section>`; }
   if (!foes.length) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
   if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${pathWhy(me, foes)}</p></section>`;
+  if (b.pure === "shot") return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(SHOT.say(me, foes, gameViewOf(me, foes, b)) || b.pro)}</p></section>`;
   /* a ready-made path: what it is in one line, and what was changed on it for this game */
   const v = gameViewOf(me, foes, b), src = new Set([...b.core, ...(b.lt || []), ...(b.or || [])]), ch = [...new Set([...(v.react || []).map(c => c.n), ...[...v.core, ...v.lt].filter(n => !src.has(n))])].slice(0, 2), is = b.id === "mine" ? b.pro : b.n ? `Wins ${b.n[0].toFixed(1)}% of ${fmtG(b.n[1])} ranked games.` : b.pro || b.when || "";
   return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(is)}${ch.length && b.id !== "mine" ? ` Changed for this game: ${esc(nameList(ch))}.` : ""}</p></section>`;

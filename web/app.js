@@ -1,4 +1,4 @@
-if (document.documentElement.dataset.stamp !== "93cb384e6d7d") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
+if (document.documentElement.dataset.stamp !== "47faabbe5c31") { let n = 9; try { n = Number(sessionStorage.getItem("rift.mixed")) || 0; } catch {} if (n < 6 || window.RIFT_MIXED) { if (!window.RIFT_MIXED) { window.RIFT_MIXED = true; try { sessionStorage.setItem("rift.mixed", n + 1); } catch {} setTimeout(() => location.reload(), 150 + n * 500); } throw new Error("Rift was updated while it was opening, so it opens again"); } }
 /* this page's own source, kept before anything is drawn, for the offline copy */
 const PAGE = { css: [...document.querySelectorAll("style[data-rift-css]")].map(s => s.outerHTML).join(""), body: [...document.querySelectorAll("header.bar,.wrap,.toast,.gpop,.nav,.modal,#fx,#scfile")].map(x => x.outerHTML).join(""), js: document.currentScript.textContent };
 const META = {"patch":"26.24","updated":"Dec 10, 2026","keystones":{"Precision":["Press the Attack","Lethal Tempo","Fleet Footwork","Conqueror"],"Domination":["Electrocute","Dark Harvest","Hail of Blades"],"Sorcery":["Summon Aery","Arcane Comet","Stormraider's Surge","Deathfire Touch"],"Resolve":["Grasp of the Undying","Aftershock","Guardian"],"Inspiration":["Glacial Augment","Unsealed Spellbook","First Strike"]}};
@@ -828,6 +828,7 @@ const bStat = b => b.n ? `<b class="${b.n[1] < 300 ? "few" : ""}">${b.n[0].toFix
 const pathIco = (l, b) => { const o = new Set(l.filter(x => x !== b).flatMap(x => x.core)); return b.core.find(n => !o.has(n)) || TYPE_ICO[b.type] || b.core[0]; };
 /* where a build's number comes from, in one honest line */
 function bSource(b){
+  if (b.pure === "shot") return `<span class="est">All damage</span> Items picked for one burst: Q, the attack right after it, and what they set off. Worked out by Rift, so there's no win rate.`;
   if (b.pure) return `<span class="est">All damage</span> ${b.pure === "burst" ? "Ability power and magic pen. A few of these items bring mana or haste along, because only three have neither." : "Attack speed and damage, with no health, armor, healing or haste" + (b.pure === "apspeed" ? " beyond the little that Nashor's Tooth brings" : "") + "."} Worked out by Rift, so there's no win rate.`;
   if (b.own) return `<span class="est">${b.off ? "Experimental" : "Made by Rift"}</span> Built from how the abilities and items work together, not from what's popular, so there's no win rate${b.off ? ". It changes what this champion does, so try it in a normal game first" : ""}.`;
   if (!b.n) return `<span class="est">Estimate</span> There aren't enough ranked games to give this build a win rate, so it's Rift's own suggestion.`;
@@ -922,7 +923,7 @@ function pathsHTML(c){
   const on = shownB(c), M = [["Damage to squishy champions", 0], ["Damage to tanks", 1], ["How long you live", 2]];
   const rows = ([t, i]) => { const mx = Math.max(...R.map(x => x.v[i])), b0 = R[0].v[i]; return `<div><h5>${t}</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[i] / mx).toFixed(3)})"></i></span><b>${Math.round(x.v[i] / b0 * 100)}</b></div>`).join("")}</div>`; };
   const asp = L.some(b => b.pure && b.pure !== "burst") ? `<div><h5>Attacks a second</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[3] / 2.5).toFixed(3)})"></i></span><b>${x.v[3].toFixed(1)}</b></div>`).join("")}</div>` : "";
-  return `<section class="sec"><div class="cmpp">${M.map(rows).join("")}${asp}</div><p class="note">Rift's estimate with a full build, where ${esc(L[0].label)} is 100.${E ? " It doesn't count what you do for teammates." : ""}</p></section>`;
+  return `<section class="sec"><div class="cmpp">${M.map(rows).join("")}${asp}</div><p class="note">Rift's estimate with a full build, where ${esc(L[0].label)} is 100.${E ? " It doesn't count what you do for teammates." : ""}${L.some(b => b.slot) ? ` This is a whole fight; ${esc(L.find(b => b.slot).label)} is made for the first two seconds.` : ""}</p></section>`;
 }
 /* one unusual build that the calculator rates at least as high as the usual one */
 const oddOf = c => { const o = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].odd) || null; return o && fitB(o, c.home || c.r); };
@@ -1846,7 +1847,7 @@ function rankBuilds(me, foes){
   return bs.map((b, i) => {
     const why = []; let s = i === 0 ? .25 : 0;
     if (b.n && st.length > 1) { const d = Math.max(-3, Math.min(3, (b.n[0] - mean) * b.n[1] / (b.n[1] + 1500))) * .45; s += d; if (Math.abs(d) >= .3) why.push({ v: d, t: `${b.n[0].toFixed(1)}% of ranked games with these items were won, ${d > 0 ? "better" : "worse"} than ${me.n}'s other ranked build` }); }
-    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3;
+    if (!b.n) s -= b.own ? .5 : .3; if (b.off) s -= 1.3; if (b.slot) s -= 3; /* an extra path is chosen by hand, never suggested */
     const fit = { ...(FIT[b.type] || {}) }; for (const [k, w] of Object.entries(b.fit || {})) fit[k] = (fit[k] || 0) + w;
     for (const [k, w] of Object.entries(fit)) { const f = F[k]; if (!f || !w) continue; const d = w * f.v; s += d; if (Math.abs(d) < .2) continue;
       let say = (FIT_SAY[k] || {})[b.type]; if (Array.isArray(say)) say = say[f.v > 0 ? 0 : 1]; if (b.say && b.say[k]) say = b.say[k];
@@ -1892,9 +1893,10 @@ function gameTabs(me, foes, R, best, cur){
   const cards = [
     card("best", cur === b1, itemIco(b1.view.core[0], 34), "Best for this game", best ? `<span class="rt-fit">Fits their team</span><span class="sr">For ${team ? `your ${team} teammate${team > 1 ? "s" : ""} and ` : ""}${foes.length === 1 ? "this enemy" : `these ${foes.length} enemies`}</span>` : foes.length && bestHold ? WAIT.mark("grid", 15) + "Working it out…" : liveR() && liveR().before ? "Adjusts at the loading screen" : "Adjusts when enemies are in", "", false, "gbest"),
     card(w.id, cur === w, itemIco(pathIco(l, w), 34), "Most winning", `${esc(w.label)}${w.n ? `, <b class="${w.n[1] < 300 ? "few" : ""}">${w.n[0].toFixed(1)}%</b> wins` : ""}${wn && /You're/.test(wn) ? `<br>You ${wn.replace(/^You're | on it$/g, "")}` : ""}`, /You're/.test(wn) ? wk : ""),
-    ...(sx ? [card("lethal", cur === sx, itemIco(sx.core[0], 34), esc(sx.label), fit ? fit.word : sx.kind === "leth" ? "Every item has lethality" : "All the magic pen there is", fit ? ["b", "", "g"][fit.lv] : "")] : [])
+    ...(sx ? [card("lethal", cur === sx, itemIco(sx.core[0], 34), esc(sx.label), fit ? fit.word : sx.kind === "leth" ? "Every item has lethality" : "All the magic pen there is", fit ? ["b", "", "g"][fit.lv] : "")] : []),
+    ...l.filter(b => b.slot).map(b => card(b.id, cur === b, itemIco(b.core[0], 34), esc(b.label), "Biggest Q burst"))
   ];
-  if (![b1, w, sx].filter(Boolean).includes(cur)) cards.push(cur.id === "mine" ? card("mine", true, itemIco(cur.core[0], 34), "Your build", cur.learning ? `Learning: ${cur.games} of ${MINE_TRUST} games` : `From your ${cur.games} games`, "", false, "gmine") : card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
+  if (![b1, w, sx, ...l.filter(b => b.slot)].filter(Boolean).includes(cur)) cards.push(cur.id === "mine" ? card("mine", true, itemIco(cur.core[0], 34), "Your build", cur.learning ? `Learning: ${cur.games} of ${MINE_TRUST} games` : `From your ${cur.games} games`, "", false, "gmine") : card(cur.id, true, itemIco(pathIco(l, cur) || cur.core[0], 34), esc(cur.label), "Chosen on the champion page"));
   return `<div class="btabs gpicks n${cards.length}" role="group" aria-label="Choose your build for this game">${cards.join("")}</div>`;
 }
 /* Best for this game, next to Most winning, in one short sentence (the same numbers as bestLine in best.js). Once they buy things it says whether that changed the build */
@@ -1911,6 +1913,7 @@ function verdictHTML(me, foes){
   if (b.id === "lethal") { const f = foes.length ? LETHAL.fit(me, foes) : null; return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(f ? f.text : b.pro)}</p></section>`; }
   if (!foes.length) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(b.pro || b.when || "")}</p></section>`;
   if (best && b === best.b) return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${pathWhy(me, foes)}</p></section>`;
+  if (b.pure === "shot") return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(SHOT.say(me, foes, gameViewOf(me, foes, b)) || b.pro)}</p></section>`;
   /* a ready-made path: what it is in one line, and what was changed on it for this game */
   const v = gameViewOf(me, foes, b), src = new Set([...b.core, ...(b.lt || []), ...(b.or || [])]), ch = [...new Set([...(v.react || []).map(c => c.n), ...[...v.core, ...v.lt].filter(n => !src.has(n))])].slice(0, 2), is = b.id === "mine" ? b.pro : b.n ? `Wins ${b.n[0].toFixed(1)}% of ${fmtG(b.n[1])} ranked games.` : b.pro || b.when || "";
   return `<section class="sec verdict">${gameTabs(me, foes, R, best, b)}<p class="pwhy">${esc(is)}${ch.length && b.id !== "mine" ? ` Changed for this game: ${esc(nameList(ch))}.` : ""}</p></section>`;
@@ -2723,7 +2726,7 @@ function bestFor(me, foes){
     const X = gameCtx(me, foes); let R = CALC.solve(X);
     /* the search can miss a set the champion's own paths already have, so those get a say too */
     /* compared on power at every stage (CALC.staged), in the order each would be bought */
-    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
+    if (R && CALC.kitOf(me).k !== "E") { let top = CALC.staged(X, R.order, R.boots); for (const b of buildsOf(me)) { if (b.slot) continue; const set = [...b.core, ...b.lt].slice(0, R.set.length); if (set.length < R.set.length || set.some(n => !GATE.ok(me, set.filter(x => x !== n), n))) continue; const o = CALC.order(X, set, b.b, false, set.slice(0, 3)), v = CALC.staged(X, o, b.b); if (v > top + .02) { top = v; R = { set, boots: b.b, order: o }; } } }
     /* the champion's own first item: what ranked players rush on this champion gets first claim on slot one, unless another item is clearly better here */
     const E = CALC.kitOf(me).k === "E";
     if (R) { const firsts = [...new Set(buildsOf(me).filter(b => b.n).map(b => b.core[0]))].filter(f => A.itemMeta[f]);
@@ -2756,9 +2759,10 @@ function bestFor(me, foes){
 /* the damage-only path, re-picked for this enemy team from its own short list of items */
 function pureView(me, foes, b){
   me = inSeat(me);
-  const k = bestKey(me, foes) + "|" + b.id; if (bestCache.has(k)) return bestCache.get(k);
+  const N = b.pure === "shot" ? REACT.now(foes) : null, k = bestKey(me, foes) + "|" + b.id + (N ? "|" + N.k : ""); if (bestCache.has(k)) return bestCache.get(k);
   let v = viewOf(byId[me.id], b);
-  if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
+  if (b.pure === "shot") try { v = SHOT.view(me, foes, b, v); } catch (e) { v = { ...v, fixed: [...b.core.slice(1), ...b.lt] }; }
+  else if (b.keep) v = { ...v, fixed: [...b.core.slice(1), ...b.lt], sit: [], pure: b.pure }; /* items and order chosen by hand stay as they are */
   else try { const R = CALC.pure(foes, me, b.pure, 12, teamOf(me)); if (R) v = { ...v, b: R.boots || v.b, core: R.order.slice(0, 3), lt: R.order.slice(3), or: [], fixed: R.order.slice(1), sit: [], pure: b.pure }; } catch (e) {}
   v = seatView(me, v); bestCache.set(k, v); return v;
 }
@@ -3257,6 +3261,51 @@ const LETHAL = (() => {
   return { kind, of, fit, listFor, label };
 })();
 const strictB = (me, foes = me && me.id === game.me ? foesNow() : []) => me && KIT && A && A.base ? LETHAL.of(me, foes) : null;
+/* ===== One-shot Q: an extra path in a slot of its own =====
+   Logan asked for it for Teemo: the best chance to take someone down with one Q. It never feeds Best for this game or Most winning; it is a card beside them ("slot":1 in builds.json,
+   with "pure":"shot").
+   One burst is Q, the attack right after it, and what the two set off: Dark Harvest, Stormsurge, Luden's Echo, Lich Bane, and Shadowflame on a low target. The ultimate and the poison
+   that follows aren't counted. The items come from a short list and are ordered for the enemies in the game: their health and magic resist, with what they've really bought. What you own leads.
+   Numbers: the League wiki, read for patch 26.24. When a patch changes one of them, change it here. */
+const SHOT = (() => {
+  /* q: Q by rank, qap: its ability power share. aa: the attack's own magic damage by rank, aap: its share */
+  const C = { Teemo: { q: [80, 125, 170, 215, 260], qap: .7, aa: [9, 23, 37, 51, 65], aap: .3 } };
+  const LIST = ["Stormsurge", "Lich Bane", "Shadowflame", "Rabadon's Deathcap", "Void Staff", "Luden's Echo"], SIG = "Shadowflame";
+  const SOULS = [3, 7, 12], RANK = [[4, 1], [5, 3], [5, 5]], FULL = 2; /* at levels 8, 12 and 17: Dark Harvest souls, then the ranks of Q and of the attack's ability */
+  const WT = { T: .15, F: .5, B: .7, E: .8 }; /* a tank is nobody's one-shot */
+  /* the share of one enemy's full health that one burst takes */
+  function burst(X, names, i, e){
+    const c = C[X.me.n], l = X.st[i].l, has = n => names.includes(n), O = names.map(CALC.item); let ap = 36, flat = 0, pct = 1; /* Doran's Ring and two adaptive perks */
+    for (const o of O) { ap += o.ap || 0; flat += o.mpf || 0; if (o.mpen) pct *= 1 - o.mpen / 100; } if (has("Rabadon's Deathcap")) ap *= 1.3;
+    const m = 100 / (100 + Math.max(0, e.MR * pct - flat)), hp = e.HP, [rq, ra] = RANK[i], ad = CALC.base(X.me, l).ad; let left = hp, dh = false;
+    const hit = x => { left -= x * m * (has("Shadowflame") && left < hp * .4 ? 1.2 : 1); if (!dh && left < hp * .5) { dh = true; hit(30 + 11 * SOULS[i] + .05 * ap); } };
+    hit(c.q[rq - 1] + c.qap * ap); if (has("Luden's Echo")) hit(150 + .1 * ap);
+    left -= ad * 100 / (100 + e.AR); hit(c.aa[ra - 1] + c.aap * ap); if (has("Lich Bane")) hit(.75 * ad + .45 * ap);
+    if (has("Stormsurge") && hp - left >= hp * .25) hit(125 + .1 * ap);
+    return Math.min(1, (hp - left) / hp);
+  }
+  const team = (X, names, i) => { let s = 0, w = 0; for (const e of X.st[i].foes) { const k = (WT[e.k] || 1) * (e.ow || 1); w += k; s += k * burst(X, names, i, e); } return s / (w || 1); };
+  /* the buying order: strong with one item, with two or three, and finished. Shadowflame is always one of the first three */
+  function order(X, own, room, boots){
+    const memo = new Map(), at = (l, i) => { const k = i + l.slice().sort().join(); if (!memo.has(k)) memo.set(k, team(X, [...l, boots].filter(Boolean), i)); return memo.get(k); };
+    const pool = LIST.filter(n => !own.includes(n) && GATE.available(n)); let top = null, tv = -1;
+    const go = l => { const left = pool.filter(n => !l.includes(n) && CALC.legal(l, n));
+      if (l.length >= room || !left.length) { const s = l.indexOf(SIG); if (pool.includes(SIG) && own.length < 3 && (s < 0 || s > 2)) return; const v = .25 * at(l.slice(0, 1), 0) + .15 * at(l.slice(0, 2), 1) + .2 * at(l.slice(0, 3), 1) + .4 * at(l, FULL); if (v > tv + 1e-9) { tv = v; top = l; } return; }
+      for (const n of left) go([...l, n]); };
+    go(own.slice(0, room)); return top || own;
+  }
+  /* the path in a game. b: the build from builds.json, v: its view */
+  function view(me, foes, b, v){
+    if (!C[me.n]) return v; const all = me.id === game.me ? mineNow(me) || [] : [], own = all.filter(n => !BOOTSN.test(n)), bt = all.find(n => BOOTSN.test(n)) || b.b, l = order(nowCtx(me, foes), own, itemRoom(me.r, bt), bt);
+    return { ...v, b: bt, core: l.slice(0, 3), lt: l.slice(3), or: [], sit: [], fixed: l.slice(1), pure: b.pure };
+  }
+  /* what one burst does with the finished build, to the enemy it hurts most */
+  function say(me, foes, v){
+    if (!v || !C[me.n] || !foes.length) return ""; const X = nowCtx(me, foes), l = [...v.core, ...v.lt, v.b].filter(Boolean), r = X.st[FULL].foes.map(e => [e.f.n, burst(X, l, FULL, e)]).sort((p, q) => q[1] - p[1])[0], p = Math.round(r[1] * 20) * 5;
+    return p >= 100 ? `With the full build, one Q and the attack after it can take ${r[0]} from full health.` : `With the full build, one Q and the attack after it take about ${p}% of ${r[0]}'s health.`;
+  }
+  return { view, say, order, burst, has: n => !!C[n] };
+})();
 /* ===== Skill order for this game =====
    Starts from the path's standard max order (ranked data, builds.json "s"), then adapts it to the game:
      - a dangerous lane (they win early trades, the matchup loses in ranked, or an assassin is in your lane): your escape or
@@ -3463,7 +3512,8 @@ const MAX_WHY = { Lulu: "it's your main shield", Janna: "it's your main shield",
   Braum: "it slows them and starts your stun", Bard: "it's how you slow and stun people", Fizz: "it's your escape, and it comes back sooner with every point", "Kog'Maw": "it makes every attack hit harder and from farther away", Jinx: "it makes all your attacks stronger", Draven: "it makes your attacks hit much harder", Briar: "it's how she runs people down",
   Teemo: "it makes every attack burn them", Twitch: "it's your big hit once the poison has built up", Rammus: "it's how you reach people, and it comes back sooner with every point", Zac: "it's how you jump on people, and it comes back sooner with every point", "Nunu & Willump": "it clears camps and heals you", Fiddlesticks: "it hurts everyone around you and heals you",
   Azir: "it moves your soldiers and is most of your damage", Shaco: "your boxes hit harder", Urgot: "with every point you can shoot sooner again, until it never stops", Shyvana: "it shields you and hurts everyone close", Gangplank: "it hits from range and earns you gold" };
-const maxWhy = (c, k) => `Max ${k} first: ${MAX_WHY[c.n] || "it's most of your damage"}.`;
+/* the reasons above are for the champion's usual first ability; a path that starts with another one gets the plain reason */
+const maxWhy = (c, k) => `Max ${k} first: ${((byId[c.id] || c).s || "").trim()[0] === k && MAX_WHY[c.n] || "it's most of your damage"}.`;
 
 /* ----- the card at the top ----- */
 /* past the opening: you own a part that isn't a starter, you marked something as bought, or the match is four minutes in */

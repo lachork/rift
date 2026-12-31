@@ -61,6 +61,7 @@ const bStat = b => b.n ? `<b class="${b.n[1] < 300 ? "few" : ""}">${b.n[0].toFix
 const pathIco = (l, b) => { const o = new Set(l.filter(x => x !== b).flatMap(x => x.core)); return b.core.find(n => !o.has(n)) || TYPE_ICO[b.type] || b.core[0]; };
 /* where a build's number comes from, in one honest line */
 function bSource(b){
+  if (b.pure === "shot") return `<span class="est">All damage</span> Items picked for one burst: Q, the attack right after it, and what they set off. Worked out by Rift, so there's no win rate.`;
   if (b.pure) return `<span class="est">Damage only</span> ${b.pure === "burst" ? "Ability power and magic pen. A few of these items bring mana or haste along, because only three have neither." : "Attack speed and damage, with no health, armor, healing or haste" + (b.pure === "apspeed" ? " beyond the little that Nashor's Tooth brings" : "") + "."} Worked out by Rift, so there's no win rate.`;
   if (b.own) return `<span class="est">${b.off ? "Experimental" : "Rift's own path"}</span> Built from how the abilities and items work together, not from what's popular, so there's no win rate${b.off ? ". It changes what this champion does, so try it in a normal game first" : ""}.`;
   if (!b.n) return `<span class="est">Estimate</span> There aren't enough ranked games to give this build a win rate, so it's Rift's own suggestion.`;
@@ -150,7 +151,7 @@ function pathsHTML(c){
   const on = shownB(c), M = [["Damage to squishy champions", 0], ["Damage to tanks", 1], ["How long you live", 2]];
   const rows = ([t, i]) => { const mx = Math.max(...R.map(x => x.v[i])), b0 = R[0].v[i]; return `<div><h5>${t}</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[i] / mx).toFixed(3)})"></i></span><b>${Math.round(x.v[i] / b0 * 100)}</b></div>`).join("")}</div>`; };
   const asp = L.some(b => b.pure && b.pure !== "burst") ? `<div><h5>Attacks a second</h5>${R.map(x => `<div class="cmpp-r${x.b === on ? " on" : ""}"><span>${esc(x.b.label)}</span><span class="cmpp-b"><i style="transform:scaleX(${(x.v[3] / 2.5).toFixed(3)})"></i></span><b>${x.v[3].toFixed(1)}</b></div>`).join("")}</div>` : "";
-  return `<section class="sec"><div class="cmpp">${M.map(rows).join("")}${asp}</div><p class="note">Rift's estimate with a full build, where ${esc(L[0].label)} is 100.${E ? " It doesn't count what you do for teammates." : ""}</p></section>`;
+  return `<section class="sec"><div class="cmpp">${M.map(rows).join("")}${asp}</div><p class="note">Rift's estimate with a full build, where ${esc(L[0].label)} is 100.${E ? " It doesn't count what you do for teammates." : ""}${L.some(b => b.slot) ? ` This is a whole fight; ${esc(L.find(b => b.slot).label)} is made for the first two seconds.` : ""}</p></section>`;
 }
 /* one unusual build that the calculator rates at least as high as the usual one */
 const oddOf = c => { const o = (BLD && BLD.c && BLD.c[c.n] && BLD.c[c.n].odd) || null; return o && fitB(o, c.home || c.r); };

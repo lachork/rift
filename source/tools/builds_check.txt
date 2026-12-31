@@ -16,7 +16,10 @@ for n,x in B['c'].items():
     ids=[b['id'] for b in x['b']]
     if len(set(ids))!=len(ids): bad.append(n+': two builds share an id')
     if x['b'][0].get('own'): bad.append(n+': the first build must be the ranked default, not an own path')
-    if len(x['b'])!=3 or x['b'][1].get('pure') or x['b'][2].get('pure') not in PURE: bad.append(n+': needs exactly 3 builds: two main paths, then the damage-only path (pure)'); continue
+    extra=x['b'][3:]
+    if any(not(e.get('slot') and e.get('own') and e.get('pure')=='shot') for e in extra) or any(e.get('slot') for e in x['b'][:3]): bad.append(n+': a fourth build must be an extra slot (slot, own, pure "shot"), and only a fourth one')
+    for e in extra: bad+=[n+' / '+e['label']+': '+i+' is not a damage-only item' for i in e['core']+e['lt'] if i not in PURE['burst']]
+    if len(x['b'])<3 or x['b'][1].get('pure') or x['b'][2].get('pure') not in PURE: bad.append(n+': needs exactly 3 builds: two main paths, then the damage-only path (pure)'); continue
     p=x['b'][2]; bad+= [n+' / '+p['label']+': '+i+' is not a damage-only item' for i in p['core']+p['lt'] if i not in PURE[p['pure']]]
     k=K['c'].get(n)
     if not k or len(k)!=12 or k[0] not in 'MSFBGATE': bad.append(n+': missing or wrong damage profile in kits.json')
