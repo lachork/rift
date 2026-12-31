@@ -13,10 +13,11 @@ builds.json = {v, p:"26.24", note, c:{ "<champion name>": { b:[ build, ... ] } }
   pro, con, when   one plain sentence each
   fit  optional {fact: weight} on top of the type's usual weights. Facts: tank squish dive burst kite healy enemyAP enemyAD enemyArmor melee needAP allAP allAD noFront front twoFront carry
  Small perks: row 1 Adaptive Force | Attack Speed | Ability Haste. Row 2 Adaptive Force | Move Speed | Health Scaling. Row 3 Health | Tenacity and Slow Resist | Health Scaling.
- Every champion has exactly three builds, in this order (Logan asked for this; keep it):
+ Every champion has these three builds, in this order (Logan asked for this; keep it):
  1. Main path 1: the strongest ranked build. Its fields must match champions.json.
  2. Main path 2: the build that plays most differently. Ranked ("n") where one exists, otherwise Rift's own ("own":1, never an "n"; the page says "Rift's own").
  3. The damage-only path: "pure":"speed" (attack speed and attack damage), "apspeed" (attack speed and ability power) or "burst" (ability power and magic pen, for spell champions). No health, armor, magic resist, healing or haste items, ever. Only the items listed as PURE in builds_check.txt and in the page's CALC.PURE; change both together. "fun":1 marks tanks and healers. In game re-picks these items for the enemy team by itself, except where "keep":1 is set: Logan chose those items and their order by hand, so never change them unless the patch removes one.
+ Optional 4th build, an extra slot ("slot":1,"own":1,"pure":"shot","keep":1): Logan asked for one on Teemo, One-shot Q (2026-12-31). It is a card of its own on the champion page and In game, and never feeds Best for this game or Most winning. src/shot.js picks its items for the enemy team and holds the damage numbers it uses: check them when a patch changes Blinding Dart, Dark Harvest, Stormsurge, Lich Bane, Shadowflame, Luden's Echo or Rabadon's Deathcap.
  Optional "odd": one unusual build for the champion page and My mains. "vs" = [damage %, survival %, score] against main path 1, worked out by the calculator. It is shown as an estimate and never has a win rate. Keep it unless an item in it is removed.
  In a refresh, change an own, pure or odd build only when the patch removes or reworks one of its items or reworks the champion. A new champion needs all three builds and a line in kits.json. Core items must be ownable together (builds_check lists the groups). Plain labels, 22 letters or fewer: say "Armor pen", not "Lethality". Bot lane is always "Bot".
 

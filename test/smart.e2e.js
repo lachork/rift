@@ -242,6 +242,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok("the strict list still answers the game: Serpent's Fang against shields only", P3.sh.includes("Serpent's Fang") && !P3.no.includes("Serpent's Fang"), JSON.stringify([P3.sh, P3.no]));
   ok("it says honestly how it does here, and leaks nothing into the other two picks", /damage/.test(P3.fit.text) && P3.fit.text.length < 120 && !P3.leak.length, JSON.stringify([P3.fit, P3.leak]));
 
+  /* ===== the extra slot: One-shot Q on Teemo. A card of its own, never the build a game opens on ===== */
+  const Q1 = await p.evaluate(ID => { const out = {}, foes = ["Darius", "LeeSin", "Ahri", "Jinx", "Thresh"], c = byId.Teemo, six = b => { const v = gameViewOf(c, foesNow(), b); return [...v.core, ...v.lt]; }, set = (f = foes) => { resetGame(); game.me = "Teemo"; game.foes = f; autoSlots(); }, q = buildsOf(c).find(b => b.slot), three = () => JSON.stringify([bestFor(c, foesNow()).b, winB(c), strictB(c, foesNow())].map(b => { const v = gameViewOf(c, foesNow(), b); return [v.core, v.lt, v.b, v.k, v.p, v.s]; }));
+    set(); out.opens = gamePick(c, foesNow()).cur.b.id; mode = "game"; renderAll(); out.cards = [...document.querySelectorAll(".gpicks strong")].map(x => x.textContent).join("|"); out.with = three();
+    const l = BLD.c.Teemo.b; BLD.c.Teemo.b = l.filter(b => !b.slot); bestCache.clear(); GATE.clear(); out.without = three(); BLD.c.Teemo.b = l; bestCache.clear(); GATE.clear();
+    out.l = six(q); const v = gameViewOf(c, foesNow(), q); out.k = v.k; out.s = v.s; out.say = SHOT.say(c, foesNow(), v);
+    setLiveFoes({ Ahri: [ID["Force of Nature"], ID["Mercury's Treads"]], Jinx: [ID["Force of Nature"], ID["Mercury's Treads"]], LeeSin: [ID["Force of Nature"]], Thresh: [ID["Force of Nature"]] }); out.mr = six(q);
+    set(); game.haveFor = "Teemo"; game.have = ["Liandry's Torment", "Boots of Swiftness"]; out.own = six(q); out.ownB = gameViewOf(c, foesNow(), q).b;
+    set(); game.mePos = "Support"; out.sup = [myPos(c), six(q), itemRoom("Support", true)]; resetGame(); return out; }, ID);
+  ok("One-shot Q is a fourth card, and the game still opens on Best for this game", Q1.opens === "best" && Q1.cards === "Best for this game|Most winning|Magic pen|One-shot Q", JSON.stringify([Q1.opens, Q1.cards]));
+  ok("the extra slot changes nothing in the other three picks", Q1.with === Q1.without, Q1.with + " / " + Q1.without);
+  ok("it maxes Q with Dark Harvest, five different items, Shadowflame among the first three, nothing for the ultimate", Q1.k === "Dark Harvest" && Q1.s === "Q > E > W" && new Set(Q1.l).size === 5 && Q1.l.indexOf("Shadowflame") >= 0 && Q1.l.indexOf("Shadowflame") < 3 && !Q1.l.includes("Malignance") && /about \d+% of|from full health/.test(Q1.say), JSON.stringify(Q1));
+  ok("magic resist they really buy brings Void Staff into it", Q1.mr.includes("Void Staff") && !Q1.l.includes("Void Staff"), JSON.stringify([Q1.l, Q1.mr]));
+  ok("what you own leads it, and a support Teemo gets four items", Q1.own[0] === "Liandry's Torment" && Q1.own.length === 5 && Q1.ownB === "Boots of Swiftness" && Q1.sup[0] === "Support" && Q1.sup[1].length === Q1.sup[2], JSON.stringify([Q1.own, Q1.ownB, Q1.sup]));
+
   /* ===== Phase 11: one short sentence for every item, marking by hand, swaps, Swiftplay ===== */
   const S11 = await p.evaluate(ID => { const bad = [], foes = ["Aatrox", "Sejuani", "Syndra", "Caitlyn", "Soraka"]; let n = 0;
     for (const me of ["Jinx", "Caitlyn", "Kaisa", "Vayne", "Ezreal", "Jhin", "MissFortune", "Ahri", "Zed", "Darius", "Ornn", "Lulu", "Leona", "Khazix", "Gwen"]) for (const live of [0, 1]) { resetGame(); game.me = me; game.foes = foes; autoSlots(); if (live) setLiveFoes({ Aatrox: [ID["Thornmail"]], Sejuani: [ID["Kaenic Rookern"]], Syndra: [ID["Luden's Echo"], ID["Shadowflame"]], Caitlyn: [ID["Bloodthirster"]], Soraka: [ID["Redemption"]] });

@@ -38,7 +38,8 @@ const MAX_WHY = { Lulu: "it's your main shield", Janna: "it's your main shield",
   Braum: "it slows them and starts your stun", Bard: "it's how you slow and stun people", Fizz: "it's your escape, and it comes back sooner with every point", "Kog'Maw": "it makes every attack hit harder and from farther away", Jinx: "it makes all your attacks stronger", Draven: "it makes your attacks hit much harder", Briar: "it's how she runs people down",
   Teemo: "it makes every attack burn them", Twitch: "it's your big hit once the poison has built up", Rammus: "it's how you reach people, and it comes back sooner with every point", Zac: "it's how you jump on people, and it comes back sooner with every point", "Nunu & Willump": "it clears camps and heals you", Fiddlesticks: "it hurts everyone around you and heals you",
   Azir: "it moves your soldiers and is most of your damage", Shaco: "your boxes hit harder", Urgot: "with every point you can shoot sooner again, until it never stops", Shyvana: "it shields you and hurts everyone close", Gangplank: "it hits from range and earns you gold" };
-const maxWhy = (c, k) => `Max ${k} first: ${MAX_WHY[c.n] || "it's most of your damage"}.`;
+/* the reasons above are for the champion's usual first ability; a path that starts with another one gets the plain reason */
+const maxWhy = (c, k) => `Max ${k} first: ${((byId[c.id] || c).s || "").trim()[0] === k && MAX_WHY[c.n] || "it's most of your damage"}.`;
 
 /* ----- the card at the top ----- */
 /* past the opening: you own a part that isn't a starter, you marked something as bought, or the match is four minutes in */
